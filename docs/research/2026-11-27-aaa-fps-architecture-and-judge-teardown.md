@@ -44,8 +44,9 @@
    - **运行期二阶动力学层**：鼠标甩动滞后（Sway/Lag）、开火机匣后坐踢动（位置＋旋转双弹簧阻尼 `F = -kx - cv`）与 Active Idle 呼吸通过叠加骨骼或 `pivot` 弹簧驱动；播放 `Fire` 时**不得让同权重 `Idle`/`Walk` 在同一组武器骨骼上互斥打架**，而应分清“枪机/击锤局部剪辑”与“整枪弹簧位移＋视角微震”。
 4. **真准直光学视差红点着色器（Parallax-Corrected Collimated Sight）**：
    - 严禁在镜片中间摆一个静态 3D 红球充当红点。真实红点着色器（如 `Dust Corridor` 与商业 HLSL 实现）必须在片元着色器中用**视线向量与瞄具光轴夹角偏移采样 reticle UV**，使眼睛偏转时红点始终锁在无穷远准直方向并在超出镜圈边框时被边缘裁切，同时叠加镜片镀膜 Fresnel 反射。
-5. **离线 BVH 穿模数学体检（`< 2 mm` 硬门禁）**：
-   - 借鉴 `cktang88/3d-fps` `build_rig.py` 自动化校验：离线在 Blender 用 BVH 最近面法线＋8 射线退出投票检测手部/手指/前臂顶点侵入枪体与附件的最大深度，经 6-DOF 掌心拟合、逐指退让与余弦衰减修正通道后，强制压在 **`< 2 mm`**（否则直接阻断导出）。
+5. **静态 BVH 找穿模，连续动作判可见缺陷。**
+   - 用 Blender 在实际比例下量手指、手掌和前臂对枪体及附件的最大穿入深度，分别记录基础握姿和每种会使用的握把变体。若本项目需要硬门槛，按自己的尺寸和镜头定值，由验收脚本逐姿态显式判断。导出成功不算通过；用同一次真实输入录像回看走动开火、弹匣交接与重新握持，标出最明显的穿插，回 DCC 复查对应姿态。
+   - **反例：** 参考项目的 <2 mm 是作者给这套绑定定的目标，不是导出条件。作者报告的一组基础握姿为 0.10 mm，竖握把变体为 4.64 mm。导出的 GLB 字段 `maxPenetrationMm` 只写基础握姿值，变体另记在工作 JSON 中。只读 GLB 字段会漏过变体。依据：[作者的测量表与游戏内检查](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md#L166-L194)、[导出代码](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/tools/blender/build_rig.py#L764-L778)。[一手源码和作者测量，2026-11-29 核实；本端未运行 Blender 或新版《雪线回波》]
 
 ---
 
@@ -68,7 +69,7 @@
 
 | 资产/架构类别 | 已核实公开合规源（使用前仍须按单项目核对最终授权/署名） | 适用与注意边界 |
 |---|---|---|
-| **1P 高精手臂与握持动画模板** | [`FP_FRAMING.md`](https://raw.githubusercontent.com/cktang88/3d-fps/main/docs/FP_FRAMING.md) 登记清单：Sketchfab `bumstrum (DJMaesen)` 手套手臂（[模型页](https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412)，CC-BY 4.0）；`ccransh` AK-74m/手枪/狙击手动画模板（[AK 模板](https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14)、[狙击模板](https://sketchfab.com/3d-models/fps-animations-sniper-rifle-c15ae8393d824f5b929e3f69691cdd31)，CC-BY 4.0）；Fab `Free FPS Template`（依 Fab 许可使用效应器轨迹） | **绝不混用全身裁切手臂**；下载原件后统一在 Blender 按实尺 (`0.18 m` 掌长) 过 BVH `<2 mm` 穿模门禁并重导出 GLB |
+| **1P 高精手臂与握持动画模板** | [`FP_FRAMING.md`](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md) 登记清单：Sketchfab `bumstrum (DJMaesen)` 手套手臂（[模型页](https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412)，CC-BY 4.0）；`ccransh` AK-74m/手枪/狙击手动画模板（[AK 模板](https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14)、[狙击模板](https://sketchfab.com/3d-models/fps-animations-sniper-rifle-c15ae8393d824f5b929e3f69691cdd31)，CC-BY 4.0）；Fab `Free FPS Template`（依 Fab 许可使用效应器轨迹） | 优先用独立手臂；按实尺装配，导出前分别查基础握姿和变体，接入后再看换弹录像 |
 | **高精现代枪械与光学瞄具** | 同上 [`cktang88/3d-fps`](https://github.com/cktang88/3d-fps) 清单：M4A1 (`Firewarden`, CC-BY 4.0)、SCAR-L (`Hitansh_3DArtist`, CC-BY 4.0)、MP5 (`Rotuma`, CC-BY 4.0)、VSS (`ArmsMuseum`, CC0)、EOTech / Red Dot (`valterjherson1`, CC-BY 4.0)、ACOG (`Argentavisss`, CC-BY 4.0) | 必须含独立弹匣/枪机/拉机柄子部件，禁止再用立方体拼接武器 |
 | **3P 动作库与环境扫描 PBR** | Quaternius `Universal Animation Library 1 & 2` (CC0)；[Poly Haven](https://polyhaven.com/) CC0 扫描 PBR/HDRI/环境道具（石块、油桶、灯具、墙体贴图）；[Kenney](https://kenney.nl/assets) CC0 | 对不同来源混合前须在 Blender 统一单位、朝向与光照烘焙 |
 | **商业完整 3A 工程框架对照** | Unreal Engine 5 **Lyra Starter Game** & **Game Animation Sample**；Unity HDRP + **Animation Rigging** | 需严格遵守各自引擎/Fab 演示资产的平台发行条款 |

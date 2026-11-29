@@ -638,9 +638,9 @@ FPS [换弹快照适配候选](https://github.com/dbvv1/FPS-Like/commit/2e770621
 
 ### 1P 专业武器手部绑定、视口构图与 3P 有符号俯仰／Rig-Space 增量契约
 
-**参考商业 3A FPS（Infinity Ward *MW*、UE5 [Lyra](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) / Game Animation Sample）与开源高精度实作 [`FP_FRAMING.md`](https://raw.githubusercontent.com/cktang88/3d-fps/main/docs/FP_FRAMING.md) 的一手契约，结合本端失败教训，1P/3P 持枪动画须守住以下通用约束（详拆见[商业 3A FPS 架构研究](../../../docs/research/2026-11-27-aaa-fps-architecture-and-judge-teardown.md)）：**[一手源码／文档＋本端失败实证，2026-11-27]
+**参考商业 3A FPS（Infinity Ward *MW*、UE5 [Lyra](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) / Game Animation Sample）与开源高精度实作 [`FP_FRAMING.md`](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md) 的一手契约，结合本端失败教训，1P/3P 持枪动画须守住以下通用约束（详拆见[商业 3A FPS 架构研究](../../../docs/research/2026-11-27-aaa-fps-architecture-and-judge-teardown.md)）：**[一手源码／文档＋本端失败实证，2026-11-27]
 
-1. **禁止裁切全身低模充当 1P 手臂；严格遵守 1P 构图、独立可动件与离线 BVH 穿模门禁**：写实项目应采用独立 DCC 手臂＋高精分件武器骨架（独立弹匣/枪机/拉机柄骨骼，彻底排除胸腔/躯干网格），在实尺（腕至食指尖约 `0.18 m`）与独立视模相机（典型如垂直 `vFOV 52°`、`near = 0.01 m`，ADS 缩窄约 `10°`）下控制腰射枪身占比与手臂屏占比（例如手臂峰值像素 `< 25%` 且不侵入屏幕中心框）；支持使用 DCC/效应器重定向主手与换弹轨迹，辅手结合两骨解析 IK 与多段前臂扭转骨（`BoneTwist`）跟随护木或弹匣包，并在离线阶段用 BVH 最近面＋多射线退出投票把穿模压到 `< 2 mm`。
+1. **独立视模、分件武器，离线逐姿态查接触。** 写实近景采用独立手臂网格，不带胸腔或躯干；弹匣、枪机与拉机柄可单独运动。按实际资产比例标定握点，用独立视模相机保腰射视线；换弹时能看清手和弹匣，不让袖口挡中心。辅手可用两骨 IK 和前臂扭转骨随护木或弹匣；在 Blender 用 BVH 分查基础握姿与各握把变体，再回看正常入口走动中的开火、弹匣交接和重新握持。**反例：** [参考项目的 GLB 导出](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/tools/blender/build_rig.py#L764-L778)只把基础握姿的穿入量写入 extras；作者的变体测量已出现基础姿态低于自身目标、变体超出的组合。不要把导出成功或单个字段当作动作通过；详细数字见[研究页 §3](../../../docs/research/2026-11-27-aaa-fps-architecture-and-judge-teardown.md#3-1p-武器手臂绑定视口构图与动画管线)。
 2. **主动作与二阶弹簧动力分层，严禁同骨剪辑互斥打架 ＋ 真准直视差瞄具**：换弹/切枪/拉栓靠手 K 主剪辑表达重量与卡点，滞后、微摆与开火后坐回弹靠**二阶弹簧阻尼层（`F = -kx - cv`）**驱动叠加；触发 `Fire` 时不得让同权重 `Idle`/`Walk` 剪辑与持枪主骨抢权，亦不得让后坐位移撞入近裁面。光学瞄具红点采用基于视线与光轴夹角的视差准直着色器按镜框裁切，不用静态 3D 球体占位。
 3. **3P 有符号垂直俯仰校验 ＋ 后置 `ik_hand_gun` 锁枪 ＋ Rig-Space 冲刺姿态**：
    - 核对 DCC 与运行时坐标系转换（例如 Blender `+Y 朝前 / +Z 朝上` 导出 glTF Y-up 后映射为 `-Z 朝前 / +Y 朝上`）确保武器挂点与头盔衣领留足净空。
