@@ -51,8 +51,11 @@
 **先沿玩家实际按键入口验方向、短拨和松开，再用合成玩家批量找回归。** 固定初速、初态与帧步，记录键的按下／松开、首次响应、带符号角度／位移、峰值与松键恢复；探针须走真实按键绑定与输入处理，不能直塞物理输入轴（否则会漏检绑定反向或短按满舵）。
 
 - **同变量对照**：比较两套操控时复用同一路段、初速、相机与渲染配置（如 [Star 预览脚本](https://github.com/dbvv1/Star-Rush-Reborn/blob/fd9efc1069a89ce76a6ba4b817aae2ce4c2263ef/tests/road-driving-preview.mjs#L7-L23) 切入口会同时改变多变量，只回退外观不够）。
-- **叠键与消费校验**：同动作多键绑定时跑双向叠按-单松顺序（`A↓←↓A↑←↑` 应维持 `1/1/1/0`，而非早清成 `1/1/0/0`）；按固定时钟对齐真实按键时长与模拟实际消费步数，长帧补步或漏采会令标称短按失真（[《余潮》探针](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-aftertide-race/tools/check-keyboard.mjs#L143-L159)），调参只对比消费步数相近的样本。
-- **跨步渲染与探针灵敏度**：在两个模拟步之间插入渲染检查画面角度与模拟权威角度分离（[FPS `client-squads.test.ts`](https://github.com/dbvv1/FPS-Like/blob/720450c790d4e2ae84bab6b4c8feabbe39c809c5/tests/offline-training-v1/client-squads.test.ts) 需 Node 22.13+ 支持 `stripTypeScriptTypes`）；调操控探针前先用坏夹具/降速率变体证明探针能分辨差异（如 Star 限幅模型短拨 150 ms 会掩盖满舵差异，持键 500 ms 才分开）。
+- **先验绑定与消费**：分别轻拨左右键，记录带符号的转向请求；同方向有两个绑定时，按住两键后只松一个，转向应持续到两键都松开。记录实际消费的模拟步数。若按下和松开落在同两次采样之间，零响应只记漏采，不判灵敏度低；长帧补步也可能让标称短按多消费几步（[《余潮》探针](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-aftertide-race/tools/check-keyboard.mjs#L143-L159)）。
+- **分别校准反向和过敏**：在测试副本里，交换左右绑定，确认同一输入的转向请求反号；再只让按下时直接到目标舵角、保留正常松键回正。后一个反例须在相同的非零消费步数下拉开实际舵角与车身偏航，才能证明探针能抓住轻拨过敏。别用长按替代短拨，也别用坏夹具的数值当产品阈值。
+- **跨步渲染另测**：在两个模拟步之间插入渲染，分别查可见角度和模拟角度，不用平滑后的画面代替权威状态（[FPS 固定步长测试](https://github.com/dbvv1/FPS-Like/blob/720450c790d4e2ae84bab6b4c8feabbe39c809c5/tests/offline-training-v1/client-squads.test.ts)，需 Node 22.13+）。
+
+**失败反例：灵敏度翻倍不一定造得出坏版。** Star 的键盘已经给出 ±1；灵敏度乘上去后又限幅，调高也不会增加数字键请求。把原按键处理接到固定版 [Road 模型的限幅和舵角速率](https://github.com/dbvv1/Star-Rush-Reborn/blob/fd9efc1069a89ce76a6ba4b817aae2ce4c2263ef/road-vehicle-core.js#L29-L52)，灵敏度 1 和 2 的短拨轨迹相同；交换绑定能反转请求，只去掉按下时的舵角速率限制则能放大短拨的舵角和车身偏航。[本端隔离实测，2026-11-29；未跑整车客户端或浏览器]
 
 **用有限反应与误动作的合成玩家跑整圈，分看成绩与驾驶行为。** 代理经同一键盘入口并加感知噪声与反应延迟（如 0.2 s 级别，覆盖多档种子），除完赛率外单记碰墙次数、持续接触秒数与录像回看（[Solid Rally](https://arxiv.org/html/2209.00459v1#S5.SS1) 显示同分下碰撞/出路时间窗仍可差 3–4 倍）。最终舒适度、抓地感、声音与乐趣仍由目标玩家实玩裁决（[赛车样本记录](../../docs/collaboration/demo-trial-20261117.md#赛车类人合成玩家能否替代部分人工试玩)）。
 
