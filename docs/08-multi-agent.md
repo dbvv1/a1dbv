@@ -1,48 +1,29 @@
 # 08 · 多 Agent 与并行
 
-> 核实 2026-10-08；复核 2026-10-11、10-13、10-14、10-15、10-18、10-22、10-23、10-24、10-25、10-26（UTC+8）；依据为官方文档、厂商实践报告、公开研究、社区实践与本仓实际生产，部分外链与当前模型效果未复验。**把可独立验收的工作并行；是否更快，要算到汇总、整合与验收结束，不能只看生成速度。**
-
 ## 30 秒选择
 
-- **✅〔10 月修订〕同一仓库并行多个独立目标时，先沿用原生 Agent 按需委派；由一位主 Agent 持有共享决定和最终整合，只把能独立验收或独立调查的部分拆出去。** 需要互不覆盖的独立写入面时再开 worktree；共享接口、验收和每个写入面的负责人先对齐。并行写不等于并行合 main，交回完整产物与证据后按实际文件重叠串行整合，详见 [§6](#6-操作手册从一个大任务到并行执行)。
-- **🧪〔跨代保留〕确需共享任务协调或可重放的大规模编排，再试 Teams／Workflow。** 是否保留看质量、总成本和到整合验收结束的用时，不按角色数判断。
-- **⛔〔跨代保留〕权限等待、结果缺失或不明写入时停止扩量，先核已有动作。** 启动前确认审批与结果收集路径；硬性只读用实际受限环境，不靠角色名称。
+**主 Agent 持有共享决定、整合和最终验收。** 自己能做完就不拆；只委派能独立调查或验收的工作。要判断并行是否值得，算到最后一次整合和验收，而不是子 Agent 生成结束。
 
-代际复核：2026-10-21，当前原生多模型 harness／Opus 5.5；标签定义见 [00](00-state-of-ai-coding.md#30-秒结论)。
+| 现在的任务 | 先怎么做 |
+|---|---|
+| 目标紧耦合，或一个 Agent 能保留上下文做完 | **保持单会话**；只读支线确有独立问题时再委派 |
+| 有可独立调查或可独立验收的目标 | **✅ 原生按需委派**；多个目标要同时写时才开独立 worktree。先定共享接口与唯一写者，收回完整产物与证据后按实际重叠串行整合 |
+| 原生委派缺共享任务状态，或流程必须可重放 | **🧪 再试 Teams／Workflow**；比较质量、总费用和验收完成时间 |
+| 审批未决、结果缺失，或不知道已有任务写了哪里 | **⛔ 先核已有动作，不加并发**；硬性只读用实际受限环境 |
 
-**依据**：[一手／研究／经验] 条件建议，依据见本页 §1—§10；运行边界见 §2.1／§5.1；本仓实际生产见 §6；核实 2026-10-25。
+**确认可以并行后，把这段给主 Agent：**
 
-## 当前最高水平与默认的变化
+```text
+在同一个仓库里并行完成这些独立目标：[目标 A]、[目标 B]。
+共享决定由主线先定，子任务不得改：[接口／数据契约／权限／验收入口]。
+每个目标只写：[文件或模块]；同一共享面只有一个写者。
+交回：固定 base SHA、完整 commit／可应用 patch、验证命令与结果、未验证项。
+读为主的调查交回压缩结论和 file:line 证据；大段输出写文件只回路径。
+完成后由主线逐个核对证据，再按实际文件重叠串行整合，保留原提交；冲突交给最了解上下文的执行者。
+代码或契约变化后重验受影响消费者；无关文档合入不用重跑。
+```
 
-**默认让原生主 Agent 按需协调完整任务，不把减少人工编排误解成限制自主规模。** 近期领先参照是 Cursor 团队 Jediah Katz 等人的 9-23 原文：撤掉强制鼓励探索委派的提示，由已学会该能力的模型选择；不是取消子 Agent。
-
-**独立实践支持保留自主大轮次。** Willison 的 Battle Drones（10-20）用 Opus 5.5／Ultracode 协调多 Agent 过夜修改，作者之后试玩；这支持“人审结果、需要时改目标”，不证明多 Agent 比单体更快。
-
-| 同题选择 | 比较后的默认与撤回 | 第二来源及边界 |
-|---|---|---|
-| 原生按需，还是显式固定分工 | 原生能覆盖问题就沿用；漏掉独立证据或关键路径等待时才明确拆分 | Willison 的实际采用与 Cursor 的提示删减相互补充；一位实践者不是普遍质量保证 |
-| 为质量加队员，还是为速度加队员 | 先找任务瓶颈；费用、质量、整合后等待分别验 | Cohere Labs 的 10-12 评测出现质量提高但更慢、更贵的团队；独立于被评厂商，但自身也是模型厂商，且所测为较早代模型 |
-| 让人转发每次交接，还是由 lead 汇总 | ✅ 由 lead 收集证据、处理矛盾；确需逐次人判断才试人工中转 | APM 作者的配对研究中控制感与客观结果并不同步；五月至六月的整框架比较不是当前原生团队的单因素实验 |
-
-主流参照是独立调查、worktree 与定向 review；可行基线是一位主 Agent 连续完成实现和验证。本仓推荐属于与近期领先机制比较后的条件默认，统一最佳拓扑仍未知。对应[C09卡](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c09--多-agent)、[独立来源与代际边界](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；权限、恢复与隔离仍按下文入口契约，不由效果案例推定。
-
-**依据**：[一手：厂商自报] Cursor 团队 [9-23 原文](https://cursor.com/blog/improved-token-efficiency)；[社区：作者实践] Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)；[研究] [Cohere Labs 的 10-12 评测](https://arxiv.org/html/2610.17471v1)、[APM 作者的配对研究](https://agentic-project-management.dev/research/)、[原生协调与人工中转的独立来源比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；核实 2026-10-22。
-
-### 旧角色链要不要改成 Skill？
-
-**🧪 先试合并共享同一任务状态的串行角色，不把每个子 Agent 原样改名为 Skill。** 适合自建的“规划→领域判断→执行”链；独立评审、可并行调查和确需权限隔离的执行者仍有单独上下文的理由。Anthropic 10-22 迁移指南讨论企业 Agent 架构，不能直接证明编码任务的最优拓扑。
-
-1. **先保知识与行为，再去角色包装。** 原领域规则、工具和验收不变，比较原链与主循环＋按需知识；权限与硬前提由实际工具执行，不随提示删减撤掉。
-2. **分清少交接的收益与 Skill 的收益。** 替代路线成立后，若要判断知识包是否必要，再保持工具、去掉候选 Skill 比较；没有独有知识就可只留工具，不强制造一个包。
-3. **检查旁路，不只看总分。** 主循环新拿到工具后，可能绕过仍需其他知识的邻接任务；看原来跨角色的数据是否真的传到最终结果。发现必要行为退化，就修路由／知识或恢复原分工。
-
-这些操作借自固定迁移步骤，是源码／方法核查，**本仓未运行模型迁移对照**；该套件自称不维护的参考实现，不作为生产依赖推荐。
-
-Kim Olsen 的 10-23 报价 Agent 试验恰好说明归因问题：单循环每次加载全部 Skill，观察到的差异不能归给按需加载；多体组又只转发问题、不传原邮件且用自由文本交接。它支持检查交接丢失，不证明单循环普遍胜过良好分工。
-
-以上是官方指南、固定开源步骤、作者试验与 Reddit 原讨论的核查；中文检索仅找到转述，未作独立采用证据。本仓未安装迁移套件，未新增评估或审批流程。
-
-**依据**：[一手] Anthropic [10-22 迁移指南](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)；[一手／研究] [固定迁移步骤](https://github.com/anthropics/single-agent-loop-kit/blob/c43796287b83bec847db923f07131d1cc8de750d/skill/steps/03-fold.md)源码；[社区：作者合成任务实测，非编码对照] [Kim Olsen 的 10-23 报价 Agent 试验](https://dev.to/kimolsen/ai-sales-agent-test-four-subagents-vs-one-loop-with-skills-58eg)；[社区] [Reddit 原讨论](https://www.reddit.com/r/ClaudeAI/comments/1xdwquj/anthropics_new_guide_oct_22_argues_most_agents/)；[经验] 采用范围；核实 2026-10-24。
+[交回与整合步骤](#6-操作手册从一个大任务到并行执行) · [工具与权限边界](#21-启动与撤回后台不等于无人值守) · [证据及适用范围](#1-证据)
 
 ## 1. 证据
 
@@ -64,6 +45,40 @@ Kim Olsen 的 10-23 报价 Agent 试验恰好说明归因问题：单循环每�
 | 本仓早期实测（E2） | 同一道单文件定位反复跑，不是跨任务结论。直接做与拆给 2 个子 Agent 都找全；该题直接做更快、更便宜。见 [19 实测记录](19-experiments.md#5-e2子-agent-的成本) |
 
 **依据**：[一手] Anthropic [C 编译器项目](https://www.anthropic.com/engineering/building-c-compiler)、[多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、Claude Code Agent Teams 文档、Opus 5.5 指南；[研究：正文复核] [AI Agent PR 合并冲突论文 v2](https://arxiv.org/html/2607.04697v2)、[CodeCRDT 论文 v1](https://arxiv.org/html/2510.18893v1)、[Co-Coder 论文 v1](https://arxiv.org/html/2606.00953v1)、[Coding agent teams 论文 v1](https://arxiv.org/html/2610.17471v1)；[社区：原文] [Systima 历史报告](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)；[社区] HN 与 Lobsters 实践者；[一手：厂商实践报告] Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)；[经验：实测] E2；核实 2026-10-18。
+
+<a id="当前最高水平与默认的变化"></a>
+
+### 公开案例支持什么
+
+**原生主 Agent 可按需协调完整任务。** Cursor 团队的 2026-09-23 实践：撤掉强制鼓励探索委派的提示，由已学会该能力的模型选择；不是取消子 Agent。
+
+**独立实践支持保留自主大轮次。** Willison 的 Battle Drones（10-20）用 Opus 5.5／Ultracode 协调多 Agent 过夜修改，作者之后试玩；这支持“人审结果、需要时改目标”，不证明多 Agent 比单体更快。
+
+| 同题选择 | 比较后的默认与撤回 | 第二来源及边界 |
+|---|---|---|
+| 原生按需，还是显式固定分工 | 原生能覆盖问题就沿用；漏掉独立证据或关键路径等待时才明确拆分 | Willison 的实际采用与 Cursor 的提示删减相互补充；一位实践者不是普遍质量保证 |
+| 为质量加队员，还是为速度加队员 | 先找任务瓶颈；费用、质量、整合后等待分别验 | Cohere Labs 的 10-12 评测出现质量提高但更慢、更贵的团队；独立于被评厂商，但自身也是模型厂商，且所测为较早代模型 |
+| 让人转发每次交接，还是由 lead 汇总 | ✅ 由 lead 收集证据、处理矛盾；确需逐次人判断才试人工中转 | APM 作者的配对研究中控制感与客观结果并不同步；五月至六月的整框架比较不是当前原生团队的单因素实验 |
+
+这些材料不能定出通用的最佳分工。对应 [C09 卡](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c09--多-agent)、[独立来源与代际边界](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；权限、恢复与隔离仍按下文入口契约，不由效果案例推定。
+
+**依据**：[一手：厂商自报] Cursor 团队 [9-23 原文](https://cursor.com/blog/improved-token-efficiency)；[社区：作者实践] Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)；[研究] [Cohere Labs 的 10-12 评测](https://arxiv.org/html/2610.17471v1)、[APM 作者的配对研究](https://agentic-project-management.dev/research/)、[原生协调与人工中转的独立来源比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；核实 2026-10-22。
+
+### 旧角色链要不要改成 Skill？
+
+**🧪 先试合并共享同一任务状态的串行角色，不把每个子 Agent 原样改名为 Skill。** 适合自建的“规划→领域判断→执行”链；独立评审、可并行调查和确需权限隔离的执行者仍有单独上下文的理由。Anthropic 10-22 迁移指南讨论企业 Agent 架构，不能直接证明编码任务的最优拓扑。
+
+1. **先保知识与行为，再去角色包装。** 原领域规则、工具和验收不变，比较原链与主循环＋按需知识；权限与硬前提由实际工具执行，不随提示删减撤掉。
+2. **分清少交接的收益与 Skill 的收益。** 替代路线成立后，若要判断知识包是否必要，再保持工具、去掉候选 Skill 比较；没有独有知识就可只留工具，不强制造一个包。
+3. **检查旁路，不只看总分。** 主循环新拿到工具后，可能绕过仍需其他知识的邻接任务；看原来跨角色的数据是否真的传到最终结果。发现必要行为退化，就修路由／知识或恢复原分工。
+
+这些操作借自固定迁移步骤，是源码／方法核查，**本仓未运行模型迁移对照**；该套件自称不维护的参考实现，不作为生产依赖推荐。
+
+Kim Olsen 的 10-23 报价 Agent 试验恰好说明归因问题：单循环每次加载全部 Skill，观察到的差异不能归给按需加载；多体组又只转发问题、不传原邮件且用自由文本交接。它支持检查交接丢失，不证明单循环普遍胜过良好分工。
+
+以上是官方指南、固定开源步骤、作者试验与 Reddit 原讨论的核查；中文检索仅找到转述，未作独立采用证据。本仓未安装迁移套件，未新增评估或审批流程。
+
+**依据**：[一手] Anthropic [10-22 迁移指南](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)；[一手／研究] [固定迁移步骤](https://github.com/anthropics/single-agent-loop-kit/blob/c43796287b83bec847db923f07131d1cc8de750d/skill/steps/03-fold.md)源码；[社区：作者合成任务实测，非编码对照] [Kim Olsen 的 10-23 报价 Agent 试验](https://dev.to/kimolsen/ai-sales-agent-test-four-subagents-vs-one-loop-with-skills-58eg)；[社区] [Reddit 原讨论](https://www.reddit.com/r/ClaudeAI/comments/1xdwquj/anthropics_new_guide_oct_22_argues_most_agents/)；[经验] 采用范围；核实 2026-10-24。
 
 ### 两种立场怎么调和
 
@@ -232,7 +247,7 @@ python3 scripts/check_moba_batch.py \
 
 ## 6. 操作手册：从一个大任务到并行执行
 
-**同一真实仓库里并行推进多个独立目标时，默认由一位主 Agent 持有共享决定、验收和最终整合；只把能独立验收、能交回完整产物的部分拆出去，收回后按实际文件重叠串行集成。** 并行实现不等于并行合入 main——各分支可以同时写，主干仍要按依赖顺序接收；原生平台的子 Agent 也不等于独立账号或独立模型。默认顺序是原生按需委派；需要互不覆盖的独立写入面时再开 worktree；确需共享任务状态、可重放编排或把不同模型／账户显式分开时才加 Teams／Workflow 或第三方。三者按协调与隔离需要选，不是能力等级，也不按角色数或工具热度排名。
+按[页首选路和起手提示](#30-秒选择)拆任务。启动前确认审批由谁处理、结果交回哪里；分支可同时写，主干按依赖顺序接收。
 
 | 路线 | 什么时候值得 | 交回与边界 |
 |---|---|---|
@@ -258,21 +273,9 @@ python3 scripts/check_moba_batch.py \
 
 **是否值得并行，算到验收结束。** 同一需求、相同验收下看正确性、总等待、总费用和人的评审／返工；区分固定总计算预算与多花计算换覆盖，不把 worker 用时之和当交付等待。只更快生成、却把时间移到整合修复时，不算交付提速；现有研究未证明人的评审负担不增加。
 
-**能直接改给编码 Agent 的短起点：**
-
-```text
-在同一个仓库里并行完成这些独立目标：[目标 A]、[目标 B]。
-共享决定由主线先定，子任务不得改：[接口／数据契约／权限／验收入口]。
-每个目标只写：[文件或模块]；同一共享面只有一个写者。
-交回：固定 base SHA、完整 commit／可应用 patch、验证命令与结果、未验证项。
-读为主的调查交回压缩结论和 file:line 证据；大段输出写文件只回路径。
-完成后由主线逐个核对证据，再按实际文件重叠串行整合，保留原提交；冲突交给最了解上下文的执行者。
-代码或契约变化后重验受影响消费者；无关文档合入不用重跑。
-```
-
 **下一次自然变化从真实反馈来。** 功能会继续维护时，从真实待办、消费者故障或下一次需求取一个会触及旧边界的变化（阈值、新状态、新消费者、旧数据），保留旧要求并回归受影响路径；功能不会继续演进就停在这里，不为验证流程制造依赖冲突或第二轮需求。依赖卡住时，先核本次承诺能否独立交付：可以就把当前可用能力收在共享边界内，写明延期目标和验收；不能就把契约继续对齐，并保留原验收。例如只定位已安装来源时，先交 artifact 包内的来源查询、共享 resolver 不动；要跨机器或重装后的稳定 ID 时，原任务仍未完成。Agent 提出切片与接收断言，人确认是否仍满足本次目标；不要求等上游全部实现才开工。
 
-**本仓刚完成的一次生产可以照这条路线读。** 之前的 08 有并行选项、证据和操作要点，但缺一条把独立目标交回、整合、继续改串起来的完整路线。组合后实际改变的是这条操作路线：读者可以按三层选择、四项交回、一次独审和按重叠整合开始，不必从工具清单里自行拼。这一轮几项工作用 Claude Code＋DeepSeek 的原生 Workflow 并行交回了三件可核产物：07 的[完整功能路线](07-workflows.md)、08 的推荐优先改写，以及 Memos 的真实功能补丁；各项产物由独占实施 Agent 完成、独立验证 Agent 复核，主负责人复用有效审查、只修有证据的 delta，按实际文件重叠核对后整合，最终树同时保留主干和两个结果分支的父链。先后落点是 07／08 正文进入主干，Memos 的[可应用补丁与工程报告](../experiments/memos-reading-adoption.md)进入 `experiments/`；它证明的是产物可接续、产品补丁可应用，不是并行更快、更便宜或质量更高。Memos 的真实浏览器验收仍未完成，这正好说明工程可接收与消费者已验收要分开记。
+**本仓 10 月的一次交回与整合（本端实测，单次）。** Claude Code＋DeepSeek 的原生 Workflow 并行交回了 [07 的完整功能路线](07-workflows.md)、08 的改稿和 [Memos 可应用补丁](../experiments/memos-reading-adoption.md)。各项独立实施和复核，主负责人按文件重叠串行整合，保留主干与两个结果分支的父链。这次验证了交回和接续，未比较并行的速度、费用或质量；Memos 仍缺真实浏览器验收。
 
 **依据**（2026-10-25）：Claude Code [子 Agent](https://code.claude.com/docs/en/sub-agents) / [worktree](https://code.claude.com/docs/en/worktrees) / [Agent Teams](https://code.claude.com/docs/en/agent-teams) / [Dynamic Workflow](https://code.claude.com/docs/en/workflows) · [Anthropic 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system) · [Cursor 9-23](https://cursor.com/blog/improved-token-efficiency) · [Cognition 2026-04](https://cognition.com/blog/multi-agents-working) · [Spec Kit 改稿链](research/2026-10-12-experiment-records.md#p81任务依赖按当前承诺重划边界) · [Agent teams 10-12 评测](https://arxiv.org/html/2610.17471v1) · [评审层选择](09-review-and-quality.md#按风险选择评审层不默认逐层叠加) · [本仓整合提交 `795c8f6`](https://github.com/dbvv1/a1dbv/commit/795c8f6c06607b6931ae19b45451b949825c77ec)。
 
