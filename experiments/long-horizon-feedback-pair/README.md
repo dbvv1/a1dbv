@@ -19,6 +19,17 @@
    - 不与上游修复提交或任何解答混在同一检出中。
 2. **精简预检**：仅验证一次“隔离检出干净、基础构建通过、原问题确实复现”即开跑；**不再在提案文档中为假设故障无限叠加额外前置防御脚本**。
 
+### 公开候选（供选题和盲评，尚未本机复现）
+
+若首题尚未锁定，优先预检 React Flow；Svelte 留作备选或首题收口后的复验。已有运行不换题。下列 issue 自带定位或修法线索，只供组织者核源；两组只收相同的行为描述和验收要求，不给 issue、上游补丁或另一组结果。
+
+| 候选及固定基线 | 真实交互验什么 |
+|---|---|
+| **React Flow：弹出窗口的键盘操作**。[`@xyflow/react 12.12.1`](https://github.com/xyflow/xyflow/blob/1bc405cd113618c17fd181b931a9fe573bec9fee/packages/react/package.json) | 在 Chromium 的主窗口和真实弹出窗口用同一张图：Backspace 只删当前图选中的节点，Ctrl／Meta 加选第二个节点。切回主窗口后操作仍正常；拖拽、连线、文本编辑不回归。 |
+| **Svelte：保留页面激活前输入的文本**。[`5.57.2`](https://github.com/sveltejs/svelte/blob/10fdca7d705081cae17bf7d609d46ee6eb237d17/packages/svelte/package.json) | 延迟启动 hydration，先在真实浏览器输入，再放行。带 action 的文本输入在 runes 和 legacy 下都保留 DOM 与绑定值，继续编辑仍同步；无 action 的输入与未编辑字段作对照。编译器和运行时用同一检出版本。 |
+
+**依据（社区报告，2026-12-01 核对）**：[React Flow #6122](https://github.com/xyflow/xyflow/issues/6122)、[Svelte #19096](https://github.com/sveltejs/svelte/issues/19096)；固定源码验证版本号，冷构建与复现仍按上面的单次预检确认。
+
 ## 评判与成本核算口径
 
 由未参与生成的盲评人对照固定验收基线逐项打分（不看组别标签）：
