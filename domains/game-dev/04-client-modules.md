@@ -1,6 +1,6 @@
 # 客户端核心模块：让操作有回应，让体验连续
 
-> 编辑更新：2026-10-26（UTC）。单人程序、无人工美术／音频修补；Unity 主线、Unreal 对照。资产导入见 [01](01-engine-integration.md)，资源供给见 [03](03-generative-ai-in-games.md)。本页结合资料、固定源码、网页案例与 Godot 原生发布包验证；各节标明实测范围，Unity／UE 未运行，最高体验水平未知。资料核实时间及版本见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md)。
+> 面向单人程序、无人工美术／音频修补（Unity 主线、Unreal 对照）。资产导入见 [01](01-engine-integration.md)，资源供给见 [03](03-generative-ai-in-games.md)，核实范围与版本见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md)。
 
 ## 30 秒结论：先把核心动作做舒服
 
@@ -35,7 +35,7 @@ flowchart TD
 
 ### 当前最高水平：新增能力，仍保住原来的控制契约
 
-**十一模块按需求比较；“领先”指特定能力，不是全能质量排名。** 单人、零美术／音频修补的默认选择如下，收益未复现，版本、生产案例与反例见各行。
+**十一模块按需求选型；单人、零美术／音频修补的默认起点如下：**
 
 | 主要选择 | 领先替代／什么需求使它胜出 | 当前选取；新增成本与撤回 |
 |---|---|---|
@@ -466,7 +466,7 @@ Penny’s Big Breakaway 的 GDC 2025 作者复盘强调动量与动作组合；C
 | 同一输入脚本的测项 | 原训练赛 | `ground-v1` 候选 | 能说明什么 |
 |---|---:|---:|---|
 | 松键到停止／继续前行距离 | 首个 60 Hz tick 内／0 | 350 ms／0.612458 世界单位 | 开始保留动量；不是输入到屏幕延迟 |
-| 按反向键到速度首次非正 | — | 116.67 ms，前冲 0.202625 单位 | 反向比自然滑停快；未证明达到商业标杆 |
+| 按反向键到速度首次非正 | — | 116.67 ms，前冲 0.202625 单位 | 反向制动快于自然滑停 |
 | 起步首次达到 4.49 单位/s | 16.67 ms | 566.67 ms | 仍可能偏慢，需继续按同口径比较 |
 
 **仅给 View 插值副本；射击、交互、声音和 HUD 读当前权威模拟状态。** 鼠标事件更新 controls 并排入带朝向的 aim／shoot；每固定步由 `controls.commands` 交 `game.step`，射击不读取渲染相机。 客户端在每次模拟步保存 previous/current，以余量比例调用 `interpolateState(previous, current, alpha)`；位置及角色显示朝向插值，玩家相机仍每渲染帧直接读 `controls.yaw/pitch`。不同回合／阶段、tick 不相邻、死亡或位置跳变超过 1 单位时回当前状态，避免复活／重开拖影。插值可能带来一逻辑步的位置显示滞后，不能当作“降低鼠标延迟”的证据。
@@ -1940,7 +1940,7 @@ Unity 的 **Platforms 配置与已保存的项目 Build Profile 不同**：前�
 
 **失败不等于回滚。** 两个固定版本都先替换 locator，再执行可选的自动清缓存；后者失败能令总操作返回 Failed，而目录已经改变。即使分开调用，更新／下载失败也不能凭一个布尔值宣称还在旧目录：留在启动壳提供重试，只有已经验证可恢复的旧内容路径才允许继续。清磁盘缓存不会替你释放内存引用、还原目录或换掉场景实例。
 
-给 AI 的最小接收是同一发行基线的两份兼容内容：无更新、新目录含新资源、目录更新后依赖下载失败、旧池仍持有、清理失败各走一次；同时观察实际生成的内容身份、句柄归还和旧版离线路径，不只看 catalog API 成功。来源：[目录管理 2.9](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/LoadContentCatalogAsync.html)／[4.1](https://docs.unity3d.com/Packages/com.unity.addressables@4.1/manual/LoadContentCatalogAsync.html)，固定包执行顺序、互斥待核点与开发者反例见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md#catalog-update-consumption)，2026-10-27 [一手／源码研究]。本节未运行 Unity 或内容更新构建，不把文档中的“阻塞其他请求”当作已验项目互斥保证。
+给 AI 的最小接收是同一发行基线的两份兼容内容：无更新、新目录含新资源、目录更新后依赖下载失败、旧池仍持有、清理失败各走一次；同时观察实际生成的内容身份、句柄归还和旧版离线路径，不只看 catalog API 成功。来源：[目录管理 2.9](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/LoadContentCatalogAsync.html)／[4.1](https://docs.unity3d.com/Packages/com.unity.addressables@4.1/manual/LoadContentCatalogAsync.html)，固定包执行顺序、互斥待核点与开发者反例见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md#catalog-update-consumption)，2026-10-27 [一手／源码研究]。注意不要直接把文档中的“阻塞其他请求”当作已验互斥保证，需在目标构建实测。
 
 #### 二改：加一间房和可选语音，保住旧版玩家
 

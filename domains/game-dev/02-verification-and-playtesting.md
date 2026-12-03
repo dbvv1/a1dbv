@@ -1,7 +1,5 @@
 # 游戏验证：按缺少的证据选择试玩方式
 
-> 最近核实：2026-10-22（UTC+8；本轮补自动反馈与真人换用比较，既有引擎契约沿原日期）。本文是公开文档、作者案例和既有源码研究的采用判断，未运行真实引擎或玩家实验。
-
 ## 1. 30 秒结论：这次改动，什么结果还没有证据？
 
 **✅ 先用项目已有入口回答具体问题，再补缺少的观察；不按“单测→接口→像素→人工”的阶梯建设。** 编译通过只说明代码入口成立；状态正确、输入可用、画面清楚和玩家愿意继续玩，是四种不同的待证事实。真人反馈从核心玩法原型就开始，不排在自动化全部完成之后。
@@ -40,7 +38,7 @@
 | Unreal 5.8 | 原生 Functional Testing 可测关卡，Automation Driver 模拟应用收到的键鼠输入，现成定位器面向 Slate；当前文档未提供手柄／触摸支持。别把它写成通用真实设备试玩，也不因有 MCP 就假定所需测试工具已暴露。 |
 | Roblox Studio MCP | 官方提供 `playtest` 子 Agent、状态／日志／截图与键鼠模拟；`character_navigation` 是另一个移动入口。导航到位置并不能证明玩家按键、UI 焦点与操作提示正确；回读应选对 Studio 实例及 Client／Server 状态。 |
 
-**局限：工具的官方能力契约不等于本项目已验证。** 缺少结果就报告具体缺口，例如“逻辑序列通过，手柄返回菜单未验证”，而不是把一种入口的成功升级成全部验收通过。
+缺少覆盖时直接报告具体缺口（如“逻辑序列通过，手柄返回菜单未验证”），不把单一入口通过扩写为全量验收。
 
 **开跑前先检查自动化能否完成配置。** 定位到控件不代表能操作它，隐藏面板中的下拉框仍会等待可见。验菜单时走正常展开路径；固定画质的测试预设可以明确跳过这项可见性检查，但仍须触发原设置事件并核保存值，不能把预设当菜单可用的证据。
 
@@ -116,7 +114,7 @@ Jeff Schomay 的 Crossword Dungeon 开发记录展示了适合状态接口的情
 - **Unity 使用关闭 Domain Reload 的迭代设置时**：记录 Domain／Scene Reload 开关；第一次完成动作后退出，不修改脚本、不主动刷新，再进入并核对动作结果、回调次数与本局初始状态。脚本变化触发的刷新仍会重载域，所以“每改一次代码就 Play 一次”可能一直看不到残留订阅；另一方面，关闭 Scene Reload 的历史缺陷也曾表现为首次失败、第二次成功，不能只保留较好的那次；维护反例见本节末来源。
 - **UE 只改 `.cpp` 也要看改了什么**：Live Coding 后已有对象不自动获得 `.cpp` 构造函数里的新默认值。若改动涉及初始化，回读旧实例及重新完整构建、启动后的实例，并区分蓝图／关卡保存的覆盖值；不要因为热会话仍显示旧值就反复补业务逻辑。涉及 Object Reinstancing 时，另查缓存引用是否失效重建、退出是否正常。
 
-**关键局限：这些检查区分状态来源，不保证发布正确，也不表示每个改动都要打包。** Realm 的第二次启动挂起与 NGO 的首次进入漏回调都是已处理的历史维护案例；本节末来源给出具体版本、修订与未实测范围。
+Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订见本节末来源。
 
 **本节来源与范围**：暂停时钟见 Unity [timeScale](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-timeScale.html)、[unscaledDeltaTime](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-unscaledDeltaTime.html) 与 UE [FTickFunction](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FTickFunction)，输入路由见 Unity [UI support](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/UISupport.html)，均为官方文档（一手）；按风险选择动作链与“何时补接口”为本仓研究。重复进入部分含 Unity 6.3 [Domain Reloading](https://docs.unity3d.com/6000.3/Documentation/Manual/domain-reloading.html)／UE 5.8 [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) 官方契约（一手）及 Realm／NGO 维护记录（一手／社区），具体版本、修订与未实测范围见 [WP10 重复进入补研](../../docs/research/2026-10-14-game-wp10-client-modules.md#重复进入补研不要让编译刷新替你重置验收状态)。引擎契约原核实 2026-10-15（UTC+8）。
 

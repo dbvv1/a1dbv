@@ -2,7 +2,7 @@
 
 **✅ 已有 Unity GameObject 项目，先用 Animator 的小状态机＋Blend Tree＋必要的身体分层；移动控制器拥有普通行走位移，动画消费它的实际运动。** 先把起步、停步、转向和一次攻击做顺，再决定是否换播放器或引入 Motion Matching。这里接的是已经合格的动画资产；生成、重定向与骨架规格沿[动画制作链](../assets/animation.md)，角色碰撞沿[角色运动](../04-client-modules.md#3d-角色运动先选想要的控制再选碰撞求解方式)，技能资格与结算沿[战斗模块](../05-gameplay-architecture.md#7-战斗与技能先统一结算再决定-gas)。
 
-本页为**研究与源码走查的完整接入方案，未运行 Unity／Unreal，尚未证明原生动作质量或目标设备性能**。当前 Web 案例的动作事件可复用为接口依据，不能证明 Avatar、Animator、IK 或根运动通过。
+本页基于公开文档与源码整理接入方案；Web 案例动作事件仅作接口参照，Avatar、Animator、IK 与根运动须在目标引擎实测。
 
 ## 1. 先选作品需要的表现，再选系统
 
@@ -119,4 +119,4 @@ Unreal 对照沿 Animation Blueprint／Montage 接动作，Motion Matching 负�
 
 **何时重选默认：** 当前动作库已覆盖但手工过渡持续成为瓶颈，试 Animancer；近景起停转身的组合已明显超过人工状态图维护能力，且动作来源／预算齐备，再试 Motion Matching。新 Unity 动画工具的生产可用性需按实际工程版本复核，不能把路线图或团结引擎的 AnimGraph 当成全球 Unity 6 已具备的同一接口。
 
-探索与源码差异见[研究记录](../../../docs/research/2026-10-26-animation-runtime.md)。本页不要求当前网页作品换引擎，也不把尚未执行的原生验收交成“已通过”。
+探索与源码差异见[研究记录](../../../docs/research/2026-10-26-animation-runtime.md)。

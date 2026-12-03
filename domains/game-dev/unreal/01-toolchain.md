@@ -1,7 +1,6 @@
 # Unreal AI 工具链
 
-> 核实时间：2026-10-08；WP9 的并发与重导入契约于 2026-10-14（UTC+8）复核；2026-10-15（UTC+8）同步验证接口的采用边界。 采用入口、安装与权限分层于 2026-10-14 UTC 补核。
-> 依据 **[一手]**：
+> 依据（核实截至 2026-10-15）**[一手]**：
 > - Epic 官方文档 [MCP in Unreal Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-mcp-in-unreal-editor)（UE 5.8）、[UE 5.8 发布说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-8-release-notes)、[5.8 发布帖](https://forums.unrealengine.com/t/unreal-engine-5-8-released/2729274)（含 5.8.1 修复记录）；
 > - 克隆阅读了 Epic 的 [unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin)（3 个 Skill + SessionStart Hook）。
 >
@@ -145,4 +144,4 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 
 - **旧骨骼FBX跨导入器二改失败，先比较路由与补丁。** 命中UE-325794的旧版本可用 `Interchange.FeatureFlags.Import.FBX false` 仅回退FBX，无须禁整个插件；官方目标修复为5.7。5.7的legacy路径另有UE-349466，列入5.7.2热修，故不长期锁旧入口或自动删除重建骨架。先保旧资产，验实际层级和动画引用；具体回执与局限见[WP9 §4.3](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好)。[一手／研究；2026-10-20，未运行引擎]
 
-**关键局限**：这些策略不保证材料槽、骨架或动画改名后的语义合并，官方当前指南仍把 FBX Interchange 标为实验性；引擎／importer 迁移须与普通替换分开，历史反例及版本边界见 [WP9 研究](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。**[一手＋经验；本轮未运行引擎]**
+注意这些策略不保证材料槽、骨架或动画改名后的语义合并，官方指南仍将 FBX Interchange 标为实验性；引擎／importer 迁移须与普通替换分开，详见 [WP9 研究](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。**[一手＋经验]**

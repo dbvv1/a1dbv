@@ -1,7 +1,5 @@
 # 引擎接入：让 Agent 操作游戏引擎
 
-> 各节原始核实日期与范围见节末；2026-10-26 新增 Godot 官方场景／资源二改的原生 headless 实跑（§4.1）。其他引擎仍按原资料／接口范围，不刷新旧证据。
-
 ## 30 秒结论：先用已有入口
 
 先按任务在下表找到入口：能沿用项目已有的编译／测试、Editor 脚本或导入器，就不为接入再装一层。
@@ -140,7 +138,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 
 **🧪 新项目才把引擎作为候选比较；已有项目只有具体阻塞才重新评估。** 先看玩法与目标平台、现成资产／中间件、维护者能力，再比较 Agent 完成同一变更所需的连接和反馈。迁移理由可以是原引擎无法满足的平台、许可或必要能力；“Agent 写得顺”本身不足以抵偿资产、UI、物理、存档与发布路径重做。先在副本核查受影响的代表性流程，再决定迁移。
 
-Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road to Vostok 的 Unity→Godot 迁移遇到资产管线和控制器差异；White Giant 的 Godot 3→4 也在自动转换后手修菜单。这些不同作者的具体反例见本节末来源，支持检查迁移代价，不能证明哪个引擎的 AI 效率更高。**关键局限：这里是来源与接口核查，没有本仓库跨引擎迁移、当前模型或长期工时实测。**
+Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road to Vostok 的 Unity→Godot 迁移遇到资产管线和控制器差异；White Giant 的 Godot 3→4 也在自动转换后手修菜单。具体反例见本节末来源。
 
 **本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.5 CLI](https://docs.godotengine.org/en/4.5/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；表中采用与停止条件是本仓库判断。 各引擎官方接口文档（一手）、不同项目的迁移反例（一手／研究）与作者采用经验（经验）；选型反证与具体反例见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)。§3 引擎选择于 2026-10-14 UTC 重新核实；2026-10-15（UTC+8）独立审阅全文核心选择与相关入口并撤回跨引擎验证排名；未运行引擎。
 
@@ -202,7 +200,7 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 依据是官方 Sprite Smart 的空间匹配、Prefab 名称匹配与 Interchange 显式覆盖策略；具体采用／改造／不用、固定源码及反例见本节末来源。
 
-**Unity FBX 新增动作与保留旧设置分开验收。** 改过 clip 的循环、裁剪等属性后，原位替换 FBX 可能保留旧列表；源文件含新 take 不等于新 clip 已导入。对照预期动作、Source Take 与实际 clips，只补需要的新条目并保留旧设置，不以删除 `.meta` 或整体重置列表找回动作。**局限：UUM-130850 的 Fixed 对应遗漏 take 的 UI 通知，不是自动合并保证**；目标版本仍须核新增 clip、旧事件与使用点，见本节末来源。
+**Unity FBX 新增动作与保留旧设置分开验收。** 改过 clip 的循环、裁剪等属性后，原位替换 FBX 可能保留旧列表；源文件含新 take 不等于新 clip 已导入。对照预期动作、Source Take 与实际 clips，只补需要的新条目并保留旧设置，不以删除 `.meta` 或整体重置列表找回动作。注意 UUM-130850 的 Fixed 仅对应遗漏 take 的 UI 通知而非自动合并；目标版本仍须核新增 clip、旧事件与使用点，见本节末来源。
 
 **UnityGLTF 跨资产材质 remap 还要验冷导入。** 后续获准实测时，在保留源文件与 `.meta` 的干净工程副本中全量导入，核对旧 Renderer 各材质槽实际指向的资产／子资产；Inspector 映射正确、暖缓存下单文件重导入成功都不足以放行。回落到内部同名材质仍算失败，不以删除工作工程 `Library` 作为修复步骤。该历史故障已由 UnityGLTF 2.22.0 纳入修复，固定版本与证据见本节末来源。
 
@@ -255,7 +253,7 @@ Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条
 | 二次生成如何接到旧对象 | 原生importer／替换 versus 新建导入；源层级联动 versus 引擎组件保留 | **保留**已有导入策略并明确身份与权威层；源身份不唯一时转显式迁移，不盲重建（§5） |
 | 是否使用原生生成器 | 原生少量原型替换 versus 现有已清权供给 | **保留**原型条件试用与正式生产分开；许可、身份保持或总成本不合格就退回现有供给，不为占位升级工程（§6） |
 
-表中是资料比较后的默认，不是本仓实测。StraySpark独立于引擎厂商但售卖自己的桥；其Unity案例是预写脚本调用、不是模型自主建关卡。GameDevBench的当前代榜单也不是Unity／UE迁移对照。**主要接入选择已完成整页比较，登记差距 1**；当前代真实工程二改、完整恢复及全投入效果仍未知，不把条件选择写成整套效果领先。
+注：StraySpark 独立于引擎厂商但售卖自有桥接器，其 Unity 案例为预写脚本调用而非模型自主建关卡；GameDevBench 当前代榜单亦非 Unity／UE 迁移对照。
 
 ### 共享影响：先查消费者，再加索引
 
@@ -267,7 +265,7 @@ Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条
 
 试用索引时，对照同一工程的基类／变体／嵌套引用，以及一次改名或替换后的结果，计入初建、刷新和人工核漏成本。当前 Hades 限制明确 v2 不再输出旧版置信／健康字段；零引用只能当静态未发现。索引状态无法对齐工程、漏关键消费者或总投入不优于基线时，退回原生查询；不为索引迁移工程。这是资料推导的采用条件；原文、生产条件和回执见本节末来源。
 
-**本节来源与范围**：领先候选比较见 [Unity Insight](https://arxiv.org/html/2609.27585v1)、[Hades 对照](https://github.com/TheArcForge/Hades/blob/main/Documentation/comparison.md)、[Hades 限制](https://github.com/TheArcForge/Hades/blob/main/LIMITATIONS.md)、GameDevBench 当前代结果与 StraySpark／Unity 失败复盘（一手／研究）；完整条件、生产条件与回执见 [WP9 §15](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#15-整页接入比较从改代码到接收当前编辑器状态)、[§14](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#14-p53改共享资产前先查消费者)，构建引用链补查阅 [WP9 P53 补查](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#p53补查构建引用链不能替代完整消费者查询)。2026-10-22（UTC+8）整页接入选择比较（宿主、编译批次、序列化状态、视觉回读与恢复范围）；整页独立复评登记差距 1；未运行引擎／模型。
+**本节来源与范围**：领先候选比较见 [Unity Insight](https://arxiv.org/html/2609.27585v1)、[Hades 对照](https://github.com/TheArcForge/Hades/blob/main/Documentation/comparison.md)、[Hades 限制](https://github.com/TheArcForge/Hades/blob/main/LIMITATIONS.md)、GameDevBench 当前代结果与 StraySpark／Unity 失败复盘（一手／研究）；完整条件、生产条件与回执见 [WP9 §15](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#15-整页接入比较从改代码到接收当前编辑器状态)、[§14](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#14-p53改共享资产前先查消费者)，构建引用链补查阅 [WP9 P53 补查](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#p53补查构建引用链不能替代完整消费者查询)。2026-10-22（UTC+8）整页接入选择比较（宿主、编译批次、序列化状态、视觉回读与恢复范围）；未运行引擎／模型。
 
 ## 来源
 

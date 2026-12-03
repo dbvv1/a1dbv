@@ -1,6 +1,6 @@
 # 游戏开发 / Unity
 
-> 核实：2026-10-15 UTC（入口全文复核；补核帧字段条件与资产修改边界，未运行引擎）。上级目录：[游戏开发分支](../README.md)（AI 与游戏开发的结合全景、引擎接入对比、验证与试玩、游戏中的生成式 AI）。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
+> 上级目录：[游戏开发分支](../README.md)（AI 与游戏开发的结合全景、引擎接入对比、验证与试玩、游戏中的生成式 AI）。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
 
 ## 一页纸推荐（2026-10）
 
@@ -14,7 +14,7 @@
 | 现有搜索、编译诊断不足以定位跨文件符号或引用 | 🧪 再评估 C# LSP；它不代替 Unity 编译、序列化和运行时验证 |
 | 想复用本目录模板 | 🧪 只合并适用的项目规则、已审阅脚本和检查；填写现有入口，删去不适用的命令。保留项目安全限制，不把整套 Skill、reviewer、Hook 或插件当作前置条件 |
 
-表中的采用判断为 **[经验]**；CLI/Pipeline 的版本与直接命令/MCP 分工见[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli) **[一手]**。插件选型见 [01 工具链](01-toolchain.md)，模板合并边界见 [templates](templates/README.md)。没有安全的资产操作入口时报告具体缺口，不改写 YAML 绕过、不自行安装。当前仅完成两种接口配置的[文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)，未证明真实 Agent 或引擎效果。**[研究]**
+表中的采用判断为 **[经验]**；CLI/Pipeline 的版本与直接命令/MCP 分工见[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli) **[一手]**。插件选型见 [01 工具链](01-toolchain.md)，模板合并边界见 [templates](templates/README.md)。没有安全的资产操作入口时报告具体缺口，不改写 YAML 绕过、不自行安装。两种接口配置的核对见[文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)（核实 2026-10-15）。**[研究]**
 
 ## 三个最重要的认识
 

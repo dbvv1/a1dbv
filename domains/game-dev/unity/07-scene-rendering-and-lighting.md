@@ -19,7 +19,7 @@
 
 **现成参照先看配置，不整包搬资产。** 官方 URP 3D Sample 的室内／室外场景可用于理解光照组合；Package Samples 的 Reflection Probes、BlobShadow、SSAO 分别适合学一个明确接缝。Fantasy Kingdom 展示较高风格化画面与移动端取舍，但其官方 demo／资产为教育与非商业许可，商用素材须另取相应商业许可；它不是免费商用资源库，也不是任意手机都能承受的预算。
 
-依据与核实（2026-10-26）：[Bleak Sword DX 作者案例](https://unity.com/resources/more8bit)（2025-07-17）、[官方 Unity 6 图形资源](https://unity.com/blog/unity-6-graphics-learning-resources)、[Fantasy Kingdom 条款与设备定位](https://unity.com/demos/fantasy-kingdom)、[APV 特性](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/probevolumes/concept)、[Epic Lumen 官方说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine)。路线推荐为研究判断，不是同场景实测排名。
+依据与核实（2026-10-26）：[Bleak Sword DX 作者案例](https://unity.com/resources/more8bit)（2025-07-17）、[官方 Unity 6 图形资源](https://unity.com/blog/unity-6-graphics-learning-resources)、[Fantasy Kingdom 条款与设备定位](https://unity.com/demos/fantasy-kingdom)、[APV 特性](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/probevolumes/concept)、[Epic Lumen 官方说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine)。
 
 ## 2. 调整顺序：先空间，再装饰
 

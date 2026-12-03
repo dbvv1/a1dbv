@@ -1,7 +1,6 @@
 # Unity AI 工具链
 
-> 核实时间：2026-10-05；WP9 的官方接入、二次导入契约于 2026-10-14（UTC+8）复核；官方 Pipeline 故障回退与异步验证边界于 2026-10-14 UTC 补核。 采用入口、安装与权限分层于 2026-10-14 UTC 补核。
-> 依据：克隆并阅读 [Unity-Technologies/unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin) 源码（33 个 Skill，约 7400 行 SKILL.md）；读了 [Unity CLI 更新日志](https://docs.unity.com/en-us/unity-cli/release-notes)和 [Unity MCP 官方博客](https://unity.com/blog/unity-ai-mcp-how-to-get-started) **[一手]**。
+> 依据（核实截至 2026-10-14）：克隆并阅读 [Unity-Technologies/unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin) 源码（33 个 Skill，约 7400 行 SKILL.md）；读了 [Unity CLI 更新日志](https://docs.unity.com/en-us/unity-cli/release-notes)和 [Unity MCP 官方博客](https://unity.com/blog/unity-ai-mcp-how-to-get-started) **[一手]**。
 
 ## 1. 官方方案
 
@@ -95,7 +94,6 @@ codex plugin add unity@unity-agent-plugin
 
 **⛔ 不再新用 `com.unity.ai.assistant` 包内 MCP server。** [官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)已将其弃用，替代者是基于 Pipeline 的 `unity mcp`；该 CLI MCP 模式继续支持。能可靠执行 shell 时也可直接用 CLI；同时保留 Assistant 的项目需留意官方注明的 2.13+ 共存修复。**[一手]**
 
-**关键局限**：付费 Assistant 或官方身份不构成二次资产替换更可靠的证据，生成结果仍须核验规格、权利及真实引擎表现。**[经验]**
 
 ### 1.4 其他官方
 - [Unity-Technologies/industry-ai-workflows](https://github.com/Unity-Technologies/industry-ai-workflows)：实验性插件市场，面向 Asset Manager、Asset Transformer（CAD/3D 处理）、管线自动化。
@@ -134,7 +132,7 @@ codex plugin add unity@unity-agent-plugin
 
 FBX 二改还须分别核旧 clip 设置与预期新增动作；改过导入属性后，新 Source Take 可能未进入 clips，不能靠整体重置列表处理。具体取舍与修复范围见 [引擎接入 §5](../01-engine-integration.md#5-第二次重生成更新已有对象保留正确含义)。**[一手／经验]**
 
-**关键局限**：官方 Sprite Smart 也按矩形重叠复用旧对象，重排后可能保留 ID 却改变含义；仍须核对源语义、子资产、锚点及旧使用点。**[一手＋经验；本轮未运行引擎]**
+官方 Sprite Smart 按矩形重叠复用旧对象，重排后可能保留 ID 却改变含义；仍须核对源语义、子资产、锚点及旧使用点。**[一手＋经验]**
 
 ## 来源
 

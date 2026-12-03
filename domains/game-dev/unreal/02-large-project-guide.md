@@ -1,7 +1,6 @@
 # 大型 Unreal 项目 × AI 落地指南
 
-> 核实时间：2026-10-08；Live Coding 状态契约补核：2026-10-15（UTC+8）。
-> 目标和 Unity 指南一样：让 Agent 在大型 UE 项目里**看得见、改得对、验得了、回得去**。通用方法见主干 [07 工作流](../../../docs/07-workflows.md)，这里只写 UE 特有的部分。
+> 目标与 Unity 指南一致（核实截至 2026-10-15）：让 Agent 在大型 UE 项目里**看得见、改得对、验得了、回得去**。通用方法见主干 [07 工作流](../../../docs/07-workflows.md)，这里只写 UE 特有的部分。
 > 命令行用法来自 Epic 官方文档 **[一手]**；Build.bat 的参数和目录约定属于 UE 开发的通用做法 **[经验]**，请以你的引擎版本为准。
 
 ## 0. UE 和 Unity 在 AI 落地上的三个根本差异
@@ -51,7 +50,7 @@
 
 **两个常见的坑**：
 - **Live Coding 开着时，命令行 UBT 会拒绝编译**（提示 Live Coding 处于活动状态）。模板脚本会识别这种情况，提示 Agent 改用 MCP 的 Live Coding，或者先关掉编辑器。
-- **反射声明／类布局改变时，本指南采用完整编译并重启的保守路径，不是声称引擎绝对不支持热更。** [UE 5.8 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)说明 Object Reinstancing 可替换含反射宏的对象；维护者仍须通过重载完成委托更新指针或使缓存失效。没有这项维护契约时，不把热编译成功当验收。新增 MCP C++ 工具的 `UFUNCTION` 仍须按[工具注册的专门限制](01-toolchain.md#13-写自己的工具)重启，不能用一般重实例化能力代替。**[一手／研究]**
+- **反射声明／类布局改变时，默认走完整编译并重启。** [UE 5.8 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)说明 Object Reinstancing 可替换含反射宏的对象；维护者仍须通过重载完成委托更新指针或使缓存失效。没有这项维护契约时，不把热编译成功当验收。新增 MCP C++ 工具的 `UFUNCTION` 仍须按[工具注册的专门限制](01-toolchain.md#13-写自己的工具)重启，不能用一般重实例化能力代替。**[一手／研究]**
 
 ## 4. 测试
 

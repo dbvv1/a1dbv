@@ -1,6 +1,6 @@
 # 游戏开发 / Unreal Engine
 
-> 核实：2026-10-08；2026-10-15 UTC 入口全文复核，补核编译、MCP 权限与运行时采用边界（未运行引擎）。上级目录：[游戏开发分支](../README.md)。本目录单列 UE 的资产、编译与运行入口；引擎选择见 [01 第 3 节](../01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
+> 上级目录：[游戏开发分支](../README.md)。本目录单列 UE 的资产、编译与运行入口；引擎选择见 [01 第 3 节](../01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
 
 ## 一页纸推荐（2026-10）
 

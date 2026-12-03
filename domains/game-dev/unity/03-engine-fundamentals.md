@@ -1,6 +1,5 @@
 # Unity 引擎基础：给 AI 协作准备的知识地图
 
-> 核实时间：2026-10-08；WP9 的导入与身份边界于 2026-10-14（UTC+8）复核。
 > 这一篇是**基础知识**：Unity 的核心概念和机制。每个小节最后都有“**AI 要点**”，说明 Agent 在这里常犯什么错、应该在 AGENTS.md 里写什么、用什么手段验证。
 > 概念以 [Unity 官方手册](https://docs.unity3d.com/Manual/) 为准（各节附链接）；“AI 要点”来自本仓库的实践总结和社区反馈 **[经验]**。版本信息见最后一节。
 
@@ -82,7 +81,7 @@ Awake → OnEnable → Start → (每个物理步) FixedUpdate → (每帧) Upda
 
 **✅ 二次导入保留正确的对象与字段。** [官方 Preset 依赖示例](https://docs.unity3d.com/6000.0/Documentation/Manual/DefaultPresetsByFolder.html)可复用；修改压缩等规则时，不顺带重置自定义 pivot、outline 或材料 remap。更新 Prefab 优先局部修改：官方 [SaveAsPrefabAsset](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/PrefabUtility.SaveAsPrefabAsset.html)整体覆盖按子对象名称匹配，同名对象及同类型重复组件有引用歧义。**[一手＋经验]**
 
-Addressables 的 [AssetReference](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/api/UnityEngine.AddressableAssets.AssetReference.html)区分主资产 GUID 与子对象名称／ID；已有远程分发项目还须按[官方更新流程](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/content-update-builds-overview.html)保留每个平台发布基线的 content state 文件。**关键局限**：它解决加载与分发，不会修复切片重排、名称碰撞或 GUID 仍在但换错内容；详见 [WP9 证据与采用边界](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。**[一手＋经验]**
+Addressables 的 [AssetReference](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/api/UnityEngine.AddressableAssets.AssetReference.html)区分主资产 GUID 与子对象名称／ID；已有远程分发项目还须按[官方更新流程](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/content-update-builds-overview.html)保留每个平台发布基线的 content state 文件。它只负责加载与分发，不会修复切片重排、名称碰撞或同 GUID 换错内容；详见 [WP9 证据与采用边界](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)（核实 2026-10-14）。**[一手＋经验]**
 
 ## 7. 渲染管线
 
@@ -104,7 +103,7 @@ Unity 6 的 GPU Resident Drawer、GPU 遮挡剔除用于大量物体的渲染 **
 | 运行时 UI | uGUI（Canvas） | UI Toolkit（类似 Web 的 UXML + USS） |
 | 编辑器 UI | IMGUI | UI Toolkit |
 
-**AI 要点**：写明实际输入与 UI 版本，不因文本布局易编辑就迁移可用 uGUI。新布局密集页面可评估 UI Toolkit；还要比较关键帧动画、焦点与目标设备行为，见[客户端模块的版本选择](../04-client-modules.md#4-借用的授权边界与升级条件)。文本可编辑性不证明 Agent 的正确率更高。**[一手＋研究]**
+**AI 要点**：写明实际输入与 UI 版本，不因文本布局易编辑就迁移可用 uGUI。新布局密集页面可评估 UI Toolkit；还要比较关键帧动画、焦点与目标设备行为，见[客户端模块的版本选择](../04-client-modules.md#4-借用的授权边界与升级条件)。**[一手＋研究]**
 
 ## 9. 性能
 

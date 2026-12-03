@@ -18,7 +18,7 @@
 
 Unity 默认也不是“ProBuilder 当前最好”。它适合场景内快速几何调整；2025 年真实用户同时报告对齐、选择和版本迁移摩擦。先在锁定包中完成一间房的移动、开口、碰撞与重载，再决定是否扩用。熟悉现有模块摆放的人不必被迫迁移。
 
-依据与核实（2026-10-26）：[Steve Lee GDC 2025 原始演讲稿](https://media.gdcvault.com/gdc2025/Slides/Lee_Steve_TheUnusualLevel.pdf)、[ProBuilder 官方手册](https://docs.unity3d.com/Packages/com.unity.probuilder@6.0/manual/index.html)、[用户原帖与不同工作流](https://www.reddit.com/r/Unity3D/comments/1oqd2qc/am_i_the_only_one_who_struggles_a_lot_with/)、[UE 官方起点](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-designer-quick-start-in-unreal-engine)。方法是适配选择，不是已测出的工具效率排行。
+依据与核实（2026-10-26）：[Steve Lee GDC 2025 原始演讲稿](https://media.gdcvault.com/gdc2025/Slides/Lee_Steve_TheUnusualLevel.pdf)、[ProBuilder 官方手册](https://docs.unity3d.com/Packages/com.unity.probuilder@6.0/manual/index.html)、[用户原帖与不同工作流](https://www.reddit.com/r/Unity3D/comments/1oqd2qc/am_i_the_only_one_who_struggles_a_lot_with/)、[UE 官方起点](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-designer-quick-start-in-unreal-engine)。
 
 ## 2. 第一关只证明一个有趣的选择
 
