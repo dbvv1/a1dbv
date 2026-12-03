@@ -1,6 +1,6 @@
 # 21 · 从成熟开源 Agent 借什么，不借什么
 
-> 核实 2026-10-21。依据[同题比较](research/2026-10-12-long-task-evidence.md#p57复用循环与跨次控制的同题比较)、[既有核查范围](research/2026-10-12-community-source-records.md#21-页历史页头)；未安装框架或验证生产力收益。
+> 比较依据见[同题比较](research/2026-10-12-long-task-evidence.md#p57复用循环与跨次控制的同题比较)与[既有核查范围](research/2026-10-12-community-source-records.md#21-页历史页头)。
 
 ## 30 秒结论
 
@@ -14,7 +14,7 @@
 
 **近期可借的是跨次接收与持久执行两种机制，不是整套框架；同题整体最优未知。** 近期领先参照是 Shopify Erin Son、Kaiyi Li 的 River 维护复盘（2026-09-02）：比较的是仓库继续变化后的修复与接收，不只生成补丁。Cursor Josh Ma 的云端 Agent 复盘（2026-06-02）则撤去任务步骤硬编码，保留持久执行与环境。两者并不矛盾：让 Agent 决定怎么做，系统守对哪个目标、哪个版本以及何时完成。
 
-**可行基线是现成 Agent＋仓库 CI；主流采用率未知。** 本仓建议属于有生产参照的条件默认。以下开源实现用于选择缺失机制，不把某套框架认作上限；完整公开初改／二改产物和同预算总投入比较仍缺，保留差距 2。
+**可行基线是现成 Agent＋仓库 CI；以下开源实现用于按缺口借用跨次控制机制。**
 
 **依据**：[一手：团队自报；研究：机制比较] [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[云端 Agent 复盘](https://cursor.com/blog/cloud-agent-lessons)；[研究] 采用率缺口与下文比较；核实 2026-10-21。
 

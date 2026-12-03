@@ -1,6 +1,6 @@
 # 04 · MCP（Model Context Protocol）
 
-> 核实时间：2026-10-21；schema 接入验收补核 2026-10-26。新增证据见[P55统一研究](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)；服务的实际试用范围见对应小节。
+> 能力接入与授权边界的补充证据见[P55统一研究](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)。
 
 ## 1. 先决定是否需要新增连接
 

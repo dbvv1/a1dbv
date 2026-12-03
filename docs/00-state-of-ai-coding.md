@@ -1,6 +1,6 @@
 # 00 · AI Coding 现状总览（2026-10）
 
-> 核实：2026-10-08；2026-10-15（UTC+8）按 03／04／05／08／09／10 已核证据收敛入口建议，补核产品演变、模型分层及生产力依据；代际复核 2026-10-21。评级见 [docs/README](README.md#评级与证据体系)，最近 3 个月的事件、价格与新做法见 [13 前沿雷达](13-frontier-radar.md)。
+> 评级见 [docs/README](README.md#评级与证据体系)，最近 3 个月的事件、价格与新做法见 [13 前沿雷达](13-frontier-radar.md)。
 
 ## 30 秒结论
 
@@ -20,7 +20,7 @@
 
 ## 1. 当前最高水平：年初与 10 月到底变了什么
 
-**现在应交完整任务，而不是逐步陪写；要补强的是运行反馈和接收能力。** 年初前沿团队就已这样工作，8–10 月的变化主要是完整产品的跨轮改进、按风险接收，以及原生编排的调整。下表比较前沿团队与实践者，不代表行业普及率；目前没有同任务、同预算的统一自主时长增益。
+**现在应交完整任务，而不是逐步陪写；要补强的是运行反馈和接收能力。** 年初前沿团队就已这样工作，8–10 月的变化主要是完整产品的跨轮改进、按风险接收，以及原生编排的调整。下表对照前沿团队与实践者的可核变化：
 
 | 维度 | 2026 年初前沿 | 2026 年 8–10 月可核变化 | 现在的选择 |
 |---|---|---|---|
@@ -28,9 +28,9 @@
 | 自主时长 | OpenAI 2-11 自报单任务常达六小时以上；Cursor 1-14 的周级项目是多 Agent、多循环 | Willison 8-7 报项目用时 52 分钟，另记人工纠错提示，无人介入连续段未知；10-20 报告玩法改进、Three.js 迁移各过夜一轮 | 允许完整可验收轮次自主执行；记录时分清单次 run、无人介入段和项目日历跨度，不能概括为“小时跃升为周” |
 | 并行方式 | Cursor 1-14 已有 planner／worker／judge 与数百并发，按角色选模 | Cursor 9-23 撤掉强鼓励探索子 Agent 的提示；Battle Drones 使用 Claude Code Web Ultracode 动态多 Agent | 沿用当前原生编排，显式拆分要有收益依据；固定角色数不是先进程度 |
 | 瓶颈位置 | Cursor 1 月已遇协调与漂移；OpenAI 2 月已把可运行环境、UI 与日志反馈放在核心 | Claude Code 10-15 把验证、风险评审、分阶段发布与回滚连起来；Anthropic 10-16 指出人类注意力瓶颈 | 让 Agent 取得实际反馈，人处理决定与结果取舍，单催生成速度解决不了交付瓶颈 |
-| 模型与工具 | Cursor 1 月比较 GPT-5.2／GPT-5.1-Codex／Opus 4.5；Anthropic 2-5 用 Opus 4.6 与 Claude Code | 公开实践用 GPT-5.6 Sol Ultra／Codex Desktop（8-7）、GPT-6 Astra High（10-9）、Opus 5.5／Claude Code Web（10-20） | 按 [02](02-models-and-cost.md) 选起点；表中是来源实际使用的代际，不是型号排名，内部模型也不是公开可用默认 |
+| 模型与工具 | Cursor 1 月比较 GPT-5.2／GPT-5.1-Codex／Opus 4.5；Anthropic 2-5 用 Opus 4.6 与 Claude Code | 公开实践用 GPT-5.6 Sol Ultra／Codex Desktop（8-7）、GPT-6 Astra High（10-9）、Opus 5.5／Claude Code Web（10-20） | 按 [02](02-models-and-cost.md) 选起点；表中为来源实际使用的代际（含非公开内部模型） |
 
-本仓已比较代际、整轮自主与生产迁移接收，采用上述条件默认，差距记为 1。**当前最高水平整体、跨任务最优与完整投入仍未知**；领先参照是个人完整游戏的跨轮改进、团队按风险自动验收与发布。Battle Drones 仍由作者试玩修订，音频联机导致不适后加警告并改走网络联机，尚不能作为商业游戏发行认证。年初材料只作时间线基线，五页复核与撤回理由见[研究记录](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
+领先参照是个人完整游戏的跨轮改进与团队按风险自动验收发布；Battle Drones 仍由作者试玩修订，音频联机引发不适后加警告并改走网络联机。年初材料作为时间线基线，五页复核与撤回理由见[研究记录](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
 
 **依据**：一手团队自报——OpenAI [harness engineering（2-11）](https://openai.com/index/harness-engineering/)、Claude Code 团队 [10-15 评审](https://claude.dev/blog/solving-code-review-at-anthropic/)、Anthropic [10-16 观察研究](https://www.anthropic.com/research/employment-at-anthropic)、[C 编译器（2-5）](https://www.anthropic.com/research/building-c-compiler)、Cursor [1-14](https://cursor.com/blog/scaling-agents)、[9-23 复盘](https://cursor.com/blog/improved-token-efficiency)；社区作者原文——Willison [8-7](https://simonwillison.net/2026/Aug/7/moonlight-mayhem/)、[10-9](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)、[10-20](https://simonwillison.net/2026/Oct/20/battledrones/)；层级差距为本仓原文比较，详见研究记录。核实 2026-10-15（代际复核 2026-10-21）。
 

@@ -1,6 +1,6 @@
 # 12 · 资源索引
 
-> 更新：2026-10-18（UTC+8；收敛旧待验证入口，来源保留原核查范围）。按要做的决定查找原始资料；采用条件回对应主专题，历史核查范围见第 6 节。
+> 按要做的决定查找原始资料；采用条件回对应主专题，历史核查范围见第 6 节。
 
 ## 30 秒结论：从问题进入，不从名单安装
 
@@ -55,13 +55,13 @@
 
 | 来源 | 用途与读法 |
 |---|---|
-| [Simon Willison 的博客](https://simonwillison.net) | 查具体实践与可复核产物；[Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/) 和 [2026 年阶段回顾](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)作入口，结论追到项目与运行记录 **[社区：作者经验]** |
-| [Hacker News](https://news.ycombinator.com/) | 按工具、问题和版本找原帖及反例，不设点赞门槛；[Algolia 查询示例](https://hn.algolia.com/api/v1/search?query=claude%20code&tags=story)只用于定位，再读正文和评论 **[社区]** |
+| [Simon Willison 的博客](https://simonwillison.net) | 查具体实践与可复核产物；[Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/) 和 [2026 年阶段回顾](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)作入口，结论追到项目与运行记录 |
+| [Hacker News](https://news.ycombinator.com/) | 按工具、问题和版本找原帖及反例，不设点赞门槛；[Algolia 查询示例](https://hn.algolia.com/api/v1/search?query=claude%20code&tags=story)只用于定位，再读正文和评论 |
 | [Lobsters](https://lobste.rs/t/ai) | 寻找具体技术讨论与不同意见，核对评论指向的原文 **[社区]** |
-| [Latent Space](https://www.latent.space) | 访谈作为作者观点与项目线索；能力和价格回官方来源核对 **[社区／二手]** |
-| [Embrace The Red](https://embracethered.com) | 安全研究追攻击条件、版本和修复，单例不推总体发生率 **[一手：研究者报告]** |
-| [METR](https://metr.org/blog/) | 读原始研究的方法、样本与局限；不同任务和模型不能直接外推，相关判断见 [09](09-review-and-quality.md) **[研究]** |
-| V2EX、知乎、掘金、linux.do、Reddit | 发现额度、接入与协作问题；保存具体原帖和版本，不按用户量或热度判定共识。访问受限时记录缺口，不把摘要当原帖 **[社区；经验：读取边界]** |
+| [Latent Space](https://www.latent.space) | 访谈作为作者观点与项目线索；能力和价格回官方来源核对 |
+| [Embrace The Red](https://embracethered.com) | 安全研究追攻击条件、版本和修复，单例不推总体发生率 |
+| [METR](https://metr.org/blog/) | 读原始研究的方法、样本与局限；不同任务和模型不能直接外推，相关判断见 [09](09-review-and-quality.md) |
+| V2EX、知乎、掘金、linux.do、Reddit | 发现额度、接入与协作问题；保存具体原帖和版本，不按用户量或热度判定共识。访问受限时记录缺口，不把摘要当原帖 |
 
 ## 2. 清单只用于定位候选
 
@@ -80,10 +80,10 @@
 | 资源 | 什么时候值得读 |
 |---|---|
 | [Writing a good CLAUDE.md（HumanLayer）](https://www.humanlayer.dev/blog/writing-a-good-claude-md) | 需要整理项目指令时，结合 [03](03-context-engineering.md) 的加载和效果边界看 **[社区：作者经验]** |
-| [shareAI-lab/learn-claude-code](https://github.com/shareAI-lab/learn-claude-code) | 想理解 Coding Agent 的组成时读实现；教学实现不等于生产配置 **[一手：项目源码]** |
+| [shareAI-lab/learn-claude-code](https://github.com/shareAI-lab/learn-claude-code) | 想理解 Coding Agent 的组成时读实现；教学实现不等于生产配置 |
 | [zebbern/claude-code-guide](https://github.com/zebbern/claude-code-guide) | 查用法线索；命令和版本回官方文档确认 **[社区]** |
-| [obra/superpowers](https://github.com/obra/superpowers) | 研究 Skill 衔接；先读 [24](24-community-workflows.md#2-superpowers重点看-skill-之间怎样衔接) 的采用条件与失败案例，不默认全局强制 **[一手：项目配置；经验：采用边界]** |
-| [Martin Fowler：Exploring Gen AI 系列](https://martinfowler.com/articles/exploring-gen-ai.html) | 比较规格与开发流程的不同取舍，回自己的任务判断 **[社区：作者分析]** |
+| [obra/superpowers](https://github.com/obra/superpowers) | 研究 Skill 衔接；先读 [24](24-community-workflows.md#2-superpowers重点看-skill-之间怎样衔接) 的采用条件与失败案例，不默认全局强制 |
+| [Martin Fowler：Exploring Gen AI 系列](https://martinfowler.com/articles/exploring-gen-ai.html) | 比较规格与开发流程的不同取舍，回自己的任务判断 |
 
 ## 4. 需要额外工具时，先回主专题
 

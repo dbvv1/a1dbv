@@ -1,10 +1,10 @@
 # 11 · 社区脉搏
 
-> 核实 2026-10-22（UTC+8）。**社区材料先用来改具体任务的采用条件：查本页对应情形，再按节内入口进入决策页；热度、关闭的 issue 与个人体感都不单独构成采用依据。** 团队自报、官方文档与源码、研究原文、社区原帖等来源按节列在末尾；核实范围见[来源记录](research/2026-10-12-community-source-records.md#11-社区脉搏的核实范围)，近期事件与新做法见 [13 前沿雷达](13-frontier-radar.md)。
+> **查本页对应情形，再按节内入口进入决策页；热度、关闭的 issue 与个人体感都不单独构成采用依据。** 核实范围见[来源记录](research/2026-10-12-community-source-records.md#11-社区脉搏的核实范围)，近期事件与新做法见 [13 前沿雷达](13-frontier-radar.md)。
 
 ## 当前最高水平：从采用热度追到团队接收
 
-**近期团队参照按场景分别看；跨场景的团队采用最优仍未知。** 2026 年的近期领先参照按场景看：Shopify 的 Quick／Beauchamp、Pilon（6-10）是受限共享；Monzo 的 Agent Chip／Deshayes、Haley（8-13）是非工程师起草后由工程师接收；Imprint 的 small-change／Will Larson（10-17）是窄任务快速审批。三组是不同接收机制，不能排成一条成熟度阶梯。
+**2026 年团队参照按接收场景区分：**Shopify 的 Quick／Beauchamp、Pilon（6-10）是受限共享；Monzo 的 Agent Chip／Deshayes、Haley（8-13）是非工程师起草后由工程师接收；Imprint 的 small-change／Will Larson（10-17）是窄任务快速审批。三组是不同接收机制，不能排成一条成熟度阶梯。
 
 **本仓默认：先让有用产物被接收，再扩大承诺。** 生成、接收、减人审和生产放量分开决定；代码可继续生成，生产放行仍受实际响应和恢复容量约束，不拿使用量代替持续收益。近期 Spotify 复盘（9-16）补充规模化生产反例；四路采用与撤回见[18 §2](18-team-adoption.md#2-推广路线)。
 
@@ -41,7 +41,7 @@
 - **任务不同，偏好也不同。** d-lo 说 Codex 更合自己的 CLI 任务管理方式；beecasthurlbow 的速度感受限定于小型非遗留项目；aykutulis 则认为复杂系统中 Claude 少返工。这些都是历史作者自述。
 - **确有交叉使用，尚不证明值得默认双持。** wek 与 bicepjai 描述交叉检查，但相关评论未附可追查的漏检、修复与复测产物，也没有单工具对照。评审是否值得加一层，见 [09 的采用条件](09-review-and-quality.md#30-秒结论)；没有补上实际缺口，就撤回额外层。
 
-局限：两串自选回复不能估计采用率，也不能区分模型、harness、提示与任务差异的贡献；作者、日期与反证见[来源记录](research/2026-10-12-community-source-records.md#历史口碑不能直接推出双工具采用)。
+两串自选回复不能估计采用率或隔离模型与任务差异；作者、日期与反证见[来源记录](research/2026-10-12-community-source-records.md#历史口碑不能直接推出双工具采用)。
 
 **依据**：[研究：采用判断] 第二工具采用判断；[社区：不同作者原帖] d-lo https://news.ycombinator.com/item?id=47751351、beecasthurlbow https://news.ycombinator.com/item?id=48990675、aykutulis https://news.ycombinator.com/item?id=48995909、wek https://news.ycombinator.com/item?id=48996640、bicepjai https://news.ycombinator.com/item?id=48999094；[社区／研究：证据范围与建议] 4 月原帖 https://news.ycombinator.com/item?id=47750069、7 月原帖 https://news.ycombinator.com/item?id=48989357；核实 2026-10-12。
 
@@ -49,7 +49,7 @@
 
 **先核自己的必要路径，再决定是否迁移；最终日期未定，不保证此前一直可用。** OpenAI 已宣布拟终止对 Cursor 的供模合同，提出 2026-11-12 作为过渡截止日期；这是官方计划与过渡条件，不是 8 月已全面停供。
 
-必要路径要分开核对：Cursor 原生模型入口、编辑器内独立 Codex 扩展、本地自带 API key 的支持范围、费用和数据政策不同，不能互当替代。只有所需能力无法满足时才考虑迁移；收购本身、未核的普遍涨价或用户流失都不构成迁移依据。未实际验证账户可用性；来源与入口限制见[来源记录](research/2026-10-12-community-source-records.md#cursor-供模计划与实际入口2026-10-15-补核)，成本口径见 [02](02-models-and-cost.md#3-订阅额度与成本控制)。
+必要路径要分开核对：Cursor 原生模型入口、编辑器内独立 Codex 扩展、本地自带 API key 的支持范围、费用和数据政策不同，不能互当替代。只有所需能力无法满足时才考虑迁移；收购本身、未核的普遍涨价或用户流失都不构成迁移依据。来源与入口限制见[来源记录](research/2026-10-12-community-source-records.md#cursor-供模计划与实际入口2026-10-15-补核)，成本口径见 [02](02-models-and-cost.md#3-订阅额度与成本控制)。
 
 **依据**：[一手] OpenAI 官方计划与过渡条件 https://help.openai.com/en/articles/20001506-using-openai-models-in-cursor；[研究：采用判断与边界] 来源与入口限制、成本口径（见正文）；核实 2026-10-15。
 

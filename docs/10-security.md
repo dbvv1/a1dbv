@@ -1,12 +1,12 @@
 # 10 · 安全
 
-> 最近核实：2026-10-26（本地只读 MCP 的目录验收）；其余各节保留 2026-10-21 核实日期（UTC+8）。旧事件及平台配置的分项核实范围见[研究记录](research/2026-10-12-development-conditions.md)。
+> 旧事件及平台配置的分项核实范围见[研究记录](research/2026-10-12-development-conditions.md)。
 
 ## 30 秒结论
 
 **✅ 默认采用最小权限与操作系统隔离；审批、提示词和“已开启 sandbox”都不能单独证明隔离完成。** 日常可信项目可用本地沙箱；外来仓库、带秘密的 CI 或无人值守任务，先隔离整个执行环境，再按需要开放目录和网络。第一步按客户端核对有效配置：Claude Code 看 [§3.2](#32-claude-code-沙箱操作手册)，Codex 看 [§3 的权限 profile](#codex-文件排除的采用条件)。
 
-**撤回条件**：工具要靠关闭文件隔离、放开全部 socket、排除整个解释器或暴露生产凭证才能跑通时，暂停该步骤，换无秘密的独立环境；不要把“能运行”当作“仍安全”。本页比较接入、执行与核查机制，不作客户端安全认证。
+**撤回条件**：工具要靠关闭文件隔离、放开全部 socket、排除整个解释器或暴露生产凭证才能跑通时，暂停该步骤，换无秘密的独立环境；不要把“能运行”当作“仍安全”。
 
 **依据**：[研究] 下列官方机制与攻击案例的采用判断；[经验] 采用边界；核实 2026-10-21。
 
@@ -73,7 +73,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 ## 2. 2026 年的真实事件与研究
 
-**用下表核对与自身接入方式相近的攻击面；这些是公开事件与研究摘要，不是工具安全率排名。** 先看事件中的入口、权限和出口，再对照本页防护。
+**用下表核对与自身接入方式相近的攻击面。** 先看事件中的入口、权限和出口，再对照本页防护。
 
 | 事件 | 要点 | 证据 |
 |---|---|---|
@@ -129,7 +129,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 2. 审过必要包后，用 `npm install-scripts approve <包>` 记录默认已安装版本的准入（裸包名可匹配多个已安装版本；只批准所需版本时传明确包版本）；
 3. 核对实际生效后，在原隔离环境中定向重建并验证功能。
 
-已有明确拒绝项时 approve 不会覆盖，需先调整相冲突的拒绝策略；批准只写策略，不会补跑构建。CI 可加 `--strict-allow-scripts` 让新出现的未审脚本失败，不要与 `--ignore-scripts` 混用来期待此检查。已有 pnpm 项目复用 `allowBuilds`／`strictDepBuilds`，无需为此迁移。**局限：准入不验证脚本安全，也不隔离项目脚本或运行期代码；安装通过仍可能缺少被明确拒绝的必要产物。** 见[版本、实际采用与配置优先级](research/2026-10-12-development-conditions.md#陌生依赖安装后仍须隔离测试)。
+已有明确拒绝项时 approve 不会覆盖，需先调整相冲突的拒绝策略；批准只写策略，不会补跑构建。CI 可加 `--strict-allow-scripts` 让新出现的未审脚本失败，不要与 `--ignore-scripts` 混用来期待此检查。已有 pnpm 项目复用 `allowBuilds`／`strictDepBuilds`，无需为此迁移。准入策略不验证脚本内容安全，也不隔离项目自身脚本或运行期代码；安装通过时仍可能缺少被拒绝脚本生成的产物。 见[版本、实际采用与配置优先级](research/2026-10-12-development-conditions.md#陌生依赖安装后仍须隔离测试)。
 
 **依据**：[一手] [Nx 安全公告 GHSA-cxm3-wv7p-598c](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)；[社区：原文] [StepSecurity：Nx 恶意包分析](https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware)；[二手] [BleepingComputer：2,180 个账号受影响](https://www.bleepingcomputer.com/news/security/ai-powered-malware-hit-2-180-github-accounts-in-s1ngularity-attack/)；[经验] 断开环节与采用建议；npm 契约见正文研究记录；核实 2026-10-21。
 
@@ -187,7 +187,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 - **不要混用新旧配置。** 普通配置中，任一已加载 `sandbox_mode`、启动参数 `--sandbox` 或选定配置 profile 中的 `sandbox_mode` 都会让 Codex 使用旧沙箱设置而非 `default_permissions`。托管 `allowed_permission_profiles` 会强制使用权限 profile，是例外；应按部署要求清理冲突，不能把“配置文件里写了 deny”当成已经生效。
 - **按实际执行入口验收。** 确认选中的 profile、工作区与后端；Windows 当前有 MXC／legacy elevated，不能沿用旧的“不支持 Windows”结论。换 CLI、App 或执行环境时，后续验收应在无秘密的隔离样例中确认：允许文件仍可读，指定拒绝文件读取失败；MCP、浏览器、连接器与云环境按各自控制核对。尚未确认时，把真实秘密留在该环境之外。
 
-固定实现与历史入口反例见[研究记录](research/2026-10-12-community-source-records.md#codex-文件排除从关闭请求到采用条件)。关键局限：只核对公开机制与历史反馈，没有执行上述验收，也没有证明当前每个 App 构建均已接入同一策略。
+不同 App 构建需按实际客户端核验，固定实现与历史入口反例见[研究记录](research/2026-10-12-community-source-records.md#codex-文件排除从关闭请求到采用条件)。
 
 **依据**：[一手] Anthropic 安全博客、npm 与 pip／uv 官方契约、[Claude Code 权限说明](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder)、[Codex 权限说明](https://learn.chatgpt.com/docs/permissions)、[Plugin security and trust](https://code.claude.com/docs/en/plugins/security)；[研究] 三要素、采用判断与验收条件；[经验：未执行上述验收] 采用边界；核实 2026-10-21。
 

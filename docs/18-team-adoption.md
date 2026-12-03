@@ -1,10 +1,10 @@
 # 18 · 团队落地与治理
 
-> 核实日期：2026-10-22（UTC+8）。面向在团队或公司推广 AI coding 的人，按接收承诺组织推进路线、准入、成本、效果与人的成长；依据为厂商文档、研究报告与实践者讨论，具体见各节依据行。
+> 面向在团队或公司推广 AI coding 的负责人，按接收承诺组织推进路线、准入、成本、效果与人员成长。
 
 ## 当前最高水平：按接收承诺扩展
 
-**先按要承担的承诺选择试点或放量，不按使用人数或生成量放行。** 团队采用没有统一的自动化升级梯；当前跨场景最优未知。近期领先参照如下，日期均为2026年。
+**先按要承担的承诺选择试点或放量，不按使用人数或生成量放行。** 2026 年团队参照如下：
 
 | 主要选择 | 领先替代与证据 | 决定 |
 |---|---|---|
@@ -13,7 +13,7 @@
 | 缩短常规改动等待 | Imprint small-change／Will Larson，10月17日：限定资格快速审批，结果尚早 | 窄试可验证任务，保留敏感路径与强制审批；普遍免审收益未覆盖 |
 | 扩大生产变更频率 | Spotify／Tyson Singer，9月16日：自动升级过检查仍生产失败，调整恢复与响应安排 | 生成与生产放量分开；按响应和恢复容量窄放量，不据产出扩大生产承诺 |
 
-以上为不同团队的公开自报，不是受控效果实验。主流采用比例未知；本仓选择比较后的可行默认，不要求复制内部平台。团队采用资料包见[P58](research/2026-10-12-community-source-records.md#p58续接生成与生产放量分开)，本页其他主要问题未做完整前沿比较，整页差距仍2。
+以上为不同团队的公开自报，团队采用资料包见[P58](research/2026-10-12-community-source-records.md#p58续接生成与生产放量分开)。
 
 **依据**：[一手] [Shopify Quick／Beauchamp、Pilon（6月10日）](https://shopify.engineering/quick)、[Monzo Agent Chip／Deshayes、Haley（8月13日）](https://monzo.com/blog/building-agent-chip)、[Imprint small-change／Will Larson（10月17日）](https://lethain.com/small-changes/)、[Spotify／Tyson Singer（9月16日）](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)；[研究] 不同团队公开自报的比较与接收边界（P58，见正文）；核实 2026-10-22。
 
@@ -85,13 +85,13 @@ Anthropic 按其地区文档核 workspace 和实际推理设置；原 2026-10-15
 - **API 自动化**：按端点／功能核资格；Files、Batch、服务端 code execution 等不在 ZDR 内却未必自动拒绝请求。零保留任务须避开，成功不代表合规。
 - **Covered Models**：Fable 5／5.1 等默认至少保留30天，第三方云不自动豁免；合资格内部业务有临时 ZDR 过渡，须自身组织明确授权，非长期通用权限。无授权又不能接受保留就选现有 ZDR 下可用模型。
 
-**局限：ZDR 不是所有数据都不留存的承诺，仍有本地记录、管理数据、第三方处理及法律／安全例外；换组织、模型或功能时重核。** 来源、反证与复核触发保留完整范围；不替代具体合同审核。
+ZDR 仍有本地记录、管理数据、第三方处理及法律／安全例外；换组织、模型或功能时须按合同重核。
 
 **依据**：[一手] [Code ZDR](https://code.claude.com/docs/en/zero-data-retention)、[Privacy Center](https://privacy.claude.com/en/articles/8956058-i-have-a-zero-data-retention-agreement-with-anthropic-what-products-does-it-apply-to)、[API 数据保留](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)、[2026-09-01 Covered Models 政策](https://support.claude.com/en/articles/15425695-covered-models)；[研究] [来源、反证与复核触发](research/2026-10-13-cloud-spend-boundaries.md#补充团队准入的数据保留边界)保留完整范围、本节采用边界；核实 2026-10-15（UTC+8）。
 
 ### 模型与输出许可
 
-**引入模型或生成内容时，按实际用途分开核对代码、权重与输出许可。** 准入记录写明版本／计划、输入及依赖授权、地域、营收／主体、署名与终止条件；云服务按适用合同核查。代码可商用不自动放行权重，输出可商用不能反推模型可用于商业生产。游戏授权核查与阶段 F 图像复核有具体反例；2026-10-14 核实的 FLUX.2-klein-9B 许可 §2 仍分别约束模型用途与输出。**局限：分层核查是准入依据，不保证输出独占、不侵权或接收平台批准。**
+**引入模型或生成内容时，按实际用途分开核对代码、权重与输出许可。** 准入记录写明版本／计划、输入及依赖授权、地域、营收／主体、署名与终止条件；云服务按适用合同核查。代码可商用不自动放行权重，输出可商用不能反推模型可用于商业生产。游戏授权核查与阶段 F 图像复核有具体反例；2026-10-14 核实的 FLUX.2-klein-9B 许可 §2 仍分别约束模型用途与输出。输出独占性、侵权风险与接收平台政策须另按发行要求核查。
 
 **依据**：[一手] [FLUX.2-klein-9B 许可 §2](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/blob/main/LICENSE.md)、[游戏授权核查](research/2026-10-14-game-wp1-licensing.md)、[阶段 F 图像复核](research/2026-10-14-game-wp2-2d-assets.md#9-阶段-f-b图像动态事实表)；[经验] 分层准入判断；核实 2026-10-14。
 
@@ -121,7 +121,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 **上述候选依据**：[一手团队自报] [TeamRetro（2026-09-23）](https://www.teamretro.com/blog/claude-md-for-teams/)、[Meta Forum（2026-10-15）](https://engineering.fb.com/2026/10/15/ml-applications/how-meta-built-forum-ai-native-engineering/)；核实 2026-10-27。
 
-**托管下发不等于安全边界（2026-10-15，UTC+8 核对）**：Claude 的 server-managed settings 按实际认证的 Team／Enterprise 组织分发，Console API key CI 不继承 claude.ai 策略；强制约束须核入口并落实到受管端点、沙箱和网络（见 [10](10-security.md)）。**局限：服务端分发仍是客户端控制，未受管设备可绕过；第三方入口另核策略交付方式。**
+**托管下发不等于安全边界（2026-10-15，UTC+8 核对）**：Claude 的 server-managed settings 按实际认证的 Team／Enterprise 组织分发，Console API key CI 不继承 claude.ai 策略；强制约束须核入口并落实到受管端点、沙箱和网络（见 [10](10-security.md)）。服务端分发仍属客户端控制，未受管设备可绕过；第三方入口须另核策略交付方式。
 
 **策略配好了却没生效，先分交付、来源与执行三层。** 先核客户端版本、实际入口和认证所属组织，尤其 CI 的 Console key 不继承 claude.ai 组织策略；只确认凭据类型，不展示值。不要先改个人配置或换认证来绕过限制。
 
@@ -155,7 +155,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 **云预算要区分产品与范围**（2026-10-13 核对）：AWS 新体验 Paid Plan 项目的 spend limit 提供月度税前费用上限；GCP 原生 spend cap 在单个项目的合资格服务上阻止新增用量。采用前确认覆盖范围、停用后果和恢复安排，详见官方来源核对。
 
-**局限**：这些能力不能推广为所有账户和服务通用的账单封顶；尤其 GCP 的延迟超额、执行中请求和持续固定费用仍可能计费。
+注意：GCP 的计费延迟超额、执行中请求和持续固定费用仍可能产生账单，不能视作全账户硬封顶。
 
 **依据**：[一手] [官方资格说明](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)、AWS 与 Google Cloud 预算契约；[研究] [记录](research/2026-10-13-cloud-spend-boundaries.md#补充地区策略交付与订阅赠额)、[官方来源核对](research/2026-10-13-cloud-spend-boundaries.md)、计费与停用边界；核实 2026-10-31（UTC，订阅赠额）；未领取或实跑计费。
 
@@ -170,7 +170,6 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | 评审时间、返工率、PR 体积 | 开发者自评的提速 | METR：主观感受和实测方向都可能相反 |
 | 重复代码、重构比例 | 测试覆盖率 | GitClear 公开材料只作抽检线索；移动占比不等于全部重构量，不设固定配额，见 09 |
 
-这些结果支持同时跟踪交付、评审和可靠性，不能预测本团队会恶化多少，也未证明某项治理措施有效。
 
 **做法**：
 - 在固定的任务集上做小规模对比（同一批任务，用和不用，或新旧配置）；
@@ -228,7 +227,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **职责已交给依赖，旧实现能删吗？** | 核最低支持版本、保存后恢复及删掉的公开接口；本地退出条件误判时，先修判定、保留受影响环境的补偿；删除旧层仍保留异常诊断和预算决策 | Pydantic AI 下游接管：仅历史确定性框架测试；真实重启、外部旧导入迁移未验，跨仓说明未全同步。 |
 | **已有用户收益，可以替换旧功能吗？** | 🧪 按使用场景限定试用；旧平台与设置迁移未覆盖时，先做局部补充，不用新交互替换全部旧路径。新增权限与原生依赖也计入采用条件 | Handy 暂停／降音量比较：暂停已有非作者使用；两份降音量 PR 均未合并，固定实现不等于运行验收或授予权限的建议。 |
 
-交接是否足以支持真实小变更，可按[§6 的接管试点](#6-怎么衡量效果)观察熟悉环境、理解、修改与返工投入；该试点本身尚未证明有效。
+交接是否足以支持真实小变更，可按[§6 的接管试点](#6-怎么衡量效果)观察熟悉环境、理解、修改与返工投入。
 
 **依据**：[一手：固定源码与 CI] [本地退出条件误判](research/2026-10-12-development-conditions.md#上游接管后的退出条件aiohttp-误判修复版本)、[Pydantic AI 下游接管](research/2026-10-12-development-conditions.md#接收者接下来做了什么删除补偿层而非恢复旧测试期待)、[Handy 暂停／降音量比较](research/2026-10-13-handy-retest-adoption.md#体验升级局部补充还是替换旧功能)；[社区] 反馈；[研究] 删除补偿层与替换边界；核实 2026-10-22。
 
@@ -303,7 +302,6 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **职业倦怠** | “Agent 不在干活就觉得浪费时间”的焦虑 | 不以 token 或并行数衡量人；按自己的交付、返工和主动投入比较，不设未经测量的提速倍数目标 |
 | **乐趣和认同** | 社区两极分化：有人觉得讨厌的部分消失了，有人觉得编程不再好玩 | 允许个人选择 AI 的参与程度；把 AI 当结对伙伴而不是代写 |
 
-现有学习实验尚未证明这一练习本身能提升职业开发者的后续维护能力。
 
 **依据**：[社区] HN、V2EX 的技能退化与倦怠讨论、正文 11 的既有取舍；[经验] 学习试用建议；[研究] [现有学习实验](research/2026-10-13-immich-handover.md#补充证据陌生模块学习与下一次修改)未证明练习提升后续维护能力；核实 2026-10-22。
 

@@ -1,6 +1,6 @@
 # 16 · 自建 Agent：什么时候值得、用什么搭
 
-> 核实日期：2026-10-22。整页比较复用、改造与自建，依据为官方契约、团队复盘与独立研究；[比较证据](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)、[既有核查范围](research/2026-10-12-long-task-evidence.md#16-页历史页头)。
+> 整页比较复用、改造与自建，详细证据见[比较证据](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)与[既有核查范围](research/2026-10-12-long-task-evidence.md#16-页历史页头)。
 
 > 前面的章节讲“怎么用现成的 Coding Agent”。这一篇讲**什么时候该自己搭**，以及各家的搭建方式。
 
@@ -41,7 +41,7 @@
 | 权限、凭证与外部写入 | 宿主审批／vault与应用执行的自定义函数 | 宿主覆盖的复用；应用保授权、结果记录和未知结果对账，不把隐藏密钥当授权限制 |
 | 验收、结束与成本 | outcomes、测试／人审；正确补丁但运行超时的反例 | 同时报是否达标、是否结束、真实成本与下一次修改；不以循环返回或API成功判完成 |
 
-整体质量／总投入冠军与主流采用比例仍未知；完整人工成本和当前最高端模型的二改对照还缺，以上条件默认不是效果排名。当前工程取舍、旧代独立实验与当前接口契约的区分见[研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)。
+当前工程取舍、旧代独立实验与当前接口契约的区分见[研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)。
 
 **依据**：[一手：团队自报] [Ramp Laminar 复盘（10-20）](https://builders.ramp.com/post/building-laminar)、[Spotify 6月3日复盘](https://engineering.atspotify.com/2026/6/code-with-claude-coding-is-no-longer-the-constraint)；[研究] [研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)、本节同题比较；核实 2026-10-22。
 
@@ -176,7 +176,7 @@ OpenAI 的对应划分（developers.openai.com）：
 ### 4.5 安全与成本
 
 **先复用现成执行环境的安全、预算与停止机制，再补自己的控制；数据边界不合格的路线直接排除。**
-- **请求超时不等于整项任务截止时间**：先核实际 SDK／传输版本的 `timeout` 限制连接、读写等待还是整次请求，再核 SDK 与应用各自的重试、退避及流读取范围。需要限制整项任务耗时时，优先用现有执行环境的总时限与取消机制，确认覆盖重试等待和工具步骤；仅调小 `timeout` 或设置 `max_retries` 不足以保证按时停止。OpenAI Python SDK 的 HTTPX2 读超时与 Go 的整次请求超时提供不同契约，详见[固定证据](research/2026-10-12-long-task-evidence.md#请求超时重试与整项任务截止时间)。**局限**：这些普通 API SDK／HTTP 客户端契约不代表 Codex／dot 的停止行为；动作结果未知仍按 [20 §9](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)对账。
+- **请求超时不等于整项任务截止时间**：先核实际 SDK／传输版本的 `timeout` 限制连接、读写等待还是整次请求，再核 SDK 与应用各自的重试、退避及流读取范围。需要限制整项任务耗时时，优先用现有执行环境的总时限与取消机制，确认覆盖重试等待和工具步骤；仅调小 `timeout` 或设置 `max_retries` 不足以保证按时停止。OpenAI Python SDK 的 HTTPX2 读超时与 Go 的整次请求超时提供不同契约，详见[固定证据](research/2026-10-12-long-task-evidence.md#请求超时重试与整项任务截止时间)。普通 API SDK／HTTP 客户端契约不等同于 Codex／dot 的停止行为；动作结果未知时按 [20 §9](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)对账。
 - **长期凭证尽量留在执行环境外**：Managed Agents 云沙箱 vault 可在出口替换占位符；限制目标 host，支持时优先只在请求 header 注入。隐藏密钥不等于限制其使用权限；自托管沙箱需自己的凭证处理。
 - **先选预算范围**：Claude CLI／Agent SDK 的运行预算按客户端 API 费用估算，恢复历史费用不纳入本次上限；Managed Agents 则按会话累计公开标价，达到后暂停新增模型请求并保留历史与沙箱。托管仍允许执行中的请求及其工具完成并超额，不能当作总账绝不超支。跨任务额度需应用另行累计。
 - **内网工具不必等于自建循环**：Managed Agents 可自托管沙箱，让执行、文件和网络出口留在己方；但工具输入输出仍发送到 Anthropic 控制面。若要求这些内容也不得出网，这条路径不合适，换 SDK 也不自动改变云模型的数据边界。

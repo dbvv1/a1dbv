@@ -37,7 +37,7 @@
 
 ### 代表机制：按任务采用，不按热度装齐
 
-**先建立反馈，再按缺口选流程、窄 Skill 或语义 MCP，只选当前缺的一层。** 下面都有真实采用或任务对照线索，但总体采用率与净收益未知，顺序不是普及率排名。
+**先建立反馈，再按缺口选流程、窄 Skill 或语义 MCP，只选当前缺的一层。**
 
 | 机制／代表 | 借用的精华 | 从哪里开始／何时不用 | 真实采用或对照 | 本仓范围／评级 |
 |---|---|---|---|---|
@@ -117,7 +117,7 @@
 | QMD 词法／混合检索 | 已有索引且关键词找不到同义内容时再试 | 命中不等于现行结论；检查索引是否落后 | [2.8.3 实试](research/2026-10-22-frontier-trials.md#qmd-hybrid-intake)：混排把旧过程排第一 | 🧪 已知位置先用 `rg`，CPU 建索引和重排耗时见实测 |
 | Lychee离线深链反馈 | 多页改标题后，让Agent连同入链源检查章节入口 | OpenTelemetry生产内部检查与中文技能仓库采用配置 | [0.24.2真实维护](research/2026-10-22-frontier-trials.md#lychee改完文档验链接能否落到那一节)：找出并修复2条旧深链，GitHub渲染回核 | 🧪 按需补片段反馈；不替代内容核实，不验证外链 |
 | OMP 的 LSP 改名预览 | 跨文件迁移前，让 Agent 看见语言服务实际准备改哪些引用 | 官方、实际用户与 [Actual 迁移预览](research/2026-10-22-frontier-trials.md#omp-semantic-runtime) | 🧪 18.12.6 已在真实 JS→TS 需求只读预览；服务在线但返回空编辑，未执行 apply／DAP | 把预览当编辑清单，不当迁移验收；开发别名与真实构建入口分别核对，由类型／运行消费者接收 |
-| DebugMCP standalone | 无IDE时向MCP客户端提供断点／变量工具 | 用户#31的无IDE需求与发布回执，不是普遍收益证明 | [0.1.2与pdb同输入实试](../experiments/python-debugger-entry.md)均完成观察，输出可见性有差别 | 🧪 pdb够用就不装，CLI与扩展Skill须分开 |
+| DebugMCP standalone | 无IDE时向MCP客户端提供断点／变量工具 | 用户#31的无IDE需求与发布回执 | [0.1.2与pdb同输入实试](../experiments/python-debugger-entry.md)均完成观察，输出可见性有差别 | 🧪 pdb够用就不装，CLI与扩展Skill须分开 |
 | Agentation | 把多条页面批注复制给不同编码客户端 | Nodum十月采用为维护者自报 | [3.1.2两条批注导出／刷新实试与截图](../experiments/agentation-feedback.md)，排序后旧标记未跟随对象 | 🧪 原生评论够用就不装，旧定位须复核 |
 | Graphicle | 用跨文件图和行号导航陌生仓库 | 339★及HN 48分／15评为关注快照 | 0.1.4定位与两文件反例已有[真实输出截图](research/2026-10-22-frontier-trials.md#graphicle导航有用影响图需要核对) | 🧪 同名错边仍在，不据图删测试 |
 | GPT with Taste | 为嫌输出啰嗦的人提供明确偏好 | linux.do首帖208 Likes为关注快照 | 隔离安装与恢复已有[真实输出截图](research/2026-10-22-frontier-trials.md#gpt-with-taste安装保文件不代表保有效指令) | 🧪 先保旧配置，不自动合并instructions |
@@ -129,7 +129,7 @@
 | OpenCodeReview delegation | 规则多时由CLI备料、现有Agent评审 | 约4.8万★及迁移自述为采用线索 | 1.13.3输入准备已有[真实输出截图](research/2026-10-22-frontier-trials.md#ocr-delegation-trial) | 🧪 [先对账Git清单](research/2026-10-22-frontier-trials.md#ocr-delegation-trial)，preview可能静默漏项 |
 | [diff-cover](https://github.com/Bachmann1234/diff_cover) | 已有覆盖率的项目，让 Agent 直接看到本次改动里哪些行没执行；先生成当前源码报告，再按固定基线比较 | 10.6.0，Apache-2.0；真实使用线索与候选比较见[记录](collaboration/local-jobs/A-FRONTIER-SELECTION-001.md) | [Datasette 原型](collaboration/local-jobs/A-DATASETTE-TYPED-PARAMS-001.md)已消费当前覆盖率：90 条改动行／0 缺失；完整门禁仍有欠项 | 🧪 须显式设 `--fail-under` 才阻断；行覆盖不证明断言有效 |
 
-版本、耗时、许可及未验范围留在[对应试用记录](research/2026-10-22-frontier-trials.md)，以上均未证明模型质量或完整成本收益。
+版本、耗时、许可及未验范围见[对应试用记录](research/2026-10-22-frontier-trials.md)。
 
 **新候选只补当前缺口：** Agent-Reach 的增量是逐动作核路由与真实正文，当前试验未补回新原文；测试保护反例的增量是识别合法规格更新和等待人的成本。两项均不支持替换本周 Top 5。Agent-Reach 原运行与来源核实为 2026-10-29；测试保护原实验为 10-13～14，本轮 10-29 核固定规则、任务、方法及记录并复算计数，未重跑模型。
 
@@ -171,7 +171,7 @@
 
 ### 当前最高水平与本轮取舍
 
-**当前最优仍未知，原生测量／小修仍是默认。** 前沿比较状态为已比较（质量机会及性能维护资料）、差距2；复用[C11](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)，补近期产物结果、固定实现和同问题条件对照，不据热度称主流最佳。作者、日期、来源、成本和反例详见[P45记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)。共享状态优化的接收与修订另见[该比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)：历史循环产物与十月Agent维修分列。没有当前同预算整体赢家。
+**原生测量／小修仍是默认起点。** 质量机会与性能维护资料见[C11](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)及[P45记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)；共享状态优化的接收与修订另见[该比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
 
 ### 已有配置何时需要复核
 
@@ -310,7 +310,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 
 ## 3. 新兴实践：值得马上试的
 
-**先按任务挑一条马上用；前八项来自同一份厂商建议，不是效果排名。** 下表前八项均据 Anthropic Opus 5.5 用法指南。
+**先按任务挑一条试用；下表前八项均据 Anthropic Opus 5.5 用法指南。**
 
 | 做法 | 来源 | 评级 |
 |---|---|---|
