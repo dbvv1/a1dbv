@@ -294,7 +294,7 @@ git ls-files --others --exclude-standard
 
 实现见 [07](07-workflows.md#2-标准节奏探索--计划--实现--提交-)，并行整合见 [08](08-multi-agent.md#6-操作手册从一个大任务到并行执行)，跨轮接续见 [20](20-codex-long-horizon.md#3-完成条件来自验收原文不能由总结重新定义)。下列告警保护、反馈收齐与循环收敛展开具体入口。
 
-**依据**：[一手／本仓实际采用] [Memos 组件实施与独审](../experiments/memos-reading-adoption.md)（jsdom）及[后续真实匿名页面接收](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#当前执行)（浏览器、实际 PNG、网络与 SQLite；运行 2026-10-25 UTC，非作者范围复核未重演），[Sphinx](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)（真实 CLI，非完整下游链）；[一手／研究] 原生评审、反馈收齐与保留判断的既有来源；[经验] 本路线组合，非评审净收益对照。原核对 2026-10-25；Memos 后续证据回流 2026-10-26，未重跑历史实验。
+**依据**：[一手／本仓实际采用] [Memos 组件实施与独审](../experiments/memos-reading-adoption.md)（jsdom）及[后续真实匿名页面接收](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)（浏览器、实际 PNG、网络与 SQLite；运行 2026-10-25 UTC，非作者范围复核未重演），[Sphinx](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)（真实 CLI，非完整下游链）；[一手／研究] 原生评审、反馈收齐与保留判断的既有来源；[经验] 本路线组合，非评审净收益对照。原核对 2026-10-25；Memos 后续证据回流 2026-10-26，未重跑历史实验。
 
 ### 文档有出处，还要核结论的强度
 
@@ -428,7 +428,7 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 6. **明确指标**：严格通过、部分得分、流程合规、人工可合并性分开；pass@k 是多次中至少一次，实际交付还需要可执行的选择器；pass^k 是多次都过。不显著不等于等效。
 7. **保留可复核记录**：固定输入、补丁/配置 hash、任务×条件×重复编号、模型版本、测试日志、失败类别、重试关系和分析脚本。公开前去除凭据、私人信息与内部路径。
 
-[19 的 E5](19-experiments.md#8-e5公开结果表的离线复核)给出真实 CSV 的取舍敏感性核对；[工作流消融夹具](../experiments/workflow-ablation/)只验证评估器机制，不提供模型效果数据。E1–E3 缺完整原始工件，未独立复现，不宜凭汇总数字推广或声称精确可复现。
+[19 的 E5](19-experiments.md#8-e5公开结果表的离线复核)给出真实 CSV 的取舍敏感性核对；[工作流消融夹具](../experiments/workflow-ablation/)只验证评估器机制，不提供模型效果数据。E1–E3 已补交精简轨迹与汇总（支持算术复核，模型运行未独立重现，边界见 [19](19-experiments.md)）。
 
 **按评估对象选工具**：测 Claude Code 插件／Skill 行为可评估 `claude plugin eval` 的有／无插件对照；它不加载项目 `CLAUDE.md` 等配置，不能直接替代整个工作流的配对评估。运行及模型裁判均耗额度／API 费用，先核预算与报告发布选项；语法、调用次数和评分不等于可交付。范围核对见依据行。
 

@@ -55,7 +55,7 @@ between/tail 回归明确断言消息保持原位，缓存隔离测试区分 use
 - 2026-08-29，[q-p 报告 Qwen 3.8 上再现相似症状](https://github.com/jundot/omlx/issues/2483#issuecomment-5465098630)
 - 2026-08-30，q-p 新开 [#3316](https://github.com/jundot/omlx/issues/3316)，给出真实请求中的 role 序列；这里的解释比“缓存又坏了”更具体
 
-#3316 的配置使用要求 system 位于开头的严格模板。真实序列中有 tool → system → assistant，无法把 system 提醒并到相邻的安全 user 文本。因此，即使 classifier 已接受 tool，且探针已经正确识别模板不支持，程序仍会落入前置合并 fallback，失去这一部分的前缀复用收益。
+`#3316` 的配置使用要求 system 位于开头的严格模板。真实序列中有 tool → system → assistant，无法把 system 提醒并到相邻的安全 user 文本。因此，即使 classifier 已接受 tool，且探针已经正确识别模板不支持，程序仍会落入前置合并 fallback，失去这一部分的前缀复用收益。
 
 ### 第二个边界与第一个漏项必须分开
 

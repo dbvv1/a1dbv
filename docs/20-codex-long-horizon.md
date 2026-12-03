@@ -238,7 +238,7 @@ dot 的 Pause 只停止当前主任务；需要停止委派任务或未来排程
 
 ✅ 阶段成果形成后，继续可独立推进的授权工作；平台边界导致停止时记录暂停和接续点。🧪 可对确定性缺口试受限 Stop 检查，避免无条件催促循环。
 
-#52345 报告知道未完成仍结束，#50771 记录承认修正后没有行动；源码存在 `needs_follow_up` 与 Stop hook 续接路径。局限：补写标准或另一个 LLM 判“通过”都不能替代执行与验证；部署根因仍需复现，见[证据核对](research/2026-10-10-codex-continuity.md)。
+`#52345` 报告知道未完成仍结束，#50771 记录承认修正后没有行动；源码存在 `needs_follow_up` 与 Stop hook 续接路径。局限：补写标准或另一个 LLM 判“通过”都不能替代执行与验证；部署根因仍需复现，见[证据核对](research/2026-10-10-codex-continuity.md)。
 
 **依据**：[一手] [官方停止范围](https://learn.chatgpt.com/docs/dots/controls#stop-work)、官方 Goals 指南、app-server 源码；[社区] #52345、#50771；[一手] 源码 `needs_follow_up` 与 Stop hook 续接路径；[研究] 采用判断；[经验] 设计；核实 2026-10-22。
 
