@@ -1,6 +1,6 @@
 # Unreal AI 工具链
 
-> 依据（核实截至 2026-10-15）**[一手]**：
+> 依据（核实截至 2026-10-15）：
 > - Epic 官方文档 [MCP in Unreal Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-mcp-in-unreal-editor)（UE 5.8）、[UE 5.8 发布说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-5-8-release-notes)、[5.8 发布帖](https://forums.unrealengine.com/t/unreal-engine-5-8-released/2729274)（含 5.8.1 修复记录）；
 > - 克隆阅读了 Epic 的 [unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin)（3 个 Skill + SessionStart Hook）。
 >
@@ -8,7 +8,7 @@
 
 ## 1. 官方：Unreal MCP（UE 5.8，实验性）🧪
 
-UE 5.8（2026-06-17）在编辑器进程里内置了一个 MCP 服务器。插件在源码、`.uplugin` 和控制台命令里的名字是 `ModelContextProtocol`，插件浏览器里显示为 **Unreal MCP**。官方提醒：**实验性功能，很多特性不完整，API 和数据格式随时可能变化** **[一手]**。
+UE 5.8（2026-06-17）在编辑器进程里内置了一个 MCP 服务器。插件在源码、`.uplugin` 和控制台命令里的名字是 `ModelContextProtocol`，插件浏览器里显示为 **Unreal MCP**。官方提醒：**实验性功能，很多特性不完整，API 和数据格式随时可能变化**。
 
 ### 1.1 架构
 
@@ -29,11 +29,11 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 
 - **必须同时启用 `AllToolsets`**（或单独的工具集插件），否则服务器能启动但没有任何工具。
 - **工具搜索默认开启**：`tools/list` 只返回 `list_toolsets`、`describe_toolset`、`call_tool` 三个元工具，Agent 按需发现。关掉后会一次性公开所有工具，“初始 schema 体积会大得多”。
-- **同资产／有依赖的修改串行；独立调用仅在工具支持时并发。** 官方文档仍不建议重叠请求，较新的 [2026-09-17 官方 Skill](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)允许安全独立并发并提醒异步操作会重叠、完成顺序不保证；保留这一区别，不把串行 dispatch 等同于整个作业串行。**[一手＋经验]**
+- **同资产／有依赖的修改串行；独立调用仅在工具支持时并发。** 官方文档仍不建议重叠请求，较新的 [2026-09-17 官方 Skill](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)允许安全独立并发并提醒异步操作会重叠、完成顺序不保证；保留这一区别，不把串行 dispatch 等同于整个作业串行。
 - 默认开启遥测：`ModelContextProtocol.EnableAnalytics` 默认为 `true`，需要的话可以关掉。
 
 ### 1.2 配置步骤
-先确认当前工程确实缺少交互式入口；已有 Editor Python／测试能完成就沿用。以下是经批准后的配置流程，不能用安装 Skill 成功代替引擎端检查。**[一手／经验：见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)]**
+先确认当前工程确实缺少交互式入口；已有 Editor Python／测试能完成就沿用。以下是经批准后的配置流程，不能用安装 Skill 成功代替引擎端检查。（见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)）
 
 1. 插件浏览器中启用 **Unreal MCP** 与任务所需的工具集，按提示启用依赖并重启。`AllToolsets` 是加载全部默认工具集的便利入口，不是必须全开的安全前提。
 2. 默认按需启动；仅需持续连接时才在 Editor Preferences → General → Model Context Protocol 打开 **Auto Start Server**。按需可在控制台执行 `ModelContextProtocol.StartServer [port]`。命令行参数也可以：`-ModelContextProtocolStartServer`、`-ModelContextProtocolPort=N`。
@@ -53,15 +53,15 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 - Epic 插件里的 `create-toolset` Skill 能生成脚手架，并给出四条设计原则（Clean、Complete、Composable、DRY，见 [01 引擎对比](../01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)）。
 
 ### 1.4 一个容易被忽略的能力：打包后的游戏也能跑 MCP
-插件分三个模块，其中 `ModelContextProtocol` 和 `ModelContextProtocolEngine` 是**运行时模块**。**打包（cooked / shipping）后的游戏可以在启动时调用 `IModelContextProtocolModule::StartServer()` 托管 MCP 服务器**。工具要用 `IModelContextProtocolModule::AddTool()` 显式注册，这种情况下工具不经过工具搜索，会直接全部公开 **[一手]**。
+插件分三个模块，其中 `ModelContextProtocol` 和 `ModelContextProtocolEngine` 是**运行时模块**。**打包（cooked / shipping）后的游戏可以在启动时调用 `IModelContextProtocolModule::StartServer()` 托管 MCP 服务器**。工具要用 `IModelContextProtocolModule::AddTool()` 显式注册，这种情况下工具不经过工具搜索，会直接全部公开。
 
-**🧪 仅在打包版缺少必要观察或动作入口时评估**：先复用现有自动化测试与调试入口；需要时在开发版或测试版注册“导出游戏状态、注入玩家动作、加载测试场景”等窄工具，不因支持 MCP 就改造整套试玩架构。工具调用也不等于真实设备输入或体验已通过，按 [02 验证与试玩](../02-verification-and-playtesting.md) 的待证事实选择验证。**[研究：采用边界]** ⚠️ 不要把它打进正式发行版：没有认证。
+**🧪 仅在打包版缺少必要观察或动作入口时评估**：先复用现有自动化测试与调试入口；需要时在开发版或测试版注册“导出游戏状态、注入玩家动作、加载测试场景”等窄工具，不因支持 MCP 就改造整套试玩架构。工具调用也不等于真实设备输入或体验已通过，按 [02 验证与试玩](../02-verification-and-playtesting.md) 的待证事实选择验证。 ⚠️ 不要把它打进正式发行版：没有认证。
 
 ### 1.5 已知限制（官方）
 - 只支持 HTTP 和 SSE，**不支持 stdio 和 WebSocket**；
 - 默认只接受本机连接，拒绝非回环的 Origin，**没有认证层**；
 - 内置工具集没有提供 MCP 的 Resources 和 Prompts；
-- 5.8.1 修复了 `tools/call` 响应分帧的问题，并在工具脚本执行期间禁用事务 **[一手：5.8.1 修复记录]**。**请用 5.8.1 及以上。**
+- 5.8.1 修复了 `tools/call` 响应分帧的问题，并在工具脚本执行期间禁用事务。**请用 5.8.1 及以上。**
 
 ### 1.6 调试
 - Output Log 里的 `LogModelContextProtocol`（`Log LogModelContextProtocol Verbose` 提高详细程度）；
@@ -72,7 +72,7 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 ```
 /plugin install unreal-engine-skills-for-claude-code@claude-plugins-official
 ```
-团队可以在 `.claude/settings.json` 里写 `"enabledPlugins": {"unreal-engine-skills-for-claude-code@claude-plugins-official": true}`，信任项目的成员会被提示自动安装 **[一手]**。
+团队可以在 `.claude/settings.json` 里写 `"enabledPlugins": {"unreal-engine-skills-for-claude-code@claude-plugins-official": true}`，信任项目的成员会被提示自动安装。
 
 | 组成 | 作用 |
 |---|---|
@@ -81,13 +81,13 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 | `unreal-skill` Skill | 写**引擎内的 Agent Skill**（UAsset 或 Python 类），供编辑器里的 Agent 通过 `AgentSkillToolset` 加载 |
 | SessionStart Hook | 从当前目录向上找 `.uproject`，注入“这是 UE 项目，遵循 UE 约定”的提示，并提醒是否需要生成 `.mcp.json`；需要 bash（Windows 用 Git Bash 或 WSL） |
 
-可选的**代理**（`Engine/Plugins/Experimental/ModelContextProtocol/Extras/Proxy`）：编辑器重启时保持客户端会话不断开。注意：代理在线不代表 Unreal 可达，要用只读工具调用确认 **[一手]**。
+可选的**代理**（`Engine/Plugins/Experimental/ModelContextProtocol/Extras/Proxy`）：编辑器重启时保持客户端会话不断开。注意：代理在线不代表 Unreal 可达，要用只读工具调用确认。
 
 ## 3. 5.8 里其他和 AI 工作流相关的功能
 
 | 功能 | 状态 | 和 AI 的关系 |
 |---|---|---|
-| **Sandboxes** | 5.8 新增 | 隔离的工作区：在里面随便改，只把想保留的改动合回项目，可以导出给同事。**很适合让 Agent 做探索性修改**，不污染主项目和版本控制 **[一手：发布说明]** |
+| **Sandboxes** | 5.8 新增 | 隔离的工作区：在里面随便改，只把想保留的改动合回项目，可以导出给同事。**很适合让 Agent 做探索性修改**，不污染主项目和版本控制 |
 | Terminal 插件 | 5.8 | 编辑器内终端，可以直接跑 Claude Code |
 | Editor Python 脚本 | 成熟 | MCP 工具集和批处理的基础；5.8 新增 `CreateAsset` 的 `bOverwriteExisting` 等**方便自动化**的选项 |
 | Learning Agents | 持续更新 | 用强化学习或模仿学习训练 NPC（运行时 AI，不是编码辅助） |
@@ -97,7 +97,7 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 
 ## 4. Epic 在 UEFN（堡垒之夜创作）上的 AI 功能
 
-**和 UE 主线不是同一条产品线，但代表 Epic 的方向** **[二手]**：
+**和 UE 主线不是同一条产品线，但代表 Epic 的方向**：
 - **Conversations**（原名 Persona device，2026-04 的 v40.20 作为实验功能上线）：玩家可以用麦克风和 NPC 实时对话。报道称角色逻辑由 Google 的模型驱动、语音用 ElevenLabs，Verse API 可以让 AI 角色记住玩家行为、按语音指令开门、动态调整难度。
 - **Epic Developer Assistant**：帮助编写 Verse 代码的助手（2025 年 Beta），当前状态未确认。
 
@@ -111,15 +111,15 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 | [chongdashu/unreal-mcp](https://github.com/chongdashu/unreal-mcp) | **2025-04** | 早期最流行的方案之一，已停止更新 | ⛔ 有官方 MCP 后不建议新用 |
 | [boocs/unreal-clangd](https://github.com/boocs/unreal-clangd) | 2026-06 | VS Code 的 clangd 配置扩展；作者提到 **5.8 预编译版不再附带引擎源码的 response 文件**，影响对引擎源码的支持 | 🧪 用 VS Code 时参考 |
 
-**UnrealClaude 的脚本审批不等于宿主只读。** 固定源码中，脚本自动批准默认关闭，但内置聊天启动配置同时设置跳过 Claude 权限并允许 Write／Edit／Bash；两层不能相互替代。采用前先审查目标快照的宿主与桥权限，不能仅因有脚本弹窗就认为所有修改都逐次批准。插件为 MIT；锁定桥子模块另加可见署名及集成披露条件，不能笼统当纯 MIT，且不替代引擎及模型服务条款；源码快照不是已验证的发行包。**[一手／研究：固定源码、采用反例及局限见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)]**
+**UnrealClaude 的脚本审批不等于宿主只读。** 固定源码中，脚本自动批准默认关闭，但内置聊天启动配置同时设置跳过 Claude 权限并允许 Write／Edit／Bash；两层不能相互替代。采用前先审查目标快照的宿主与桥权限，不能仅因有脚本弹窗就认为所有修改都逐次批准。插件为 MIT；锁定桥子模块另加可见署名及集成披露条件，不能笼统当纯 MIT，且不替代引擎及模型服务条款；源码快照不是已验证的发行包。（固定源码、采用反例及局限见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)）
 
 ## 6. IDE 和代码智能
 
 | 方案 | 说明 |
 |---|---|
-| **JetBrains Rider** | 理解 UBT、反射宏，和 Live Coding 配合好；社区常见组合是“Rider 负责调试和导航，Claude Code 在终端里写代码” **[社区]** |
+| **JetBrains Rider** | 理解 UBT、反射宏，和 Live Coding 配合好；社区常见组合是“Rider 负责调试和导航，Claude Code 在终端里写代码” |
 | Visual Studio + Visual Assist | 传统方案 |
-| VS Code / Neovim + clangd | 用 UBT 的 `GenerateClangDatabase` 模式生成 `compile_commands.json`；需要先完整编译一次（否则缺少 UHT 生成的头文件）；clangd 版本要和引擎要求的 LLVM 版本对应 **[社区]** |
+| VS Code / Neovim + clangd | 用 UBT 的 `GenerateClangDatabase` 模式生成 `compile_commands.json`；需要先完整编译一次（否则缺少 UHT 生成的头文件）；clangd 版本要和引擎要求的 LLVM 版本对应 |
 
 **对 Agent 最重要的一点**：Claude Code 的 LSP 插件能否正确解析 UE 代码，取决于 `compile_commands.json` 是否正确。如果解析不了，**退而求其次的可靠方法是让 Agent 直接 grep 引擎头文件**（安装版在 `Engine/Source` 下有头文件）确认 API。
 
@@ -136,12 +136,12 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 
 ## 8. 二次资产导入：先定覆盖策略，再选 Agent 入口
 
-**✅ 批处理优先复用 Editor Python 与现有 importer；🧪 按目标格式评估 Interchange。** [官方 Interchange](https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine?lang=en-US)已有 pipeline stack、Python 示例与材料／骨架冲突预览。已有脚本足够就不自建 MCP，不因“支持自动化”重建被 Blueprint/场景引用的资产。**[一手＋经验]**
+**✅ 批处理优先复用 Editor Python 与现有 importer；🧪 按目标格式评估 Interchange。** [官方 Interchange](https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine?lang=en-US)已有 pipeline stack、Python 示例与材料／骨架冲突预览。已有脚本足够就不自建 MCP，不因“支持自动化”重建被 Blueprint/场景引用的资产。
 
-- [UAssetImportTask](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Editor/UnrealEd/UAssetImportTask)把替换资产与替换导入设置分开；走 Interchange 时 task 的 DestinationName 被忽略，名称需在 pipeline 配置。异步导入等待完成再读实际输出。**[一手]**
-- [FImportAssetParameters](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/InterchangeEngine/FImportAssetParameters)可指定 ReimportAsset、来源索引和 OverridePipelines；不要把不同参数类型的同名字段当同一契约。**[一手]**
-- [重导入策略](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/InterchangeCore/EReimportStrategyFlags)可选择只换源数据、重应用 pipeline 属性，或保留上次导入以来编辑器修改过的属性。程序员在引擎内调整过的材料、碰撞或挂点应明确归属，再回读真实结果。**[一手＋经验]**
+- [UAssetImportTask](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Editor/UnrealEd/UAssetImportTask)把替换资产与替换导入设置分开；走 Interchange 时 task 的 DestinationName 被忽略，名称需在 pipeline 配置。异步导入等待完成再读实际输出。
+- [FImportAssetParameters](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/InterchangeEngine/FImportAssetParameters)可指定 ReimportAsset、来源索引和 OverridePipelines；不要把不同参数类型的同名字段当同一契约。
+- [重导入策略](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/InterchangeCore/EReimportStrategyFlags)可选择只换源数据、重应用 pipeline 属性，或保留上次导入以来编辑器修改过的属性。程序员在引擎内调整过的材料、碰撞或挂点应明确归属，再回读真实结果。
 
-- **旧骨骼FBX跨导入器二改失败，先比较路由与补丁。** 命中UE-325794的旧版本可用 `Interchange.FeatureFlags.Import.FBX false` 仅回退FBX，无须禁整个插件；官方目标修复为5.7。5.7的legacy路径另有UE-349466，列入5.7.2热修，故不长期锁旧入口或自动删除重建骨架。先保旧资产，验实际层级和动画引用；具体回执与局限见[WP9 §4.3](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好)。[一手／研究；2026-10-20，未运行引擎]
+- **旧骨骼FBX跨导入器二改失败，先比较路由与补丁。** 命中UE-325794的旧版本可用 `Interchange.FeatureFlags.Import.FBX false` 仅回退FBX，无须禁整个插件；官方目标修复为5.7。5.7的legacy路径另有UE-349466，列入5.7.2热修，故不长期锁旧入口或自动删除重建骨架。先保旧资产，验实际层级和动画引用；具体回执与局限见[WP9 §4.3](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好)。
 
-注意这些策略不保证材料槽、骨架或动画改名后的语义合并，官方指南仍将 FBX Interchange 标为实验性；引擎／importer 迁移须与普通替换分开，详见 [WP9 研究](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。**[一手＋经验]**
+注意这些策略不保证材料槽、骨架或动画改名后的语义合并，官方指南仍将 FBX Interchange 标为实验性；引擎／importer 迁移须与普通替换分开，详见 [WP9 研究](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。

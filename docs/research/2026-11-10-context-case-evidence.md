@@ -19,7 +19,6 @@ git hash-object --no-filters received-page.md
 
 **依据**：[Git 固定版本与对象定位](https://git-scm.com/docs/git-rev-parse)、[不经过过滤器的内容标识](https://git-scm.com/docs/git-hash-object)；[固定页面](https://github.com/dbvv1/a1dbv/blob/d0b9651b5db9039975d1abde4efe8f0cfd3a43b8/docs/decisions/context-management.md)。2026-10-30 实跑同版／异版文件对照；2026-11-04 按 Git 官方建议加入 `--end-of-options`，本仓复验 HEAD／远端跟踪 ref 可解析，缺失 ref／选项形输入拒绝；检查只确认提供的文件内容，接收端附文与模型实际加载仍按可观察证据判断。
 
-
 ## 客户端搜索、重载与图片估算
 
 **Cursor 的“零结果”和“拒绝读取”分开排查。** 历史 worktree 帖报告 `Read` 能读、`Grep/Glob` 却为零，工作人员确认搜索索引故障；另一帖中，用户移除 `.cursorignore` 的 `worktree/*` 后文件工具恢复，只是该用户的自报。不要据此统一删除忽略规则。先确认同一工作树、同一文件与符号，再核项目、全局及已启用的父目录忽略规则；有意排除或权限拒绝时停下确认，不改用 shell/MCP 绕过。文档说明这些工具未必受 `.cursorignore` 约束，因此 shell 读得到不能证明 Agent 已获准读取。
@@ -32,7 +31,6 @@ git hash-object --no-filters received-page.md
 
 **图片估算依据**：[Cline 修复](https://github.com/cline/cline/pull/14520)、[4.1.24 发布](https://github.com/cline/cline/releases/tag/v4.1.24)、[同请求与缓存口径](https://github.com/cline/cline/issues/14979)、[本仓固定源码离线对照](../collaboration/archive/inbox-through-2026-11-25.md#cline-image-token-estimate)，核实 2026-10-28。v4.1.20／v4.1.24 相同文本加一张 192×128 合成 PNG 的请求估算为 32,926／1,662；正常路径的 1,600 token／图是内部定额，文本仍按字符估算。真实压缩时机、恢复质量及服务端用量待验。10-31 补核[原使用者后续回执](https://github.com/cline/cline/issues/14979#issuecomment-6473972321)：旧扩展的 1.2–1.5 倍报告不能套到 CLI；CLI 3.0.73 两次自报约 1.08／1.04 倍，非同负载比较。
 
-
 ## 检查点与 SDK 的证据边界
 
 自己用 SDK 实现接续时，还要分别核 fork 写出的引用与读取接口实际返回的消息。[Claude Agent SDK 的组合接收](../../experiments/claude-session-receipt/README.md)中，单修 fork 或单修 read 均漏掉压缩明确保留的消息；两项已有补丁组合后，disk／内存 store 的 fork→read 才完整。此为公开合成数据的 SDK 实测，真实 CLI／模型接续未验；核实 2026-11-02。
@@ -40,7 +38,6 @@ git hash-object --no-filters received-page.md
 **依据**：[Codex 固定压缩提示](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/compact/prompt.md)、[Claude 引用](https://code.claude.com/docs/en/common-workflows#reference-files-and-directories)与[压缩重载](https://code.claude.com/docs/en/context-window#what-survives-compaction)、[Codex 文件入口](https://learn.chatgpt.com/docs/developer-commands#interactive-shortcuts)、[既有恢复包](../20-codex-long-horizon.md#4-恢复包必须包含最新任务而非最长历史)，核实 2026-10-26。 Claude 文件引用限额与压缩重读范围于 2026-11-04 复核官方文档；未实跑客户端，不据此提升本页评级。
 
 **优先核限制：任务得分稳定，摘要仍可能丢掉工作方法和禁改范围。** [10 月压缩研究](https://arxiv.org/html/2610.31778v1) §4.2／§5 与[改造版 OpenCode](https://github.com/aisa-group/compaction/blob/main/docs/COMPACTION.md)，核实 2026-10-28。该研究的任务实验仅含少量任务及 Opus 4.6、GPT-5.3-Codex、GPT-5.4 等模型，1M 模型只用到窗口的 16%–38%；44 条真实会话用 LLM 判分，未测约束丢失对最终结果的影响。本仓未复现，不据此设通用阈值。
-
 
 ## Chat Completions 续接的离线实测
 
@@ -56,6 +53,5 @@ git hash-object --no-filters received-page.md
 **本仓尚未试用这条原生侧问路线，保持候选。** 独立作者在 Cursor 3.22.7 的短对话中验证了父背景取回和 `@` 回传，回传实际读取了会话记录；没有验证运行中不打断、长对话或重启恢复，不据此承诺提效。
 
 **依据**：[官方 Claude `/btw` 的上下文与工具范围](https://code.claude.com/docs/en/interactive-mode#side-questions-with-btw)、[Cursor 侧聊与回传](https://cursor.com/help/ai-features/side-chats)、[3.11 原生入口与默认行为](https://cursor.com/changelog/side-chat)；[独立作者 3.22.7 操作记录](https://dev.classmethod.jp/en/articles/cursor-side-chat-context/)（2026-10-12）、[3.11 云端入口反馈及官方回应](https://forum.cursor.com/t/3-11-side-chats-unavailable-in-cloud-agent-remote-control/165571)（2026-07-13，历史限制）；核读 2026-11-09。
-
 
 已有[检查器定位](https://github.com/dbvv1/a1dbv/blob/b318ca9ea8525ccb2dd837572823893a99b2dc25/docs/decisions/context-management.md#第一步给任务入口让-agent-按需找原文)与[Graphify 试用](../../experiments/graphify-code-map/README.md)只保留各自验证范围，不证明通用上下文收益。

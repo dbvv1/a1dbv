@@ -284,7 +284,6 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 
 来源与日期：2026-10-25 UTC，实际运行本目录所链源；一手 [1.8 发布](https://github.com/RodZill4/material-maker/releases/tag/1.8)、[固定参数解析](https://github.com/RodZill4/material-maker/blob/7d6daae3c74c09720afe4138ce09699ab3591ce1/parse_args.gd)、[固定 MIT 许可](https://github.com/RodZill4/material-maker/blob/7d6daae3c74c09720afe4138ce09699ab3591ce1/LICENSE.md)与社区 [#1506](https://github.com/RodZill4/material-maker/issues/1506)。旧动态事实保各自日期，编辑器许可不覆盖任意社区材料。10-26 消费保真补验依据上述实际脚本及 Blender 4.3.2 [Brick](https://github.com/blender/blender/blob/v4.3.2/intern/cycles/kernel/svm/brick.h)／[Bump](https://github.com/blender/blender/blob/v4.3.2/intern/cycles/kernel/svm/displace.h)固定实现。
 
-
 ## 三、第二次修改：留下什么源文件，什么情况下撤回
 
 [经验] 每种资源保留原始图／材质图／特效源、精确版本、seed、参数、输入权利、导出预设与引擎资产身份。Seed只帮助重现同设置，不保证换模型或换提示后其他部分不变。
@@ -490,7 +489,6 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 
 [研究] 对照既有路径与候选路径时，固定目标设备、画面和并发，记录实际绘制路径、draw calls／SetPass、shader variants、CPU／GPU 帧时间及驻留内存。只在对应热点和预算改善、状态正确且维护可承受时保留迁移；只有计数器下降而帧时间未改善，或出现更多恢复例外时撤回。
 
-
 ## 重复纹样补研：坐标失败与采样重复分开
 
 核实：2026-10-18（UTC+8）。GA／GB，主线二／三。改变材质页的回退选择：三平面或 UV 映射已经合适、源材质本身可用而大面积周期明显时，先比较素材变体、更多非重复内容和随机分块混合，不把所有重复缺陷都归成需要重新展开 UV 或生成整套资产。[研究]
@@ -503,7 +501,7 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 | 必须有较大连续、非重复区域 | 真正含更多独特内容的纹理／资产 | 内容生产和内存；只提高分辨率或放大同一纹样不等于增加独特内容 |
 | 随机／近随机自然表面，主要缺陷是周期 | 🧪 随机偏移分块、按需旋转及混合的适配候选 | 额外采样／过滤、可能的预处理与移植；重影、色偏、方向接缝或预算不合格则退回前两路 |
 
-这是机制与任务条件的比较，不是质量／成本实测排名。随机采样不创造正确几何或指定语义位置，正确 UV 也不会自动打破源图案的周期；两类失败分别处理。[研究]
+随机采样不创造正确几何或指定语义位置，正确 UV 也不会自动打破源图案的周期；两类失败分别处理。[研究]
 
 ### 原方案：减少重复，不保证保住指定结构
 
@@ -543,7 +541,7 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 | 慢放跳变，普通混合仍双影明显 | 匹配帧列的运动图驱动帧间扭曲，再混合 | 轮廓外溢、显隐错误或预算不合就退回 |
 | 相邻帧变化太大或数据不可靠 | 已有合格源增加时间采样重烘焙；否则换源／缩短慢放 | 同尺寸图集加格数会减少单帧像素；保持像素则增加存储需求 |
 
-以上是条件推导，不是三个方案的同题实测排名。运动图估计中间画面，不补回新视角、隐藏几何或正确命中时间；循环与消失阶段也要单独核。[研究]
+运动图估计中间画面，不补回新视角、隐藏几何或正确命中时间；循环与消失阶段也要单独核。[研究]
 
 [Klemen Lozar 2015 原作者教程](https://www.klemenlozar.com/frame-blending-with-motion-vectors/)认为普通动画／crossfade 足以承担多数短暂 gameplay 特效，慢镜头和长时间大效果才更需要运动插值；代价含 shader 与纹理内存。其旧流程包含合成、遮罩、模糊及调试，不能作为零手修成功案例；页面新增 TFlow 入口也不等于本轮核完其许可或生产质量。[一手／研究]
 
@@ -584,7 +582,6 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 [Epic Paragon hair历史示例（4.27文档）](https://dev.epicgames.com/documentation/en-us/unreal-engine/photorealistic-character?application_version=4.27)采用masked＋动态dither，依赖TAA多帧收敛并承认运动伪影；边缘淡出还靠配套头皮纹理遮补。它说明质量代价，不证明任意cards零手修；缺配套源时换资产，不要求程序员补画头皮。[一手／研究]
 
 **二改与撤回。** 现有兼容MSAA路线才按轮廓缺口比较A2C；转视角、近远距离、风动、交叠及阴影一起验。远处覆盖缩失可另比较Unity[保覆盖mip](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/TextureImporter-mipMapsPreserveCoverage.html)，它不修排序。薄丝／密度损失、时域伪影或预算不合就撤回材质迁移，换配套成熟资源或接受不透明几何的风格限制。第二次换纹理或密度后重验，不只看静帧；当前仍是公开契约／作者报告，未执行这些验收。[研究]
-
 
 ## 纹理交付实试：颜色标签之外还要验实际数据
 

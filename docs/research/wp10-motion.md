@@ -547,7 +547,6 @@ Human Fall Flat 开发者在 [2017-10-27 回复 #9](https://steamcommunity.com/a
 
 [研究] 本节另未运行 shader。
 
-
 <a id="63"></a>
 
 ## 信号取舍补研：呈现设置保住玩法信息，辅助规则另有承诺
@@ -831,7 +830,6 @@ Unity 6.3 [Audio设置](https://docs.unity3d.com/6000.3/Documentation/Manual/cla
 
 [研究] 未测筛选成本、帧时或辨识；0.5.6 留代码不证明全版无回归，历史试玩不覆盖目标设备。不排名全体／选择性插值或推断 AI 收益。
 
-
 <a id="arcade-vehicles"></a>
 
 ## 街机车辆：先比现成控制模型，再决定是否窄取规则
@@ -922,7 +920,6 @@ Unity 6.3 [Audio设置](https://docs.unity3d.com/6000.3/Documentation/Manual/cla
 4. 第二次只改车长或奖励门槛，复核碰撞对应、旧路线、提示和恢复。新手判断路线与时机，熟练者判断选择是否保留；脚本通过不等于好玩。
 
 [弯道机制图](../img/2026-10-23-racing-corner.svg)呈现入口—弯中—出口与三方向；图为机制示意，非实测轨迹。**未验证：目标设备成本、真实操控、AI二改工时与玩家收益；专业玩家同构建一手反例仍缺，不以来源数、热度或完成清单代替效果。**[研究]
-
 
 <a id="star-rush-hud-case"></a>
 
@@ -1102,7 +1099,6 @@ Unity 包的 UCL／Unity-dependent 条件、Celeste64 代码与资产分开许�
 复跑纯控制：`node experiments/game-audio-lifecycle.mjs`。另有[静态离线页](../../experiments/game-audio-lifecycle.html)，通过本地静态服务打开后用原生 `OfflineAudioContext` 将常量循环缓冲渲染到内存，显示两条路径的断言 JSON；它不播放声音、不请求麦克风、不取外部资源。**本仓浏览器离线渲染已通过：48kHz、双通道、144000帧，12个检查点与预期相符，见[原始结果](../../experiments/game-audio-lifecycle-results.json)。Unity／UE／FMOD／Wwise运行、真实资源听感和设备输出未测。** [W3C Web Audio](https://www.w3.org/TR/webaudio/#OfflineAudioContext)的离线缓冲与实际输出是不同验收面。
 
 **探索回执：** 截至2026-10-23，核Unity／UE／FMOD官方文档、Sandfall团队采访、FMOD 2024／2026原帖与Howler固定源码；中文社区实践页未完整读到，B站只取得说明未听看，未拿它们支撑技术结论；A Sound Effect 长访谈正文不可读，不使用检索摘要补出制作细节。当前最高制作水平未知，默认胜出的是此范围下已有原生能力与最小项目规则。[研究]
-
 
 <a id="p127-sensor-crossing"></a>
 

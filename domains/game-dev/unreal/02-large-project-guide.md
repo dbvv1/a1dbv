@@ -1,7 +1,7 @@
 # 大型 Unreal 项目 × AI 落地指南
 
 > 目标与 Unity 指南一致（核实截至 2026-10-15）：让 Agent 在大型 UE 项目里**看得见、改得对、验得了、回得去**。通用方法见主干 [07 工作流](../../../docs/07-workflows.md)，这里只写 UE 特有的部分。
-> 命令行用法来自 Epic 官方文档 **[一手]**；Build.bat 的参数和目录约定属于 UE 开发的通用做法 **[经验]**，请以你的引擎版本为准。
+> 命令行用法来自 Epic 官方文档；Build.bat 的参数和目录约定属于 UE 开发的通用做法，请以你的引擎版本为准。
 
 ## 0. UE 和 Unity 在 AI 落地上的三个根本差异
 
@@ -11,7 +11,7 @@
    - 只改 `.cpp` 函数体：Live Coding，秒级；
    - 改头文件、反射宏（`UPROPERTY`、`UFUNCTION`）、新增类或模块：完整编译并重启编辑器，分钟级。
 
-所以 UE 项目的 AI 化，先**保留现有 C++／蓝图分工，沿用已有读改与验证入口，缺能力时收窄任务**，不默认迁移逻辑。蓝图工具的依据与覆盖局限见 [03 第 6 节](03-engine-fundamentals.md#6-蓝图与-c-的分工)（2026-10-14 核实）。**[一手／经验]**
+所以 UE 项目的 AI 化，先**保留现有 C++／蓝图分工，沿用已有读改与验证入口，缺能力时收窄任务**，不默认迁移逻辑。蓝图工具的依据与覆盖局限见 [03 第 6 节](03-engine-fundamentals.md#6-蓝图与-c-的分工)（2026-10-14 核实）。
 
 ## 1. 项目前置条件（一次性设置）
 
@@ -44,17 +44,17 @@
 | 方式 | 速度 | 适用 | 说明 |
 |---|---|---|---|
 | LSP / clangd 诊断 | 秒级 | 有正确的 `compile_commands.json` | 宏多，误报不少，仅作参考 |
-| **Live Coding**（编辑器开着） | 秒级到十几秒 | **只改了 `.cpp` 函数体** | 通过 MCP 调用 `LiveCodingToolset.CompileLiveCoding`，它会阻塞到编译完成并返回 MSVC 诊断 **[一手：Epic 插件 Skill]** |
+| **Live Coding**（编辑器开着） | 秒级到十几秒 | **只改了 `.cpp` 函数体** | 通过 MCP 调用 `LiveCodingToolset.CompileLiveCoding`，它会阻塞到编译完成并返回 MSVC 诊断 |
 | **UBT 命令行编译**（编辑器关着） | 分钟级 | 改了头文件、反射宏，新增类、模块，或者在 CI 里 | 模板脚本 [`ue-build`](templates/.claude/skills/ue-build/) |
-| 完整打包（BuildCookRun） | 十几分钟到小时级 | 发布前、CI | 包括 Build、Cook、Stage、Package、Deploy、Run 几个阶段 **[一手]** |
+| 完整打包（BuildCookRun） | 十几分钟到小时级 | 发布前、CI | 包括 Build、Cook、Stage、Package、Deploy、Run 几个阶段 |
 
 **两个常见的坑**：
 - **Live Coding 开着时，命令行 UBT 会拒绝编译**（提示 Live Coding 处于活动状态）。模板脚本会识别这种情况，提示 Agent 改用 MCP 的 Live Coding，或者先关掉编辑器。
-- **反射声明／类布局改变时，默认走完整编译并重启。** [UE 5.8 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)说明 Object Reinstancing 可替换含反射宏的对象；维护者仍须通过重载完成委托更新指针或使缓存失效。没有这项维护契约时，不把热编译成功当验收。新增 MCP C++ 工具的 `UFUNCTION` 仍须按[工具注册的专门限制](01-toolchain.md#13-写自己的工具)重启，不能用一般重实例化能力代替。**[一手／研究]**
+- **反射声明／类布局改变时，默认走完整编译并重启。** [UE 5.8 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)说明 Object Reinstancing 可替换含反射宏的对象；维护者仍须通过重载完成委托更新指针或使缓存失效。没有这项维护契约时，不把热编译成功当验收。新增 MCP C++ 工具的 `UFUNCTION` 仍须按[工具注册的专门限制](01-toolchain.md#13-写自己的工具)重启，不能用一般重实例化能力代替。
 
 ## 4. 测试
 
-UE 自带 Automation Test Framework（推荐用 Automation Spec 写 BDD 风格的测试）。Epic 文档给出的命令行用法 **[一手]**：
+UE 自带 Automation Test Framework（推荐用 Automation Spec 写 BDD 风格的测试）。Epic 文档给出的命令行用法：
 
 ```bash
 # Windows：UnrealEditor-Cmd.exe；macOS / Linux：UnrealEditor
@@ -80,11 +80,11 @@ UnrealEditor-Cmd.exe MyGame.uproject \
 |---|---|
 | 状态导出 / 输入注入 | 写一个**测试工具集**（Python 或 C++ `AICallable`）：`GetGameState`、`PerformAction`、`LoadScenario`；也可以用 `Exec` 函数或控制台命令 |
 | 编辑器内试玩 | 通过 MCP 启动和停止 PIE。注意 **PIE 运行时很多编辑器工具的行为会变**（官方安全规则） |
-| **打包版试玩** | 在开发版里用 `IModelContextProtocolModule::StartServer()` 托管 MCP，用 `AddTool()` 注册测试工具，让 Agent 直接玩打包后的游戏 **[一手]**。**不要带进正式发行版** |
+| **打包版试玩** | 在开发版里用 `IModelContextProtocolModule::StartServer()` 托管 MCP，用 `AddTool()` 注册测试工具，让 Agent 直接玩打包后的游戏。**不要带进正式发行版** |
 | 大规模自动化 | Gauntlet（UE 的自动化测试编排框架），适合 CI 中跑多客户端、多平台 |
 | 性能 | Unreal Insights 采集 trace，让 Agent 读导出的统计，而不是读截图 |
 
-**`.cpp` 构造默认值修改例外**：已有实例不会因 Live Coding 自动取得新值；先查当前实例和资产覆盖，再用完整构建后的新进程复核初始化，别继续改业务函数迁就旧对象。涉及重实例化的缓存还要核退出路径，详见 [重复 Play 与新进程](../02-verification-and-playtesting.md#重复-play-与新进程先核实这次从什么状态开始)。普通函数体改动仍可沿用已有测试，无须一律打包。**[一手／研究：同上 Live Coding 契约]**
+**`.cpp` 构造默认值修改例外**：已有实例不会因 Live Coding 自动取得新值；先查当前实例和资产覆盖，再用完整构建后的新进程复核初始化，别继续改业务函数迁就旧对象。涉及重实例化的缓存还要核退出路径，详见 [重复 Play 与新进程](../02-verification-and-playtesting.md#重复-play-与新进程先核实这次从什么状态开始)。普通函数体改动仍可沿用已有测试，无须一律打包。
 
 ## 6. 日志
 
@@ -97,7 +97,7 @@ UnrealEditor-Cmd.exe MyGame.uproject \
 - **上下文**：每个大模块（`Source/MyGame/Combat/` 等）放一个 `AGENTS.md`，写这个模块的约定和禁区；
 - **Perforce**：文件默认只读，Agent 编辑会失败。可以加 `PreToolUse` Hook 在编辑前自动 `p4 edit`；Claude Code 也提供 `WorktreeCreate` / `WorktreeRemove` Hook 支持非 git 的版本控制；
 - **并行**：每个工作副本都要编译一遍 C++ 并构建 DDC（派生数据缓存）。共享 DDC（Zen 或云端 DDC）能大幅缓解；纯 C++ 任务适合并行，需要编辑器的任务串行；
-- **Sandboxes（5.8）**：在编辑器里做探索性修改的隔离区，适合让 Agent 试错，再挑选要保留的改动 **[一手]**。
+- **Sandboxes（5.8）**：在编辑器里做探索性修改的隔离区，适合让 Agent 试错，再挑选要保留的改动。
 
 ## 8. 代码质量与评审
 

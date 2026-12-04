@@ -2,7 +2,7 @@
 
 > 核实时间：2026-10-08。
 > 这一篇是**基础知识**：Unreal Engine 5 的核心概念和机制。每个小节最后都有“**AI 要点**”，说明 Agent 在这里常犯什么错、应该在 AGENTS.md 里写什么、用什么手段验证。
-> 概念以 [Epic 官方文档](https://dev.epicgames.com/documentation/en-us/unreal-engine) 为准（各节附链接）；“AI 要点”来自本仓库的实践总结和社区反馈 **[经验]**。
+> 概念以 [Epic 官方文档](https://dev.epicgames.com/documentation/en-us/unreal-engine) 为准（各节附链接）；“AI 要点”来自本仓库的实践总结和社区反馈。
 
 ## 1. 对象模型：UObject、Actor、Component
 
@@ -107,8 +107,8 @@ public:
 | 数据蓝图 / Data Asset / DataTable | 设计师配置数值和内容 |
 
 **AI 要点**：
-- **保留现有 C++／蓝图分工**。[Epic 官方 Skill](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)描述蓝图创建／编辑和 live editor 状态检查，二进制格式不能推出蓝图对 Agent 天然不可见；但这不证明所有图和节点都可读改（2026-10-14 核实）。**[一手]**
-- 需要修改蓝图时，先核对已有接口；使用 MCP 时发现具体工具并读取 schema，确认目标状态可回读、蓝图可编译，检查实际结果并验证相关行为（见 [01](01-toolchain.md)）。缺少必要入口就收窄自动修改，不默认迁成 C++。**[经验：采用判断]**
+- **保留现有 C++／蓝图分工**。[Epic 官方 Skill](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)描述蓝图创建／编辑和 live editor 状态检查，二进制格式不能推出蓝图对 Agent 天然不可见；但这不证明所有图和节点都可读改（2026-10-14 核实）。
+- 需要修改蓝图时，先核对已有接口；使用 MCP 时发现具体工具并读取 schema，确认目标状态可回读、蓝图可编译，检查实际结果并验证相关行为（见 [01](01-toolchain.md)）。缺少必要入口就收窄自动修改，不默认迁成 C++。
 - DataTable 可以导入导出 CSV / JSON，**把数据的“真相来源”放在文本文件里**，Agent 就能直接读改和校验。
 
 ## 7. 常用的框架和系统
@@ -146,11 +146,11 @@ public:
 | DDC（派生数据缓存） | 缓存着色器编译、纹理压缩等结果；团队共享 DDC 能大幅加快打开和打包 |
 | Pak / IoStore | 打包后的资产容器 |
 
-**AI 要点**：Agent 常用同步加载（`LoadObject`、硬引用）解决“拿不到资产”的问题，结果造成卡顿和内存膨胀。要在 AGENTS.md 里写明：**哪些资源常驻、哪些按需加载，以及取消后由谁收尾**；小型常驻资源可以直接引用，不为“统一”强迁软引用。见[客户端模块](../04-client-modules.md#资源释放所有权驻留总内存分别看)。**[研究]**
+**AI 要点**：Agent 常用同步加载（`LoadObject`、硬引用）解决“拿不到资产”的问题，结果造成卡顿和内存膨胀。要在 AGENTS.md 里写明：**哪些资源常驻、哪些按需加载，以及取消后由谁收尾**；小型常驻资源可以直接引用，不为“统一”强迁软引用。见[客户端模块](../04-client-modules.md#资源释放所有权驻留总内存分别看)。
 
 ## 10. 世界构建与渲染（UE5 的招牌技术）
 
-| 技术 | 说明 | 5.8 状态 **[一手：5.8 发布说明]** |
+| 技术 | 说明 | 5.8 状态 |
 |---|---|---|
 | **[World Partition](https://dev.epicgames.com/documentation/en-us/unreal-engine/world-partition-in-unreal-engine)** | 大世界自动按网格流式加载；配合 Data Layers、Level Instance；“一个 Actor 一个文件”（OFPA）减少多人编辑冲突 | 成熟 |
 | **Nanite** | 虚拟化几何体，可以直接用高面数模型 | 5.8 改进掌机性能、植被 |
@@ -181,10 +181,10 @@ public:
 
 ## 12. 版本与路线（2026-10）
 
-- **UE 5.8**（2026-06-17）是计划中的最后一个 UE5 大版本，重点是稳定和性能；内置实验性的 MCP 插件 **[一手：Epic 发布帖]**；
-- 5.8.1 修复了 MCP 的响应分帧等问题 **[一手]**；
-- UE6 的抢先体验目标是 2027 年底 **[二手]**；
-- 分成：项目终身总收入超过 100 万美元的部分收取 5% **[经验：Epic 公开条款，以官网为准]**。
+- **UE 5.8**（2026-06-17）是计划中的最后一个 UE5 大版本，重点是稳定和性能；内置实验性的 MCP 插件；
+- 5.8.1 修复了 MCP 的响应分帧等问题；
+- UE6 的抢先体验目标是 2027 年底；
+- 分成：项目终身总收入超过 100 万美元的部分收取 5%。
 
 ## 13. 汇总：UE 项目的 AGENTS.md 应该写清的基础信息
 

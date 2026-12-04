@@ -19,7 +19,7 @@
 
 Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的细节见 [unreal/01-toolchain.md](unreal/01-toolchain.md)，本页做横向比较。
 
-**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，资产格式判断为一手文档＋经验，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)。未运行引擎。
+**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，资产格式判断为一手文档＋经验，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)（本页各节除 Godot headless 实跑外均为公开文档与源码核对，未运行对应商业引擎）。
 
 ## 1. 总览
 
@@ -35,7 +35,7 @@ Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的�
 | Blender（社区） | [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)（2026-10 仍在更新） | MCP | 偏**资产获取和生成**，教程最多 | 同样直接执行任意 Python | 🧪（在隔离环境里用） |
 | Bevy / Web 等代码优先项目 | 依具体框架 | 代码与运行时工具 | 文件可读不等于运行状态、资产和平台行为已可验证 | 按项目核查 | 🧪 按需求评估，不为 Agent 迁移（见第 3 节） |
 
-**本节来源与范围**：各引擎官方文档、官方插件与社区项目页面（一手／社区）；核实 2026-10-08，细节与限制见 §2–§6；未运行引擎。
+**本节来源与范围**：各引擎官方文档、官方插件与社区项目页面（一手／社区）；核实 2026-10-08，细节与限制见 §2–§6。
 
 ## 2. 三种官方设计思路
 
@@ -62,7 +62,7 @@ Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的�
 
 **验证边界**：异步测试的启动成功不是通过，须取得最终结果并核对实际执行范围；`unity mcp` 截图可能回退为整个桌面，需检查返回说明，既不能当指定 Game View 证据，也要避免把其他窗口内容传出。beta.13 已声明修正异步启动时误显示“0/0 passed”，不是仍在发生的已复现故障。
 
-**本节来源与范围**：官方 Unity CLI／Pipeline 与 AI gateway 文档、社区实现／测试对照及作者经验（一手／经验／研究）；故障回退与验证边界的固定来源及限制见 [WP9 §10](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#10-入口可调用不等于编辑与验证闭环)。官方 Unity 入口的故障回退与验证边界于 2026-10-14 UTC 补核（非全表重核）；未运行引擎。
+**本节来源与范围**：官方 Unity CLI／Pipeline 与 AI gateway 文档、社区实现／测试对照及作者经验（一手／经验／研究）；故障回退与验证边界的固定来源及限制见 [WP9 §10](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#10-入口可调用不等于编辑与验证闭环)。官方 Unity 入口的故障回退与验证边界于 2026-10-14 UTC 补核。
 
 ### 2.2 Unreal：几百个工具，藏在“工具搜索”后面
 
@@ -82,7 +82,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 - 已知限制：HTTP 服务器**没有认证**，默认只监听本机；工具调用经游戏线程同步分发；官方文档仍不建议重叠请求，但较新的 Skill 允许安全独立并发，不能把分发串行理解成异步作业不会重叠。
 - **打包后的游戏也能托管 MCP 服务器**（运行时模块 + `IModelContextProtocolModule::AddTool()`），这让 Agent 可以直接测试打包版。详见 [unreal/01](unreal/01-toolchain.md#14-一个容易被忽略的能力打包后的游戏也能跑-mcp)。
 
-**本节来源与范围**：Epic 官方 `unreal-mcp`／`create-toolset`／`unreal-skill` Skill、插件 setup／operations 文档与 SessionStart Hook（一手）；契约对照见 [WP9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。2026-10-08 核实；未运行引擎。
+**本节来源与范围**：Epic 官方 `unreal-mcp`／`create-toolset`／`unreal-skill` Skill、插件 setup／operations 文档与 SessionStart Hook（一手）；契约对照见 [WP9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md)。2026-10-08 核实。
 
 ### 2.3 Roblox：把 Agent 能力直接做进编辑器
 
@@ -97,7 +97,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 - 多实例：每次调用都带 `studio_id`，**显式指定**要操作的 Studio 实例，不依赖会话状态，所以多个 Agent、多个窗口也不会串。
 - 官方提醒：连接的客户端可以读写你打开的 place，只连接你信任的客户端。社区指南还提醒 `execute_luau` 是特权操作，可以发布 place、写 DataStore。
 
-**本节来源与范围**：Roblox 官方 Studio MCP 文档（一手，2026-10-07 更新）；`execute_luau` 特权提醒来自社区指南（二手）。2026-10-08 核实；未运行 Studio。
+**本节来源与范围**：Roblox 官方 Studio MCP 文档（一手，2026-10-07 更新）；`execute_luau` 特权提醒来自社区指南（二手）。2026-10-08 核实。
 
 ### 2.4 共同规律（对写自己的工具也适用）
 
@@ -111,7 +111,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 | **把验证做成工具** | `unity test`、Play 模式检查 | 自动化测试工具集、Live Coding 诊断 | `playtest` 子 Agent、输入模拟、控制台输出 | Agent 能自己验证，才能放手（见 [02 验证与试玩](02-verification-and-playtesting.md)） |
 | **修改有风险，要有恢复点** | 版本控制是前提 | 先存盘 | 只连信任的客户端 | 编辑器修改不一定能撤销 |
 
-**本节来源与范围**：由 §2.1–§2.3 的官方方案归纳（一手／社区），采用判断为经验；未运行引擎。
+**本节来源与范围**：归纳自 §2.1–§2.3 官方与社区方案，采用判断为本仓经验。
 
 ### 2.5 编译、保存与恢复：接收的是当前编辑器状态
 
@@ -123,7 +123,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 
 **画面相关改动，要看完成修改后的画面。** Agent先等编译／异步操作完成，再取得目标面板或Game View的新帧；UI布局、材质外观和运动问题不能只看属性回读。现有截图／视频入口足够就复用，不为此换harness。当前GameDevBench提供独立的视觉反馈比较，但旧代同模型收益不能外推当前模型幅度；结构、画面与实际游玩仍按[02](02-verification-and-playtesting.md)分验，人保留可读性和手感判断。
 
-**本节来源与范围**：第三方桥厂商自测（作者自报）、[Unity 6.3 官方契约](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PrefabUtility.RecordPrefabInstancePropertyModifications.html)与 GameDevBench 当前代比较（一手／研究）；固定条件与范围见 [WP9 §15.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#151-整页比较与来源角色)、[§15.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#152-编译批次与序列化状态必须一起接收)、[§15.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#153-修改后画面和恢复范围不是一个成功状态)。2026-10-22（UTC+8）整页比较复核编译批次、序列化状态、视觉回读与恢复范围；未运行引擎。
+**本节来源与范围**：第三方桥厂商自测（作者自报）、[Unity 6.3 官方契约](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PrefabUtility.RecordPrefabInstancePropertyModifications.html)与 GameDevBench 当前代比较（一手／研究）；固定条件与范围见 [WP9 §15.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#151-整页比较与来源角色)、[§15.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#152-编译批次与序列化状态必须一起接收)、[§15.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#153-修改后画面和恢复范围不是一个成功状态)。2026-10-22（UTC+8）复核编译批次、序列化状态、视觉回读与恢复范围。
 
 ## 3. 引擎选择对 AI coding 的影响
 
@@ -140,7 +140,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 
 Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road to Vostok 的 Unity→Godot 迁移遇到资产管线和控制器差异；White Giant 的 Godot 3→4 也在自动转换后手修菜单。具体反例见本节末来源。
 
-**本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.5 CLI](https://docs.godotengine.org/en/4.5/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；表中采用与停止条件是本仓库判断。 各引擎官方接口文档（一手）、不同项目的迁移反例（一手／研究）与作者采用经验（经验）；选型反证与具体反例见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)。§3 引擎选择于 2026-10-14 UTC 重新核实；2026-10-15（UTC+8）独立审阅全文核心选择与相关入口并撤回跨引擎验证排名；未运行引擎。
+**本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.5 CLI](https://docs.godotengine.org/en/4.5/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；选型反证与迁移代价见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)（2026-10-15 核实）。
 
 ## 4. 选型建议
 
@@ -158,7 +158,7 @@ Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road
 
 > ⚠️ 不要同时装多个连接同一个编辑器的 MCP：工具重复，Agent 容易选错，上下文也会膨胀。
 
-**本节来源与范围**：各引擎官方入口与安装文档、权限边界及作者经验（一手／经验）；接入采用门槛见 [WP9 §11](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)。采用入口、安装与权限分层于 2026-10-14 UTC 补核；未运行引擎，也未实际安装或放宽权限。
+**本节来源与范围**：各引擎官方入口与安装文档、权限边界及作者经验（一手／经验）；接入采用门槛见 [WP9 §11](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)。采用入口、安装与权限分层于 2026-10-14 UTC 补核。
 
 <a id="godot-native-authoring"></a>
 ### 4.1 Godot 正常制作：导入、改资源、保存，再让原场景消费
@@ -216,7 +216,7 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 **整组地图二改先交消费者清单，不只交新图或成功导入日志。** 已有Tiled源可试现成导入器＋窄项目语义，原生制作已满足就保原生；共享TSX变更要核所有使用图及不应改变的局部覆盖。视觉源、生成纹理与TMX／TSX不是同一层，导航、圈进度、图标和旧记录也不会因此自动正确。Agent可清点依赖与拟回归，人验驾驶／玩法；反复手补生成物则缩转换范围。同作两轮继承包见本节末来源，含固定源码与九图静态复算，未运行游戏／引擎，不替代本节原通用检查。
 
-**本节来源与范围（未运行 Unity/UE，仅核公开文档与源码）：** [WP9 §12](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#12-批量写入与消费新资产分两段) · [§3.4](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#34-unitygltf材质映射设置正确不代表冷导入结果正确) · [§3.5](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#35-fbx保留旧-clip-设置不代表发现新增动作) · [§3.6](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#36-spine先保用户材质再查导入器清理责任) · [§3.2/4.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#32-prefab-的官方-api-也不是任意重建无损) · [§4.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好) · [§13](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#13-整组赛道二改共享源变了哪些消费者必须一起验)（2026-10-08~20）。
+**本节来源与范围**： [WP9 §12](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#12-批量写入与消费新资产分两段) · [§3.4](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#34-unitygltf材质映射设置正确不代表冷导入结果正确) · [§3.5](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#35-fbx保留旧-clip-设置不代表发现新增动作) · [§3.6](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#36-spine先保用户材质再查导入器清理责任) · [§3.2/4.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#32-prefab-的官方-api-也不是任意重建无损) · [§4.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好) · [§13](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#13-整组赛道二改共享源变了哪些消费者必须一起验)（2026-10-08~20）。
 
 ## 6. Unity 内生成器：少量原型资产的候选入口
 
@@ -234,7 +234,7 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条款（beta 生产资格以具体条款为准）；公开文档尚未证明原生替换可完整保留 GUID／fileID 身份，也未实测零手修工时收益。
 
-**本节来源与范围**：Unity 官方安装、能力、[入门](https://unity.com/blog/unity-ai-how-to-get-started)／[FAQ](https://unity.com/features/ai)／[计量](https://docs.unity.com/en-us/ai/credits/credits-about)文档（一手）；生成器补核、能力边界及 G2 开测前置见 [WP9 §8](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)、[§8.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#81-何时值得加入原生流程)、[WP12 G2](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#g2-开测前置原生生成器与外部导入)（2026-10-14 UTC 补核，未运行生成实验）。
+**本节来源与范围**：Unity 官方安装、能力、[入门](https://unity.com/blog/unity-ai-how-to-get-started)／[FAQ](https://unity.com/features/ai)／[计量](https://docs.unity.com/en-us/ai/credits/credits-about)文档（一手）；生成器补核、能力边界及 G2 开测前置见 [WP9 §8](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)、[§8.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#81-何时值得加入原生流程)、[WP12 G2](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#g2-开测前置原生生成器与外部导入)（2026-10-14 UTC 补核）。
 
 <a id="当前最高水平先查影响再加索引"></a>
 
@@ -265,7 +265,7 @@ Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条
 
 试用索引时，对照同一工程的基类／变体／嵌套引用，以及一次改名或替换后的结果，计入初建、刷新和人工核漏成本。当前 Hades 限制明确 v2 不再输出旧版置信／健康字段；零引用只能当静态未发现。索引状态无法对齐工程、漏关键消费者或总投入不优于基线时，退回原生查询；不为索引迁移工程。这是资料推导的采用条件；原文、生产条件和回执见本节末来源。
 
-**本节来源与范围**：领先候选比较见 [Unity Insight](https://arxiv.org/html/2609.27585v1)、[Hades 对照](https://github.com/TheArcForge/Hades/blob/main/Documentation/comparison.md)、[Hades 限制](https://github.com/TheArcForge/Hades/blob/main/LIMITATIONS.md)、GameDevBench 当前代结果与 StraySpark／Unity 失败复盘（一手／研究）；完整条件、生产条件与回执见 [WP9 §15](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#15-整页接入比较从改代码到接收当前编辑器状态)、[§14](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#14-p53改共享资产前先查消费者)，构建引用链补查阅 [WP9 P53 补查](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#p53补查构建引用链不能替代完整消费者查询)。2026-10-22（UTC+8）整页接入选择比较（宿主、编译批次、序列化状态、视觉回读与恢复范围）；未运行引擎／模型。
+**本节来源与范围**：领先候选比较见 [Unity Insight](https://arxiv.org/html/2609.27585v1)、[Hades 对照](https://github.com/TheArcForge/Hades/blob/main/Documentation/comparison.md)、[Hades 限制](https://github.com/TheArcForge/Hades/blob/main/LIMITATIONS.md)、GameDevBench 当前代结果与 StraySpark／Unity 失败复盘（一手／研究）；完整条件、生产条件与回执见 [WP9 §15](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#15-整页接入比较从改代码到接收当前编辑器状态)、[§14](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#14-p53改共享资产前先查消费者)，构建引用链补查阅 [WP9 P53 补查](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#p53补查构建引用链不能替代完整消费者查询)。2026-10-22（UTC+8）核实。
 
 ## 来源
 

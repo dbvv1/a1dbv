@@ -80,7 +80,6 @@ def shadow(operation):
 
 未入表的代表：Jevgrep需provider及代码外发，不在本轮无模型小试；SPACE依赖较重；MuscleMemory仅少量关注且会下载搜索模型；RipIDE原帖被删且热度不足；Tervia有真实评审需求但平台仍在完善。掘金Trending转载不重复计独立关注，linux.do Aegis活动日期不误当发布日。候选及试用是发现结果，不以条目数证明效率或M6漏检率下降。[研究]
 
-
 ## Oil UI：先复用比较器，别把免费版当组件库
 
 **已有HTML方向稿时，🧪先借免费比较器保留现状、并排比较独立候选，再由人选方向。** 固定[0.23.9源码](https://github.com/oil-oil/oil-ui/tree/7002e1a3b3e3bc19d4159e2a37917456dafd5ad4)，MIT。10-22（UTC+8）小试约9分钟，含安装、打包和撤回检查。免费版提供比较器，README所列19卡片原型属Pro，未购买或试用。[一手／本仓部分实测]
@@ -98,7 +97,6 @@ def shadow(operation):
 ```
 
 [比较器说明](https://github.com/oil-oil/oil-ui/blob/7002e1a3b3e3bc19d4159e2a37917456dafd5ad4/references/style-explorer.md)中的“选择”只复制带轮次／编号的文字，需贴回Agent，不自动写回项目；这是文档／源码核对，未实际点击。远程字体／CDN需先本地化并核许可，或改用截图。需要验收真实交互、持久化或服务端数据流时，撤出静态比较器，回已有应用做验收；无法看图时只交打包结果，不判视觉合格。[一手／研究]
-
 
 ## Jiti：当前对象可查可改，不只留聊天
 
@@ -134,7 +132,6 @@ sh run-jiti-stateful-trial.sh
 
 探索回执：这是核心“按需理解与接管”回扫后的定向新意试验，不是新增全网热榜；前序核心接管问题回扫读过作者、[HN讨论](https://news.ycombinator.com/item?id=50151036)及[中文V2EX](https://www.v2ex.com/t/1248455)可见回复；两帖讨论理解与接管，不是Jiti独立采用证据。核心00／01已有相同选择的材料不重复改写。此次只核固定源码、依赖并跑确定性接口，不声称新增社区共识或当前强Agent净收益。[研究]
 
-
 ## VibeWise：学习项目按需开，reset不是关闭
 
 **🧪 在专门学习的项目启用；赶交付时用pause，而不是reset。** 固定[0.1.44源码](https://github.com/nykooi1/vibe-wise/tree/eefb53df406ab89e31444684ff32c1df205221f8)，MIT；10-22（UTC+8）约5分钟隔离安装与状态小试，没有模型对话。机制是技能说明＋项目学习笔记＋Claude恢复hook，不是独立学习评估器。[一手／本仓部分实测]
@@ -159,8 +156,6 @@ Claude几行是实际Python hook输入输出，不是Claude客户端加载或模
 
 图：原脚本状态与安装记录的保存摘录，未重跑候选；两项上游失败及其环境前提按上文保留，不代表客户端加载或学习收益。[既有实试补证]
 
-
-
 ## 当红必看的使用面与成熟做法
 
 **核心入口保留Claude Code、Copilot、Codex、Cursor和开源OpenCode，并补反馈闭环、按需流程、窄Skill与语义MCP。** 这是使用面支持的阅读优先级，不是全市场五强或净效果排名；OpenCode覆盖开源模型可选路线，不能隐去其他更高使用率工具。成熟做法复用／重读已有Willison、Toub、Cursor及Vinext材料，不计新发现。[研究：2026-10-22]
@@ -183,7 +178,6 @@ GitHub累计星数、近期提交和HN／V2EX讨论只补关注及活动信号�
 
 探索回执：10-22新核官方调查原图／问卷数据、产品契约、GitHub活动及中文双持／Go原帖；旧做事者复盘和[HN理解代码讨论](https://news.ycombinator.com/item?id=50151036)重读，不冒称新发现。另读[V2EX接管问题](https://www.v2ex.com/t/1248455)可见回复，部分正文缺失；Reddit局部抓取失败，linux.do本轮仅检索、X原帖不可读，不采信其摘要投票或未核事件。没有新客户端或模型运行，不调整核心差距分。[研究]
 
-
 ### 代表机制的采用证据与边界
 
 **先补反馈，再按任务选择流程、单项Skill或语义MCP，不要求四层全装。** 此处是10-23（UTC+8）的入口整理：复用既有[P59小修复对照](2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)与[跨社区采用比较](2026-10-12-community-source-records.md#跨社区采用比较维护任务先选补什么)，重读关键原文，不新增研究计数或模型运行。[研究]
@@ -196,7 +190,6 @@ GitHub累计星数、近期提交和HN／V2EX讨论只补关注及活动信号�
 各机制的跨项目采用率、可比满意度及完整净收益仍未知；stars只作发现信号。客户端主专题分别见[Claude](../01-agents/claude-code.md)、[Copilot等入口](../01-agents/README.md)、[Codex](../01-agents/codex.md)、[Cursor工作流](../07-workflows.md)与[OpenCode](../01-agents/open-source-agents.md#opencode规划与撤回边界)，不因入口前移升级推荐等级。[研究]
 
 探索回执：本次按阶段审计复用已有来源，再核Krupa、Luca、Faruk、V2EX两条原帖与Superpowers固定Skill；不是新的全渠道回扫，没有新增安装、模型或GUI试验。[研究：10-23 UTC+8]
-
 
 ## 模型与反馈组合：现成契约能帮到哪一层
 
@@ -233,9 +226,6 @@ harness同时加入指导、契约／故障样例、Skill／MCP、脚手架和�
 example本来不是精确业务断言，这不是工具缺陷。[默认检查范围](https://docs.specmatic.io/spec_driven_api_development/contract_testing)与[Matchers Commercial](https://docs.specmatic.io/features/matchers)应分清；不把MIT仓库推及全部商业功能。采用时先复用自己的业务测试，别把单operation报告中的100%当产品覆盖，或把这个OSS小例当作者完整HTTP／Kafka反馈的替代。[一手／研究]
 
 测试以隔离HOME和最小环境正常运行，显式关闭可选遥测；额外网络namespace预检失败；ptrace观测在预设四场景各失败一次后停止，未提权或修改平台限制。没有网络层零外连证明，不称严格断网试验。未登录、调用商业功能或上传许可证；测试服务已停。[本仓：范围]
-
-探索回执：按P51提示词从1de7635开始，复用既有00／01／14与P46材料；新读Jain、Cockroach做事者、HN及中文V2EX原帖、官方CLI/契约文档和开源样例。医院流水线与黑板例子未改变已有默认，不重复交付；linux.do及部分作者目录读取失败。没有合格独立冻结的应发现全集，不报全网漏检率；本例不合并旧M6三题或P79分母。[研究]
-
 
 <a id="ocr-delegation-trial"></a>
 ## OpenCodeReview：规则包可复用，覆盖清单须对账
@@ -287,7 +277,6 @@ example本来不是精确业务断言，这不是工具缺陷。[默认检查范
 
 探索回执：读官方固定实现／Skill／发行、上述使用者原帖与修复PR；[V2EX](https://www.v2ex.com/t/1248137)及[Reddit](https://www.reddit.com/r/codex/comments/1x9t6o1/does_anyone_even_review_code_anymore/)补评审负担与反方，不充当OCR效果评测。V2EX另一原帖正文不可读、部分GitHub网页失败后读同源固定文件；pair-review／herdr-reviewr未找到足够独立近期采用，不硬加候选。没有完整发现分母，不报全网漏检率或最优。[研究，10-23 UTC+8]
 
-
 ![OpenCodeReview保存试用输出的真实终端截图：Git变更有两项而preview漏掉src/a.go，对账记录指出缺项](../img/2026-10-23-ocr-input-coverage.png)
 
 图：原Git清单、preview及对账结果的保存摘录；规则去重只量输入字节，不等于token、费用或评审质量收益，未重跑OCR。[既有实试补证]
@@ -327,7 +316,6 @@ example本来不是精确业务断言，这不是工具缺陷。[默认检查范
 
 探索回执：读官方发行、headless/API实现、隐私与摘要配置、HN原评论及GitHub使用者问题；中文渠道复用本轮V2EX评审负担讨论，未找到Whiteboard独立中文实用效果对照。未补模型或GUI试验，不按star或图示宣称最佳。[研究]
 
-
 ## Context7：精确版本查询实试
 
 **🧪 需要反复查库版本文档时，先从resolve的实际版本列表选精确ID，再查片段与原文tag。** 本轮把既有源码调查补到真实匿名远程MCP，不是新发现项目，也不宣称最普及或最优。[本仓实试／经验：2026-10-23 UTC+8]
@@ -345,12 +333,11 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 
 [真实终端截图](../img/2026-10-23-context7-version-query.png)显示已保存响应的解码摘录，未在截屏时再请求；原始返回及元数据留作复核，公开图不含内部头、身份和本机路径。最小复用是 `resolve-library-id` 的 `libraryName`／`query` → 从返回选完整版本ID → `query-docs` 的 `libraryId`／同题 `query` → 核Source链接与对应官方版本；版本不在结果中时保留缺口，不猜closest match兼容。[一手／本仓实试]
 
-
 ## DeepWiki：先找模块，再回固定源码
 
 **🧪 陌生公共仓库可先读wiki目录定位模块，再用源码回答实现问题；已有库的精确版本API查询仍走Context7或官方文档。** 本轮实际读到danger-js的Git DSL与GitHub适配器，不据此评为广用最佳或新增“当红”名额。[本仓工具实试／经验：2026-10-23]
 
-[官方MCP](https://docs.devin.ai/work-with-devin/deepwiki-mcp)公开入口免认证；[官方仓库](https://github.com/CognitionAI/deepwiki)不是服务端实现，不能混用其他同名开源项目的能力。五月[实际研究记录](https://github.com/artyhoo/getff/blob/staging/docs/meta-factory/research-patches/2026-05-16-research-tooling-evaluation.md)用过问答接口，七月[LibreChat接入者](https://github.com/LibreChat-AI/LibreChat/issues/14440)用只读工具作控制；[中文用户](https://linux.do/t/topic/2243015)在Code Wiki对照讨论中表示仍用DeepWiki。这些支持试用线索，不是普及率或质量排名。[一手／社区]
+[官方MCP](https://docs.devin.ai/work-with-devin/deepwiki-mcp)公开入口免认证；[官方仓库](https://github.com/CognitionAI/deepwiki)不是服务端实现，不能混用其他同名开源项目的能力。五月[实际研究记录](https://github.com/artyhoo/getff/blob/staging/docs/meta-factory/research-patches/2026-05-16-research-tooling-evaluation.md)用过问答接口，七月[LibreChat接入者](https://github.com/LibreChat-AI/LibreChat/issues/14440)用只读工具作控制；[中文用户](https://linux.do/t/topic/2243015)在Code Wiki对照讨论中表示仍用DeepWiki。[一手／社区]
 
 **本轮真正执行**：匿名握手后只读`read_wiki_structure`与`read_wiki_contents`各一次，服务自报2.14.3；未调用问答、生成、建索引或刷新。目录的Git DSL主题把调查带到GitDSL.ts／GitHubGit.ts，再沿import找到Commit.ts；另取[固定37a3605的类型](https://github.com/danger/danger-js/blob/37a360502df74a18cda7bf6a350789d5dd066dfd/source/dsl/Commit.ts#L1-L17)与[适配代码](https://github.com/danger/danger-js/blob/37a360502df74a18cda7bf6a350789d5dd066dfd/source/platforms/github/GitHubGit.ts#L19-L36)，确认`message`在该映射步骤直接透传，不拆正文／trailer；这不是“全仓没有解析”的结论，也没运行应用测试。[本仓远程检索／一手：源码]
 
@@ -359,7 +346,6 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 ![DeepWiki真实终端截图：保存的目录与wiki导航结果，另取固定源码核commit message直接透传](../img/2026-10-23-deepwiki-trial.jpg)
 
 图为保存响应与另取源码的真实终端展示；没有安装、认证、模型对照或速度收益测量。本轮探索读官方、公开采用／失败原帖及中文讨论；近期Reddit候选正文未取得，HN／V2EX未补到改变判断的近期MCP采用证据，不据数量填满名单。[研究／实试范围]
-
 
 ## Git worktree：不装编排器，也能隔离写入
 
@@ -377,7 +363,6 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 
 图为完整保存运行日志的真实终端展示，仅将临时绝对路径缩为fixture；没有实际Agent并行、质量或耗时收益对照。源码与旧配置夹具仅作复用，本轮新实证限上述三项Git行为。[本仓验证范围]
 
-
 ## Playwright CLI：已有入口先复用
 
 **🧪 网页验收缺浏览器动作时可试CLI＋Skill，已有原生入口够用则保留。** 读者操作入口见[13](../13-frontier-radar.md#代表机制按任务采用不按热度装齐)。Reddit实践者自述由MCP、自写脚本转CLI以简化工具链；linux.do的7月个案却仍漏掉角色移动验收，不能把工具调用当成功。[社区：正文所链两篇原帖；Reddit仅显示约3个月前，不推定精确日期或所用版本]
@@ -387,7 +372,6 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 ![真实终端展示Playwright 1.62.0已保存的版本、帮助、Skill核对与socket启动失败，明确页面操作未验证](../img/2026-10-23-playwright-probe.png)
 
 图：只读展示已保存探针，不是成功页面截图。探索复核官方安装／Skill、固定源码、Reddit与linux.do；V2EX未获CLI特定实践，未获得采用率或模型收益比较。[取证回执：2026-10-23 UTC+8]
-
 
 ## Grep：公开代码查例子，先核完整调用
 
@@ -402,7 +386,6 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 图：保存响应与源文摘录，不是性能比较。选中supervisely的[同版Apache-2.0许可](https://github.com/supervisely/supervisely/blob/f4dec91fad9f06b9ac0c79bb2484f9ae16546c7d/LICENSE)已回原仓核对，不能只信返回的License字段。[本仓取证]
 
 采用线索来自[当前公开配置](https://github.com/marcusrbrown/.dotfiles/blob/811acf3c7eb55306f9d4ea6130cd0d98b66e9003/.config/opencode/opencode.json)、[开源CLI接线](https://github.com/sudosubin/grep-app-cli/blob/14bde89bb256e44304629ace0ff1438aaf94d40a/src/mcp.rs)及[中文历史推荐](https://linux.do/t/topic/1516240)：配置不证明调用频率，客户端开源不等于托管服务开源。查官方／GitHub／linux.do及HN，未得更强近期采用率或模型效果证据，因此保用途候选；反复超时或上下文不匹配时回官方源码／已有搜索，不叠安装层。[一手／社区／探索回执]
-
 
 ## llms.txt：沿发布者索引选页，再核适用范围
 
@@ -488,7 +471,6 @@ python3 experiments/replay_astgrep_migration.py \
 
 [0.50 的 outline 更新](https://ast-grep.github.io/blog/new-ver-50)是既有能力来源，不是本次安装版本；[outline](https://ast-grep.github.io/guide/outline-code)不解析类型或调用图。探索续接既有 HN、linux.do 与作者原帖，新增正式迁移文档、固定源码和实际 CLI 检查；未发上游 issue，未运行模型。保持 🧪 按任务试用，不据这一例宣称最高水平。[一手／研究]
 
-
 ### 补验：语言行不等于文件已被搜索
 
 **正式 0.51.0 对混合 GBK／UTF-8 输入成功退出，仍可能漏掉同文文件；`--inspect entity` 的语言行不是读取成功证明。** 真实使用者 #2990 提供了同一 Rust 文本的两种编码。本轮保持原 CRLF、无末尾换行和 UTF-8 无 BOM，用 Python 生成对应字节后在 Linux 实跑两个原查询，分别匹配 `fn main` 和纯 ASCII `let` 声明。
@@ -507,7 +489,6 @@ python3 experiments/replay_astgrep_migration.py \
 维护者 #3044 拟为 inspect 增加 `invalidUtf8` 等逐文件原因，并将语言行移到读取成功后；本轮所核 head `6bf5ad8a` 仍 open、未合入，仅核源码，未编译运行。正式包来自官方 Linux x86_64 发布资产且已核 SHA-256；未重跑报告者 0.45.3、Windows、MCP、候选修复或模型效果，不提升现有 reader 状态。
 
 **依据**：[公开原输入 #2990](https://github.com/ast-grep/ast-grep/issues/2990)、[正式 0.51.0](https://github.com/ast-grep/ast-grep/releases/tag/0.51.0)、[未合入诊断 PR #3044](https://github.com/ast-grep/ast-grep/pull/3044)。核实／实跑：2026-11-01 UTC。
-
 
 ## OpenSpec：规格接力与协作落点
 
@@ -564,7 +545,6 @@ openspec validate --specs --strict
 
 探索回执：读官方固定文档／源码、英文团队原文、V2EX及Reddit原帖；linux.do本轮命中转引未作原帖证据。GitHub main历史页缓存较旧，改以发布页与固定发行SHA核实现。不采UVIK的50题排名，既有研究已记录日期及原始材料问题；不因star或数量目标提升评级。[研究]
 
-
 ## pwasm：把已合入的兼容工作交给真实消费者
 
 核实／实跑：2026-10-23 UTC。续接[15§6.1](../15-task-playbooks.md#61-兼容实现先借现成验收题再补功能)，不是新增通用测试框架或推荐替换运行时。[本仓实试]
@@ -599,7 +579,6 @@ timeout 60s .venv/bin/python experiments/replay_pwasm_consumer.py
 
 本例证明固定公开消费者及有限差异的可复跑结果，不证明一般CPython等价、完整标准、安全沙箱、生产替代、速度提升或模型收益；未新增中文独立复现证据。[范围]
 
-
 ## grill-with-docs：选择性记录不是完整交接
 
 **保留其澄清用途，不把词汇表和ADR当全部决定的快照。** 固定源码区分持久术语、重要取舍与仍留在会话的其他决定；跨人接手还应核确定程度。[一手／研究，2026-10-23]
@@ -629,7 +608,6 @@ timeout 60s .venv/bin/python experiments/replay_pwasm_consumer.py
 - [Meta 10-19薄编排器](https://engineering.fb.com/2026/10/19/ml-applications/thin-orchestrator-ai-agent-architecture/)针对阶段固定、领域规则不同的重复接入，以固定定序和隔离领域知识组织工作；生产收益为作者自报，未找到公开实现或同题独立采用，不据此另造编排器。[一手／研究]
 - [Xojo 10-20 Agentic Mode](https://blog.xojo.com/2026/10/20/use-ai-coding-agents-with-xojo-agentic-mode/)给该IDE增加编译反馈闭环，未取得足以改变已有Codex／Claude用户通用选择的证据。[一手／研究]
 - Meta中文搜索主要为二次转述，不充作独立采用。更正：此前把 Claude 工作流文档的入口识别错误写成官方页读取失败；10-23 已读到正确的[官方 workflows 页面](https://code.claude.com/docs/en/workflows)。此前失败不证明该页不可访问；目前仅核文档，未运行原生客户端或验证收益。[范围]
-
 
 ## QMD纯词法检索：先找到原文，再判断证据
 
@@ -662,7 +640,6 @@ npm install --prefix tool --ignore-scripts --omit=optional --no-audit --no-fund 
 **发布边界：主干的分隔符修复尚未进入 npm 安装版。** npm `latest` 仍是 2.8.3，使用者报告查询 `1,031,369` 零命中、改查带引号的空格词组才命中。通用分隔符修复 #939 已合入主干，但核验官方发布包的完整性及 `dist/store.js` 后，包内仍是旧连字符／点号分支；发布 `gitHead` 为 `facd35e`，早于该修复。本轮只读核包与源码，未运行此查询或验证 Windows；也未验证带逗号查询能同时匹配无逗号写法 `1031369`，不把主干改法当作这些结果已通过。
 
 依据：[社区原始报告 #1087](https://github.com/tobi/qmd/issues/1087)、[官方 npm 2.8.3 元数据](https://registry.npmjs.org/@tobilu%2fqmd/2.8.3)、[已合修复 #939](https://github.com/tobi/qmd/pull/939)、[固定主干查询实现](https://github.com/tobi/qmd/blob/86d2365d17fc682e491c2c53d1e4a884aee8682a/src/store.ts#L4526-L4653)；发布包与源码核实 2026-11-01 UTC。
-
 
 **实际续接：改稿后更新索引。** 本轮后续主干确实增加QMD说明并停用简报，未改造测试夹具；旧索引查询仍返回旧简报标题／要求，找不到新增QMD入口。确认两个公开集合没有update命令钩子后，执行一次普通 `qmd update`：更新7份docs，154份docs与46份experiments未变。再次检索／取回得到“简报已停用”和运行手册当前停止要求，也能找到QMD读者入口。没有执行模型、向量或Git更新命令。[本仓工具实试]
 
@@ -719,7 +696,6 @@ qmd --index intake get '#本次结果ID:起始行:行数'
 
 首轮脚本误把冲突退出码预期写成2，真实CLI返回3后中断；随后从保留状态接续，没有reset重造成功。最终脚本改正为3，并在全新目录完整重跑通过，缺少binary与已有output的失败路径均退出2。正式使用仍检查实际文件、消费者与父链，不只读旧提交标题；未测远端sync、PR、abort、断电与并发锁，不称全功能通过。[本仓实试／返工与边界]
 
-
 ## Context Hub：把库文档与已验证经验一起交接
 
 **可借的是“按库条目取回项目经验”，不是自动变聪明。** 10-24（UTC+8）用官方 npm `@aisuite/chub@0.1.4` 将本仓已验证的 Next 库存／Suspense 经验保存为本地注记，新CLI进程取回同条目时生成了包含经验的文档。适合已经按库查文档、希望复用局部经验的人；只有一条项目约束时，直接保存在项目文档更省维护。[本仓实试／经验]
@@ -772,7 +748,6 @@ lychee --offline --include-fragments --no-progress --format json \
 **为什么选这条反馈。** OpenTelemetry 的实际维护流程把普通构建与生产内部链接检查区分，避免预览里存在、生产不产出的页面漏检；中文技能仓库已把同版 Lychee 配成 Markdown pre-commit，有公开采用配置与作者使用自报，而非仅热度。该配置主要查外链，不能直接证明本轮片段检查；本轮只借官方 CLI 做按需离线检查，不照搬外链缓存／Hook。强替代是已有仓库检查加人工导航：链接少时足够；多页改写时本轮额外抓到两个原检查范围外的断点，因此采用这一步，而非替换原检查。
 
 **依据**：[一手] [Lychee 0.24.2 发布](https://github.com/lycheeverse/lychee/releases/tag/lychee-v0.24.2)、[固定版 Markdown 锚点实现](https://github.com/lycheeverse/lychee/blob/lychee-v0.24.2/lychee-lib/src/extract/markdown.rs)、[GitHub 章节链接规则](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links)；[实践者／开源采用] [OpenTelemetry 链接检查](https://opentelemetry.io/site/build/link-checking/)、[中文使用者配置](https://github.com/TMYTiMidlY/skills/blob/main/.pre-commit-config.yaml)；[本仓实试] 冻结公开正文、两处实际修复与回验；核实 2026-10-25 UTC。
-
 
 <a id="omp-semantic-runtime"></a>
 ## OMP：LSP 预览是编辑清单，不是迁移验收

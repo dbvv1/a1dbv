@@ -34,7 +34,7 @@
 
 - **整体最优未知；近期参照已比较。** pnpm维护者Zoltan Kochan于10-06接收两份标注Claude Code／Opus5.5的补丁，第二份纠正第一份“v11必须撤掉原优化”的判断。它们提供当前Agent参与的真实维护取舍，不是完整harness或净收益对照。[一手：产物／作者标注]
 - **新增方案的历史参照：** Shopify／David Cortés[4-15 autoresearch复盘](https://shopify.engineering/autoresearch)称原生宽泛一次优化失败，改为按指标循环，由人丢弃删文件等捷径；原文直接链接pnpm #11073。精确模型、预算及全部尝试不齐，不能把四月案例改写成十月循环胜出。[一手：历史团队自报]
-- **主流／可行／本仓：** 行业采用率未知。已有Agent、基准及维护者接收是可行基线；额外搜索仅在真实缺口下评估。保快路径要满足现有恢复义务，无可用恢复入口则不接收。13登记已比较、gap2，不升级autoresearch推荐。[研究]
+- **主流／可行／本仓：** 行业采用率未知。已有Agent、基准及维护者接收是可行基线；额外搜索仅在真实缺口下评估。保快路径要满足现有恢复义务，无可用恢复入口则不接收。不升级 autoresearch 推荐。[研究]
 
 ### 采用与修订，不只看第一轮数字
 
@@ -47,7 +47,6 @@
 **测试的触发条件决定它证明什么。** [固定v11回归](https://github.com/pnpm/pnpm/blob/39ec37401c8259cec84ddd2766ed6b52563cf665/pnpm11/installing/deps-installer/test/install/globalVirtualStore.ts#L64-L88)同时删child link和child slot，迫使fetch后验恢复；不是纯no-op测试。源码对应[入图](https://github.com/pnpm/pnpm/blob/39ec37401c8259cec84ddd2766ed6b52563cf665/pnpm11/deps/graph-builder/src/buildGraphFromPackages.ts#L142-L207)、[added计数](https://github.com/pnpm/pnpm/blob/39ec37401c8259cec84ddd2766ed6b52563cf665/pnpm11/installing/deps-restorer/src/createHeadlessDepGraph.ts#L53-L55)与[跳链接条件](https://github.com/pnpm/pnpm/blob/39ec37401c8259cec84ddd2766ed6b52563cf665/pnpm11/installing/deps-restorer/src/linkIsolatedLayout.ts#L20-L36)。[一手：测试定义，未运行]
 
 **不夸大恢复或收益。** 没有本仓模型／pnpm实测、全场景性能复测、发布版本及现场修后回执；不声称原收益全部保留或用户已获修复。Agent须核完整入口，人确认正常快速路径与强制恢复成本的取舍；若需求必须每次发现共享损坏，当前no-op策略尚不能满足。[研究：接收与撤回]
-
 
 ## 1. 为什么选这个来源
 
@@ -170,7 +169,6 @@ console.log(JSON.stringify({verified}));
 - **S4b**：[ID 序列化修正 efcd1e402b69ece88eb2688f3f99e8714e332d80](https://github.com/cloudflare/workers-chat-demo/commit/efcd1e402b69ece88eb2688f3f99e8714e332d80)；[恢复处第 220–233 行](https://github.com/cloudflare/workers-chat-demo/blob/efcd1e402b69ece88eb2688f3f99e8714e332d80/src/chat.mjs#L220-L233)、[写入处第 300–304 行](https://github.com/cloudflare/workers-chat-demo/blob/efcd1e402b69ece88eb2688f3f99e8714e332d80/src/chat.mjs#L300-L304)。
 - **S4c**：[消息回调修正 54f0defb5ae28f943ecb26097f15eca243102b53](https://github.com/cloudflare/workers-chat-demo/commit/54f0defb5ae28f943ecb26097f15eca243102b53)；[父版本第 344–345 行](https://github.com/cloudflare/workers-chat-demo/blob/e50e762bd3d7d0645a0f5d7fed56e55f024828a4/src/chat.mjs#L344-L345)、[修正后第 344–345 行](https://github.com/cloudflare/workers-chat-demo/blob/54f0defb5ae28f943ecb26097f15eca243102b53/src/chat.mjs#L344-L345)。
 - **S5**：[当前固定示例恢复第 220–239 行](https://github.com/cloudflare/workers-chat-demo/blob/dd32ce87617a9df6c614004d2fc2fb0628698121/src/chat.mjs#L220-L239)、[接入与 attachment 第 288–304 行](https://github.com/cloudflare/workers-chat-demo/blob/dd32ce87617a9df6c614004d2fc2fb0628698121/src/chat.mjs#L288-L304)、[用户名第 344–352 行](https://github.com/cloudflare/workers-chat-demo/blob/dd32ce87617a9df6c614004d2fc2fb0628698121/src/chat.mjs#L344-L352)、[历史消息持久化第 391–397 行](https://github.com/cloudflare/workers-chat-demo/blob/dd32ce87617a9df6c614004d2fc2fb0628698121/src/chat.mjs#L391-L397)。
-
 
 ## 6. 原生文件对象：创建配方与静态汇总的区别
 
@@ -385,7 +383,6 @@ print(json.dumps(checks, sort_keys=True))
 
 版本来源：[Skill 臂 uv.lock](https://github.com/viewflow/seedkit-examples/blob/3b2375ebbea72361a5784872664fb828bda985da/02-shop/uv.lock)、[Sonnet baseline uv.lock](https://github.com/viewflow/seedkit-examples/blob/3b2375ebbea72361a5784872664fb828bda985da/baselines/sonnet/02-shop/uv.lock)；`fixes`解析及计数语义见[历史 agents.sh](https://github.com/viewflow/seedkit/blob/0cd958aa4f02bd6c84769fc4e8f4048dc1341a9f/train/agents.sh#L302-L368)。未重算整套成绩，也未据八项静态评分宣称软件已可上线。[一手；研究：范围]
 
-
 ## 8. 累计取舍：原生资料、短契约还是完整 Skill
 
 > 核实：2026-10-14（UTC）。只读公开定义和文档、比较固定源文件；没有安装、运行 Next.js／评估器／新模型，也未获取非公开结果。
@@ -486,7 +483,6 @@ Anthropic 2026-03-24 的游戏制作器复盘公开了同一初始提示的两�
 
 D1 同目录固定 [LICENSE.txt](https://github.com/anthropics/skills/blob/dbd4588f9e1033efb41dad4bef2f7947c8993d44/skills/frontend-design/LICENSE.txt) 为 Apache-2.0；本文仅分析和少量转述并链接来源，没有复制整份 Skill、代码或图片，不将该许可外推至官方博客。[一手：许可；研究：使用范围]
 
-
 ## 性能质量：先消除表示转换与重复复制
 
 > 核实：2026-10-15（UTC）。只读公开 PR、固定补丁、官方 API 与论文 v3；未运行 pandas、Arrow、基准或模型。建议见 [15 §7](../15-task-playbooks.md#7-性能优化)。
@@ -501,7 +497,6 @@ D1 同目录固定 [LICENSE.txt](https://github.com/anthropics/skills/blob/dbd45
 
 两例未测所有规模、峰值内存或维护工时；分支增加不证明更易维护。**[研究：边界]**
 
-
 ## 跨调用缓存：反复修补时比较退役与局部实现
 
 核实：2026-10-18（UTC+8）。主线三；以下是 CPython 历史人工优化，只读固定提交与原帖，未编译、运行 Python／基准或模型。**[研究：范围]**
@@ -513,7 +508,6 @@ D1 同目录固定 [LICENSE.txt](https://github.com/anthropics/skills/blob/dbd45
 **还可把优化留在实际热点。** [2018-12-30 `3f5fc70c`](https://github.com/python/cpython/commit/3f5fc70c6213008243e7d605f7d8a2d8f94cf919) 给 namedtuple 独立 C descriptor，直接取 tuple 元素，不恢复通用 property 参数缓存；每个字段创建 descriptor，新增测试保证不同 namedtuple 的字段 `__doc__` 可独立修改。提交称相对 3.7 属性访问 1.6×，与退役补丁的 23% 不是同轮测量，不能相乘成净收益。**[一手：实现、测试与提交说明，非本仓复测]**
 
 据此，反复修补的跨调用缓存，应与退役后复用现成调用机制、局部热点实现比较；按目标负载决定退化是否可接受，保留重入、引用寿命及可变元数据契约。本链无维护工时或当前 LLM 搜索收益证据。**[研究：采用边界]**
-
 
 ## 性能续改：观测层与候选选择
 
@@ -594,7 +588,6 @@ SCS每代从上代成功执行的程序随机抽取三个作为生成参考，�
 
 [固定README](https://github.com/YonatanGideoni/code_evo_simple_baselines/blob/93435c5afb15217c4e3f38da3d432e1018156fa7/README.md)说明ShinkaEvolve、ADAS与MLE-Bench配置将在后续发布；本轮读取的固定源码包有基线、题目与判定器、部分AIME评估代码，但未含完整历史候选、逐题回答和费用记录。这限定了本轮能核的范围，不等于整篇不可复现。没有安装依赖、执行上游程序或运行模型；维护接手成本、生产软件收益与完整同轮成本仍未知。**[一手／研究]**
 
-
 ## PDF 表单：验收按消费者的坐标与单位判定
 
 **核实：2026-10-16（UTC+8）。** 改变的是 [22](../22-agent-evaluation.md) 的验收选择：涉及缩放或单位转换时，先按实际消费者的转换核对断言，再信任其成功结果。不是再重复“退出码不等于完成”，也不据此推荐或否定整套 Skill。**[研究：采用判断]**
@@ -620,7 +613,6 @@ GitHub 连接器读取 `anthropics/skills` 的 `main`，返回 `dbd4588f9e1033ef
 
 XLSX 线索不另扩写正文：[#2013](https://github.com/anthropics/skills/issues/2013)的直接／别名／局部／普通公式夹具只报告转换前保护漏检，作者明确未运行 LibreOffice；[当前保护源码](https://github.com/anthropics/skills/blob/dbd4588f9e1033efb41dad4bef2f7947c8993d44/skills/xlsx/scripts/recalc.py#L74-L111)支持该机制，但不证明工作簿已损坏。[#1517](https://github.com/anthropics/skills/pull/1517)当时仍未合并，只补大小写及相应检测用例，不覆盖作用域或别名。成功状态的检查范围与最终产物正确性仍按 22 既有建议区分，不再添加一般性案例。**[社区：夹具报告；一手：源码与 PR；研究：收敛判断]**
 
-
 ## 搜索赢家接管后：保内核还是扩大分派
 
 核实：2026-10-16（UTC+8）。主线二／四；改变15 §7：性能候选进入目标库后，用接收方的类型、比较器和真实规模决定快路径范围；后续共享分派变化需与搜索内核分开归因。不是新框架推荐，也不重做轻量搜索机制比较。**[研究：采用判断]**
@@ -632,7 +624,6 @@ XLSX 线索不另扩写正文：[#2013](https://github.com/anthropics/skills/iss
 **撤回也不是算法无价值。** [维护者10-22解释](https://github.com/llvm/llvm-project/pull/104902#issuecomment-2428958718)：重构恢复了此前因比较器引用类型识别而意外关闭的bitset partition分派。它是更大排序路径，不能把回退直接归给AlphaDev的sort3／4／5内核。[#114023](https://github.com/llvm/llvm-project/pull/114023)于10-30以[0fb76bae](https://github.com/llvm/llvm-project/commit/0fb76bae6b2abfe5e0a34557f365a586be989364)重投，明确接受小输入代价以恢复大输入旧退化；固定代码仍保留sort5比较／交换顺序。这不等于小输入也已变快，也不证明所有接收方都应接受同一权衡。**[一手：固定修订；社区：归因与取舍]**
 
 **范围与缺口。** 上述生产反馈不是本仓复测，后续重构包含共享路径变化，不能从其总差分出搜索内核的单独效果；原报告的完整搜索尝试账本、主动维护工时、当前LLM同条件净收益仍缺。#114023作者称CI失败与补丁无关，不当作CI全绿。本轮只读原文、固定代码及公开接收回执，没有运行算法、模型或基准。PerfAgent／Shinka的选中补丁到真实后续接管仍未闭合，因此只收窄交付选择，不声称该缺口已经解决。**[研究：验证边界]**
-
 
 ## 依赖扫描：先锁外部数据和判定身份
 
@@ -692,7 +683,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 
 没有取得原用户修后重试、两种文档布局的同条件运行或人工处理成本；PR中的测试说明也不是本仓复测。暂不据此推荐整包安装、添加自动化步骤或宣称更少返工。源码与文档仓库采用 Apache-2.0；本节仅链接固定来源与概述机制，未复制配方。
 
-
 ## 消除复制前核对下游布局契约
 
 核实：2026-10-17（UTC+8）。主线三／四；收窄15 §7“先消除转换／复制”：复制可能承担下游布局要求，只在实际消费路径接受新布局时消除，否则保留物化或限制优化路径。只读公开源码、PR与Actions元数据，未运行模型、GPU或候选。**[研究：采用判断与范围]**
@@ -707,7 +697,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 
 **接收不等于全面验证。** 修复`bd9ea0de7da034e284a1c3046b915f0ab4cc36a2`的[AMD run24847301653](https://github.com/sgl-project/sglang/actions/runs/24847301653)第14次attempt仍整体failure；jobs元数据中14个`1-gpu-small`普通分片为success，MI35x小测试及一个8GPU分片为failure。具体job日志现返回HTTP410，未独立确认失败类别，不说它们无关，也不说重投全CI绿。AI署名仅证明辅助归属；长期需求修改、修复后同条件性能、完整尝试费用与接手工时均未闭合，不能宣称长期净收益或平台升级后全面保留成功。**[一手：运行元数据；研究：缺口]**
 
-
 ## 性能候选接管可保方向换内核
 
 核实：2026-10-17（UTC+8）。主线二／三／四；15 §7 补一个选择：已有成熟内核可适配同一热点时，比较替换生成内核、保留优化方向，按接收负载重定门槛。以下是现代 AI 参与的公开接收链，未闭合完整搜索投入或长期净收益。**[研究：采用判断]**
@@ -719,7 +708,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 **后续复用仍按新调用契约选择。** 同维护者[#560](https://github.com/RoaringBitmap/roaring/pull/560)把内核用于 NextMany，保留未消费完的字与小 buffer 标量路径，以非 64 倍数 buffer 验两路交替；明确暂不扩 nextMany64，因为 uint64 输出需要另一内核与测量。#560 与[#561](https://github.com/RoaringBitmap/roaring/pull/561)先合入 vbmi2-toarray 分支，到 09-21 才以[142f2902](https://github.com/RoaringBitmap/roaring/commit/142f2902c210a2a5ee25b69adb8af792ce5f7517)进入 master；后者另报告极稀疏双输入内核约 9%退化，所测整容器操作未见同样损失，不写成所有路径全面更快。固定后续树仍保留 ToArray 的 4096 门槛及 VBMI2 回退。**[一手：后续源码与合入；社区：取舍及测量]**
 
 **边界。** 该链支持“借成熟内核改写候选”的新增选择，不能证明 Perfloop 完整搜索胜过直接人工／LLM 优化：原服务测量详情本轮不可读，候选全部尝试、模型版本、维护主动工时及独立生产使用者后续回执仍缺；Lemire 同时是 Perfloop 顾问（[本人披露](https://lemire.me/blog/2026/09/22/a-summer-of-ai-optimization/)），其接收测量也不是独立于项目的验证。AI 归属只据公开 PR 明示，未访问其中会话链接；本轮只读公开材料，未编译、运行候选／模型或基准。**[一手／研究：范围]**
-
 
 ## 前端自动优化：按交互和构建阶段采用
 
@@ -734,7 +722,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 **Onyx：开发成本可与生产启用分开。** [#6060](https://github.com/onyx-dot-app/onyx/pull/6060)于2025-11-05合入`587cca4b1385104cb893b000aae24797347c7b23`，以输入卡顿为目标，但同时升级Next／React及多项依赖，不能将改善单独归因编译器。后续[#11592](https://github.com/onyx-dot-app/onyx/pull/11592)作者在冷缓存24核机器上报告关闭开发阶段编译器后，dev峰值RSS约4.9→2.8GB，首个/app编译约27→17秒；这是开发等待／内存，不是终端用户性能。2026-06-02合入的[052e4a49](https://github.com/onyx-dot-app/onyx/commit/052e4a4972cc2566fe6f2fdb6f2c27c184765059)按Next阶段配置：dev默认关闭，build保留，环境变量可恢复本地编译验证。PR的生产构建验证框仍未勾选，不能说该项已通过；也不将作者“dev无运行收益”的表述推广为通用事实。**[一手：固定实现；社区：作者测量；研究：归因边界]**
 
 **采用边界。** 比较局部自动优化、保留手工memo和不优化，以原交互及目标负载决定；收益成立才扩大。若开发阶段关闭，验收仍须覆盖实际编译的产物。上述材料没有同条件、长期维护净收益对照，不支持批删已有memo；局部退出也不替代根因修复。**[研究：采用判断]**
-
 
 ## 交互画布：先呈现可见区域，再补屏外预绘
 
@@ -757,7 +744,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 | 可行做法 | 局部token／密度＋现有组件；或[CLI部分theme/font应用](https://ui.shadcn.com/docs/cli#apply)后另改密度。全量preset／primitive迁移扩大回归面，只为明确能力缺口采用。固定CLI、真实失败与本地约束见下文，不能以接口存在证明最终质量。[一手／研究] |
 | 本仓推荐及差距 | **推荐有针对性依据的可行路线，不称已证最高水平。** 默认窄差异、显式Portal opt-in、复用Dialog／Form；借MT-Web2Code分验“目标改对／范围外未坏”，再借Zehai He等（清华／智谱）[Vision2Web，2026-03-27](https://arxiv.org/html/2603.26648v1)将视觉与交互分开验。本应用已交B1/B2源码补丁与六项纯状态运行；10-24补验筛选／取消／单字段批改与返回焦点，仍缺全视觉矩阵、真人视觉判断与同条件工具对照；不能把未知质量上限当作满足于typecheck的理由。[研究：本仓选择] |
 
-
 **P24资料选择：既有界面优先局部token／密度修改，再复用原Dialog与Form。** [两轮继承包](../collaboration/reviews/2026-10-20-p24-ui-continuity.md)固定shadcn-admin e16c87f2的Users演示界面，列主题＋两种密度、随后批量编辑的文件／接口差异和合成判定数据。2026-10-21续交可应用B1/B2补丁，类型／lint／构建及六项纯状态检查通过；浏览器测试零执行，不冒称生产写回、视觉质量或Skill收益。[研究：2026-10-20]
 
 **实际Agent失败要求保留primitive与本地契约。** [shadcn #9914](https://github.com/shadcn-ui/ui/issues/9914)中Claude把用户未要求的Base UI换为Radix，typecheck仍过；[#9923](https://github.com/shadcn-ui/ui/pull/9923)合入cd7743cbc192df213870bd6fa05d9cd744591fba，只修Skill／CLI文档。用户末条致谢不证明修订后全路径通过。本轮固定4.22.1／daaf156ee00ed91cc7e6bdd937c1b4973152d141的apply保既有base，部分应用仅theme/font，不能充密度改版。[一手／研究]
@@ -765,7 +751,6 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 **固定应用有额外约束，不能仅照上游示例。** new-york实际使用Radix，token与本地CSS分文件；RTL、Portal、表单关联及筛选后目标集都要继承。批量删除测试通过卸载后重建查清空，真实调用者持续挂载，不能据该测试声明集成取消已验。任务包据此要求同实例reset与明确本地写回，并保原视觉、键盘及业务检查。[一手：源码；研究：未运行]
 
 原立项旁证[Equinor #5157](https://github.com/equinor/design-system/pull/5157)仍仅用于说明主题／密度之后还有Dialog续改及人工重审；不与本应用拼成同一Agent实验。AI承担来源／差异／判定器，人定信息层级、选择语义与可用性；未知净工时和视觉结果不补估值。细节收在上述单份任务包，避免继续扩本研究长页。[研究]
-
 
 ## P52技能代际复核
 
@@ -775,16 +760,13 @@ W 的 Trivy 为 0.71.0，N 为 0.70.0；初始 DB 元数据相同也没有数据
 
 [Vercel 1-27旧评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)只作触发反例：分别验没加载和加载后没做好，不能把旧模型胜率当当前最高水平。[9-25生态观察](https://vercel.com/blog/state-of-agent-skills)的安装计数与[7-27结构化建议论文](https://arxiv.org/html/2607.25032)未提供可升级质量判断的同题结果，本次排除为决定性依据。均读取相关方法／结论，论文只读摘要、sources和§1–2，不称全文精读。[一手／研究]
 
-**回执（执行者记录）。** 11:56:29–11:59:03 UTC为检索、阅读与编辑墙钟跨度，净研究／等待未分；约11:59冻结来源与决定，之后整理回执。N=5/F=5、D=3/FD=3；Astra为输入已知重读，另四篇为本轮查验（含历史反例），全仓URL未命中不证明从未读过。Vercel产品设计首次获取失败后同一官方URL成功，按同源计1。C07开工已知，没有独立盲测分母；仍属P52自用，不新增次数。未运行模型、客户端或安装。[研究]
-
 ## P81：运行经验提炼保留结果证据
 
 2026-10-22核。05已有源码程序卡，但历史运行含成功和失败，不能只压缩操作顺序。[Demystifying Agent Skills](https://arxiv.org/html/2608.14036v1)（8-14，Princeton／UCSD等）§3.2–3.3、§5.3–5.5与§7已读：同轨迹池有／无结果标签的控制比较，在混入失败轨迹时出现明显差异。主实验为GPT-5.3-Codex／Gemini-3.1-Pro-Preview；检索部分另用GPT-5.4，不把两部分或旧代结果拼为当前排名。[一手：机制证据]
 
 本仓据此让Agent连同已核结果提炼，保留失败线索但不直接推广未证步骤；人核结果证据与适用条件。没有试用收益就不升级自动维护，沿用现有资料／窄Skill默认。论文不覆盖完整长期协作与当前代净收益；不要求丢掉所有失败轨迹或新增采集系统。[研究：条件采用]
 
-其余回扫为负结果：近期Skill Evolution的有限读取harness、ACES的路由与合成分未改变已有“发现／加载／结果分别验”；当前Astra迁移复盘、Vercel与Code2Skill已转化，不重计发现，保差距1。[研究]
-
+其余回扫为负结果：近期Skill Evolution的有限读取harness、ACES的路由与合成分未改变已有“发现／加载／结果分别验”；当前Astra迁移复盘、Vercel与Code2Skill已转化，[研究]
 
 ## 同装 Skill：先保实际组合，再验独有约束
 

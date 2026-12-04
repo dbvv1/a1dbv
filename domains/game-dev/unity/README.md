@@ -4,7 +4,7 @@
 
 ## 一页纸推荐（2026-10）
 
-**先沿用项目已有的编译、测试和编辑器入口；现有入口能完成当前任务，就不增加接口。** Claude Code / Codex 按同一条边界选择。**[经验]**
+**先沿用项目已有的编译、测试和编辑器入口；现有入口能完成当前任务，就不增加接口。** Claude Code / Codex 按同一条边界选择。
 
 | 当前任务或缺口 | 建议 |
 |---|---|
@@ -14,13 +14,17 @@
 | 现有搜索、编译诊断不足以定位跨文件符号或引用 | 🧪 再评估 C# LSP；它不代替 Unity 编译、序列化和运行时验证 |
 | 想复用本目录模板 | 🧪 只合并适用的项目规则、已审阅脚本和检查；填写现有入口，删去不适用的命令。保留项目安全限制，不把整套 Skill、reviewer、Hook 或插件当作前置条件 |
 
-表中的采用判断为 **[经验]**；CLI/Pipeline 的版本与直接命令/MCP 分工见[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli) **[一手]**。插件选型见 [01 工具链](01-toolchain.md)，模板合并边界见 [templates](templates/README.md)。没有安全的资产操作入口时报告具体缺口，不改写 YAML 绕过、不自行安装。两种接口配置的核对见[文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)（核实 2026-10-15）。**[研究]**
+没有安全的资产操作入口时报告具体缺口，不改写 YAML 绕过、不自行安装。插件选型见 [01 工具链](01-toolchain.md)，模板合并边界见 [templates](templates/README.md)。
+
+**依据**：[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)（一手）与[接口配置文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)（2026-10-15 核实）；采用判断为本仓经验。
 
 ## 三个最重要的认识
 
-1. **场景和 Prefab 默认经 Editor API 修改；文本修改只保留项目已验证的受限例外，保留 GUID／fileID 并核引用。** Unity 官方 Skill 原话：“有编辑器可用时，驱动它，而不是手工编辑场景或资源文件” **[一手]**。
-2. **进入 Play 模式不等于验证通过。** 已配置 Unity CLI 且当前 Pipeline 提供帧字段时，用 `unity status --format json` 的 `frameCount` / `playerLoopTicking` 确认帧确实在推进，再读 Console、截图（[官方字段条件](https://github.com/Unity-Technologies/unity-agent-plugin/blob/cf6b2da24e424b0a60d560a57f39f676cb6f79f3/skills/unity-cli/references/integration-advanced.md#L580)）**[一手]**。字段缺失不等于停帧；缺失或没有 CLI 时，沿用已有带时间／帧进度的状态观测，并按任务核测试报告；连这类观测也没有，就标明运行状态未验证，不为一条命令强装 CLI **[经验]**。
-3. **Safe Mode 下不要反复重试编辑器连接。** 已有 CLI 因 Safe Mode 不可达时，先从项目允许读取的 Editor.log 中过滤 `error CS####`，或沿用现有编译入口定位源码错误；修正后按项目流程重启、复验 **[一手＋经验]**。
+1. **场景和 Prefab 默认经 Editor API 修改；文本修改只保留项目已验证的受限例外，保留 GUID／fileID 并核引用。** Unity 官方 Skill 原话：“有编辑器可用时，驱动它，而不是手工编辑场景或资源文件”。
+2. **进入 Play 模式不等于验证通过。** 已配置 Unity CLI 且当前 Pipeline 提供帧字段时，用 `unity status --format json` 的 `frameCount` / `playerLoopTicking` 确认帧确实在推进，再读 Console、截图（[官方字段条件](https://github.com/Unity-Technologies/unity-agent-plugin/blob/cf6b2da24e424b0a60d560a57f39f676cb6f79f3/skills/unity-cli/references/integration-advanced.md#L580)）。字段缺失不等于停帧；缺失或没有 CLI 时，沿用已有带时间／帧进度的状态观测并核测试报告；无此类观测时标明运行状态未验证，不为一条命令强装 CLI。
+3. **Safe Mode 下不要反复重试编辑器连接。** 已有 CLI 因 Safe Mode 不可达时，先从项目允许读取的 Editor.log 中过滤 `error CS####`，或沿用现有编译入口定位源码错误；修正后按项目流程重启、复验。
+
+**依据**：Unity 官方 Skill 契约（一手）与项目排障经验。
 
 ## 文档索引
 

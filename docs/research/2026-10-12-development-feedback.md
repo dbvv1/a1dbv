@@ -160,7 +160,6 @@ review 指出源码已有 TODO，作者给出源码范围和日志建议；专�
 
 核实：2026-10-13。主线二；改变 15 §6：输入组合多、有明确契约且执行便宜时，试用小范围属性搜索，不默认加测试 Skill 或全仓扫描。**[经验：采用判断]**
 
-
 1. [NumPy PR #29609](https://github.com/numpy/numpy/pull/29609)：Agent 提议并执行 Wald 样本非负属性；作者称自己花了数小时验证、定位并亲自编写修复。Agent 发现不等于 Agent 修好。[维护者独立复验](https://github.com/numpy/numpy/pull/29609#issuecomment-3210974565)表明初始 mean=1e8 在他的构建不失败，改1e9才得到3个负样本；作者确认同样结果。**[一手：原始PR与回复]**
 2. [最终合并补丁](https://github.com/numpy/numpy/commit/0ce0ef0bae095e44770a20b64177f07f11758715)不是 PR 初稿公式；最终为 `d=1+sqrt(1+4*scale/Y)`、`X=mean*(1-2/d)`，新增固定seed、mean=1e9、scale=2.25、1000样本的回归。[2.3.4发布](https://github.com/numpy/numpy/releases/tag/v2.3.4)列入backport #29926；[2.3.4固定Generator实现](https://github.com/numpy/numpy/blob/1458b9e79d1a5755eae9adcb346758f449b6b430/numpy/random/src/distributions/distributions.c#L846-L861)已改变，[同版本legacy_wald](https://github.com/numpy/numpy/blob/1458b9e79d1a5755eae9adcb346758f449b6b430/numpy/random/src/legacy/legacy-distributions.c#L147-L163)仍是旧式。不要概括为所有numpy.random.wald入口都已修复，也不把正文早期残余失败自动归给最终版。**[一手：固定源码与发布]**
 3. 属性根据：[NumPy 2.3官方API](https://numpy.org/doc/2.3/reference/random/generated/numpy.random.Generator.wald.html)规定正mean/scale，输出Wald分布；非负性得到维护者确认。它不是复制实现中间值作为预期。**[一手：API与维护者]**
@@ -189,17 +188,14 @@ import math
 import platform
 from decimal import Decimal, localcontext
 
-
 def old_x(mean, scale, n):
     y = mean * n * n
     return mean + mean / (2 * scale) * (y - math.sqrt(4 * scale * y + y * y))
-
 
 def merged_x(mean, scale, n):
     y = mean * n * n
     d = 1 + math.sqrt(1 + 4 * scale / y)
     return mean * (1 - 2 / d)
-
 
 def reference_x(mean, scale, n):
     # Independent rationalization, with no subtraction of near-equal terms.
@@ -208,7 +204,6 @@ def reference_x(mean, scale, n):
         mu, lam, z = map(lambda v: Decimal(str(v)), (mean, scale, n))
         y = mu * z * z
         return mu / (1 + y / (2 * lam) + (y * (4 * lam + y)).sqrt() / (2 * lam))
-
 
 print('python', platform.python_version(), 'mantissa_bits', __import__('sys').float_info.mant_dig)
 for mean in (1.0, 1000.0, 1e9):
@@ -348,7 +343,6 @@ print("PASS: Python logic model only; NOT Rust, Windows or RTK execution")
 
 未运行包 CLI、安装／升级、上游套件、并发、多表或复合键；没有外部 issue／补丁。固定 SQL 不是整库验证；本例区分“编码接受新值”和“仍能分辨旧值”，不量化模型收益。**[研究]**
 
-
 <a id="s654"></a>
 
 ## SWE-Game：游戏移植的 Visual 分不等于体验质量
@@ -403,7 +397,6 @@ print("PASS: Python logic model only; NOT Rust, Windows or RTK execution")
 
 仅回读文档、版本、issue 与固定源码／测试，未运行 Vitest、模型或远端 CI，未测收益；作者关闭 optimizer 的对照不作普遍推荐。**[研究：范围]**
 
-
 <a id="s877"></a>
 
 ### 原生失效判断：撤掉在选择器之前重放旧结果的缓存
@@ -417,7 +410,6 @@ Polylogue [#1059](https://github.com/Sinity/polylogue/issues/1059)采用 testmon
 **扩大清单本身仍有缺口。** 该版前缀匹配不命中 `tests/unit/core/conftest.py`；[原 P1 评审](https://github.com/Sinity/polylogue/pull/1066#discussion_r3250832660)指出嵌套夹具风险；清单未触发不等于原生依赖记录必然漏选。作者 [9 月跟进](https://github.com/Sinity/polylogue/pull/1066#issuecomment-5918980468)以 `5ebcfe59` 历史快照复核，仍不宣称修复：新增 autouse fixture 没有先前执行关系。应用时先确认扩大入口覆盖本次夹具，缺口未闭合就显式运行相关消费者或更宽套件；这不否定外层缓存撤除，也不把旧快照当当前 master 状态。**[一手：固定源码；社区：评审与作者历史复核；经验：采用边界]**
 
 作者报告扩大运行 6,449 例、pytest 149.90 秒，紧接增量运行零选中、3.24 秒；它说明作者观察到回到增量，不能算长期节省或证明零选中总是正确。未取得原始运行日志，未执行上游测试、模型或 CI。采用这条修订机制仍须保留项目原有验收范围与非空要求。**[一手：作者报告；研究：验证边界]**
-
 
 <a id="s890"></a>
 
@@ -467,7 +459,6 @@ Playwright [#38200](https://github.com/microsoft/playwright/issues/38200)报告�
 ## API修改：声明差异、消费者契约与真实集成
 
 10-24补验：[固定发布契约558→559的oasdiff 1.34.0实试](../../experiments/oasdiff-contract-review.md)给出实际定位、退出码、文件校验与维护者已合入的约束修复；不是重跑下述上游服务或证明模型收益。[本仓实试]
-
 
 核实：2026-10-19 UTC。改变09“先确定性检查”的API修改分支：已有可靠且投入可接受的真实集成优先复用；只缺公开契约变更反馈时先补schema兼容检查，只有消费者/提供方独立演进且双方可维护验证时才评估Pact。不是三层全部必装，不据源码宣称提效。**[研究：采用判断]**
 

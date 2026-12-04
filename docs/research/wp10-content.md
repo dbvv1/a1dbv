@@ -233,7 +233,6 @@
 
 **二改预注册。** [研究] 单暂停新增选择框，交错开关、加载中按暂停、淡出中死亡再进新局；核持有、输入与按钮资格，重点覆盖释放命中菜单／Loading 门禁及同名多实例。人定转场模拟与恢复时机。
 
-
 <a id="29"></a>
 
 ### 6. 背包负担：改交互还是改携带规则
@@ -325,7 +324,6 @@ Unity 恢复阶段还须控制初始化：`Instantiate` 保留源对象激活状
 4. **二改实际地址。** V1 两关卡→V2 改名换位置→V3 删除／换道具；核仅存备份、metadata 完整但实体截断、迁移中断、恢复后 autosave 和位置互换，断言进度／奖励及副本可达。
 
 [研究] 以上仅预注册。既有组件可靠且更省维护就停止自研；复杂对象图只增引用／迁移负担时退回稳定 ID 的窄 DTO。
-
 
 <a id="35"></a>
 
@@ -524,7 +522,6 @@ Unity 恢复阶段还须控制初始化：`Instantiate` 保留源对象激活状
 
 **实际范围：** 静读原帖／仓库／官方契约，不证明通用缩放公式或修复成功率。
 
-
 <a id="83"></a>
 
 ## 动态 UI 补研：重建边界不等于停止绘制
@@ -660,7 +657,6 @@ Unity 恢复阶段还须控制初始化：`Instantiate` 保留源对象激活状
 
 **实际范围。** 公开固定源码与官方文档静读；未运行对话、未播音频、未做语言审校，阅读时间与听感待验。[研究]
 
-
 <a id="yarn-compiler-vm-localization"></a>
 
 ### 作者源到 Compiler／VM：让译文和说话人被真实消费者用上
@@ -695,7 +691,6 @@ Unity 恢复阶段还须控制初始化：`Instantiate` 保留源对象激活状
 2026-10-17（UTC+8）。[研究] 回流[既有先导](../../experiments/m6-search-pilot-20261017.json)的 arms[2].result、grades[1].report：Unity 6.3 先用 Input System 1.20.1 加应用薄层，不重做选型。原生[override保存／加载](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/save-load-rebinds.html)配稳定 binding GUID；项目负责冲突、落盘及版本迁移。按索引保存会受重排影响，新增绑定拓扑也不是 override 的保存对象；恢复默认须同步旧设置。[一手／研究] 草稿、预览、应用和保存的分工见 [#settings-pipeline](#settings-pipeline)；本节只保留改键本身的持久化契约。
 
 UE 5.8 的[UserSettings](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/EnhancedInput/UEnhancedInputUserSettings)已有映射、重置与保存，默认固定存档槽；[映射参数](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/EnhancedInput/FMapPlayerKeyArgs)区分 MappingName、slot、设备与 profile，不套 Unity GUID。[研究] 默认沿原生能力，身份／结构变更才补迁移；文档不保证任意动作改版自动恢复。此次是资料支持结论的入口回流与 UE 契约对照，无新增效果、引擎或设备验证。
-
 
 <a id="104"></a>
 
@@ -771,7 +766,6 @@ UE 5.8 的[UserSettings](https://dev.epicgames.com/documentation/unreal-engine/A
 
 **集成维护超过增量收益就撤回TMS或缩小范围。** 译义／术语自动二改闭环、目标语言质量、订阅运维与审校工时均未实测；两案例不足以排名工具／模型。提交云服务前另核文本／译文权利与传输授权；本轮无安装、付费、账号连接、翻译生成或引擎实验。[研究]
 
-
 ## 整页选型回流：UI Toolkit 新能力与迁移成本
 
 **[研究] 新项目的数据／布局密集 UI 可以在实现前直接试 UITK；已有可靠 uGUI 不因新功能、手柄或一次换肤自动迁移。** 本节补的是版本和生产成本差异，不用 UI 单项代表整个客户端的最高水平。完整暂停设置菜单的底座比较、草稿／保存与二改路径见[04 菜单模块](../../domains/game-dev/04-client-modules.md#菜单也是控制的一部分)；本节只保留整页 UI Toolkit 选型与迁移成本。
@@ -817,7 +811,6 @@ UE 5.8 的[UserSettings](https://dev.epicgames.com/documentation/unreal-engine/A
 - [一手] UniTask **2.5.10**→`7c0f199fe0d3fc528024488ccd671e6c7b27745b`：[README 339–349](https://github.com/Cysharp/UniTask/blob/7c0f199fe0d3fc528024488ccd671e6c7b27745b/README.md#L339-L349)、[UniTask.Delay.cs 722–746](https://github.com/Cysharp/UniTask/blob/7c0f199fe0d3fc528024488ccd671e6c7b27745b/src/UniTask/Assets/Plugins/UniTask/Runtime/UniTask.Delay.cs#L722-L746)及[791–797](https://github.com/Cysharp/UniTask/blob/7c0f199fe0d3fc528024488ccd671e6c7b27745b/src/UniTask/Assets/Plugins/UniTask/Runtime/UniTask.Delay.cs#L791-L797)。默认在 PlayerLoop 检查取消，既非立即也非必须等延时结束，不能笼统说一定下一帧；预取消 token 直接返回已取消任务，`cancelImmediately` 注册回调代价更重（没有本仓实测数值）。
 
 [研究] **采用：** 检索可帮定位，答案涉及取消时序时仍对齐项目锁定包与一手源码；无精确版本就公开缺口并退回固定来源。两次 HTTP 成功不证明 API 运行正确、Addressables 竞态解决或 AI 净收益；本次不改变 UniTask 高频取消边界，也不作工具口碑排名。
-
 
 <a id="coop-continuity"></a>
 ## 合作续局：从房主退出到世界、身份与操作恢复
@@ -947,7 +940,6 @@ Rust 七组与准备脚本三组通过，无 skip。只在同一进程／同编�
 [一手／源码核对] Unity Remote Config 4.2.5 依赖 runtime 4.0.4；官方包 `ConfigManagerImpl.cs` 的 `FetchConfigsAsync` 在 `await SendWebRequest` 遇 `WebRequestExtensions.cs` 抛错时越过后面的缓存分支。正文因此要求项目捕获失败、使用自己确认的快照／默认，而不保证 Cached 回调。属性源码为 `assignmentId`，分配追踪不等于项目规则版本；可复取 `configAssignmentHash` TTL 56 小时。Analytics 6.3.0／Unity 6.2+ 的新同意 API 与旧 StartDataCollection 路线分开，历史 Granted 可在初始化时开采集。均未装引擎或跑托管服务。
 
 选择依据集中见[服务端正文](../../domains/game-dev/07-networking-and-server.md#online-config-observation)；固定 [RC runtime 官方包](https://download.packages.unity.com/com.unity.remote-config-runtime/-/com.unity.remote-config-runtime-4.0.4.tgz)、[开发者错误处理原帖](https://discussions.unity.com/t/unity-remote-config-package-fetchconfigsasync-does-not-actually-handle-response-errors/1703270)、[Analytics 迁移](https://docs.unity.com/en-us/analytics/sdks-and-apis/sdk61-migration-guide)、[GO Feature Flag v1.57.2](https://github.com/thomaspoignant/go-feature-flag/releases/tag/v1.57.2)、[Prometheus client v0.16.1](https://github.com/prometheus/client_js/tree/v0.16.1)。Title Data 缓存传播不保证即时全局生效；遥测分析不承担权威奖励和回滚事务。托管现价按 [UGS](https://unity.com/products/gaming-services/pricing)／[PlayFab](https://developer.microsoft.com/en-us/games/products/playfab/pricing/)采用时核 MAU、事件大小／次数及查询成本，不把本地免费运行泛化为生产零成本。
-
 
 <a id="unity-localization-version-choice"></a>
 ## Unity 本地化版本分流：现成控件减少接线，但不代替可操作界面

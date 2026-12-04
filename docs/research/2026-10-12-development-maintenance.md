@@ -294,7 +294,6 @@ Angular signal input 的迁移不只是给名字加 `()`，还会改模板、hos
 
 幂等不等于行为正确或适应新需求；映射／契约改变后，更新规则、回归与版本，从上次交付状态验新旧行为。只读夹具不证明模型或维护收益。**[研究]**
 
-
 <a id="s930"></a>
 
 ## OCRmyPDF：兼容修复按输入机制分流
@@ -312,7 +311,6 @@ Angular signal input 的迁移不只是给名字加 `()`，还会改模板、hos
 **运行与恢复边界。** #1747 定义 Ghostscript 往返测试，缺依赖即跳过；抽取断言还需 pdftotext，仅查大写字母样例，不覆盖连字、全部文字或 57 本书库。#1744 另有逐字符映射与抽取测试，均非本轮执行或全部 CI 核验。维护者建议用修订后的 OCRmyPDF 重做原扫描件，但未见原用户全库恢复回执，关闭 issue 不能替代恢复。只读讨论、源码和测试，未安装或运行 OCR、PDF 工具、模型；Claude 协助诊断不证明故障代码由 AI 生成或有净收益。**[一手：测试范围；社区：恢复建议；研究：限制]**
 
 **采用与撤回。** 按触发输入保留必要能力，优先窄格式修复／条件绕过；全部支持输入都无需该能力才考虑删除。复用消费者验收；分流破坏语义时撤回、缩范围或换已验证消费者，不推广到任意格式。**[经验]**
-
 
 <a id="s947"></a>
 
@@ -362,7 +360,6 @@ Angular signal input 的迁移不只是给名字加 `()`，还会改模板、hos
 
 **证据边界。** 用户初试、源码与设计分开计证；未运行客户端／同步／上游测试，未测 AI 收益。**[研究]**
 
-
 <a id="s996"></a>
 
 ## rclone：预演不能替下一轮提交控制状态
@@ -385,7 +382,6 @@ Angular signal input 的迁移不只是给名字加 `()`，还会改模板、hos
 
 **采用范围。** 有持久基线时复用预演前后及下一正式调用的连续检查；换入口只补参数传递和效果。纯计算预览无需本项。未运行 rclone／模型或独立核 CI，缺独立逐例复测及 AI 收益证据。**[经验／研究]**
 
-
 <a id="s1017"></a>
 
 ## 清 lint：保留异步调用契约，还是删除 async
@@ -405,7 +401,6 @@ Angular signal input 的迁移不只是给名字加 `()`，还会改模板、hos
 **适用性反例，不追加另一套流程。** [RUF055 #27024](https://github.com/astral-sh/ruff/issues/27024)中 bytes 正则搜索 `memoryview` 与改写后的成员判断不等价；[维护者拒绝 #27040](https://github.com/astral-sh/ruff/pull/27040#issuecomment-5050042567)也反对把所有 bytes-pattern 修复一律标不安全，因为 bytes 目标仍有有效情况，问题在目标类型与规则适用范围。核实时 #27024 仍 open，#27040／#27233／#27715 均关闭未合并；不能拿候选 PR 的测试或安全分类当已交付修复。固定 current main [`9e3ea63` 规则源码](https://github.com/astral-sh/ruff/blob/9e3ea63fb43040782a2ff00147cacf8861674615/crates/ruff_linter/src/rules/ruff/rules/unnecessary_regular_expression.rs)仍按 pattern、参数数量和真假值使用条件筛选，未核目标类型，修复的 Safe／Unsafe 分类取决于 comments。本轮另用手写 Python 3.12.14 标准库表达式核对：`memoryview(b"abcdef")` 上 `bool(re.search(b"abc", value))` 为 True、`b"abc" in value` 为 False；bytes 对照为 True／True。这只是局部语义见证，没有执行 Ruff 修复或当前发行版，也不是原用户框架复测；不推断全部修复不可信。**[一手／社区；经验：本轮标准库局部核对；研究：修订状态与采用边界]**
 
 **采用范围。** 核真实调用者／运行器；有必要契约才窄范围豁免并验行为，否则正常重构。不能为消警告默认加 `sleep(0)`，它会改变调度。除上述标准库表达式外仅只读，未运行 Ruff／pytest／上游测试或测长期收益。**[经验／研究]**
-
 
 <a id="s1078"></a>
 
@@ -538,7 +533,6 @@ PEG 由[PR19503](https://github.com/python/cpython/pull/19503)于2020-04-23（UT
 ### 最小诊断交付包与接收条件
 
 [阅读本节](2026-10-12-development-stateful-diagnostics.md#最小诊断交付包与接收条件)
-
 
 ## 运行证据进入性能改稿：web-edit
 

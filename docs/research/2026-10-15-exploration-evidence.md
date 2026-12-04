@@ -93,7 +93,6 @@
 
 [研究] WARP v2（2026-09-03）在 STORM、Co-STORM、OmniThink 上模拟检索投毒：多次搜索可能反复命中同一 UGC 页面，引用真实 URL 仍可传播植入推荐；去掉 UGC 又损失有用信息。商业系统的来源分布观察不是对其成功投毒实验。不能把该结果泛化成某厂商当前必然易受攻击，也不能把“只搜官方”当全任务解法。[论文原文](https://arxiv.org/html/2605.24245v2)
 
-
 ## 评测证据：先分清测量对象
 
 | 方法 | 可以借的能力 | 不应外推的能力 | M6评级 |
@@ -106,7 +105,7 @@
 | DRACO | 含购物/UX等更接近日常决策的专家量规；错误可扣分 | 单轮、文本、静态英语任务；产品黑箱差异无法归因给多Agent | 🧪 借负面条件 |
 | ALCE / TREC RAG | 引用是否支持、应有支持却未引用、信息点覆盖分开 | 支持不等于原来源正确，封闭语料结果不等于实时网页质量 | ✅ 借定义；👀 借代码 |
 
-依据：[S1–S8]。这是方法适配评级，不是产品排名。
+依据：[S1–S8]。
 
 ### 一项会改变推荐的反例：找到参考文到底算不算作弊
 
@@ -310,7 +309,6 @@ Onyx 的 [DRB id=68 完整问题、六项研究任务与报告](https://github.c
 **不扩搜的反例**：同一报告§4.1已把 KEDA Cron 限定为提前改变工作负载副本、再由节点扩容器响应；其引用的 [KEDA 2.18 官方文档](https://keda.sh/docs/2.18/scalers/cron/)确实以工作负载和时间窗口为对象。这一间接路径已被正确限定，不因它不是节点预测器而追加缺项或重搜。若实际环境不支持 gate，或任务明确排除 alpha，静态容量分支也应停止；保留已有可行方案，不为候选数量扩搜。**[一手；经验：停止判断]**
 
 验证范围：已读完整公开产物、固定发行源码与提供方配置，并核任务／答案身份；没有运行模型、Kubernetes、benchmark或比较人工工时。本例只支持“核对决定性的能力排除依据”，不支持穷尽检索或方法性能结论。
-
 
 ## 真实迁移报告补核：协议可用与服务身份分开判断
 
@@ -687,7 +685,7 @@ Cursor [2026-07-30，How we set up our cloud agent environment](https://cursor.c
 | PhaserStudio、rushdygames、SHAN；[WP11近期二改](2026-10-14-game-wp11-gameplay-architecture.md#近期-coding-agent-二改缓冲寿命与时钟信任) | 复用窄规则／能力叶子，但人验手感、可信时钟与快照寿命。SHAN后续修复有固定代码可追，Agent归属未知；不同项目不是同题架构排名。 |
 | PhaserStudio[9月22日版本发布](https://phaser.io/news/2026/09/opus-5-5-grok-4-7-and-muse-spark-1-3-in-the-phaser-game-agent)与[7月23日引擎说明](https://phaser.io/news/2026/07/no-you-didn-t-miss-a-3d-update)；WP11补查 | 新游戏能力修复不自动回灌旧模型／引擎绑定，旧游戏需选择局部修复或显式迁移并复验。AE不是Phaser4公共API；两篇同厂商材料不算第二个独立团队。 |
 
-P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差距2／1／2；01查询正确率与05领先架构同题比较缺口未消失。本次仅接收资料证据，不新增模型、客户端或引擎实测。[研究]
+P53 的三页内容与来源交接闭合；01查询正确率与05领先架构同题比较缺口未消失。本次仅接收资料证据，不新增模型、客户端或引擎实测。[研究]
 
 **两项本次定向补漏。** 在c4f280f的docs与domains/game-dev按正式slug、作者、标题片段查重，未命中Cronin讲义及Unity Material正式页；不证明历史从未读过。Cronin的PDF第47–51页（零基46–50）从假设、试玩、归纳到行动，提醒玩家面对整个游戏且不知道开发者假设；支持把程序正确与玩家理解分别找来源。仅凭正文文字，相关页截图未取得，不声称审图。Material正文将工具定位于原型占位、后期换美术成品；这不是商用禁令或所有生成物不可用，只改变候选进入比较前的阶段核查。Sprite相同定位、SIGGRAPH简介已有，不能重报新增。[一手／研究]
 
@@ -712,7 +710,6 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 
 这次查漏使25增加跨层状态核查：找到耐久执行方案后，仍回原生SDK核请求、执行和历史修复各层的契约；不只沿新框架作者链走。新内容与20二改选择一起交付，记**1个自用内容项目／目标3个**，P47整体B0→B1→B2未验收，P51仍未完成；不把独立卡、固定版本核查或旧研究拆成多次使用。[研究：验收状态]
 
-
 ### P51音频补漏：从单次效果到使用密度
 
 核实：2026-10-21（UTC+8），基线33b0cfe；属于P51名册补全，不另算自用项目。**本次改变25的取样选择：先比较实际重复频率、同时事件与使用阶段，再决定是否增加素材或层次。** 不重做已有“原型不能静音判断玩法”的结论。[研究]
@@ -730,7 +727,6 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 
 **使用回执（执行者自报）。** 先读33b0cfe所含P51提示词再研究，11:04:20 UTC开始，11:05:51冻结来源与决定，约11:07整理结束。1分31秒为研究墙钟历时，检索、阅读与等待未分离，不能称净工时。限定目标N=3、相关正文已读F=3：新增原文2篇，既有[FFF396](https://factorio.com/blog/post/fff-396)重读1篇；决定性新增来源D=2、FD=2。主执行者随后重读两新增原文不重复计数，提示词自用仍为1/3，P51整体未完成。[研究：局部读取覆盖，非效果指标]
 
-
 ### P51讲义补读：Smolder不是通用降规格处方
 
 核实：2026-10-21（UTC+8），基线c7524ec。**保留WP5原生运行时＋合格烘焙细节的默认，不建议单人项目移植Glacier。** 本次补审计S20已知的正文读取缺口，不新增规则或升级材质／特效页评级。[研究]
@@ -744,7 +740,6 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 
 **范围与回执（执行者自报）。** 113页PDF补读90–102、107–112页讲者注释，核视91、93、95、97、98、99、107页；未逐页审完整讲义或观看动态视频。文件SHA256为`1db757c81568181f812a279d97f42fb2ce691b2018f5111e407ef1cb72316268`。网页工具因文件大小读取失败，同一官方PDF普通获取成功，无访问拒绝或安装；PDF及图片不入库。先用既有P51提示，11:12:36–11:13:43 UTC冻结来源与决定，墙钟1分7秒，净作业／等待未分离。N=1、F=1、D=1、FD=1，入口不另计；同源失败后补读不拆分，旧来源补读1、新发现0。此为名册子任务，自用仍1/3，无合格独立漏检分母。[研究：读取覆盖]
 
-
 ### P51第二个前瞻自用项目：P52三页代际复核
 
 2026-10-21按用户分工从c484b1a接续02／03／09，开工前采用同一[P51提示](../collaboration/prompts/2026-10-21-exploration-self-use.md)，三页统一研究、整合、独审与发布，不拆成三次自用。P52另三页05／15／22不在本批，项目整体验收未完成；完成本批后自用累计**2/3项目**，P51仍未完成。[研究：验收口径]
@@ -755,11 +750,9 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 
 独立参照在11:31:50–11:33:19 UTC以旧基线三页及审计卡冻结，未读新稿；这是对新稿独立，不是对旧内容盲测。三项压力点分别是02维护审计的覆盖目标、03模型升级后规则失效、09[同模型评审意见回流](https://cognition.com/blog/multi-agents-working)须核原任务范围。前两项已覆盖；第三项在08及既有研究已有，本批09也已写不为清空意见扩大修改，因此不新增机制或计新发现。根在冻结后读原文、查全仓补证，不回填上述读取分母。没有合格完整外部参照集合，漏检率未知，不报0%。[研究：有限查漏]
 
-
 **P52续接05／15／22（2026-10-21）。** 从f346814按同一提示继续，先核main／活动分支与计分板，剩余三页没有活跃认领。05把领域判断与机械规则／冗余流程分开；15区分请求覆盖和补丁粒度，切片不冒充完成；22区分包级采用与因果归因，修grader后重新对齐基线。三页整批交付，不新增自用项目，P51仍2/3。[研究]
 
 回执分别见[05](2026-10-13-domain-skill-contract.md#p52技能代际复核)、[15](2026-10-12-baml-and-review.md#p52任务打法的覆盖范围与交付终点)、[22](2026-10-12-experiment-records.md#p52评估代际复核)：本批N/F为5/5、5/5、2/2，D/FD为3/3、3/3、2/2，三路原始URL去重后12/12、8/8。这是本批读取覆盖，不与上批14/14相加成项目独立来源数；共享旧来源及根复核不重复记发现。没有新增独立外部盲测分母，不报漏检率下降。[研究]
-
 
 ### P51第三个前瞻自用项目：P54入口分层选择
 
@@ -774,7 +767,6 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 固定审计f3ed2bca带入的6项漏检候选中，dot-A本批转化Code2Skill、NP-Bench、AsynCodeBench与ReviewBench四项；这不是全网漏检率或四个独立团队效果复现。程序知识回05／03，集成依赖回08／22，评审离线筛选与生产窄试回09；决定性原文及版本分别在[Skill研究](2026-10-13-domain-skill-contract.md#p72审计补强程序卡放在能用它的地方)、[并行研究](2026-10-12-experiment-records.md#p72审计补强并行结果按依赖接收)、[评审研究](2026-10-12-baml-and-review.md#p72审计补强离线评审怎样进入放量)。独立源新增到相应问题的名册，不以标题／引用数作为完成。Spec2Game／SPRITE归B的游戏补强，本端不重开；已引用游戏材料的转化缺口另计。[研究]
 
 团队接收名册续补（P58，2026-10-22）：从[Spotify Engineering](https://engineering.atspotify.com/)读到Tyson Singer的[9-16质量复盘](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)，把生成能力与生产接收容量分开；明确引用的7月事故只补因果边界，不与依赖升级混成同一链。四路比较及未验范围见[P58](2026-10-12-community-source-records.md#p58续接生成与生产放量分开)。[一手／研究]
-
 
 ## P80：探索整页比较与校准漏检
 
@@ -846,7 +838,6 @@ P53的三页内容与来源交接范围闭合，游戏01／02／05仍保留差�
 官方实例目录中的一个公开实例 JSON 查询未取得响应，工具只报告不可访问，没有 HTTP 状态，不能归因为服务 403 或验证码；未换实例绕过。[官方 API 文档](https://docs.searxng.org/dev/search_api.html)另说明，实例须启用 JSON 格式，未启用会返回 403。这不是本次失败原因的证明。[本仓尝试／一手]
 
 **探索回执**：10-22 UTC／10-23 UTC+8 核读 HN、LINUX DO 原帖与回复、SearXNG 官方文档和固定实现；真实实例、后端切换收益、排序／召回、延迟和费用未测。既有六项校准分母不变，本次不冒充方法提效或页面差距降低。[研究]
-
 
 ### P81：交付目标错配的负案例
 
@@ -923,7 +914,6 @@ python3 "$migrator" --validate-target "$trial/target/.codex"
 
 **来源**：[VS Code 定制指南](https://code.visualstudio.com/docs/agents/guides/customize-copilot-guide)、[官方迁移器固定源码](https://github.com/openai/skills/tree/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/migrate-to-codex)、[dotnet 项目约定](https://github.com/dotnet/skills/blob/main/CONTRIBUTING.md)、[Kempner 技能正文](https://handbook.eng.kempnerinstitute.harvard.edu/s2_swe_for_research/coding_agent_skills.html)、[用户原帖及评论](https://github.com/microsoft/vscode/issues/285754)。核实与实试：2026-11-15；两份静态转换，不是两个新读者完成真实评审。
 
-
 ### 2026-11-15：Top 5保留按任务选，不按新鲜度换
 
 **本周 11-09～15 保留原五项顺序与操作入口。** 选择的是能接住调试、UI 续改、URL 状态、批量迁移和版本查询的已有路线，不是本周新发布产品榜。先查现有雷达、收件箱与已验收的上周卡，再对照新候选；没有为周校准重复旧试验或新增接收卡。
@@ -938,7 +928,6 @@ python3 "$migrator" --validate-target "$trial/target/.codex"
 **定向回核范围。** [Storybook 交互测试](https://storybook.js.org/docs/writing-tests/interaction-testing)仍以组件 story 的 play 执行动作和断言；[TanStack Intent](https://github.com/TanStack/intent)仍描述随包分发 Skill，[固定 search-params](https://github.com/TanStack/router/blob/6b9fe6d29552270836c511bc9b343d73541f4424/packages/router-core/skills/router-core/search-params/SKILL.md)分别给保留参数和重置参数的导航方式。[ast-grep 测试文档](https://ast-grep.github.io/guide/test-rule.html)要求 valid／invalid 两类，[Pinia Colada 固定规则](https://github.com/posva/pinia-colada/blob/e79a039e1c236747e8551a6eec0524613e76d01e/codemods/rules/migration-0-21-to-1-0.yaml)仍可逐条读回，不把其原版当作本仓修后规则。[Context7](https://github.com/upstash/context7)区分 CLI＋Skill 和 MCP；本周只沿用原已试 MCP 入口，不执行新 setup。用户 [#3309 正文及评论](https://github.com/upstash/context7/issues/3309)明确生成文档与普通刷新不同，且维护者已重建修复，不能报成当前未修复故障。[一手／社区原帖；2026-11-15]
 
 本轮实际覆盖 Storybook、TanStack Intent、ast-grep、Context7 四组官方团队／工具生态入口，固定实际配置／代码 2 处，用户原帖及修复评论 1 组；新候选结果复用本仓原接收，不冒充本轮重跑。中文社区、多轮新候选发现与市场头部覆盖未完成，不称广扫饱和或当前全行业最强已知。原五项的版本、计数、实试日期与未验范围逐项保留，未新增模型收益、用户采用或答案页评级。
-
 
 ## 2026-11-15：Argus 无人值守指标与采用门槛
 
@@ -956,7 +945,6 @@ python3 "$migrator" --validate-target "$trial/target/.codex"
 | 发现与缺口 | 英文长程／worktree／Argus 与中文检索定位新候选；周报页面未能读取，未依摘要下结论。尚未覆盖多站点头部、中文原帖与更多独立采用，不能称广扫饱和。 |
 
 **依据**：[论文定义](https://github.com/microsoft/ArgusAgent/blob/fdfeb715b0749db176c7d8b3212a717fb81087ba/technical_report/sections/03_problem_formulation.tex)、[结果原表](https://github.com/microsoft/ArgusAgent/blob/fdfeb715b0749db176c7d8b3212a717fb81087ba/technical_report/sections/06_results.tex)、[指标常量](https://github.com/microsoft/ArgusAgent/blob/fdfeb715b0749db176c7d8b3212a717fb81087ba/technical_report/figures/autonomy_metrics.tex)、[局限](https://github.com/microsoft/ArgusAgent/blob/fdfeb715b0749db176c7d8b3212a717fb81087ba/technical_report/sections/08_limitations.tex)、[CLI 实现](https://github.com/microsoft/ArgusAgent/blob/fdfeb715b0749db176c7d8b3212a717fb81087ba/argus/agent_cli/_sandbox_commands.py)、[用户 #31](https://github.com/microsoft/ArgusAgent/issues/31)、[#32](https://github.com/microsoft/ArgusAgent/issues/32)、[worktree 排队原帖及评论](https://www.reddit.com/r/ClaudeCode/comments/1xlz2bs/how_do_you_manage_worktrees_when_your_agents_end/)。核实：2026-11-15。
-
 
 ### 2026-11-15：停运消息要沿原公告回读修订
 

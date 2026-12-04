@@ -33,13 +33,13 @@
 | 方式 | 速度 | 前提 | 说明 |
 |---|---|---|---|
 | **LSP 诊断**（`csharp-lsp` 插件） | 秒级 | 已生成 sln/csproj | 每次编辑后自动给出诊断 |
-| **`unity recompile`**（编辑器打开时） | 秒级 | Unity 6+，装了 Pipeline 包 | 让运行中的编辑器重编译并返回错误 **[一手]** |
+| **`unity recompile`**（编辑器打开时） | 秒级 | Unity 6+，装了 Pipeline 包 | 让运行中的编辑器重编译并返回错误 |
 | **`dotnet build <sln>`** | 十几秒 | 已生成 sln/csproj | 新增或删除 `.cs` 后 csproj 不会自动更新，**最终以 Unity 编译为准** |
 | **batchmode / `unity run`** | 分钟级 | **编辑器没有打开该项目** | 完整编译 |
 
 模板 Skill [`unity-compile-check`](templates/.claude/skills/unity-compile-check/) 按以上顺序自动选择方式。
 
-**Safe Mode 陷阱** **[一手]**：如果编辑器**启动时**项目就有编译错误，编辑器会进入 Safe Mode，Pipeline 包不加载，CLI 连不上（`unity recompile` 退出码为 7）。处理方法：从 Editor.log 里过滤出 `error CS####` → 修正源码 → 重启编辑器。
+**Safe Mode 陷阱**：如果编辑器**启动时**项目就有编译错误，编辑器会进入 Safe Mode，Pipeline 包不加载，CLI 连不上（`unity recompile` 退出码为 7）。处理方法：从 Editor.log 里过滤出 `error CS####` → 修正源码 → 重启编辑器。
 
 ## 4. 测试
 
@@ -58,17 +58,17 @@ unity test . --affected --since origin/main          # 只跑受改动影响的�
 
 ## 5. Play 模式验证（运行时行为）
 
-官方 `playmode-verification-loop` 的要点 **[一手]**：
+官方 `playmode-verification-loop` 的要点：
 1. 进入 Play 模式只是准备工作，**不算验证**；
 2. 确认游戏**确实在推进**：失去焦点的编辑器可能停在第 1 帧，`unity status` 仍显示 playing。CLI 与当前 Pipeline 支持时，`unity status --format json` 才带 `frameCount` 和 `playerLoopTicking`：隔几秒查两次以确认推进；字段缺失时使用既有帧／时间观测，否则标明未验证，不据此判停帧（[字段前提](01-toolchain.md)，2026-10-15 补核）；
 3. 截图（注意截到的可能是冻结的画面），并读 Console；
 4. 用 `unity command eval` 实时读取或调整状态。
 
-社区实测中出现过“看起来正确但实际不可玩”的游戏 **[二手]**；Simon Willison 也曾评价 vibe 出来的游戏“看起来像游戏，但大约只好玩 75 秒” **[社区：原文]**。Agent 可以参与规则、反馈和节奏迭代；**手感、玩法和美术一致性仍须结合目标玩家的重复游玩与人的判断验收。** **[研究]**
+社区实测中出现过“看起来正确但实际不可玩”的游戏；Simon Willison 也曾评价 vibe 出来的游戏“看起来像游戏，但大约只好玩 75 秒”。Agent 可以参与规则、反馈和节奏迭代；**手感、玩法和美术一致性仍须结合目标玩家的重复游玩与人的判断验收。**
 
 按缺少的规则、状态、输入或体验证据选择已有测试入口；必要时再补窄接口，见 [02 验证与试玩](../02-verification-and-playtesting.md)。
 
-涉及启动、静态订阅／缓存且使用关闭 Domain Reload 的设置时，刚编译后的 Play 不能替代无脚本变化的退出→再进入；记录 Domain／Scene Reload 开关，沿用已有入口比较初始状态与回调次数。具体分流见 [重复 Play 与新进程](../02-verification-and-playtesting.md#重复-play-与新进程先核实这次从什么状态开始)，不为普通纯逻辑改动强制增加测试层。**[一手／研究]**
+涉及启动、静态订阅／缓存且使用关闭 Domain Reload 的设置时，刚编译后的 Play 不能替代无脚本变化的退出→再进入；记录 Domain／Scene Reload 开关，沿用已有入口比较初始状态与回调次数。具体分流见 [重复 Play 与新进程](../02-verification-and-playtesting.md#重复-play-与新进程先核实这次从什么状态开始)，不为普通纯逻辑改动强制增加测试层。
 
 ## 6. 日志位置
 

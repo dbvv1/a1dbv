@@ -4,7 +4,6 @@
 
 # 历史实验与确定性检查：方法、原表与证据缺口
 
-
 > 资料整理：2026-10-12；补交记录复核：2026-10-13（UTC+8）。这里承接 [19 正文](../19-experiments.md) 的实验参数、精确历史表、复现命令与检查范围，采用建议只维护在正文。“本轮”和测试数量仍指各节原运行，不是此次迁移时重跑。E1–E3 是原作者报告；E4/E6 为确定性测试，E5 为公开 CSV 的算术复核，不能合成模型收益结论。
 
 ## P72审计补强：并行结果按依赖接收
@@ -18,7 +17,7 @@
 
 **同题选择。** 接口已稳定且验收可独立时继续并行；接口在改，先让消费者拿到明确新契约并按依赖接收。只提醒“别人可能在改”信息不足，不能拿更强模型代替缺失输入。Agent用已有测试核新字段／单位／错误语义的真实消费，人核目标关系；最终树依赖不满足就先修交接，不能用分支绿或总测试比例接收。[经验]
 
-这两文补不同判据角色，不合成一场同模型对照，不重做旧并行实验或改08／22的gap1。已读上述方法、结果与局限相关原文；未运行模型、论文程序、安装或新增探针。外部参照分母只限审计给出的候选，完整漏检率未知。[研究]
+这两文补不同判据角色，不合成一场同模型对照，不重做旧并行实验。已读上述方法、结果与局限相关原文；未运行模型、论文程序、安装或新增探针。外部参照分母只限审计给出的候选，完整漏检率未知。[研究]
 
 ## 产物状态与引用口径
 
@@ -307,7 +306,6 @@ B.16 的10个Python任务用隐藏pytest：单体7/10、双Agent8/10；geotext�
 
 本轮已核对原文/表格；`python3 scripts/check_offline.py` 14阶段通过、无空套件或skip，`git diff --check`通过。不包含新模型、上游项目、真实引擎或人工评审实验。下一次只有拿到同任务完整运行、整合与人工审查记录，才补这项净收益结论。
 
-
 ### 架构阈值与完整候选组：不能按45%或87%硬路由
 
 主线二；改变08／09的选择：先比较可观察的任务独立性、协调成本与单体基线，不用论文百分比直接决定新任务的架构。
@@ -352,11 +350,9 @@ import csv
 from collections import defaultdict, Counter
 from statistics import mean
 
-
 def read(path):
     with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
-
 
 source = read("data/Source_Data_Fig1_Fig2.csv")
 options = read("data/architecture_selection_decisions_option_scores.csv")
@@ -433,7 +429,6 @@ for d in ("swebench-verified", "terminalbench"):
 - 对照：[Systima：Claude Code vs OpenCode token 开销](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)
 - Claude Code 文档：[Headless / CLI reference](https://code.claude.com/docs/en/cli-reference)、[Subagents](https://code.claude.com/docs/en/sub-agents)
 
-
 ## Worktree隔离到哪里：配置缓存与被测产物
 
 > 核实：2026-10-14（UTC）。主线二、三；改变 08 §4.5／§6.4 的环境与验证建议，不新增编排框架。固定并发数在现版已收敛为按依赖与验收调整，本节不重复撤回。**[研究]**
@@ -498,7 +493,6 @@ git version 2.47.3
 
 另一次继承进程 PATH 的初跑为 Git 2.52.0，结果同样，但以上干净环境结果才作为可复查基线。夹具只验证 Git 配置作用域，不验证并发编译、缓存命中、端口争抢、数据库隔离、Claude 客户端或模型收益。未安装／启动 Playwright、Cargo、模型或引擎；上游源码和维护者自述不算本轮上游测试通过。**[研究：验证边界]**
 
-
 ## 子Agent宿主契约：并发权限与恢复
 
 > 核实：2026-10-15（UTC+8）。主线二、三；改变 08 §2.1／§5.1／§7 的启动与撤回选择。当前只读公开资料和源码，不运行模型、客户端或上游测试。
@@ -531,7 +525,6 @@ git version 2.47.3
 ### 验证与剩余缺口
 
 已交叉读取现行官方文档、0.162.1固定配置/角色应用路径及对应测试定义，并保留文档已更新而历史issue仍open的反证。没有运行上游测试、客户端、模型或付费请求；源码证明上述路径，不证明宿主全部部署、审批交互或实际净收益。08其他旧研究数字、第三方维护状态与云端产品项未在本单元全文重核。本仓完整离线入口首轮14阶段通过（非空套件、无skip），`git diff --check`通过；这些检查不验证上游动态事实。
-
 
 ### 并行旧研究与编排入口：全文就绪补核
 
@@ -578,7 +571,6 @@ B：相同输入，只多一项显式策略：在官方和项目自身材料之�
 - m6-controlled-selection-pilot.md：`d35535a928283e6cec996786ef6106e429a2c0fef62341bfbd21bd190a6ab353`
 - m6-pilot-criteria-v1.md：`0299a005035237ae06b233b2760fbd390b232b86b3ac695f8a3f64237273a4d3`
 - m6-pilot-anchors-v1.md：`1b4f984c01728514e56158ddd1a38933ac511d0ad6da850c18f8234345813748`
-
 
 ### A1修复：从Git取得公开交接版v2
 
@@ -702,7 +694,6 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 
 **二改后的取舍：先沿用已有流程，再补真正缺的终评。** 两分保留更多样本用于迭代，但结果只能承担选型角色；三分多维护一组冻结ID、分集加载和终评回执，才能支持独立的最后判断。因为终评反馈再改描述时，先前终评不再独立，不能仅更新best字段。现成报告不替人决定任务分布、最低可接受质量和样本是否够用；预算或覆盖不足就延后换默认，而不是为得到通过另造一套优化器。[研究：维护选择]
 
-
 ## P52评估代际复核
 
 核实：2026-10-21，基线f346814；沿同一P52续用P51提示，不新增自用项目。问题：当前代采用整套harness是否必须先拆所有因素，以及旧失败集／改过的判定器能否证明提升。**确认代表任务与证据，修正单因素的适用范围；采用包级比较与因果消融分开。** 本轮仅公开文本研究，不运行模型或新评测。[研究]
@@ -715,9 +706,6 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 | [Cursor原文](https://cursor.com/blog/improved-token-efficiency)，生产A/B及各层改造 | 可评整体交付，同时保留单项配置实验；不能将组合报告归因某条提示，也不能把困难题分布视为真实流量。团队自报未公开完整质量量表，不能认证跨产品优胜。[一手／研究] |
 
 **本仓应用。** 整包候选先与现有入口比较是否值得用；组件归因另做消融。修改grader时先确认业务判据，复用保存产物只重评算分；输入或执行条件变化则重跑两臂。没有同口径证据时不报告提升。此处保留原任务真实性与最终独立评价，不再创建脚本重复P48。[研究]
-
-**回执。** 11:56:43 UTC开始采用提示，11:58:22冻结两来源和决定，墙钟99秒含读取与工具等待，净工时未知。N=2/F=2、D=2/FD=2；全部P46已知来源重读，新发现0。没有新增独立盲测分母；与05／15合并交付仍属于已计的P52，自用累计不变。[研究：执行者记录]
-
 
 ### P70：原生协调与人工中转
 
@@ -738,7 +726,7 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 
 **决定与反例。** 保留原生lead协调默认，额外人中转只在需要逐次判断时试用。任务关键证据迟到或发生矛盾，由lead核对并收敛；并发人数不是验收项。Cohere的黑箱重建偏向探索委派，既定骨架任务又有不同结果，不能把“规划队最划算”移植为通用模板。[研究]
 
-**差距与验证边界。** 08原审计基线1；本轮提交页级同题比较与独立来源供新上下文评审，不记2→1。尚缺当前代同一真实维护任务的完整返工和人工接管成本，不能称差距0。APM补核范围见下，逐人原始数据仍未核，不称独立复现；本轮未改客户端契约核实日期。[研究]
+**验证边界。** 尚缺当前代同一真实维护任务的完整返工和人工接管成本。APM补核范围见下，逐人原始数据仍未核，不称独立复现；本轮未改客户端契约核实日期。[研究]
 
 **P51使用范围。** 复用P46名册与已有独立评测；准备研究先读原文后补读提示词，不追认为前瞻自用。已知来源和新增APM分列，未建立可计算的盲测漏检分母。本轮只交一个08内容项目，不用读取数证明质量。[研究]
 
@@ -754,7 +742,6 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 
 **依据与读取范围**：[一手：作者研究] 本次重核[方法 §4.3–4.5](https://agentic-project-management.dev/research/thesis/evaluation-methodology/)，补读[讨论 §6.3.1／表 6.4](https://agentic-project-management.dev/research/thesis/discussion/#sec-discussions-grading-blackbox)、[附录 A.2／A.5](https://agentic-project-management.dev/research/thesis/evaluation-appendix/)、[附录 B.3／表 B.10](https://agentic-project-management.dev/research/thesis/results-appendix/#app-results-functional-breakdowns)；[一手：任务与标准] [participant-package 固定 PRD](https://github.com/sdi2200262/bsc-apm-case-study-task/blob/8c896528485d186151109f7caa9f6c1c406d6866/participant/task/PRD.md)、[RFC 8259 §2](https://www.rfc-editor.org/rfc/rfc8259.html#section-2)；[研究：采用判断] 诊断与交付分开。核实 2026-10-26；只续接既有研究，不称完整讨论／附录均已核。A.2 说明逐人提交为加密数据，本次未取用，未运行 grader、模型或基准；上述分数均为作者结果，非本仓复现。
 
-
 ## P72：生产采用代理与评估修订
 
 2026-10-22（UTC+8）。改变22的评估选择：生产采用代理、质量判定与整包归因分开；不新增实验平台。Cloudflare已用于02角色分档，本次转化评估机制，不计新发现。[研究]
@@ -766,8 +753,6 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 **判据修正不等于模型变强。** 重读[SWE-Milestone PR34](https://github.com/DeepCommit-ai/SWE-Milestone/pull/34)合并状态及问题／改动说明，2026-08-22已合；评分身份丢失文件路径造成错误，修复可重算保存报告。再读固定[versioning.md](https://github.com/DeepCommit-ai/SWE-Milestone/blob/17a8f1593e172e26b36cea15e2b30fb9536c93f5/docs/versioning.md)的impact analysis与两例：评估环境修补可重评冻结产物，规格变化须重新生成；范围包括受影响而无有效结果的项。详细源码与数据补丁核查复用[既有研究](2026-10-13-slopcodebench.md#8-swe-milestone评估修正后重做哪一层)，本次未重跑或重读全部实现，不据旧PR的“唯一候选”覆盖后续源码语义。[一手／研究]
 
 **有界复核，不制造四页重复成果。** 03以AGENTS.md独立研究约束“越短越好”，旧代不证明Astra效果；05以Vercel产品团队实践补模型厂商迁移建议，文案局部评测不等于整套设计成绩；09的CRBugBench与Crossplane实际取舍支持按有效发现和人审负担扩量，不宣称当前多Agent必亏；15的Willison新功能交付支持实际接收终点，不能冒充OpenAI整仓维护的独立复制。四页最新最高水平节及既有原文阅读回执已核，未发现必须为了增加来源数量而改正文的理由；整仓维护范围是按用户请求界定的采用判断，不是已证明当前流程胜出。四页外部原文未在本次重读。[研究：范围说明]
-
-**P51回执。** 外部查验前读2026-10-21探索提示词，准备始于2026-10-21 17:40 UTC；本次原文读取17:42–17:43 UTC，净阅读与等待未单独测量。输入已知资源N=3、相关正文F=3、决定性D=3、FD=3；PR及固定规约同属一个团队，独立组织共2。自主发现0，旧P52与四页回执复用另计；没有合格盲漏检分母。未新增探针／JSON，未运行客户端、模型或引擎。[研究]
 
 **独立评审。** 2026-10-22 01:48 UTC+8，全新上下文评审读取22整页、03／05／09／15最高水平节及既有证据记录，重读Cloudflare与固定SWE原文，结论PASS，无必须修订项。22维持gap1；四页未发现需降分的中心性效果夸大。15新功能接收不背书整仓维护效果；其余七页沿用各自固定交付独审，本记录不是12页整体最高水平认证，也不替代尚无结果的外部校准审计。[研究：评审范围]
 
@@ -781,7 +766,6 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 
 资源限额候选仅作负结果：[Anthropic设施噪声研究](https://www.anthropic.com/research/infrastructure-noise)属旧代机制，固定策略预算与设施故障应分开，但本页既有环境、失败账和预算分层已覆盖，不据OOM自动剔除试次，也不另开新流程。[研究]
 
-
 ## P81：任务依赖按当前承诺重划边界
 
 **增量是先确认本轮消费者需要什么承诺，再决定等待、并行或缩边界，不把调用图直接当任务调度图。** 比较保串行、依赖分支与缩小公共边界三条路线，采用条件分流；没有当前代自动拆分的效果赢家。[经验：2026-10-23 UTC+8]
@@ -793,8 +777,7 @@ full报告器未随该固定Skill提供，源码入口404；[build-eval说明](h
 
 **同题验收题**：一个分页接口、两个调用方和共享fixture同时修改，结束标志及失败重试语义未定，哪些可立即并行？本次交付应先派不依赖新语义的调用点调查／文档盘点，确定会改变消费行为的语义后再让实现与调用方适配并行；交接标谁提供哪项契约、哪条断言解除等待，共享fixture有明确持有者。最终集成核真实消费；不能删掉原重试要求后宣布独立。此题是教学转化，独立读者效果未验。[经验]
 
-**探索与验证回执**：19:20–19:25 UTC查公开需求、PR、固定代码与评论；根端复核4305／4550正文、原需求、14文件差异及parity断言。两PR所报87通过／1跳过与144通过／4跳过均为作者记录，本仓未安装或运行此项目、模型与客户端。V2EX的[Threadlight](https://www.v2ex.com/t/1233531)／[AnyPal](https://www.v2ex.com/amp/t/1235026)及Reddit的[合并讨论](https://www.reddit.com/r/ClaudeCode/comments/1t9prcp/how_are_you_handling_merge_safety_when_running/)／[Herdsman演示](https://www.reddit.com/r/PiCodingAgent/comments/1x1jrjq/pi_herdsman_update_from_async_subagents_to/)未提供更强拆分产物；后者仅两项文档任务，不作代码集成依据。TRAE原帖和GSD修复页正文未取得；既有NP-Bench、Graphicle与旧GSD失败不计新发现。完整读取分母未可靠登记，不算比例或新漏检率，不改差距1。[研究]
-
+**探索与验证回执**：19:20–19:25 UTC查公开需求、PR、固定代码与评论；根端复核4305／4550正文、原需求、14文件差异及parity断言。两PR所报87通过／1跳过与144通过／4跳过均为作者记录，本仓未安装或运行此项目、模型与客户端。V2EX的[Threadlight](https://www.v2ex.com/t/1233531)／[AnyPal](https://www.v2ex.com/amp/t/1235026)及Reddit的[合并讨论](https://www.reddit.com/r/ClaudeCode/comments/1t9prcp/how_are_you_handling_merge_safety_when_running/)／[Herdsman演示](https://www.reddit.com/r/PiCodingAgent/comments/1x1jrjq/pi_herdsman_update_from_async_subagents_to/)未提供更强拆分产物；后者仅两项文档任务，不作代码集成依据。TRAE原帖和GSD修复页正文未取得；既有NP-Bench、Graphicle与旧GSD失败不计新发现。[研究]
 
 ## 窄评审：按任务缩小启动输入
 

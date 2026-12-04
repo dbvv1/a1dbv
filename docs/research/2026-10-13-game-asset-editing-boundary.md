@@ -58,7 +58,7 @@
 
 ## 2D：静态可用不推出角色动画可用
 
-2026-10-13（UTC+8）；主线二／三。撤回游戏 03 §1.2 对“2D／概念图”统一写“成熟”；**🧪 静态资产按实际尺寸与真实修改验收，动画独立验证。** 这是一条采用条件，不是生成模型排名，也不是认定所有 2D 生成不可用。**[经验：采用判断]**
+2026-10-13（UTC+8）；主线二／三。撤回游戏 03 §1.2 对“2D／概念图”统一写“成熟”；**🧪 静态资产按实际尺寸与真实修改验收，动画独立验证。** **[经验：采用判断]**
 
 - **实际引入与撤回。** Little Apartment, Big City 的 [287b0d1](https://github.com/TechProGabe/little-apartment-big-city/commit/287b0d115055d6c16e0d6b77b12637d460ca5cd7) 引入 128px 生成角色和加载路径；作者明确新 idle 仍配旧 walk、侧背面尚未接成四向，源码也仅对右向镜像正面。[直接子提交 88c32e6](https://github.com/TechProGabe/little-apartment-big-city/commit/88c32e601d33f202980232eff9338ba8d03d7cbe)实际删除六张 PNG、`PC_SHEETS` 和玩家 PNG 绘制分支，复用 `addCharacter`，新增配色和长发覆盖层；通用图集加载器仍保留给世界／道具。风格不符是作者解释，撤回是可核查补丁，不能据此杜撰未提交的试验轮数或回退后的玩家收益。**[一手：Git 与源码；作者报告]**
 - **尺寸正确只是必要检查。** 本轮只读六张固定 PNG 的头与哈希：四张静态图均 128×128、两张 walk 为 512×128，其中两张 walk 与 manifest 的 128×128×4 切帧规格相符，六张均有 alpha 通道。结构检查没有判定透明边缘质量、身份或动作；[作者美术记录](https://github.com/TechProGabe/little-apartment-big-city/blob/88c32e601d33f202980232eff9338ba8d03d7cbe/kb/art-direction.md)报告参考图锁姿态、去掉参考又可能身份漂移，不能把该路径的问题推广为所有图像模型的定律。复核可从引入提交的 `public/images/characters/` 读取 PNG 签名后 IHDR 的两个 big-endian uint32，与 `src/game/sprites.ts` 中帧宽／高／数比较；不需模型调用。**[研究：文件结构测量；一手：作者记录]**

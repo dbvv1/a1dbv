@@ -345,7 +345,7 @@ AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost�
 
 给 Agent 的回归输入应同时固定 gameplay、spawn、first-tower、spawn-to-tower 四机位，seed 1、模拟 tick 300（10 秒）、`march` 输入、1280×720／DPR 1／FOV 45，每组重复两次；核状态、相机、RGBA 重复一致，并核 baseline 与原图 hash 一致。正常可玩入口还要分别 smoke 灯光＋缓冲 v12、baseline＋缓冲 v12、baseline v11 与默认 v10。本次 475 项测试通过，3 局模拟回放零差异，四路 WebGL2 非空且无页面错误；构建 37 项 hash 与 Site v16 包逐项一致。
 
-实现起点：[main 固定提交 `27a40be`](https://github.com/dbvv1/MOBA-Like/commit/27a40bedaab6bd8bf737885afe952ef6db403f2c)的 `src/render/lighting-style.ts`（参数／角色）、`lighting-post.ts`（分层合成）、`world.ts`（可玩接线），以及 [quality.md](https://github.com/dbvv1/MOBA-Like/blob/27a40bedaab6bd8bf737885afe952ef6db403f2c/docs/quality.md)的四机位差距。以上为本 Web 案例采用与 SwiftShader **software** 图证；两人选择不等于目标图锚定的正式评分，亦未证明硬件 GPU 性能或目标画质达标。Unity／UE 的环境光、AO 与输出策略仍沿[场景光照页](unity/07-scene-rendering-and-lighting.md)按引擎管线接入，本次没有运行引擎。核实：2026-10-30（UTC+8）。
+实现起点：[main 固定提交 `27a40be`](https://github.com/dbvv1/MOBA-Like/commit/27a40bedaab6bd8bf737885afe952ef6db403f2c)的 `src/render/lighting-style.ts`（参数／角色）、`lighting-post.ts`（分层合成）、`world.ts`（可玩接线），以及 [quality.md](https://github.com/dbvv1/MOBA-Like/blob/27a40bedaab6bd8bf737885afe952ef6db403f2c/docs/quality.md)的四机位差距。以上为 Web 案例采用与 SwiftShader 软件图证（2026-10-30 核实），硬件 GPU 帧耗与目标画质另验；Unity／UE 的环境光、AO 与输出策略见[场景光照页](unity/07-scene-rendering-and-lighting.md)。
 
 **相机平移若使方向光阴影抖动，先核光空间投影格，不先上级联。** 固定正交灯盒宽高和灯向，分别用盒宽／高除以实际阴影纹理宽／高，将灯与目标一起锁到光空间 XY 格。生产森林照明请求的灯盒是 54×44、阴影图 2048²：未被设备缩减时每格约 0.02637／0.02148 世界单位，不能沿用旧 44／1024。用项目同版 Three 0.186.1 的 CPU 阴影矩阵实测，格中心移 0.49 格，固定点的 UV 不变；各轴跨至 0.51 格，只移动该轴一格；不吸附则格内也动。旋转灯或缩放灯盒会改变 UV，不能用同一零变化判据。先从目标机位证实问题并记录实际阴影纹理与阴影边界，再决定是否接入。[固定生产照明源码](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/world.ts#L53-L61) · [来源对照](https://github.com/dbvv1/a1dbv/commit/aef2cceebe15b790493d54abd7a1b8cd3bc95cec)（源码／CPU 实测，2026-11-18；未接入、未检查实际抖动或帧耗）。
 
@@ -399,7 +399,7 @@ flowchart LR
 
 **交给 AI 交付事件表、资源准备点、原生组件配置与两轮接线；人听真实混音。** 自动核触发次数、当前实例、参数和清理，再走“两段对白交叠→先停第一段→调用户音量→打断第二段→退场”检查误恢复。起音迟到分提交／首用／输出，一次只改一项缓冲，爆音即退回。最后在目标设备听方向、警告辨识、对白可懂度与循环耐听；已有纯控制／离线合成检查不能代签真实声音。
 
-来源：[一手／研究] 正常接线与 Unity 6.3 加载／声源 API 于 2026-10-25 核；默认、参数和二改为项目建议，未运行引擎或听验。[WP10 同节](../../docs/research/wp10-motion.md#audio-normal-production)集中实现入口；既有 Unity 增益、FMOD／Wwise／Howler 差异、制作案例及窄控制实证见[事件生命周期研究](../../docs/research/wp10-motion.md#p117-audio-lifecycle)，原日期与范围保持。[并发](../../docs/research/wp10-motion.md#45)、[持续声](../../docs/research/wp10-motion.md#50)、[响应](../../docs/research/wp10-motion.md#96)、[警报语义](../../docs/research/wp10-motion.md#51)按对应症状查。
+来源：[一手／研究] 正常接线与 Unity 6.3 加载／声源 API 于 2026-10-25 核实；默认参数与二改策略为项目建议。[WP10 同节](../../docs/research/wp10-motion.md#audio-normal-production)集中实现入口；既有 Unity 增益、FMOD／Wwise／Howler 差异、制作案例及窄控制实证见[事件生命周期研究](../../docs/research/wp10-motion.md#p117-audio-lifecycle)，原日期与范围保持。[并发](../../docs/research/wp10-motion.md#45)、[持续声](../../docs/research/wp10-motion.md#50)、[响应](../../docs/research/wp10-motion.md#96)、[警报语义](../../docs/research/wp10-motion.md#51)按对应症状查。
 
 #### 网页案例：同帧关键声音被吞，先改有界调度而非增益
 
@@ -630,7 +630,6 @@ flowchart LR
 
 FPS-Like 已发布的 [a97d572](https://github.com/dbvv1/FPS-Like/commit/a97d57281dd6c6d941c6a6bef732dadf2953f2f4)把 `pagehide` 清理注册移到首个 `await` 之前：离页后迟到的 Game 成功则释放，迟到拒绝不写旧 HUD，重开沿同一资格判断。独立实际资源 CPU 反例与正常 Canvas 结算→下一局→重开已验；渲染源码未变，沿此前 Three 结果，不代表本轮 WebGL 实跑（2026-10-27）。
 
-
 <a id="client-terminal-exit"></a>
 
 **把“新局没有准备好”和“当前客户端已经失效”分成两个出口。** replacement 创建被拒绝时，只要旧世界尚未交出所有权，就保留旧局、回到暂停菜单并提供继续／重试；不能仅因一个 Promise 失败就销毁可用现场。已经安装新局后的 reset 失败则不能再提供旧局的继续入口。先把 replacement 纳入当前所有者，再释放旧 Game，后半异常清理当前资源。
@@ -660,7 +659,7 @@ FPS-Like 已发布的 [a97d572](https://github.com/dbvv1/FPS-Like/commit/a97d572
 
 **候选渲染初始化失败时，先收完本次所有者，再沿默认渲染恢复。** MOBA 的旁置入口先试候选，失败后试默认 forest／永久镜头，再失败才转 Canvas2D 并显示提示；中止／销毁不创建新的回退世界。renderer 创建后立即登记到本次 lifetime，后半初始化或尺寸适配抛错也释放已取得资源，不能只清理正常返回的 world。模拟或导航失败不伪装成“渲染恢复成功”。此机制在[已合入的入口](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/src/render/playable-world.ts)与 [world 所有权](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/src/render/world.ts)落地；真实浏览器自然触发 WebGL 初始化失败后能继续施法，部分初始化释放与取消分支由 CPU 注入测试覆盖。恢复可玩不代表恢复了 3D 相机、美术或声音品质；诊断应同时保留实际 backend、回退原因、从 ready 前进的 tick 和未捕获异常口径，不能把已捕获的建图错误写成“日志为空”。（2026-11-03 Asia/Shanghai）
 
-**一组替换先完整准备，再一起安装；不要每载好一件就隐藏一件旧物。** FPS 三件环境标准件沿现有 View 加载，逐件检查尺寸、材质和预算，再确认每个目标槽唯一，全部通过才挂入候选并隐藏旧物；旧物仍由原场景持有。第二件失败、12 秒超时或缺槽时释放已加载候选并保原场景，退出后迟到的结果只释放、不挂入；退出已安装候选时恢复旧物可见。交给 AI 时要求测试真实消费者，而非只测加载函数：固定 [ArtStandards 实现](https://github.com/dbvv1/FPS-Like/blob/9a5c02fc6b51c852d567cc0d4d28bf388fc41f4b/src/candidates/offline-training-v1/render/art-standards.ts)与[9 项回归](https://github.com/dbvv1/FPS-Like/blob/9a5c02fc6b51c852d567cc0d4d28bf388fc41f4b/tests/offline-training-v1/art-standards.test.ts)已读真实 GLB，并用替身 renderer 执行实际 View 构造／退出；证明的是源码与 CPU 接线，不是 GPU 失败路径、内存性能或 Unity／UE 实跑。尺寸与二进制预算见 [3D 制作链](assets/3d.md#减面uvlod与碰撞借成熟工具做小处理)，这里不另建通用资产管理器，也不把保留回退资源说成节省内存。（2026-10-28 UTC）
+**一组替换先完整准备，再一起安装；不要每载好一件就隐藏一件旧物。** FPS 三件环境标准件沿现有 View 加载，逐件检查尺寸、材质和预算，再确认每个目标槽唯一，全部通过才挂入候选并隐藏旧物；旧物仍由原场景持有。第二件失败、12 秒超时或缺槽时释放已加载候选并保原场景，退出后迟到的结果只释放、不挂入；退出已安装候选时恢复旧物可见。交给 AI 时要求测试真实消费者，而非只测加载函数：固定 [ArtStandards 实现](https://github.com/dbvv1/FPS-Like/blob/9a5c02fc6b51c852d567cc0d4d28bf388fc41f4b/src/candidates/offline-training-v1/render/art-standards.ts)与[9 项回归](https://github.com/dbvv1/FPS-Like/blob/9a5c02fc6b51c852d567cc0d4d28bf388fc41f4b/tests/offline-training-v1/art-standards.test.ts)已读真实 GLB，并用替身 renderer 执行实际 View 构造／退出；GPU 失败路径与显存峰值另验；尺寸与二进制预算见 [3D 制作链](assets/3d.md#减面uvlod与碰撞借成熟工具做小处理)（2026-10-28 UTC）。
 
 #### 二改：提前准备下一关，或让同一角色跨关
 
@@ -843,7 +842,7 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 
 **👀 网页触控首屏先测宽屏手机，不只测窄视口。** Bichitos Rumble 的 v1.8 修复在触摸能力成立时，以粗指针或窄于 900px 作为触控布局条件；旧版对触摸设备仍只按小于 900px 决定布局，横屏 915px 手机会没有摇杆。现有 smoke 用 915×412、移动与触摸设置，进对局后检查摇杆和动作键可见。可借此为项目补“宽屏触控仍能操作”的回归，再检查键鼠设备，不把某个像素阈值当通用标准。
 
-本端核到源码与作者日志，未运行该作品或其浏览器测试；日志称回归在修复前失败，不能算本端红绿实测。代码为专有许可，部分生成资产权利仍待作者核验，只借检查问题，不复制源码或素材。依据与核实（2026-11-06）：固定`784779f`的[输入判定](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/src/input.ts)、[smoke](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/tests/smoke.spec.ts)、[09-24 作者记录](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/BUILD_LOG.md)、[代码许可](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/LICENSE)与[资产权利清单](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/ASSET_LICENSES.md)。
+本端仅静态核对源码与作者日志（代码专有许可，部分生成资产权利待作者核验，仅借检查思路、不复制源码或素材）。依据与核实（2026-11-06）：固定`784779f`的[输入判定](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/src/input.ts)、[smoke](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/tests/smoke.spec.ts)、[09-24 作者记录](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/BUILD_LOG.md)、[代码许可](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/LICENSE)与[资产权利清单](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/ASSET_LICENSES.md)。
 
 <a id="web-foreground-clock"></a>
 **✅ Web 可玩采用：慢帧不等于失焦，恢复事件也不能直接重置渲染帧时钟。** 前台软件渲染的 333–483 ms 帧曾触发 FPS-Like 原来的 `now - simStart > 250` 暂停条件：点击开始、成功锁定鼠标后仍不推进，或旧版入口停在 tick 12。修复保留 60 Hz 固定步，每个可见前台帧最多追赶 15 步；超过 250 ms 的墙钟债务直接丢弃，不把旧输入积压到下一帧。丢弃区间内的移动、瞄准、交互与扳机折叠为末状态，区间之后的松键边沿保留。一次性输入不能全部丢掉：本例后续真实慢帧回执促使CPU重放发现切枪意图被丢弃，应保每类最新有效意图，丢弃窗口内的离散点击最多保留一次，最后切枪取消此前针对旧武器的开火／装弹；真正暂停仍清空全部意图。持续低帧率会让模拟变慢，这不是性能达标方案，也不能直接套到必须追上服务器时间的联机模拟。
@@ -1332,7 +1331,10 @@ const rendering = initializeRendering(canvas, options);
 
 来源：[已采用受光实现](https://github.com/dbvv1/Star-Rush-Reborn/commit/ecbb4843923b2fe12f994dd9862042c60d40fe5c)（`build.mjs` → `render-init.js` → `render-three.js`）；[雪线几何与回归](https://github.com/dbvv1/Star-Rush-Reborn/commit/c4c7d658f57f5afe9e26ccf0e47dfb4aa307b9b8)（`scenery.js`、`tests/landscape-snow.test.mjs`）；[Three r186 渐变采样](https://github.com/mrdoob/three.js/blob/r186/src/renderers/shaders/ShaderChunk/gradientmap_pars_fragment.glsl.js)、[Lambert 直射项](https://github.com/mrdoob/three.js/blob/r186/src/renderers/shaders/ShaderChunk/lights_lambert_pars_fragment.glsl.js)。源码与软件 WebGL 实测 2026-10-26；Unity／UE 选目标管线对应受光材质，不能照搬本例强度值。
 
-**发布构建复核不能用开发构建的自定义标记冒充。** Unity 的自定义 `ProfilerMarker.Begin/End` 在非 Development 的 Release 构建被移除；`Auto()` 调用本身保留但不产生采样，并有少量开销；改用 `FrameTimingManager`（Release 需开 Frame Timing Stats；结果延迟四帧，Linux OpenGL／WebGL 无 GPU 时间，Metal 上 GPU 时间可能大于整帧）或 `ProfilerRecorder` 的内置计数器（可用于 Release Player，附着期间才测量，需 `Dispose`）。UE 的 Insights／`stat` 的可用性按构建配置与目标版本核；Shipping 是否保留 tracing 要按 `UE_TRACE_ENABLED`、断言与项目源码确认，不假设可用，发布包用已有计数器或平台工具。两侧都记录构建类型，不把 Development 的数当 Release 收益。同条件比较帧间隔分布（p50／p95／p99／最长帧次数）、加载到首可见／可操作、稳态与峰值内存、目标设备可读性与输入反馈；平均 FPS 或单张截图不算。AI 可以给数值与差量，最终可感知品质、最低设备体验和是否保留由人判断。
+**发布构建复核不能用开发构建的自定义标记冒充：**
+- **Unity Release 构建**：自定义 `ProfilerMarker.Begin/End` 在非 Development 构建中被移除，`Auto()` 虽保留调用却不采样；应改用 `FrameTimingManager`（开 Frame Timing Stats，结果延迟四帧；Linux OpenGL／WebGL 无 GPU 时间，Metal 上 GPU 时间可能大于整帧）或 `ProfilerRecorder` 内置计数器（附着期间测量，用后 `Dispose`）。
+- **UE Shipping 构建**：Insights／`stat` 是否保留按 `UE_TRACE_ENABLED`、断言配置与引擎源码核实，默认用已有计数器或平台性能工具采集。
+- **同条件验收指标**：记录构建类型，比较帧间隔分布（p50／p95／p99／最长帧次数）、加载到首可见／可操作耗时、稳态与峰值内存，不拿平均 FPS、单张截图或 Development 数据充当发布版收益。
 
 #### 密集粒子：先找预算花在哪里，再选 CPU 或 GPU
 
@@ -1409,7 +1411,7 @@ MOBA 的[实际血条消费者](https://github.com/dbvv1/MOBA-Like/blob/c517bef5
 
 Unity 先核已锁版本原生能力：uGUI 2.6 有最大尺寸，已核 6000.3.15f1 无此字段；多处 flex／wrap 缺口才评估 uLayout，未试用。已有可用原布局时保留回退；Agent 二改新增物品／长标签后，在同一“查看状态→连续操作→返回”任务比较普通与大字档，并核新提示和旧操作仍可达，切档／重启按项目承诺。暂停设置菜单的大字档沿用同一原则：一个 `fontScale` 作用于标签和值，值换行或下移但不消失；列表滚动、焦点环和键位摘要一起验，100%／150% 各走一遍，见[菜单模块](#菜单也是控制的一部分)。
 
-来源：[研究] 近期重排候选、Cogmind 旧案例与边界见 [WP10 放大 UI](../../docs/research/wp10-motion.md#放大-ui保信息与连续操作)；未运行引擎或真实游戏，不声称体验收益。
+来源：[研究] 近期重排候选、Cogmind 旧案例与边界见 [WP10 放大 UI](../../docs/research/wp10-motion.md#放大-ui保信息与连续操作)。
 
 #### 换肤后重开：规则清空不等于画面恢复
 

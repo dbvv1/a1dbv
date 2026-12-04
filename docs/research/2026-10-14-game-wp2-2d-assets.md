@@ -198,7 +198,6 @@ Oxford的[PIXLRelight](https://arxiv.org/html/2605.18735v1)（2026-05）§3.4／
 | 可行做法 | 用明确规则检查格式、身份和允许邻接，另在目标尺寸连续验动作与新旧混排。[Tiled Terrain](https://docs.mapeditor.org/en/stable/manual/terrain/)支持角／边／混合连接，但标注合法不保证视觉自然；[原生截图比较](https://dev.epicgames.com/documentation/en-us/unreal-engine/screenshot-comparison-tool-in-unreal-engine)只能相对已认可基准查退化。现成检测器先核它实际检查的谓词，不因报告名为QA就赋予放行权。[一手／研究] |
 | 本仓推荐与更高目标 | 固定19dbb4d模块只作**可行层的诊断基线**。本轮测出误放／不检查的条件后，采用逐件输入与引用检查、按任务审动作／邻接；不承诺统一数值阈值。更高目标仍是检出缺肢／错形、错误接触时刻、连接断裂和风格漂移，并由独立人工标注校准误放／误拒；多模态判断须验证后再采用，不能因本轮不跑模型而降低追求。[研究／经验] |
 
-
 核实时间：2026-10-14（UTC+8）；规则几何小道具于2026-10-16补核，原模型／标价日期不变。原调查的成本为官方标价或作者报告；P36另执行固定QA／导出模块的本地合成契约复核，不涉及生成通过率、真人视觉、主动工时或目标设备。完整商用门槛随新增方案回填[WP1](2026-10-14-game-wp1-licensing.md)。
 
 ## 1. 第二次修改为什么优先改结构
@@ -222,7 +221,6 @@ Oxford的[PIXLRelight](https://arxiv.org/html/2605.18735v1)（2026-05）§3.4／
 **[经验]** 采用“源像素—rig—姿态分离”和共同坐标机制，暂不采用整包的任意输入零手修承诺。其[代码许可说明](https://github.com/JatCool/AI-Sprite-Animation/blob/3818664861613905a377eca26c4ea940c06a646d/docs/licenses.md)为MIT，不覆盖输入美术/可选模型，本轮只借机制、不作为已清权整包推荐。程序改参数属于本场景，人工描部位不属于；有正确现成分层时可改动作参数，没有时先缩小动作/方向或换资产。 2026-10-15 补核：[Ronimo 作者复盘](https://www.gamedeveloper.com/programming/finding-a-suitable-toolchain-for-animating-blightbound-s-2d-characters)（2021-03-11）说明 Awesomenauts 的整张动画缺部件位置／遮挡信息，因此只做整套皮肤，Blightbound 才为独立装备改用部件表示。[一手] 这支持先区分整套换皮与运行时自由配装，再选现成源或生成缺口；其生产仍有人工美术和自制工具，不是零手修证明，也不能沿用文中的历史 Spine 限制。[研究]
 
 [SpriteToMesh v1](https://arxiv.org/html/2602.21153v1)（2026-02-24）只解决分割/布网，骨骼仍列未来工作，域来自赌场Spine资产；[Sprite Sheet Diffusion](https://arxiv.org/html/2412.03685v1)联合外观、姿态和时序，但夸张人体检测失败仍用人工标注；[2025 CVMP短文](https://marcovolino.github.io/docs/papers/2025-wong-cvmp.pdf)的末端像素化更优报告来自845帧/人工关键帧选择。它们支持约束组合或末端降采样的研究路线，不足以推荐默认训练，也不证明小像素动画全链完成。**[一手：论文，未复测]**
-
 
 **2026-10-15 补核：3D 源作为精灵生产母版。** [Dead Cells 美术 Thomas Vasseur 的复盘](https://www.gamedeveloper.com/production/art-design-deep-dive-using-a-3d-pipeline-for-2d-animation-in-i-dead-cells-i-)（2018-01-25）把模型、骨架、关键姿势经小尺寸渲染输出 PNG／法线，改攻击时序时调整关键帧和姿态再输出，并复用模型部件。他把反复改稿视为主要收益，却明确接受闪像素与细节不足，没有逐像素清理。[一手] 可借“回源改后重烘”，不复制自制渲染器；专业美术建模、摆姿不是程序员零手修能力，也不能把作者的改姿过程缩成只调播放速度。[研究]
 
@@ -449,7 +447,6 @@ python3 scripts/research/check-pixel-qa-contract.py --qa-source qa_metrics.py --
 [研究] Retro 新条款、PixelLab 月付显示和 Retro 价格由公开浏览器正文核得，HTTP 提取空白不等于没有条款；未登录、上传或生成。
 
 [研究] 历史阶段 F 检查：完整离线 14/14、非空无 skip，`git diff --check` 通过；末次许可表补行另跑局部文档检查，不扩为模型、引擎或 hosted CI。
-
 
 ## 11. 图集二改：裁切后保留的是位置还是尺寸
 

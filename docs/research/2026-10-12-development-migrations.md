@@ -261,7 +261,6 @@ python3 "$repo/scripts/research/p23_runtime_probe.py" --app "$app" --output "$wo
 
 来源：[Next自托管](https://nextjs.org/docs/app/guides/self-hosting)、[cacheHandlers](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers)（未配default/remote为内存LRU）；[OpenNext1.20.12发行](https://github.com/opennextjs/opennextjs-cloudflare/releases/tag/%40opennextjs%2Fcloudflare%401.20.12)、[固定handler注册](https://github.com/opennextjs/opennextjs-cloudflare/blob/%40opennextjs%2Fcloudflare%401.20.12/packages/cloudflare/src/cli/build/patches/plugins/next-server.ts)；[Vinext固定README](https://github.com/cloudflare/vinext/blob/359b4fba55fa3d9f745d4ddf26692591384b2518/README.md)及[1.2.1 package](https://github.com/cloudflare/vinext/blob/6554076e6e864926324069e0910fcfc33b28ee07/packages/vinext/package.json)。无本应用费用／工时／性能比较。[一手／研究]
 
-
 #### 消费者闭包与两轮文件差异
 
 以下路径相对固定shop树；R1替换与响应接线见下节；已执行范围及未过门见上节。[一手：源码；研究：改动设计]

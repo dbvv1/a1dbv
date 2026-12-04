@@ -60,7 +60,6 @@
 | [音频](assets/audio.md) | CC0 音效、程序合成音乐；开放权重生成的环境声候选 | 听感与混音层级；配音 |
 | [视频](assets/video.md) | 实验短片 | 尚未进作品 |
 
-
 ## 用 AI 做游戏
 
 **先借可核的制作步骤，再验当前游戏。** 下表保留真实尺度、混合资产、图标二改与玩家反馈线索；哈耶克的文明已实跑同版新档的手动槽／自动档恢复，Battle Drones 历史 v4 已玩完两局败局并通过 Rematch 调整下一局决策。其余案例未做本端实玩。
@@ -71,13 +70,13 @@
 | 🧪 [Formula Minus One](https://fm1.app/)：反重力赛车 | 作者持续六个月迭代；草图→图像生成→Tripo 3D→Blender 清理，另有现成声音、人工音乐草稿与风格指南。 | 待试整条赛道的主题与资产组合，而非坚持全程序几何。流程含 Blender 清理，未证实无需手修；[过程与成本](../../docs/research/2026-10-23-game-worth-trying.md#formula-minus-one混合供给仍需设计与清理)。 |
 | 👀 [Turbo Tails](https://turbo-tails.vercel.app/)：网页卡丁车 | 作者做过 [Fable／Opus 早期对照](https://www.youtube.com/watch?v=SsSKJA0EHD4&t=184s)，随后另发[迭代说明](https://nitter.gq/petergyang/status/2120266047484056018)，不把当前线上版本当早期一次出稿。 | 当前交付源码按赛道键管理音乐和循环点，现有四个赛道键不同于早期更新所述三条；可复用[曲目交付合同](assets/audio.md#音乐先定出场密度再定循环和状态切换)。未实玩、试听或验证联机。 |
 | 🧪 [DragonScape Idle](https://dragonscapeidle.com/)：网页 idle RPG | 作者用游戏数据生成分类风格静图，人选图与重生成。 | 待试暗底小图标与二改保留，详见[作者原文](../../docs/research/2026-10-23-game-worth-trying.md#dragonscape-idle分类风格与保留已验图片)。 |
-| 👀 Brickbrag／Permit Pending：网页建造／管理 | 作者将玩家的建造卡关、手机操作及 GPU 分配错误交给 Agent 修订，具体分工与来源见[发布后二改](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)。 | 先按更新后的教程重放，再在原失败设备验证资源档回退；作者声称修复不是本端通过。两作未试玩，不新增品质推荐。 |
+| 👀 Brickbrag／Permit Pending：网页建造／管理 | 作者将玩家的建造卡关、手机操作及 GPU 分配错误交给 Agent 修订，具体分工与来源见[发布后二改](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)。 | 先按更新后的教程重放，再在原失败设备验证资源档回退；两作按作者公开记录整理，未在本端试玩。 |
 | 🧪 [哈耶克的文明](https://hkingauditore.github.io/civ-game/)：网页策略 | 作者仓库公开 AI 协作协议；具体模型贡献与人工修改比例未知。 | 已在 v2.3.64 实跑建造、保存、改状态和两次读回；源码显示启动按时间戳选最新档，刷新不能替代指定手动槽恢复验收。可复用[槽位＋可见标记的分验步骤](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)，跨版迁移与后期性能未验。 |
 | 🧪 [Battle Drones v4](https://simonw.github.io/battledrones/v4/)：历史 2D RTS | 作者用 Claude Code 多轮开发并亲自试玩；本端完成两局败局与一次 Rematch，按首局建议先补防空。 | 可试战后关键事件＋一条具体建议，让下一局操作发生改变；不从不同对手下的数字推策略因果。静音、未验胜利／长期平衡／当前 3D；[原作者与实玩范围](../../docs/research/2026-10-23-game-worth-trying.md#4-battle-drones确实玩到了什么)。 |
 
 ![Battle Drones v4 2026-10-22 历史窄试玩：Airpad 与 Wasp 生产队列，非两局新画面](../../docs/img/2026-10-23-game-battledrones-v4.jpg)
 
-图摄于 2026-10-22 UTC，记录的是公开产物，不是 AI 制作复现；上述两局实玩于 2026-11-02 完成。新增实例原文与固定源码核实于 2026-10-27 UTC；[制作边界、未验与来源](../../docs/research/2026-10-23-game-worth-trying.md#8-用-ai-做游戏制作过程与采用边界)。资产选择仍沿 [2D](assets/2d.md)／[3D](assets/3d.md)／[音频](assets/audio.md)核许可与规格。
+**依据**：公开产物截图（2026-10-22 UTC）、两局实玩（2026-11-02）与作者记录／固定源码（2026-10-27 UTC），详见[制作边界、未验与来源](../../docs/research/2026-10-23-game-worth-trying.md#8-用-ai-做游戏制作过程与采用边界)；资产许可与规格沿 [2D](assets/2d.md)／[3D](assets/3d.md)／[音频](assets/audio.md) 核对。
 
 ## 游戏版值得一试
 
@@ -85,13 +84,15 @@
 
 | 任务 | 为什么值得试 | 先试什么与撤回 | 本端实际状态 |
 |---|---|---|---|
-| 🧪 ChatGPT／Gemini：理需求、查资料 | [GDC 调查](https://investgame.net/wp-content/uploads/2026/01/2026-01-29-dec052f4_d88e_48ce_9f83_a18ce2f2a6e5_541400_GDC26_PDF_SOTI_Report.pdf)中 AI 用户最常报研究／头脑风暴，适合先把玩法疑问变成可核查问题。[一手] | 拿一条玩法写规则与反例并逐条查原文，来源或版本对不上就退回直接查资料。[研究] | 未试用，调查是 1 月跨岗位样本而非 10 月工具胜负。[研究] |
-| 🧪 Claude Code／Codex：小切片与二改 | [Playgama](https://playgama.com/ai-game-index/)站内历史游戏自报归属为 50%／20%，配合[制作案例](https://simonwillison.net/2026/Oct/20/battledrones/)将两者列入网页原型对照。[一手／研究] | 同一基线做“移动→采集→造单位”后再改建造规则，旧流程或引用被破坏就撤补丁。[研究] | [产物窄试玩见上节](#用-ai-做游戏)，未复现制作，也未比较两工具。[经验] |
-| 🧪 Cursor／GitHub Copilot：沿既有 IDE 改代码 | [游戏团队复盘](https://www.gametactics.io/blog/ai-tools-for-game-development-2026)给出 Unity C#／编辑器实践及误改序列化字段反例，已用 Cursor 可沿其 Agent，其他 IDE 先比兼容的 Copilot。[一手／研究] | 在现工程补一项编辑器校验并二改提示，越界改序列化字段或维护成本更高就退回原编辑流程。[研究] | 未试用，团队自述不证明净收益或当前口碑第一。[研究] |
-| 🧪 Context7：精确版本资料入口 | [固定检索记录](https://github.com/dbvv1/a1dbv/blob/1ae780868ba4d1bfeb7e322e5b89896f0c994320/docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)暴露了库名命中但版本未命中的真实边界。[经验] | 用项目锁定包问一次取消时序，拿不到精确版本就停止文档查询并读固定 tag 原文。[研究] | 两次 resolve 未返回所需版本 ID，已回 InputSystem／UniTask 固定源码。[经验] |
-| 🧪 Meshy＋Blender 脚本：局部资产候选 | [开发者原帖](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)把生成、尺寸与绑定处理连到 UE，提供了值得拆开验证的制作链。[社区] | 先做三件同族刚体并脚本统一二改尺寸／挂点，风格或轮廓需手修就回合格现成或参数化资源。[研究] | 未试用，作者角色手指／握持／肩部仍有问题，零手修链未成立。[社区／研究] |
-| 🧪 ElevenLabs：有限台词／占位旁白 | [同一作者](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)主要用于预告片旁白，适合先验证短文本而非整套角色演出。[社区／研究] | 用有授权的声音做三句并改其中一句，口吻接不上就退字幕／合法占位音频。[研究] | 未试用，连续补句、整套演出质量与完整成本未知。[研究] |
-| 🧪 [pxl：共享源的像素资产族](../../docs/research/2026-10-23-game-worth-trying.md#7-pxl让资产族共享源但补丁不会自动跟着形状走)（新意候选） | [公开示例](https://github.com/uilianks/pxl/blob/a012fc78b92e5deff27e56bba563f22895c3916c/examples/basics.px.js)把主体、换色变体与局部补丁写成可审文本，不是广用／质量冠军。[一手／研究] | 先改一处主体，再核变体与所有帧；坐标补丁错位就修源，已有合格 PNG／Aseprite 管线不为换色迁移。[研究] | 源码静读／公开产物观察；工具未运行，无可比二改前后，成本未知。[研究] |
+| 🧪 ChatGPT／Gemini：理需求、查资料 | [GDC 调查](https://investgame.net/wp-content/uploads/2026/01/2026-01-29-dec052f4_d88e_48ce_9f83_a18ce2f2a6e5_541400_GDC26_PDF_SOTI_Report.pdf)中 AI 用户最常报研究／头脑风暴，适合先把玩法疑问变成可核查问题。 | 拿一条玩法写规则与反例并逐条查原文，来源或版本对不上就退回直接查资料。 | 未试用，调查是 1 月跨岗位样本而非 10 月工具胜负。 |
+| 🧪 Claude Code／Codex：小切片与二改 | [Playgama](https://playgama.com/ai-game-index/)站内历史游戏自报归属为 50%／20%，配合[制作案例](https://simonwillison.net/2026/Oct/20/battledrones/)将两者列入网页原型对照。 | 同一基线做“移动→采集→造单位”后再改建造规则，旧流程或引用被破坏就撤补丁。 | [产物窄试玩见上节](#用-ai-做游戏)，未复现制作，也未比较两工具。 |
+| 🧪 Cursor／GitHub Copilot：沿既有 IDE 改代码 | [游戏团队复盘](https://www.gametactics.io/blog/ai-tools-for-game-development-2026)给出 Unity C#／编辑器实践及误改序列化字段反例，已用 Cursor 可沿其 Agent，其他 IDE 先比兼容的 Copilot。 | 在现工程补一项编辑器校验并二改提示，越界改序列化字段或维护成本更高就退回原编辑流程。 | 未试用，团队自述不证明净收益或当前口碑第一。 |
+| 🧪 Context7：精确版本资料入口 | [固定检索记录](https://github.com/dbvv1/a1dbv/blob/1ae780868ba4d1bfeb7e322e5b89896f0c994320/docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)暴露了库名命中但版本未命中的真实边界。 | 用项目锁定包问一次取消时序，拿不到精确版本就停止文档查询并读固定 tag 原文。 | 两次 resolve 未返回所需版本 ID，已回 InputSystem／UniTask 固定源码。 |
+| 🧪 Meshy＋Blender 脚本：局部资产候选 | [开发者原帖](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)把生成、尺寸与绑定处理连到 UE，提供了值得拆开验证的制作链。 | 先做三件同族刚体并脚本统一二改尺寸／挂点，风格或轮廓需手修就回合格现成或参数化资源。 | 未试用，作者角色手指／握持／肩部仍有问题，零手修链未成立。 |
+| 🧪 ElevenLabs：有限台词／占位旁白 | [同一作者](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)主要用于预告片旁白，适合先验证短文本而非整套角色演出。 | 用有授权的声音做三句并改其中一句，口吻接不上就退字幕／合法占位音频。 | 未试用，连续补句、整套演出质量与完整成本未知。 |
+| 🧪 [pxl：共享源的像素资产族](../../docs/research/2026-10-23-game-worth-trying.md#7-pxl让资产族共享源但补丁不会自动跟着形状走)（新意候选） | [公开示例](https://github.com/uilianks/pxl/blob/a012fc78b92e5deff27e56bba563f22895c3916c/examples/basics.px.js)把主体、换色变体与局部补丁写成可审文本，不是广用／质量冠军。 | 先改一处主体，再核变体与所有帧；坐标补丁错位就修源，已有合格 PNG／Aseprite 管线不为换色迁移。 | 源码静读／公开产物观察；工具未运行，无可比二改前后，成本未知。 |
+
+**依据**：一手公开源码与调查报告、社区制作复盘及本仓固定检索记录；表内试用与撤回边界为本仓研究判断。
 
 ## 1. 结合方式全景：游戏开发每个环节里 AI 做什么
 
@@ -111,8 +112,8 @@
 
 ## 2. 和普通软件相比，游戏的三个特殊点
 
-1. **源码与资产要分开处理**：C# / C++ 源码可按普通编码流程编辑；资产修改默认交给引擎 Editor API，不要求专用 Agent 接口。Unity 文本资产须维护 GUID / fileID 与 Prefab 关系，直接修改仅作经项目验证的受限例外；Unreal 的 `.uasset` / `.umap` 不做文本补丁。格式与采用边界见 [01](01-engine-integration.md)。**[一手＋经验]**
-2. **验证要选对观察对象**：状态正确、输入可用、视听清楚与玩家愿意继续玩是不同的待证事实。先复用已有测试与调试入口，缺少关键观察才补窄接口，不默认改造成 Agent 可试玩。真人反馈从核心玩法原型开始；GUI 反馈停滞先核操作器与观察，再补独立试玩；评分分歧先对齐问项。采用依据与边界见 [02](02-verification-and-playtesting.md)。**[研究]**
+1. **源码与资产要分开处理**：C# / C++ 源码可按普通编码流程编辑；资产修改默认交给引擎 Editor API，不要求专用 Agent 接口。Unity 文本资产须维护 GUID / fileID 与 Prefab 关系，直接修改仅作经项目验证的受限例外；Unreal 的 `.uasset` / `.umap` 不做文本补丁。格式与采用边界见 [01](01-engine-integration.md)。
+2. **验证要选对观察对象**：状态正确、输入可用、视听清楚与玩家愿意继续玩是不同的待证事实。先复用已有测试与调试入口，缺少关键观察才补窄接口，不默认改造成 Agent 可试玩。真人反馈从核心玩法原型开始；GUI 反馈停滞先核操作器与观察，再补独立试玩；评分分歧先对齐问项。采用依据与边界见 [02](02-verification-and-playtesting.md)。
 3. **内容侧有外部约束**：
    - Steam 要求披露 AI 生成内容；
    - Godot 贡献与 Asset Store 使用不同 AI 规则，见[渠道边界](../../docs/research/2026-10-13-godot-contribution-policy.md)。
@@ -130,7 +131,7 @@
 | Roblox | [01 第 2.3 节](01-engine-integration.md#23-roblox把-agent-能力直接做进编辑器)：Studio 内置 MCP，用好 `playtest` 子 Agent |
 | Godot / 自研 / Web | 通用编码工作流 + 现有测试／调试入口；按 [02](02-verification-and-playtesting.md) 的待证事实补观察 |
 
-接口版本前提按各引擎入口核对，不为接入 Agent 默认升级引擎；采用与撤回边界见 [01 第 3 节](01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。**[经验：采用判断]**
+接口版本前提按各引擎入口核对，不为接入 Agent 默认升级引擎；采用与撤回边界见 [01 第 3 节](01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。
 
 ## 4. 目录
 
@@ -157,6 +158,6 @@
 
 ## 5. 历史盘点与当前推进
 
-读者按[独立游戏路线图](06-indie-roadmap.md)选择下一步，不必按历史工作包编号阅读。历史工作包交付不表示长期维护结束。WP0–13 的历史覆盖与依赖见 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)；其中缺口以实施前的 `f3726c6` 为基线，不代表当前未交付事项。当前成熟度与待办分别见[成熟度表](../../docs/README.md#核心页面成熟度)和 [TASKS](../../docs/collaboration/TASKS.md)，持续推进和实测边界按[长期计划](../../docs/collaboration/LONG-TERM-PLAN.md)。**[研究：仓库覆盖与阶段边界]**
+读者按[独立游戏路线图](06-indie-roadmap.md)选择下一步，不必按历史工作包编号阅读。历史工作包交付不表示长期维护结束。WP0–13 的历史覆盖与依赖见 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)；其中缺口以实施前的 `f3726c6` 为基线，不代表当前未交付事项。当前成熟度与待办分别见[成熟度表](../../docs/README.md#核心页面成熟度)和 [TASKS](../../docs/collaboration/TASKS.md)，持续推进和实测边界按[长期计划](../../docs/collaboration/LONG-TERM-PLAN.md)。
 
 [G1 实战](06-indie-roadmap.md#g1-旗舰实战给潮汐邮差真的生成资产再改一次规则)已完成内置生图、网页源码与规则二改验证（v1 独立浏览器回路与 v2 桌面回路已复验，真人试玩与目标设备仍须分别接收）。

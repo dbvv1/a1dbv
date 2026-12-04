@@ -1,13 +1,13 @@
 主线：G1 引擎资产接入；主线三“第二次修改仍可靠”
 改变的建议：01/unity/unreal 从接口接通转为复用导入器、明确覆盖策略、验证语义身份；源层级联动与引擎组件保留分别选，解耦后显式同步；撤回旧 Unity AI MCP 并列推荐
-新证据：2026-10-26 补 Godot 官方导入→原场景→资源二改→新进程消费者的真实 headless 链（§16）；保其他引擎原范围。2026-10-22（UTC+8）补整页八组选择、内嵌宿主、依赖批次与旧序列化状态、修改后画面及恢复范围（§15）；整页独立复评登记差距1，无引擎／模型实测；此前补构建引用链与消费者查询的语义反例；2026-10-21补代码—资产影响范围同题比较与索引负结果边界（§14），无引擎／模型实测；2026-10-20补同作赛道源／共享定义／九图消费者与两轮继承包（§13），仅静态核对；2026-10-20（UTC+8）补旧骨骼FBX跨导入器二改的路由回退、原用户有限回执及5.7旧入口反例（§4.3）；2026-10-17（UTC+8） 补 Unity 官方同源 FBX 前后对照／6.3 解包合同与 UE5.8 FBX Scene 层级重建边界（§3.2／4.2）；补核 Spine 用户材质删除、固定修复与同用户回执，区分保护用户资产与自动同步（§3.6）；2026-10-16 UTC 补核 FBX 显式 clip 列表与新增 take 脱节、固定参考源码及 UUM-130850 仅新增通知的修复（§3.5）；同日补核 Unity 6.3 批量暂停、嵌套释放、单项返回与导入回调契约及既有固定源码（§12）；2026-10-15 UTC 补核 UnityGLTF 跨资产 remap 冷导入失败、固定修复及 2.22.0 标签（§3.4）；§11 官方安装／最少工具集、UnrealClaude 固定版本和双层权限及作者兼容答复；§10 官方 Pipeline 失联／桌面截图回退、beta.13 异步结果修复与 Coplay 固定测试作业实现；§9 不同作者的迁移代价与官方观测入口对照；§8 Assistant 2.20.0-pre.2 的版本前提、生成／替换边界及逐 job 计费
+新证据：2026-10-26 补 Godot 官方导入→原场景→资源二改→新进程消费者的真实 headless 链（§16）；保其他引擎原范围。2026-10-22（UTC+8）补整页八组选择、内嵌宿主、依赖批次与旧序列化状态、修改后画面及恢复范围（§15）；无引擎／模型实测；此前补构建引用链与消费者查询的语义反例；2026-10-21补代码—资产影响范围同题比较与索引负结果边界（§14），无引擎／模型实测；2026-10-20补同作赛道源／共享定义／九图消费者与两轮继承包（§13），仅静态核对；2026-10-20（UTC+8）补旧骨骼FBX跨导入器二改的路由回退、原用户有限回执及5.7旧入口反例（§4.3）；2026-10-17（UTC+8） 补 Unity 官方同源 FBX 前后对照／6.3 解包合同与 UE5.8 FBX Scene 层级重建边界（§3.2／4.2）；补核 Spine 用户材质删除、固定修复与同用户回执，区分保护用户资产与自动同步（§3.6）；2026-10-16 UTC 补核 FBX 显式 clip 列表与新增 take 脱节、固定参考源码及 UUM-130850 仅新增通知的修复（§3.5）；同日补核 Unity 6.3 批量暂停、嵌套释放、单项返回与导入回调契约及既有固定源码（§12）；2026-10-15 UTC 补核 UnityGLTF 跨资产 remap 冷导入失败、固定修复及 2.22.0 标签（§3.4）；§11 官方安装／最少工具集、UnrealClaude 固定版本和双层权限及作者兼容答复；§10 官方 Pipeline 失联／桌面截图回退、beta.13 异步结果修复与 Coplay 固定测试作业实现；§9 不同作者的迁移代价与官方观测入口对照；§8 Assistant 2.20.0-pre.2 的版本前提、生成／替换边界及逐 job 计费
 
 # WP9：第二次重生成应更新哪一个资产
 
 ## 当前结论摘要（2026-10-22）
 
 - **✅ 接收完整编译批次与旧组件当前值，不只接收源码补丁**；互引新脚本不逐文件硬闯预检，已序列化字段须另行迁移、保留非目标覆盖。新增整页比较与第三方桥厂商自测复盘见§15。[研究]
-- **✅ 修改版本、保存重开、恢复引用与新画面分别核对**；revision／preview／恢复计划是能力候选，不是换桥理由；恢复actor不等于恢复其全部消费者。§15保当前最佳未知，整页主要选择比较后登记差距1。[研究]
+- **✅ 修改版本、保存重开、恢复引用与新画面分别核对**；revision／preview／恢复计划是能力候选，不是换桥理由；恢复actor不等于恢复其全部消费者。§15 保当前最佳未知。[研究]
 
 - **✅ 改共享资产前用已有查询列消费者，反复追踪才评估索引**；零结果不当未使用，建库、刷新和核漏计入成本。§14比较近期候选，最佳未知，不据资料自动调低差距分。[研究]
 
@@ -100,7 +100,6 @@ main 与最新默认分支 [ManageAsset.cs L594–619](https://github.com/Coplay
 ### 2.3 上游测试证明到哪
 
 [ImportModelFileHandlerTests.cs](https://github.com/CoplayDev/unity-mcp/blob/aa5fc638d623f56178d50329d9ad8c541a57fe66/TestProjects/UnityMCPTests/Assets/Tests/EditMode/AssetGen/ImportModelFileHandlerTests.cs)有缺失源、不支持后缀、OBJ 首次导入获得 GUID、路径越界防护的真实 Editor 测试源码；所读文件没有二次同名替换、旧引用、pivot 或材质语义检查。不能据一个文件声称整个项目都没测试。本轮没运行上游。[一手＋研究]
-
 
 ## 3. Unity 成熟能力的复用边界
 
@@ -267,7 +266,6 @@ Epic 5.8 Python 单类页读取失败，已读同版本 C++ API；未读完整�
 
 [Unity 6.3 包目录](https://docs.unity.com/en-us/engine/6000.3/manual/packages-list/packages-all/pack-safe/com-unity-ai-assistant)当前列 **Assistant 2.20.0-pre.2**；以下用该版替换先前 2.3.0-pre.2 的能力引用，不据此建议升级工程。[视觉资产文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sprite/visual-assets.html)覆盖 Sprite／spritesheet、贴图、材质、Cubemap、3D 与地形层；[3D 文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/3d-terrain/3d-generator-overview.html)明确仅适合简单单部件道具，不含独立活动部件、绑定或动画；[Animation 文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Animation/animation-overview.html)另有文本／视频生成 `.anim`。这些入口并存不证明能自动拼成合格可动角色。[一手／研究]
 
-
 [官方 Sprite Generator 工作流](https://unity.com/blog/unity-ai-sprite-generator)（2026-04-28）明确定位为原型占位，预期在发行前换最终人工资产；这是与本项目“无人美术修补做到发行”的直接适用性反证，不是法律禁令。其 spritesheet 由五秒视频均匀抽帧成 4×4 表，不保证动作接触点或脚底稳定；Inpaint／Recolor 介绍含手绘遮罩／调色。**这些手绘步骤不纳入零手修收益，不能用它们兜底生成失败。** [一手＋研究]
 
 [声音生成文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-generate-prompt.html)在 **2.20.0-pre.2** 版本中列 Duration、批量变体和 seed，仍称只有一个 Text to Sound 模型，参考时长十秒效果最佳。这仅支持少量 SFX 候选，不证明音乐分层或角色长期补录能力。[声音编辑文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-edit.html)中的 Loop 是重复播放；裁剪／包络控件不构成生成无缝循环保证。这只是所读版本的生成契约；计费页列出音乐／TTS 品类，不能反推这个 Sound Generator 已提供相应的分层／长期角色管线。[一手＋研究]
@@ -307,7 +305,6 @@ Epic 5.8 Python 单类页读取失败，已读同版本 C++ API；未读完整�
 
 成本比较需纳入全部重试、淘汰、后处理、credits 和主动工时；当前资料不足以把 credits 示例换算成每件合格资产的美元成本。没有发现足以证明原生生成器在本基准下优于外部 API 的同题两轮发布闭环，本次不更换 WP2／WP6 的默认推荐；开测前固定版本、许可、续费、候选数及导入对照，见 [G2 前置](2026-10-14-game-wp12-indie-roadmap.md#g2-开测前置原生生成器与外部导入)。[研究]
 
-
 ## 9. 引擎选择补核：可读代码不等于值得迁移
 
 核实：2026-10-14 UTC；主线二／GB。改变 01 §3 的引擎选择：撤回无同题基准的模型熟悉度高低、“纯代码最省事”和按 C++ 比例判断 AI 化程度；已有工程先维持、缺什么补什么，新项目另评估。以下是历史作者报告与当前文档核查，不是 AI 迁移效果实验。[研究]
@@ -336,7 +333,6 @@ Epic 5.8 Python 单类页读取失败，已读同版本 C++ API；未读完整�
 不采用：根据没有同题证据的模型熟悉度排名迁移；只因 `.tscn` 或全部源码可读就承诺低成本维护；为 Agent 批量改写现有蓝图、MonoBehaviour 或内容资产。[研究／经验]
 
 重新评估条件：原引擎存在影响交付的具体阻塞，候选在目标平台和代表性资产／UI／物理／存档流程上有可核查优势，并能承担迁移和后续维护。当前只预注册后续验证；未安装、运行引擎／模型、改动游戏工程或测量迁移收益。[经验／研究]
-
 
 ## 10. 入口可调用不等于编辑与验证闭环
 
@@ -407,7 +403,6 @@ UnrealClaude 的 [UnrealClaudeSettings.h](https://github.com/Natfii/UnrealClaude
 因此仅在确需面板／实时桥、能承担构建维护且目标快照权限满足项目约束时评估；若不能保留所需审批，就不采用该入口，继续已有脚本和通用客户端。不提供绕过批准的接入配方，也不声称外部客户端路径自动安全。[经验]
 
 局限：这里只读核查许可证、版本声明、安装契约、权限配置和历史采用反例；没有实测安装、真实客户端权限弹窗、当前引擎兼容或打包结果，不能据此升级为 L4。[研究]
-
 
 ### 11.5 读者入口不能省掉观测与隔离前提
 
@@ -514,12 +509,11 @@ Unreal 沿用 §4.2 的任务结果接口，补明已核 Python 5.6 的非阻塞
 [p30-stuck]: https://github.com/agateau/pixelwheels/issues/511
 [p30-localfix]: https://github.com/agateau/pixelwheels/commit/46cf8153b6b061f7acc6250f0f5b8ddcc075fb62
 
-
 ## 14. P53：改共享资产前先查消费者
 
 2026-10-21 UTC。问题／默认在检索前冻结：普通文件搜索＋已有 Editor API 能否覆盖代码到资产消费者，何时值得增加索引？Unity AI／Insight、Epic 插件、Unity CLI／Pipeline、Roblox MCP、GameXpert／Play2Code／RSIGame、VoidExplorer、CrosswordDungeon、Cronin／Supergiant、Last Pirate／Sanctuary 及本记录旧来源均属输入已知，不算自主发现。[研究]
 
-**最高水平卡：最佳未知。** 领先候选为实时编辑器＋增量代码—资产图；主流参照为原生查询与人审，可行基线为文件搜索＋已有 Editor API。本轮确认基线，修正为先交消费者清单，再评估索引。证据支持机制比较，不支持当前代际质量胜出，也不自动满足差距≤1。[研究]
+**最高水平卡：最佳未知。** 领先候选为实时编辑器＋增量代码—资产图；主流参照为原生查询与人审，可行基线为文件搜索＋已有 Editor API。本轮确认基线，修正为先交消费者清单，再评估索引。证据支持机制比较，不支持当前代际质量胜出。[研究]
 
 ### 14.1 决定性比较与生产条件
 
@@ -561,8 +555,7 @@ Unreal 沿用 §4.2 的任务结果接口，补明已核 Python 5.6 的非阻塞
 
 [UnityDataTools #121](https://github.com/Unity-Technologies/UnityDataTools/issues/121)由SkowronskiAndrew于2026-07-24提交，报告读取源码并测试v2.1.0：find-refs只报告通往显式包含资产／Loadable的链，显式根资产本身和缺端点的Player数据库都可能输出零链；按名称命中多个对象还可能把前一对象结果带到后面。核读时问题仍开放。这是提交者的一手故障报告，不是Unity官方确认、本仓源码复核或复现，也不是AssetDatabase.GetDependencies的缺陷。[一手：问题报告]
 
-据此比较的是“构建中为什么包含”与“编辑器里谁依赖它”两种查询，不混用结果。Agent先辨数据库类型、输入范围和精确对象，再决定是否需要受支持的编辑器查询；人核动态加载与关键消费者。未支持的范围或无法解释的空链不能用于破坏性修改。此项提供反例，但没有独立索引／原生同题正确率及刷新总投入比较，**该局部补查当时保留差距2；整页现由§15复评为1**。本轮读取回执合计见[WP11补查](2026-10-14-game-wp11-gameplay-architecture.md#p53补查共享能力修复怎样进入旧游戏)，不重复计数。[研究]
-
+据此比较的是“构建中为什么包含”与“编辑器里谁依赖它”两种查询，不混用结果。Agent先辨数据库类型、输入范围和精确对象，再决定是否需要受支持的编辑器查询；人核动态加载与关键消费者。未支持的范围或无法解释的空链不能用于破坏性修改。此项提供反例，但没有独立索引／原生同题正确率及刷新总投入比较，本轮读取回执合计见[WP11补查](2026-10-14-game-wp11-gameplay-architecture.md#p53补查共享能力修复怎样进入旧游戏)，不重复计数。[研究]
 
 ## 15. 整页接入比较：从改代码到接收当前编辑器状态
 
@@ -608,7 +601,7 @@ Unreal 沿用 §4.2 的任务结果接口，补明已核 Python 5.6 的非阻塞
 
 - 来源范围见§15.1；名册既有证据不计新发现，StraySpark两篇只计同一团队。[研究]
 - StraySpark深层[Patches and Plans][g01-locked]显示需有效license，正文未读，停止该读取；Prefab snap-back关联页为cache miss。公开工程文可按作者自报引用，不能写成源码核实。GameDevBench运行链接首次读取失败后，已从作者链接成功核读。[研究]
-- 全新上下文整页复评确认八类主要接入选择已有近期领先机制与独立证据，**登记gap1**。真实Unity／UE工程的当前代二改、完整恢复与总投入效果仍未知；该未知限制效果声称，不等于主要选择未比较。[研究]
+- 八类主要接入选择已有近期领先机制与独立证据。真实Unity／UE工程的当前代二改、完整恢复与总投入效果仍未知；该未知限制效果声称，不等于主要选择未比较。[研究]
 - 未安装、付费、运行模型／引擎、访问用户电脑、创建测试脚本或发布；本文比较不是实际修改与恢复通过。资料页的链接／静态检查另报。[研究]
 
 [g01-gateway]: https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/integration/ai-gateway-intro.html
@@ -619,7 +612,6 @@ Unreal 沿用 §4.2 的任务结果接口，补明已核 Python 5.6 的非阻塞
 [g01-prefab]: https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PrefabUtility.RecordPrefabInstancePropertyModifications.html
 [g01-ue]: https://www.strayspark.studio/blog/unreal-mcp-server-v5-verified-editing-ue58
 [g01-locked]: https://www.strayspark.studio/docs/unreal-mcp-server/patches-and-plans
-
 
 <a id="godot-native-authoring"></a>
 ## 16. Godot 作者到原生消费者：正常二改先用已有 CLI
