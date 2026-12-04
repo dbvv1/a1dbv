@@ -8,7 +8,7 @@
 
 **✅ 先沿用已有编译／测试与 Editor API，不为使用 Agent 安装整栈。** 官方 CLI 当前仍标实验性；运行中 Editor 控制要求 Unity 6.0+ 与项目 Pipeline，Skill 安装成功并不证明这条连接存在。先检查现有入口和目标实例，需要新增时再批准安装／配置，运行前回读命令 schema。（见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)）
 
-2026-06-30 发布 1.0.0-beta.1，**本轮核实发布页顶部为 1.0.0-beta.13（2026-10-07）**；Unity Hub 会自动安装。官方插件中的 `unity-cli` Skill 给出了详细用法：
+2026-06-30 发布 1.0.0-beta.1，**截至 2026-10-07 最新版本为 1.0.0-beta.13**；Unity Hub 会自动安装。官方插件中的 `unity-cli` Skill 给出了详细用法：
 
 **驱动正在运行的编辑器**（需要 Unity 6.0 及以上，项目中安装 Pipeline 包 `com.unity.pipeline`：`unity pipeline install`）：
 ```bash

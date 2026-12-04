@@ -43,3 +43,17 @@
 | [02-large-project-guide.md](02-large-project-guide.md) | 大型项目落地：二进制资产与禁区、Live Coding 和 UBT 两档编译、命令行自动化测试、PIE 和打包版的试玩验证、Perforce、评审清单 |
 | [**03-engine-fundamentals.md**](03-engine-fundamentals.md) | **Unreal 基础知识**：对象模型、Gameplay Framework、反射与 UHT、GC、模块与构建、蓝图与 C++ 分工、常用系统（Subsystem、Enhanced Input、GAS、StateTree）、网络同步、资产管理、World Partition 与渲染、测试调试、版本路线；每节附“AI 要点” |
 | [templates/](templates/README.md) | 可以拷进 UE 项目的配置：AGENTS.md、CLAUDE.md、保护 Hook、`ue-build` / `ue-run-tests` Skill、`ue-code-reviewer` 子 Agent |
+
+### 跨模块 UE 5.8 专题导航
+
+以下 UE 专属实现、架构选型与资产管线分布在跨引擎专题中，可直接按任务跳转：
+
+| 任务场景 | 对应章节与 UE 重点 |
+|---|---|
+| **3D 角色控制与移动扩展** | [04 角色运动 · UE CharacterMovement](../04-client-modules.md#unreal先扩展-charactermovement不搬-unity-的-motor-调度)：扩展 `UCharacterMovementComponent` 而非照搬 Unity Motor 调度，兼顾根运动与网络移动 |
+| **AI 感知、状态机与 StateTree** | [05 状态机与行为树](../05-gameplay-architecture.md#3-状态机与行为树先定义打断关系)：定义打断优先级、区分 AI Perception 刺激过期与记忆遗忘、按复杂度选局部状态机或 StateTree |
+| **战斗结算与 GAS 取舍** | [05 战斗与技能](../05-gameplay-architecture.md#7-战斗与技能先统一结算再决定-gas)：先统一命中／资源结算所有权，再评估是否引入 Gameplay Ability System |
+| **相机职责边界与可读性** | [05 Unreal 相机职责边界](../05-gameplay-architecture.md#unreal同样的可读性目标不同的职责边界)：`PlayerCameraManager`、SpringArm 碰撞与瞄准视差约束 |
+| **存档、输入、UI、性能与发布** | [04 客户端模块任务入口](../04-client-modules.md#3-按当前任务选择实现与验收)：`USaveGame` 槽位迁移、Enhanced Input、CommonUI／Viewmodel、Unreal Insights 与 PSO 预热 |
+| **联网同步、房间与权威结算** | [07 现成引擎栈联机起点](../07-networking-and-server.md#3-在现成引擎栈中从哪里开始)：Replication 与预测边界、托管会话接入、云档版本冲突处理 |
+| **3D、材质特效与音频供给** | [03 资产管线总览](../03-generative-ai-in-games.md#1-资产管线agent-负责搬运和规范) · [材质与 Niagara 参数暴露](../assets/materials.md#特效把玩法时间留在运行时) · [MetaSound 与混音总线](../assets/audio.md#先让声音成为好玩的反馈再增加素材数量) |

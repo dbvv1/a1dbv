@@ -43,7 +43,7 @@
 
 **未验证：** 单人无美术团队收益、当前 Agent 二改工时及设备成本；Codex 案例仅支持时钟信任／缓冲寿命等局部风险。
 
-**来源与范围**：2025–26 生产对照的日期、原文与限制见 [P76 整页比较][production]；[一手／研究]；核实 2026-10-22。
+**来源与范围**：2025–26 生产对照的日期、原文与限制见 [2025–26 生产架构对照][production]；[一手／研究]；核实 2026-10-22。
 
 ## 1. 先选够用的结构
 
@@ -111,7 +111,9 @@ flowchart LR
 
 **让 Agent 验真实入口，而非只测新建的记录类。** 本例的 `tests/offline-training-v1/match.test.ts` 用实际 Game 跑六回合，验证三回合换边、3:3 平局、重复观察只记一次、观察不改模拟哈希和返回摘要不泄漏可变引用；`tests/offline-training-v1/client-match.test.ts` 执行真实客户端源码，确认第六回合后的按钮回调创建新 Game、比分与记录归零、没有第七回合，也没有偷偷重锁输入。后者替换了 DOM／视图／控制等环境依赖，因此仍需浏览器检查半场提示、结果可读性、暂停与连续点击，不能称已试玩。
 
-**跨模块对照用一条正式命令带。** [FPS 交火时间线](https://github.com/dbvv1/FPS-Like/blob/6157235/docs/verification/feedback-timeline.md) 把移动、命中、拒绝射击、切枪打断与结算串成单条回归：反馈按发射当时 `impact` 分类，统计按当时目标队伍计数（不用结算后 HP 重判）；结算动画寿命与暂停菜单触发分开检查。实现起点与对照参考：FPS [已发布源码 `19f718eb`](https://github.com/dbvv1/FPS-Like/tree/19f718ebd5570ed1fb962b30d4ee607dc1ec9f6f/src/candidates/offline-training-v1) 与 [smoke 报告](https://github.com/dbvv1/FPS-Like/blob/1125fc428dcc0f22be976258fb105a0596ef46a3/docs/quality/smoke/B-FPS-OFFLINE-SMOKE-20261028/19f718ebd557-E2mXmf/report.json)；引擎接口按 [UE GameMode/GameState](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine)、[Unity LoadSceneAsync](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html) 与 [Godot Autoload](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html) 各自实现。
+**跨模块对照用一条正式命令带串联验证：**
+- **网页实证起点**：[FPS 交火时间线](https://github.com/dbvv1/FPS-Like/blob/6157235/docs/verification/feedback-timeline.md)把移动、命中、拒绝射击、切枪打断与回合结算串成单条回归——反馈按发射当时的 `impact` 分类，统计按当时目标队伍计数（不用结算后 HP 倒推），并将结算动画寿命与暂停菜单触发分开断言（参考 [已发布源码 `19f718eb`](https://github.com/dbvv1/FPS-Like/tree/19f718ebd5570ed1fb962b30d4ee607dc1ec9f6f/src/candidates/offline-training-v1) 与 [smoke 报告](https://github.com/dbvv1/FPS-Like/blob/1125fc428dcc0f22be976258fb105a0596ef46a3/docs/quality/smoke/B-FPS-OFFLINE-SMOKE-20261028/19f718ebd557-E2mXmf/report.json)）。
+- **引擎原生对照入口**：按 [UE GameMode/GameState](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine)、[Unity LoadSceneAsync](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SceneManagement.SceneManager.LoadSceneAsync.html) 与 [Godot Autoload](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html) 各自生命周期接口落地。
 
 
 ### 第二次修改：失败快速重试，胜利保留结果
@@ -156,7 +158,7 @@ flowchart LR
 
 **借搜索后的后果，不照搬搜索时长。** Shadows 的发行前开发者说明以分区警报、成对搜索和保留怀疑给重新潜入留空间；The Dark Mod 在短时盲追后清敌人引用，再按范围／可达性分派搜点。玩家既有喜欢逃脱工具的，也有反复躲屋顶、原地等搜索结束的反感，难度与移动能力也影响判断，不能统一靠延长搜索修复。
 
-TDM 的精细光照感知也出现过性能／识别问题；**传感器须与关卡、反馈和成本一起验，不能替代搜索行为设计。** 来源、版本和固定调用链见 [P118 作品与反证](../../docs/research/wp11-combat.md#p118-enemy-search-loop)，不据作品说明推断最佳算法或公平感。
+TDM 的精细光照感知也出现过性能／识别问题；**传感器须与关卡、反馈和成本一起验，不能替代搜索行为设计。** 来源、版本和固定调用链见 [敌人搜索循环案例与反证](../../docs/research/wp11-combat.md#p118-enemy-search-loop)，不据作品说明推断最佳算法或公平感。
 
 #### 一条可落地的循环：目的地来自证据，退出来自规则
 
@@ -485,7 +487,7 @@ flowchart LR
 
 **定义变化须比较迁移、保旧解释或退役旧 ID。** 缺新队列／同 ID 改逻辑均要查旧实例和待执行工作，声明损失／恢复条件；退配置不保证恢复旧状态。见 [WP11 定义二改](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#定义二改能加载不代表旧实例仍匹配)。
 
-**必选改可选先拆依赖，旧局先备份再续玩／重载。** Wube 拆 Recycler 后 Space Age 才可关闭 Quality；2.1 实验版升级仍可能改变运行且不能降版。Agent 查内容／队列／已建对象，人定保留／转换／停用，关闭不等于无损撤回。见 [P76 状态比较][production]。
+**必选改可选先拆依赖，旧局先备份再续玩／重载。** Wube 拆 Recycler 后 Space Age 才可关闭 Quality；2.1 实验版升级仍可能改变运行且不能降版。Agent 查内容／队列／已建对象，人定保留／转换／停用，关闭不等于无损撤回。见 [2025–26 状态迁移对照][production]。
 
 **加耐久／强化先定可互换性。** 材料用栈，装备单件状态或使用前拆件；跨操作追踪才加身份，耐久不必逐件 ID。
 
@@ -499,7 +501,7 @@ OpenMW 拆分曾丢实例数据，见 [WP11 物品](../../docs/research/2026-10-
 | 失去能力后临场重建 | 受击损毁配逃生与替代供给；只剩更慢的失败就缩减损耗 |
 | 学会重建而非卡在缺件 | 比较按当前状态补给的辅助模式；若抹掉稀缺取舍，就收窄适用范围 |
 
-**专项验收：** 改关键件损毁后，沿伤害／掉落链查撤退、替代与制造—回收的非预期供给，人验重建是否变苦役；社区既有喜爱动态构筑也有供给跟不上损失的焦虑反馈。见 [P106 供给与消耗](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#p106-equipment-loss-supply)。
+**专项验收：** 改关键件损毁后，沿伤害／掉落链查撤退、替代与制造—回收的非预期供给，人验重建是否变苦役；社区既有喜爱动态构筑也有供给跟不上损失的焦虑反馈。见 [装备损毁与供给对照](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#p106-equipment-loss-supply)。
 
 **来源与范围**：Chop Chop、Wube、OpenMW 与 Cogmind 的案例为[一手／研究]，社区反馈为[社区／研究]；数据分层、迁移与耐久判断为[研究]。
 
@@ -513,7 +515,7 @@ OpenMW 拆分曾丢实例数据，见 [WP11 物品](../../docs/research/2026-10-
 | 只验单个模组能加载 | 按发布承诺验组合／顺序；冲突可声明依赖或不兼容 |
 | 修改后直接重新上传 | 核发布包及原条目身份，不覆盖不该改的说明 |
 
-Timberborn 修改型 Blueprint 须开 `Disable Blueprint validation` 避免默认补齐，**并非关闭所有校验**；仍核数组替换、完整对象删除及加载顺序，交最小补丁／预期结果并验实际内容。版本与反例见 [P104 模组二改](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#p104-mod-blueprint-patches)。
+Timberborn 修改型 Blueprint 须开 `Disable Blueprint validation` 避免默认补齐，**并非关闭所有校验**；仍核数组替换、完整对象删除及加载顺序，交最小补丁／预期结果并验实际内容。版本与反例见 [模组 Blueprint 补丁对照](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#p104-mod-blueprint-patches)。
 
 **来源与范围**：Timberborn 的 Blueprint 补丁语义为[一手]；模组二改风险与验收为[研究]。
 
@@ -556,7 +558,7 @@ Timberborn 修改型 Blueprint 须开 `Disable Blueprint validation` 避免默�
 
 **测整条循环与制作周转。** 在同玩法、资产、目标设备与出生／死亡密度下，分开记录抽取／索引构建／计算／等待／回写／后续系统，以及整帧 P95/P99、内存、首次与持续负载；比较原组件、局部 Jobs 和候选 Entities，不只录 ECB 而漏 playback。记录加飞行类型、换 Prefab／动画的实际改动；边界搬运吃掉收益就缩回子系统。剖析入口沿 [客户端性能链](04-client-modules.md#压低卡顿与设备耗用)，不另建无真实场景的性能榜。
 
-**生产反例仍成立：** Survival Kids 为预测选 Netcode for Entities，单机仍承担双重模拟；Highstreet 为保 VR 生态退出混合物理，服务端核关键碰撞。它们支持按能力和制作链选范围，而非全 ECS。见 [P76 生产取舍][production]。
+**生产反例仍成立：** Survival Kids 为预测选 Netcode for Entities，单机仍承担双重模拟；Highstreet 为保 VR 生态退出混合物理，服务端核关键碰撞。它们支持按能力和制作链选范围，而非全 ECS。见 [2025–26 生产取舍对照][production]。
 
 **来源与核实（2026-10-26）**：以上接线为固定官方样例源码及 [Baker 文档](https://docs.unity.cn/Packages/com.unity.entities@1.4/manual/baking-baker-overview.html)研究；工程 Unity `6000.2.10f1`，Entities101 锁定 Entities `1.4.3`／Entities Graphics `1.4.16`，Unity Companion License，仅按其 Unity 依赖项目条款复用。社区作者对学习成本与混合制作链的反馈、源码逐点依据及原生产参照见 [WP11 ECS](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#4-组件jobsburstecs先用数据规模和预算选不用对象数口号选)。未运行原生样例，性能与制作提速未测；本版给出完整选择与接入路线，不宣称已迁移游戏。
 
@@ -716,7 +718,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 
 规则轨迹和自动测试验计算与归属；实际试玩验操作节奏、读条、读招、打击反馈与构筑选择。只有后者受限时，保留具体版本与待试玩项，继续完成数据、代码与可运行接入，不把数值通过写成手感通过。
 
-**来源与范围**：本节正常链、配置与二改为[研究]设计，核实 2026-10-25；机制证据复用上列固定资料，无本轮真实模型、游戏引擎或玩法品质实测。
+**来源与范围**：本节正常链、配置与二改为[研究]设计（2026-10-25），机制证据复用上列固定资料；跨引擎落地时需结合真实资产与试玩复核。
 
 <a id="skill-event-consumer"></a>
 ### 已采用接入：真实施法事实驱动动作，不让动画再结算
@@ -767,7 +769,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 
 🧪 固定库已编译运行合成序列：自动静止检测可把这组持续输入计为偏置，手动模式也可能保留真实偏置。数据、重跑与限制见[离线检查](../../docs/research/wp11-aiming.md#库级离线检查同一输入不告诉你真相)。
 
-**来源与范围**：已发行作品的调参与反例、GamepadMotionHelpers 固定库与合成检查为[一手／研究]；核实日期与参数见 WP11 瞄准研究；固定库只证明数值行为，非实体手柄／引擎手感或游戏故障复现；其余瞄准验收未运行引擎。
+**来源与范围**：已发行作品的调参与反例、GamepadMotionHelpers 固定库与合成检查为[一手／研究]（核实日期与参数见 WP11 瞄准研究）；固定库仅验证数值行为，实机手感需在目标引擎与实体控制器上复核。
 
 ### 战斗质量：让玩家读懂承诺、接触与下一步
 
@@ -785,7 +787,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 
 **预告只承诺确定结果，变化结果须标条件并更新／撤销。** 排序／推移曾使预告失真，可缩承诺／简规则；允许未知，无决策需要不建完整模拟器。见 [WP11 意图](../../docs/research/wp11-combat.md#s29-1)。
 
-**恐怖可保数值未知，计算行动需可信预告。**《Silent Hill f》以耐久维持压力，隐藏敌人血量／伤害但保打击反应；Agent 保状态一致，人验应对空间，不一概补 HUD。见 [P76 战斗对照][production]。
+**恐怖可保数值未知，计算行动需可信预告。**《Silent Hill f》以耐久维持压力，隐藏敌人血量／伤害但保打击反应；Agent 保状态一致，人验应对空间，不一概补 HUD。见 [2025–26 战斗信息对照][production]。
 
 **屏外缺信息可给可获知目标标记，缺应对时间可改入场／预告／弹速。** 反制须看起手才限屏外起手，已发攻击另定，表现裁剪不意外改结算。见 [WP11 屏外](../../docs/research/wp11-combat.md#s24-1)。
 
@@ -814,7 +816,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 | **Monster Train 2** 开发者的资源与成长取舍 | 费用、抽牌、容量之外，还看成型前生存；终局倍率／胜率不单独代表满意度，早死解释也非因果实测。 |
 | **Marvel’s Midnight Suns** 的手牌、行动数与场地资源 | 费用之外仍可制造选择，随机在手牌而不必再加命中失败；不是每局从头构筑的同类模板。 |
 
-版本、原数值和正反反馈见 [P111 作品对照](../../docs/research/wp11-combat.md#p111-deckbuilding)；不把作品参数当本页推荐值。
+版本、原数值和正反反馈见 [卡牌构筑作品对照](../../docs/research/wp11-combat.md#p111-deckbuilding)；不把作品参数当本页推荐值。
 
 #### 运行闭环：状态先落定，表现再追上
 
@@ -893,7 +895,7 @@ flowchart TD
 | **Unity 原生组合，✅ 本页结构默认** | 保已有SO定义、C#规则、局部阶段机与UI；借合规窄模块，补单一结算入口，不因卡牌造DSL／全局事件平台；非性能或工时胜出结论。 |
 | **UE：Roguelike Deckbuilder Toolkit，👀 付费评估** | 公开文档有Action Queue与campaign；未购买／读付费源码／试用。先核许可、版本、取消／恢复与队列语义，再比原生DataAsset／ActorComponent改造成本。 |
 
-固定版本、调用链和许可见 [P111实现](../../docs/research/wp11-combat.md#p111-implementations)；复用仍核引擎、依赖与素材权限，源码可读不代替试用。
+固定版本、调用链和许可见 [卡牌构筑开源实现](../../docs/research/wp11-combat.md#p111-implementations)；复用仍核引擎、依赖与素材权限，源码可读不代替试用。
 
 #### 给 AI 的任务和可复制验收卡
 
@@ -958,7 +960,7 @@ flowchart TD
 
 **玩家做决定前就应读到信息。** Mario Kart World 开发者以白浪尖提示跳跃时机、地标与地形倾斜引导路线，交叉处仍明确标示并让不熟悉游戏的人检查。借此先用低装饰赛道验入弯方向／宽度、弯中出口、出弯主路／捷径与不可走的装饰，加入美术后重验；几何、材质、路肩与箭头须表达一致，标得更多却更晚读懂不算改善。
 
-视角也影响路线制作：Lonely Mountains 换第三人称曾返工全部山地／路线，取舍见§8；不默认双镜头或单人能承担同级返工。作品原文与限制见 [P112研究](../../docs/research/wp10-motion.md#p112-racing-corner-loop)。
+视角也影响路线制作：Lonely Mountains 换第三人称曾返工全部山地／路线，取舍见§8；不默认双镜头或单人能承担同级返工。作品原文与限制见 [弯道与漂移机制研究](../../docs/research/wp10-motion.md#p112-racing-corner-loop)。
 
 #### 一个弯道，三种方向，三个阶段
 
@@ -972,7 +974,7 @@ flowchart TD
 | 弯中 | 持续调整路线，判断自己是否将滑出 | 横向速度／抓地、转向范围、可见出口；车头转了不等于轨迹转了 |
 | 出弯 | 松键或回正后稳定驶入下一段 | 抓地恢复、残余侧滑、奖励触发与镜头恢复；不能只让粒子结束 |
 
-**可读实现：SuperTuxKart 1.5。** 漂移中转向限同向范围，视觉恢复、结束后的物理旋转与奖励分开；奖励门槛不等于奖励持续时间，车型也可能覆盖默认。固定配置与许可见 [P112研究](../../docs/research/wp10-motion.md#p112-racing-corner-loop)，数值不照抄。
+**可读实现：SuperTuxKart 1.5。** 漂移中转向限同向范围，视觉恢复、结束后的物理旋转与奖励分开；奖励门槛不等于奖励持续时间，车型也可能覆盖默认。固定配置与许可见 [弯道与漂移机制研究](../../docs/research/wp10-motion.md#p112-racing-corner-loop)，数值不照抄。
 
 值得借的是 **进入、维持、松键、恢复与奖励** 各有状态和条件：先保证不奖励也能控制，再决定鼓励什么路线，不默认漂移更快或每次都须赚回时间。
 
@@ -994,7 +996,7 @@ flowchart TD
 
 #### 现成实现：沿底座接规则，不再造车辆框架
 
-**✅ 底座沿 [P103](../../docs/research/wp10-motion.md#街机车辆先比现成控制模型再决定是否窄取规则) 核许可、版本与改造成本；已有车够用就保留。** STK的GPL源码只借机制，不直接移植；插件、依赖与素材权利分核。
+**✅ 底座沿 [街机车辆选型对照](../../docs/research/wp10-motion.md#街机车辆先比现成控制模型再决定是否窄取规则) 核许可、版本与改造成本；已有车够用就保留。** STK的GPL源码只借机制，不直接移植；插件、依赖与素材权利分核。
 
 **Unity 先比已有跟随与 Cinemachine Follow 的分轴阻尼／绑定。** 核实3.1.7的World Up仅跟yaw可隔离部分俯仰／翻滚，但不直接套反重力道路；物理朝向、速度方向、前路目标须比较。UE职责边界沿§8；共同验出口可见、输入连续，不机械翻译组件名。原生文档见 [P112镜头](../../docs/research/wp10-motion.md#画面必须说明动作时机镜头必须说明去向)。
 

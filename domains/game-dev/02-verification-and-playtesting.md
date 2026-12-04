@@ -139,7 +139,9 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 反例：Redrock 的[固定机位脚本](https://github.com/StarKnightt/redrock/blob/028846ab4adf44358ce389f7f3a48738fc574f0b/tools/campair.mjs#L29-L65)适合在同一暂停帧看「有无整套防穿墙修正」。但[关碰撞会清除缩距、抬升和侧移](https://github.com/StarKnightt/redrock/blob/028846ab4adf44358ce389f7f3a48738fc574f0b/src/car/camera.js#L280-L354)，即使 `dt=0`。用固定版 `ChaseCamera`、同一车位和合成射线结果，有历史的开／关／再开镜头 x 坐标为 6／10／9 米；另建镜头实例并从同一初态开启，回到 6 米。（本端函数对照，2026-11-23；未用真实场景渲染或评估舒适度。）
 
-**验某个视觉线索，先让评审指出线索，再回答它的意思。** 例如验赛车路牌能否更早指明方向：先给非作者匿名、同机位且同 tick 的原始场景图，问「三连箭头路牌在哪、指向哪」，两题都答对才记该版首次可辨的 tick 和车位。只答对方向，可能是从弯道形状猜的；先给整页截图，还可能直接从 HUD 的左右提示读到答案。同一时刻只有一对图，只能判断那一帧，不能判断谁更早。先单验路牌，再用完整 HUD 看正常游玩时会不会被其他提示抢读。Star 固定版本的普通 PNG 与 `-scene.png` 实际写入同一份画布字节，不能分别作为「有 HUD／无 HUD」两份证据。依据：[HUD 指向](https://github.com/dbvv1/Star-Rush-Reborn/blob/1796e9fc65c1af64415ecbf151432f0e273c1c3c/race.js#L192) · [截图写入](https://github.com/dbvv1/Star-Rush-Reborn/blob/1796e9fc65c1af64415ecbf151432f0e273c1c3c/tests/capture.mjs#L70-L82)，源码核实 2026-11-18。后续[本机同机位图与非作者盲评](../../docs/collaboration/local-jobs/B-STAR-COAST-READ-TURN-20261117.md#当前结果)中，粉色与深蓝原图都在 21.50 秒首次判对，320 像素宽缩图都在 23.00 秒首次判对。深蓝对比更清楚，但这组采样没证实读向提前，保留默认；静帧也没验证玩家是否来得及打方向。
+**验某个视觉线索，先让评审指出线索位置，再回答它的含义：**
+- **隔离猜测与 HUD 干扰**：例如验证赛车弯道路牌能否提前指明方向，先向非作者匿名展示同机位、同 tick 的无 HUD 场景连续帧，要求同时答对「三连箭头路牌在哪」与「指向哪」，两题全对才记首次可辨的 tick 与车位；单验通过后，再放回完整 HUD 检查是否被其他提示抢读。
+- **核查截图产物是否真隔离了图层**：Star 固定版本的普通 PNG 与 `-scene.png` 实际写入同一份画布字节，不能误当「有 HUD／无 HUD」对照（[HUD 指向](https://github.com/dbvv1/Star-Rush-Reborn/blob/1796e9fc65c1af64415ecbf151432f0e273c1c3c/race.js#L192) · [截图写入](https://github.com/dbvv1/Star-Rush-Reborn/blob/1796e9fc65c1af64415ecbf151432f0e273c1c3c/tests/capture.mjs#L70-L82)，2026-11-18 核）。后续[本机同机位盲评](../../docs/collaboration/local-jobs/B-STAR-COAST-READ-TURN-20261117.md#当前结果)中，粉色与深蓝原图均在 21.50 秒首次判对（320px 缩图均在 23.00 秒），未证实读向提前，故保留默认配色。
 
 **先分清源码、构建与实际加载的脚本。** 固定源码 SHA，在隔离目录重建并保存构建退出；从最终入口的实际脚本响应取字节，按路由与该次新构建的对应文件比 SHA256。客户端文件和服务端内嵌脚本即使互相匹配，也可能一起是旧生成物；不能只核 checkout 或 URL。默认与候选用同一口径，构建字节一致仍不证明候选已画出或没有回退。[^fresh-served-build]
 
@@ -147,7 +149,9 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **场景先就绪，也不能漏掉稍后加载的角色与武器。** 固定拍摄应等待这张图实际使用的生产消费者就绪，失败或缺少状态就停止，别用固定延迟碰运气。FPS 训练候选原先只等环境标准件与材质，角色、RX24和命中源还在加载或已经回退时也会报告可拍；[原捕获入口修复](https://github.com/dbvv1/FPS-Like/commit/f3ddecdd26cd4a702e2d81515f6fb85d06f734f0)直接等现有三项状态，没有另造加载层。这是生产控制流的 CPU 复现与回归，未验真实网络、素材画面或浏览器；不依赖这组训练资源的材质对照继续用原入口。核实：2026-11-11。
 
-**首帧卡顿先分清编译、上传和实际绘制，再决定要不要预热。** Three.js WebGL 的 `compileAsync` 只准备当时挂在对象树里的组合；有并行编译扩展也只等完成状态，不检查链接成功，无扩展时更不能把 Promise 返回当作完成信号。它不上传纹理，也不运行实际阴影／后处理链。先从冷开记录真正首次可见绘制和首次普攻／施法；若确有编译卡顿，再用首个状态同步后已挂载的对象和真实场景配置准备组合，对照开局时长和首个动作帧耗，避免把同一停顿挪进加载。只在事件中创建的特效、改变灯组的组合和独立后处理仍要走真实绘制。MOBA 森林默认先同步、直接 draw，再经含选择性 Bloom 的后处理；现有提交标记仅证明调用推进，不替代编译日志与画面。依据：[Three 编译入口](https://github.com/mrdoob/three.js/blob/acf77e4c7ea413a0a9638baacef3d78e254b2cac/src/renderers/WebGLRenderer.js#L1519-L1577)、[MOBA 首绘](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/client.ts#L121-L129)、[真实渲染链](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/world.ts#L70-L87)，2026-11-18；只核源码，未测得本案首帧卡顿或预热收益。
+**首帧卡顿先分清着色器编译、纹理上传与实际绘制，再决定是否预热：**
+- **认清 `compileAsync` 的覆盖边界**：Three.js WebGL 的 `compileAsync` 仅准备当时挂在对象树中的材质组合，不上传纹理，也不触发实际阴影与后处理链；缺少并行编译扩展时更不能把 Promise 返回当成编译完成。
+- **按真实首用对照前后收益**：先从冷启动记录首次可见绘制与首次普攻／施法的帧间隔；确有编译尖峰时，在首个状态同步挂载对象后按真实灯光／渲染目标预热，并同时对照加载时长与首动作帧耗（动态生成的战斗特效与独立后处理仍需走真实绘制预热）。源码依据：[Three 编译入口](https://github.com/mrdoob/three.js/blob/acf77e4c7ea413a0a9638baacef3d78e254b2cac/src/renderers/WebGLRenderer.js#L1519-L1577)、[MOBA 首绘](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/client.ts#L121-L129)、[真实渲染链](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/world.ts#L70-L87)（2026-11-18 核）。
 
 **重开或读档后，再核一次实际入口。** 它们会重新装配资源，中途退回默认可能被下一次成功重开掩盖。MOBA 的[既有交互 smoke](https://github.com/dbvv1/MOBA-Like/commit/18b2634b88d6b51fcc5adb508db9a404c90dd82c)已把当前默认／quiet 选项贯穿原操作链，并在每次重建后核 URL、版本、后端和回退提示；已退役的灯光改验可见恢复。CPU 回归通过，普通诊断没有材质激活字段，不能据此宣称材质已上屏；这条交互链也没有覆盖自然整局或帧耗。核实：2026-11-11。
 
@@ -210,7 +214,7 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 | 旧需求与修复是否保住 | GameXpert 累积需求、RSIGame 候选／保留版与下文 RAID 修复反例 | 保原工程、旧动作与硬性保留条件；探索和修复验收分账 |
 | 输入、状态、存档、视听、性能与真机 | 上述生成／评分研究未覆盖完整设备和生命周期链；现有原生契约与连续观察回答不同问题 | 保留 §2–5 的通用检查；用 GUI 补观察，不替代确定性规则或目标设备验收 |
 
-**完整游戏品质闭环的最高水平未知；近期领先候选支持按反馈缺口换手段，而不是无限自评。** Play2Code（Huang 等，2026-10 修订）、RSIGame（Wu 等，2026-09）与 Spec2Game（Cai 等，2026-10）分别提供真人反馈、外部观察与评价问项的对照。这是有证据支持的可行推荐，不是已证主流或最优：GUI Agent 适合找遗漏、留复现轨迹；没玩过去要区分游戏缺陷、操作能力与观察缺失。人继续判断可读性、节奏和手感；原有规则、输入、取消、存档、设备与性能检查仍适用。完整例子见本节末来源的 P32 两次需求继承设计；本仓尚未运行该游戏链，长期乐趣与目标设备效果仍须项目自身验证。
+**完整游戏品质闭环的最高水平未知；近期领先候选支持按反馈缺口换手段，而不是无限自评。** Play2Code（Huang 等，2026-10 修订）、RSIGame（Wu 等，2026-09）与 Spec2Game（Cai 等，2026-10）分别提供真人反馈、外部观察与评价问项的对照。这是有证据支持的可行推荐，不是已证主流或最优：GUI Agent 适合找遗漏、留复现轨迹；没玩过去要区分游戏缺陷、操作能力与观察缺失。人继续判断可读性、节奏和手感；原有规则、输入、取消、存档、设备与性能检查仍适用。完整流程示例见本节末来源的两次需求继承设计；长期乐趣与目标设备表现仍需结合项目自身试玩验证。
 
 ### 当前生产实践：探索没再找到，不等于修好了
 
@@ -220,7 +224,7 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **完整生产闭环的最高水平仍未知，当前推荐属于可行层。** 主流参照仍是既有引擎测试、脚本回归与真人试玩，不据个案估采用率。Agent 可整理轨迹、写回归与寻找遗漏，人保留根因核验和体验取舍；重训、误报与接口维护的总成本超过收益时，撤回自动探索而保留有效回归。上文的视听、输入、存档与目标设备检查不变。
 
-**本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践（一手）；比较与采用判断为本仓研究。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [P32 两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [P53 比较](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)。2026-10-22（UTC+8）复核。长期乐趣、完整设备链与总成本仍未知。
+**本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践（一手）；比较与采用判断为本仓研究。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
 
 [^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d712558e38913c57506906)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
 

@@ -35,7 +35,9 @@
 
 **何时把案例经验写成方法。** 把“由谁做的决定—在哪一版怎样复现—玩家看到或听到什么—适用条件”放在一起。一次过关、一帧好图、约几小时的运行都只回答其中一部分。游戏标杆可以先证明自主制作有无进步；跨题材或跨引擎可复用，要在其他消费者上再走一遍。尚未取得的目标设备、首玩和上线后效果继续留给相应阶段。
 
-2026-11-19 核实。人机分工、设计转向和玩家反馈来自作者复盘，[Take One](https://bokostudio.itch.io/take-one-the-last-cut/devlog/1781948/how-two-people-and-a-team-of-ai-agents-made-take-one-the-last-cut-in-four-days)、[The Rejected Hero](https://thecallofdiamond.itch.io/the-rejected-hero/devlog/1776953/the-rejected-hero-building-a-game-with-an-ai-agent-in-the-open-glass-box-dev-log)、[Dreamseam](https://itch.io/devlog/1626972/building-a-game-entirely-with-ai-what-player-feedback-found-after-the-jam.amp)。程序生成与导出见[Infinigen Indoors 原论文](https://openaccess.thecvf.com/content/CVPR2024/html/Raistrick_Infinigen_Indoors_Photorealistic_Indoor_Scenes_using_Procedural_Generation_CVPR_2024_paper.html)及[项目导出说明](https://github.com/princeton-vl/infinigen/blob/main/docs/source/ExportingToExternalFileFormats.md)；本次未运行该工具。网页托管条件见 [itch.io HTML5 文档](https://itch.io/docs/creators/html5)。G1 独立浏览器实测见下。
+**来源与范围（2026-11-19 核）**：
+- **作者复盘与玩家反馈**：[Take One](https://bokostudio.itch.io/take-one-the-last-cut/devlog/1781948/how-two-people-and-a-team-of-ai-agents-made-take-one-the-last-cut-in-four-days)、[The Rejected Hero](https://thecallofdiamond.itch.io/the-rejected-hero/devlog/1776953/the-rejected-hero-building-a-game-with-an-ai-agent-in-the-open-glass-box-dev-log)、[Dreamseam](https://itch.io/devlog/1626972/building-a-game-entirely-with-ai-what-player-feedback-found-after-the-jam.amp)。
+- **程序生成与网页托管**：[Infinigen Indoors 论文](https://openaccess.thecvf.com/content/CVPR2024/html/Raistrick_Infinigen_Indoors_Photorealistic_Indoor_Scenes_using_Procedural_Generation_CVPR_2024_paper.html)、[Infinigen 导出说明](https://github.com/princeton-vl/infinigen/blob/main/docs/source/ExportingToExternalFileFormats.md)、[itch.io HTML5 文档](https://itch.io/docs/creators/html5)；G1 独立浏览器实测见第 5 节。
 
 ## 1. 概念：选一个能验证、也能持续供应资产的玩法
 
@@ -51,7 +53,7 @@
 
 **收窄或停止**：核心体验若离不开大量独特变形角色、近景表演、动态换装或精确动作，而找不到完整合法资产体系，就先换固定视角、有限角色或刚体表现；若这样会失去核心吸引力，应换概念，不用“以后 AI 会解决”支撑排期。静态像素与简单低模不是逐帧动画、蒙皮质量的保证。
 
-**本节来源与范围**：门槛与分工为本仓研究／经验；Duskers 的判断见 WP12 间接表现补研（一手／研究，核实 2026-10-19（UTC+8）），Early Access 的阶段判断见 P77 比较（研究，核实 2026-10-22（UTC+8））；均未在本轮复现。Duskers 有专职美术，不是单人零手修证据。
+**本节来源与范围**：门槛与分工为本仓研究／经验；Duskers 判断见 WP12 间接表现补研（2026-10-19 核，含专职美术，非单人零手修样本），Early Access 阶段判断见下文 WP12 整页阶段比较（2026-10-22 核）。
 
 ## 2. 原型：先看玩家怎样玩，再决定做多少
 
@@ -77,7 +79,7 @@
 
 **收窄或停止**：先修妨碍判断的输入、软锁和读不懂的反馈，再重新观察；在预先约定的修改时间内仍看不到目标体验，就停止扩内容。小样本只帮助找问题，不证明销量或市场规模。
 
-**本节来源与范围**：SNKRX 声音见 WP12 原型音频补研（一手／研究，核实 2026-10-21（UTC+8））；SNKRX 构筑、DCSS／Balatro 取舍、Dead Cells 成长成本来自作者日志、修订记录与玩家反馈（一手／社区／研究：SNKRX 构筑核实 2026-10-15（UTC+8），DCSS／Balatro 核实 2026-10-16（UTC+8），Dead Cells 核实 2026-10-17（UTC+8）；案例与边界见 WP12 已发售作品反证及构筑补研）；OpenGame／GCA 模板判断见 WP13（源码／作者报告／研究，2026-10-20），二改验收见验证选择（研究，2026-10-21）；Steam Playtest 用独立 appID 为官方文档（一手：[Steam Playtest](https://partner.steamgames.com/doc/features/playtest)），核实 2026-10-14（UTC+8）。以上案例均未被本轮复现，不证明本项目收益。
+**本节来源与范围**：SNKRX 声音见 WP12 原型音频补研（一手／研究，核实 2026-10-21（UTC+8））；SNKRX 构筑、DCSS／Balatro 取舍、Dead Cells 成长成本来自作者日志、修订记录与玩家反馈（一手／社区／研究：SNKRX 构筑核实 2026-10-15（UTC+8），DCSS／Balatro 核实 2026-10-16（UTC+8），Dead Cells 核实 2026-10-17（UTC+8）；案例与边界见 WP12 已发售作品反证及构筑补研）；OpenGame／GCA 模板判断见 WP13（源码／作者报告／研究，2026-10-20），二改验收见验证选择（研究，2026-10-21）；Steam Playtest 使用独立 appID 见官方文档（[Steam Playtest](https://partner.steamgames.com/doc/features/playtest)，2026-10-14 核）。
 
 ## 3. 垂直切片：用正式规格走通，并且经历第二次需求修改
 
@@ -95,7 +97,7 @@
 
 **收窄或停止**：必须补画肢体、刷权重、逐帧摆姿、手绘语义遮罩或人工音频精修才达标，便不满足本基准。换成完整资产、分件参数化、较少动作／配音，或删过场；替代后仍失去核心玩法，撤回该项目路线。有限程序修正可用，但不能把无限重抽当生产方案。
 
-**本节来源与范围**：门槛、修改题与分工为本仓研究／经验；Kraven Manor 的修订与体验者反例见 WP12 缩减表现补研（一手／体验者报告／研究，核实 2026-10-20（UTC+8）），未在本轮复现。
+**本节来源与范围**：门槛、修改题与分工为本仓研究／经验；Kraven Manor 的修订与体验者反例见 WP12 缩减表现补研（一手／体验者报告，2026-10-20 核）。
 
 ## 4. 内容生产：复制已通过的做法，不复制一次好运
 
@@ -157,7 +159,7 @@
 
 **收窄或停止**：供应商停服或音色／模型退役时，保留合法旧产物与源文件，先核旧合同是否允许继续使用，再评估替换；不能因“有新版”全量重生。代码回滚不保证新格式存档可回退，发布迁移补丁前须保备份并测试恢复。维护负担持续超过项目预算时，优先冻结新功能、保稳定与如实说明支持范围。更新排期按可持续产能，不沿用首发冲刺速度；LocalThunk 撤回 1.1 原定排期可作反证，但其自主安排条件不适用于所有项目。
 
-**本节来源与范围**：Supergiant 的 Hades II 结局复盘见后文当前最高水平节所引开发者访谈（一手：受访开发者陈述，发布 2026-05-23；P77 比较核实 2026-10-22（UTC+8））；Last Pirate 与 LocalThunk 为作者报告（一手），版本与撤回边界见 WP12 存档补研（Last Pirate 核实 2026-10-21，未单列时区；LocalThunk 阶段判断经 P77 比较核实 2026-10-22（UTC+8））；均未在本轮复现。
+**本节来源与范围**：Supergiant 的 Hades II 结局复盘引自后文开发者访谈（发布 2026-05-23，2026-10-22 核）；Last Pirate 与 LocalThunk 引自作者报告（一手），版本与撤回边界见 WP12 存档补研（2026-10-21／22 核）。
 
 ### AI 制作实例：把玩家报错交给 Agent，但先更新复现路径
 
@@ -351,16 +353,16 @@ flowchart LR
 |---|---|---|
 | 成套现成＋少量程序图形 | ✅ 通常先选；来源、尺寸和风格齐全时省掉跨件生成问题 | 必要角色／语义找不到，且生成有明确接收规格时再补 |
 | 本次参考生图＋原生 Canvas／DOM | 🧪 已生成并编写接入；48 格、静态离散回合不需要完整引擎系统 | 动画、场景管理、碰撞或资源生命周期扩张时重比框架；没有测得 Canvas 性能胜出 |
-| Phaser | 👀 [4.2.1 官方发布](https://github.com/phaserjs/phaser/releases/tag/v4.2.1)为完整网页游戏框架候选，本轮未试用 | 需要其成套系统时先做同玩法最小接入，不为当前小地图默认迁移 |
-| Unity／Unreal | 保留本路线图正式引擎主线／对照，本轮都未运行 | 目标平台、3D、编辑器与现有工程需要时回[接入专题](01-engine-integration.md)，不以浏览器实验替代引擎证据 |
+| Phaser | 👀 [4.2.1 官方发布](https://github.com/phaserjs/phaser/releases/tag/v4.2.1)为完整网页游戏框架候选 | 需要其成套系统时先做同玩法最小接入，不为当前小地图默认迁移 |
+| Unity／Unreal | 保留本路线图正式引擎主线／对照 | 目标平台、3D、编辑器与现有工程需要时回[接入专题](01-engine-integration.md)，不以浏览器实验替代引擎证据 |
 
 中文实践的反例是 [V2EX 原作者记录](https://www.v2ex.com/t/1139433?p=1)（2025-06-18）：作者自报用 Phaser＋Cursor 一天半做小游戏，并因生图效果不好改用现成资产。可借的是“生成不合格就换来源”，不是把他的耗时当本轮速度基准。英文 [Kenney Jam 2025 多包整合讨论](https://itch.io/jam/kenney-jam-2025/topic/5105310/how-many-assets-packs-did-you-use)中，Luise 还为 Tiny Town 湖面重着色以匹配其他包，提醒现成也有筛选与风格整合成本；这类人工改色不属于本例允许的零手修证据。
 
-**本节来源与范围**：Kenney Tiny Town 的数量、尺寸与 CC0 为官方页（一手），核实 2026-10-23；Phaser 4.2.1 为官方发布页（一手），本轮未试用；V2EX 与 itch.io 为作者自报（一手），本轮未复现；框架对比与“默认现成优先”为本仓研究。
+**本节来源与范围**：Kenney Tiny Town 的数量、尺寸与 CC0 见官方页（一手，2026-10-23 核）；Phaser 4.2.1 见官方发布页；V2EX 与 itch.io 引自作者自述；框架对比与“默认现成优先”为本仓研究。
 
 ### 6）可直接执行的接收清单
 
-以下保持未勾选，留给读者自己的版本；不是本轮全链路通过单。
+以下保留未勾选状态，供读者在自有项目中逐项核对。
 
 - [ ] **来源与交付：** 打开资产清单核每件用途／来源／版本；复核输入、输出、工具条款和发行渠道要求；将源图与目标尺寸交付图分开，未明权利不放行。
 - [ ] **规则：** 执行上述 Node 命令；在获准浏览器中重放 7 步基线胜利、2 步失败、5 步筏胜利，并实际点重开。
@@ -379,7 +381,7 @@ flowchart LR
 
 资产交接带许可、可编辑源／生成记录、目标规格和版本，按风险回 [2D](assets/2d.md)、[3D](assets/3d.md)、[动画](assets/animation.md)、[材质／特效](assets/materials.md)、[音频](assets/audio.md)、[视频](assets/video.md) 选择默认与撤回条件；接入用 [01](01-engine-integration.md)，验证用 [02](02-verification-and-playtesting.md)，模块与结构分别用 [04](04-client-modules.md)、[05](05-gameplay-architecture.md)。不要求等全部美术完成才写规则，也不把一段生成成功当整链自动化比例。
 
-**本节来源与范围**：接收清单与 v2 待补项为本仓实验计划（研究，2026-10-23）；清单保持未勾选，表示本轮未完成全链路接收。
+**本节来源与范围**：接收清单与 v2 待补项为本仓实验验收模板（2026-10-23），待真人试玩与目标设备补齐后勾选。
 
 ## 当前最高水平：阶段由待解决的问题决定，不按产量自动推进
 
@@ -398,7 +400,7 @@ flowchart LR
 
 AI 可整理版本、试玩轨迹与差异，提出窄修复；人决定玩家体验、范围和承诺。自动反馈不足时转真人不是所有工作都改为手工，也不支持任意扩充试玩／工具预算；完整投入与适配失败都应计入选择。
 
-**本节来源与范围**：阶段比较与核实 2026-10-22（UTC+8）沿用 WP12 [P77 整页阶段比较](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#p77整页阶段比较从验证问题选择交付方式)（研究）；Supergiant 访谈为受访开发者直接陈述（一手），不构成独立效果验证；AI 实现与反馈候选沿 WP13，未复测。
+**本节来源与范围**：阶段比较沿用 [WP12 整页阶段比较](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#p77整页阶段比较从验证问题选择交付方式)（2026-10-22 核）；Supergiant 访谈为受访开发者陈述（一手）；AI 实现与反馈候选沿用 WP13。
 
 ## 下一步：补齐本例证据，再决定是否扩大
 

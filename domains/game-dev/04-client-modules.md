@@ -55,7 +55,7 @@ flowchart TD
 
 **AI 检索也锁版本。** 两次 Context7 resolve 未给所需精确版本 ID，未接 query-docs，改读固定 tag 核 InputSystem 回调／UniTask 取消时机；这不证明运行正确或模型提升。
 
-**角色控制从体验目标开始：** [完整模块](#character-control)把起停、转向、空中落点、坡阶平台与镜头／动画一起调；新增冲刺／二段跳再复用 [P35 接续契约](../../docs/research/wp10-motion.md#p35新增移动能力后保住控制契约)。
+**角色控制从体验目标开始：** [完整模块](#character-control)把起停、转向、空中落点、坡阶平台与镜头／动画一起调；新增冲刺／二段跳再复用 [新增移动能力接续契约](../../docs/research/wp10-motion.md#p35新增移动能力后保住控制契约)。
 
 来源：[研究] 十一模块比较与默认取舍；版本差异用 Unity 6000.7 手册、runtime 总表与官方发布说明核对，核实 2026-10-22 UTC，[核实与反证](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)；窄检索回执见[文档检索窄试用](../../docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)（经验／一手）。
 
@@ -213,7 +213,7 @@ flowchart LR
 | 路线 | 采用／撤回 |
 |---|---|
 | **Unity Cinemachine** | ✅ Position Composer／Follow 做跟随，Orbital Follow／Third Person Follow 按视角选，Confiner／Deoccluder 按缺口加；Impulse 已有 `Use Largest`，不先自建合并器。新增区域、绑定和回归成本；看见目标仍抢控制就改政策，不把全部扩展叠上 |
-| **已有窄跟随／区域工具** | ✅ 简单固定镜头已达标就保留；按 Celeste64 等局部机制补纵轴／输入交接。Pro Camera 2D 可比较房间与前视作者工作流，但本轮未闭合当前 Unity 兼容性，不因功能多而换栈 |
+| **已有窄跟随／区域工具** | ✅ 简单固定镜头已达标就保留；按 Celeste64 等局部机制补纵轴／输入交接。Pro Camera 2D 可比较房间与前视作者工作流，引入前需先核当前 Unity 版本兼容性，不因功能多而换栈 |
 | **Unreal 原生** | ✅ CameraComponent＋SpringArm＋PlayerCameraManager，冲击用 Camera Shake；SpringArm 收臂防碰撞不是通用可见构图搜索。Gameplay Camera System 5.8 仍标 Experimental，仅复杂多模式图编排确需才试；已有可靠路线不为新名词迁移 |
 
 **版本会改变接入方式。** Unity 6.3 基线核 Cinemachine 3.1.7；6.6 已将其变为随 Editor 的核心包，CM2 升 CM3 有 API／数据迁移。升级不是每个项目必变手感，但必须重放已调好的急转、绕柱和切镜；不能把主干预发布修复当稳定包已修。
@@ -2006,7 +2006,7 @@ AI 可整理获准反馈、对齐构建／符号、沿项目代码提出复现�
 - Unity／包各核条款；UniTask、ink 为 MIT，Input System 为 Unity Companion License；所核 Addressables-Sample 树缺 LICENSE，仅参考机制。
 - 所核 Lyra 渠道 UE-Only、Allows usage with AI: No；公开文档可读，整包给 Agent／复制资源须核逐文件许可。商业包源码可读不等于获准 AI 输入。
 - FMOD 免费档／商业条件另核，原生够用不为音质排名引入；[许可账](../../docs/research/2026-10-14-game-wp10-client-modules.md#6-许可维护与采用边界)。
-- Toolkit 6.3 已有 world-space／custom shader／RTL；AnimationClip／Timeline 等差异按版本查，6.7 能力不可倒灌或据旧表否定，见[本轮核实](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)。
+- Toolkit 6.3 已有 world-space／custom shader／RTL；AnimationClip／Timeline 等差异按版本查，6.7 能力不可倒灌或据旧表否定，见[UI Toolkit 新能力与迁移成本](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)。
 
 按[跨模块矩阵](../../docs/research/2026-10-14-game-wp10-client-modules.md#7-后续真实验证矩阵)验取消、重入、旧档、设备；工具验幂等／撤回，构建验 AOT／裁剪、路径、资源、权限。人验动作、视听与翻译，最低设备及二改仍待实测。
 

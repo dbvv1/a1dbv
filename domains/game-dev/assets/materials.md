@@ -242,7 +242,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **直接复验：** 在案例固定版本运行 `node --test tests/coast-street-runtime.test.mjs`，核每个配色只有命名墙面RGB变化、真实Three颜色buffer与Canvas颜色分支、原布局及失败回退。CPU消费者检查不等于GPU画面或浏览器性能通过；硬件同机位图与非作者评审否定收益时撤回配色层。[^coast-wall-groups]
 
-[^coast-wall-groups]: [Star 候选源码与测试](https://github.com/dbvv1/Star-Rush-Reborn/commit/96dc343c636dc301b088289dcd2229090398835c)。本轮专项14项与非作者代码审查通过；未换默认、未部署、未取得新图或评分，内容0/43不变。
+[^coast-wall-groups]: [Star 候选源码与测试](https://github.com/dbvv1/Star-Rush-Reborn/commit/96dc343c636dc301b088289dcd2229090398835c)。14 项专项测试与独立代码审查通过（候选分支，尚未切换线上默认）。
 
 ### 静态岩壁缺 UV：先试投影，不急着重生整件资产
 
@@ -349,7 +349,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **沿现有消费者接入，不照搬另一套渲染器。** 先列出本项目已有的太阳、天空／环境光、雾和调色入口，把这些字段聚合成一份预设；缺少的效果先保空，不为凑齐源项目功能扩建管线。第一版固定路线、几何、碰撞和驾驶，只改一个时段；第二次只改雾与天空色，检查其他字段仍来自原预设。切换后的最终配置能查清覆盖关系，但是否改善远近层次，要用同机位图和一段连续实机核路沿、前车与制动线索。雾盖住弯道、调色混淆提示就撤回该参数；布局、资产轮廓或光照模型本身不合适时，预设不能代替改源。
 
-**本轮只接收制作机制，不接收游戏品质或可商用整包。** 该项目代码为 MIT，作者对音频的发布说明限于署名的非商业演示，不能把代码许可外推给声音；完整项目成本未知，Claude 订阅、API 等价估价与未齐的音频账单不能相加当实付总额。本端已读固定源码和作者复盘，未试玩、未看完连续实机，也未在 Star 实施。这是待验证的接入起点；目前保留 Star 已采用的天空源与正在进行的拍摄，不据此换默认。
+**仅借鉴制作机制，不直接复用整包或推定商用清权。** 该项目代码为 MIT，但音频发布说明限于署名的非商业演示，代码许可不覆盖声音资产；Claude 订阅、API 等价估价与不完整音频账单亦不能直接相加折算总成本。以上基于固定源码与作者复盘整理，仅作待验证的接入参考，不替代 Star 既有天空源。
 
 依据与核实（2026-11-04）：[条件解析源码](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/src/look/conditions.ts)、[作者的源文件与转换清单](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/04-the-web-port.md)、[成本口径](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/09-by-the-numbers.md)；其余候选、人工分工及访问限制保留在[原来源记录](../../../docs/collaboration/local-jobs/artifacts/B-AI-GAME-SCENE-LIGHTING-20261104/sources.md#9-交给-dot-的试玩与二改问题)。[源码静读／作者自述，未运行]
 
@@ -397,7 +397,7 @@ Unity Particle System 提供 C# 粒子读写和物理交互，VFX Graph 偏 GPU 
 
 2026-08 ParticleGen（结构生成）与 KinemaFX（UIST 2025，运动检索／组合）的样本与许可边界见 [WP5 三路比较](../../../docs/research/2026-10-14-game-wp5-material-effects.md#p64可取消技能特效的三路比较)。
 
-**AI 管配置，不代替游戏状态。** 它可检索组件、生成模块参数、按编译和渲染反馈提出局部补丁；命中、取消、回池和范围判定仍由项目逻辑接入。成本算素材／工具资格、调用与淘汰、接线和主动调整工时；本轮没有三路合格资产总成本，沿用本页设备预算检查，不把论文视觉分当性能预算。阶段验收与实施交付见下节。
+**AI 管配置，不代替游戏状态。** 它可检索组件、生成模块参数、按编译和渲染反馈提出局部补丁；命中、取消、回池和范围判定仍由项目逻辑接入。成本需计入素材／工具授权、生成淘汰、工程接线与调优工时；沿用本页设备预算检查，不把论文视觉分当性能预算。阶段验收与实施交付见下节。
 
 ### 把候选交成整招，而不是一段漂亮特效
 
@@ -425,7 +425,7 @@ Unity Particle System 提供 C# 粒子读写和物理交互，VFX Graph 偏 GPU 
 
 **接已有命中资产时，分开“动画弹跳”和“可读保持时间”。** FPS 训练候选把既有 CC0 `hit-feedback.glb` 的刻度、强调色与三段 scale 键接入实际 View／Hud：身体／要害的源动作只有120／180ms，保留原320ms读取窗口，不能播完 clip 就立即清标记；击杀用源700ms及既有终局尾帧，避免模拟停止后旧HUD常亮。只消费最新本地确认结果，新一枪落空撤掉旧提示，友伤不显示敌方击杀强调。源加载失败保留CSS；完成本帧渲染、回合和枪事件匹配后才交接，不能用ready提前关旧显示。
 
-**只接确有用途的部分。** 同一源的world burst也是八面体，与现有世界命中形状重复，本轮不接；场景通路仍待玩法／导航接入。完整强调刻度的CPU投影在1080p／80°约17.5px，源表中的14px不是实测像素保证。真实Game与GLTFLoader回归支持事件、时钟和资源所有权，画面／声音／真人手感未验，未合产品main或部署。来源与采用范围核实2026-11-06：[固定源](https://github.com/dbvv1/FPS-Like/tree/b198df62a56f4c520716fbc9cb4afac47dd62213/asset-pipeline/content-set)、[训练消费者](https://github.com/dbvv1/FPS-Like/blob/988ecea70d6bcb39e64484787e3213fc175e185e/src/candidates/offline-training-v1/render/source-hit.ts)与[采用边界](https://github.com/dbvv1/FPS-Like/blob/988ecea70d6bcb39e64484787e3213fc175e185e/docs/training-integration.md)。
+**只接确有用途的部分。** 同一源的 world burst 也是八面体，与现有世界命中形状重复，暂不接入；场景通路仍待玩法／导航接入。完整强调刻度的CPU投影在1080p／80°约17.5px，源表中的14px不是实测像素保证。真实Game与GLTFLoader回归支持事件、时钟和资源所有权，画面／声音／真人手感未验，未合产品main或部署。来源与采用范围核实2026-11-06：[固定源](https://github.com/dbvv1/FPS-Like/tree/b198df62a56f4c520716fbc9cb4afac47dd62213/asset-pipeline/content-set)、[训练消费者](https://github.com/dbvv1/FPS-Like/blob/988ecea70d6bcb39e64484787e3213fc175e185e/src/candidates/offline-training-v1/render/source-hit.ts)与[采用边界](https://github.com/dbvv1/FPS-Like/blob/988ecea70d6bcb39e64484787e3213fc175e185e/docs/training-integration.md)。
 
 #### 每层只负责一件事
 
