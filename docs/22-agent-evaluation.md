@@ -27,7 +27,7 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 | 开子 Agent | 同一交付物，串行与并行；包括整合成本 | 只算主 Agent 的成本 |
 | 调整记忆 | 新会话、固定可见记忆，含过时信息用例 | 前一次运行留下答案或缓存文件 |
 
-**依据**：[经验：工程建议] 决策先行、单因素归因与停止条件；[一手：S2] Agent Skills 官方评估指南（带与不带 Skill、保存输出／断言／耗时／token、2–3 个真实用例）；核实 2026-10-22。
+**依据**：[经验：工程建议] 决策先行、单因素归因与停止条件；[一手] Agent Skills 官方评估指南（带与不带 Skill、保存输出／断言／耗时／token、2–3 个真实用例）；核实 2026-10-22。
 
 ## 当前最高水平与比较范围
 
@@ -41,9 +41,9 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 **评分变化单列。** Martin 的 Skill 案例同时修了内容、题意和 grader 冲突，不能把最后分数全算作 Skill 改进。判定器有误应修，但修后要按变化层次重评或重跑（见[评估修正后](#评估修正后先选重做哪一层)）；旧新口径分开保存，无法对齐就不报可比提升。方法与反证见本节依据。
 
-P48 的选型与终评分离仍按限定离线验证保留，不重算新实验；当前模型的收益仍需实际结果。
+调优筛选集与终评留出集必须严格隔离，避免用挑出胜者的同一批样本宣称最终收益。
 
-**依据**：[研究] [C15卡](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c15--agent-评估)；[一手] [Lance Martin／Claude.dev，9-28](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor团队9-23](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore，10-19](https://blog.cloudflare.com/obsessive-inference-optimization/)；[一手：作者案例；研究：采用条件] [P52研究](research/2026-10-12-experiment-records.md#p52评估代际复核)；[研究] [P48选型与终评分离](research/2026-10-12-experiment-records.md#p48优化skill描述后如何接受收益)；核实 2026-10-22。
+**依据**：[一手] [Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；[研究] [评估标准卡](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c15--agent-评估)、[评估代际复核](research/2026-10-12-experiment-records.md#p52评估代际复核)、[选型与终评分离回放](research/2026-10-12-experiment-records.md#p48优化skill描述后如何接受收益)；核实 2026-10-22。
 
 ## 2. 分开记录四层结果
 
@@ -58,7 +58,7 @@ Gemini CLI 的 EDK 会检查工具调用和参数等行为，而不依赖最终�
 
 注意：某个项目要求特定工具调用，不代表所有评估都应该强制固定轨迹。若两条执行路径都正确、安全且高效，就不应因 Agent 没按预想顺序工作而判错。
 
-**依据**：[经验：工程建议，行为评估思路参考 S3] 四层结果分列与固定轨迹边界；[一手：S3] Gemini CLI 行为评估文档（结构校验与真正模型行为运行的区分）；核实 2026-10-22。
+**依据**：[经验：工程建议，四层结果分列与固定轨迹边界；[一手] Gemini CLI 行为评估文档（结构校验与真正模型行为运行的区分）；核实 2026-10-22。
 
 ### 生产采用信号不能直接充当正确答案
 
@@ -147,7 +147,6 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 
 “新测试通过”只能证明当前代码符合断言；修复前失败、修复后通过，仍要核对断言是否覆盖用户目标。oMLX 的独立局部执行把旧版的一个断言失败与一个新增参数不兼容错误分开；再走两版共有接口，确认修订避免了不支持模板的渲染错误。补丁还覆盖位置保留和能力隔离，但合法降级仍会改变已有前缀。因此涉及性能或兼容性时，要保留受影响配置的实际结果，不能把正确降级算成完整恢复。
 
-
 **依据**：[经验：工程建议] 断言追到需求、独立副本红绿与不改断言求全绿；[研究：采用判断] [生成回归测试先保留预期再决定是否新增](research/2026-10-12-development-conditions.md#生成回归测试先保留预期再决定是否新增)；[一手：固定补丁与测试；经验：局部执行；研究：采用建议] [oMLX 的独立局部执行](research/2026-10-13-omlx-postmerge.md#7-云端独立执行相同测试与实际渲染路径)；核实 2026-10-22。
 
 ## 5. 如何计分而不自欺
@@ -226,7 +225,7 @@ jq -r '
 
 **完整链验收同时看计划、到达和有效评分步骤。** 固定实现只汇总已有评分，恢复后的最终 chain 文件也不是全部失败尝试账。Agent 保留原始尝试及未到达项，人核完整链的分母后再判断保留或撤回。
 
-**依据**：[一手；研究] [连续升级先补行为约束](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)；[一手：固定源码；研究] 完整链验收、未到达项与 P44 未完成状态；核实 2026-10-22。
+**依据**：[一手；研究] [连续升级先补行为约束](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)；[一手：固定源码；研究] 完整链验收与未到达项分母；核实 2026-10-22。
 
 ### 连续需求：先分清旧债、新回归与测量问题
 

@@ -24,9 +24,7 @@
 
 **比较后的默认：项目检查／CI 管可判定的产物要求，有限 Hook 补特定事件的认知反馈，原生权限／服务端鉴权管能做什么。** 可行起点仍是现有检查与有效权限；没有明确反馈收益就不加 Hook，质量或时效目标也可支持试用。与只加 Stop 检查或只写提示相比，这保留及时反馈，也不把安全寄托在模型服从上。授权主建议见 [10](10-security.md)。
 
-升级模型后重验反馈是否仍值得保留，不照抄固定重试次数。详见[P55证据](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)。
-
-**依据**：[一手] [Ramp 9-09 OCA 复盘](https://builders.ramp.com/post/how-we-built-oca-our-ai-on-call-assistant)（团队自述，10-21 直读）；[研究] 同题比较与 P55 证据；核实 2026-10-21。
+升级模型后重验反馈是否仍值得保留，不照抄固定重试次数。**依据**：[一手] [Ramp 9-09 OCA 复盘](https://builders.ramp.com/post/how-we-built-oca-our-ai-on-call-assistant)；[研究] [能力接入、纠偏与授权边界](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)；核实 2026-10-21。
 
 ## 1. 为什么需要 Hooks
 

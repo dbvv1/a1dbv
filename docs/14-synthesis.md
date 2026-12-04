@@ -257,8 +257,6 @@ flowchart LR
 
 **撤回点是维护负担，不是“有没有用新架构”。** 简单状态更新沿用 `useState`，需要集中状态但没有副作用编排时先比原生 `useReducer`，这也是 React 官方比较保留的轻路线。上述迁移实际涉及11文件；后续复杂度盘点仍列出复杂reducer，没有净工时对照。事件协议／执行器的维护超过后续修改收益时保局部方案，不照搬全仓迁移或阈值。
 
-探索回执：核官方React、公开PR及固定测试／实现，并读 V2EX 近期过度设计讨论；中文个案缺完整上下文，只作额外结构成本的提醒，不证明reducer或某模型胜负。未取得独立同题复现，不改本页差距，也不新增前端专项。
-
 **依据**：[一手：固定源码] Pocock 课程工具的 [10-06 #1816](https://github.com/mattpocock/course-video-manager/pull/1816)、[10-07 #1837](https://github.com/mattpocock/course-video-manager/pull/1837)、[10-16 #2296](https://github.com/mattpocock/course-video-manager/pull/2296)、[固定测试](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/diagram-playground-reducer.test.ts)、[执行层](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/use-diagram-playground-reducer.ts)、[#2302 复杂度盘点](https://github.com/mattpocock/course-video-manager/pull/2302)、[React 官方 useState／useReducer 比较](https://react.dev/learn/extracting-state-logic-into-a-reducer#comparing-usestate-and-usereducer)；[社区] [V2EX 过度设计讨论](https://www.v2ex.com/t/1250482)；[研究] 作者运行回执与固定测试（2026-10-23，未复跑应用）；核实 2026-10-23。
 
 ### 推论

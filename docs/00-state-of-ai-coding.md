@@ -54,7 +54,7 @@ Shopify 的 Shop 原生迁移展示了同一原则的生产采用：运行比较
 
 这些案例支持“扩大自主实现，同时扩大接收能力”。VS Code SDK 链只追到主干合入；Shop 是生产采用，几者是公开路径比较，不是不同模型的随机对照。
 
-**依据**：本仓 P61 条件默认、比较器采用与撤回判断见[最高水平卡与固定产物](research/2026-10-12-long-task-evidence.md#p61整轮交付与争议接管)；一手团队复盘——[Shop 原生迁移](https://shopify.engineering/shop-app-migration)（2026-09-10）、VS Code Copilot SDK 升级及窄路径修复、Stephen Toub 2026-09-16／09-23 复盘，固定来源见同一记录。核实 2026-10-15。
+**依据**：条件默认、比较器采用与撤回判断见[整轮交付与争议接管记录](research/2026-10-12-long-task-evidence.md#p61整轮交付与争议接管)；一手团队复盘——[Shop 原生迁移](https://shopify.engineering/shop-app-migration)（2026-09-10）、VS Code Copilot SDK 升级及窄路径修复、Stephen Toub 2026-09-16／09-23 复盘，固定来源见同一记录。核实 2026-10-15。
 
 ### 历史入口演变
 

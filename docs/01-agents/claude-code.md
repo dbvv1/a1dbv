@@ -117,7 +117,7 @@
 
 **预算与重试分开控制**：`--max-budget-usd` 是本次运行的 API 费用估算，含子 Agent、可能超额且不计恢复历史；`--max-turns` 也不能阻止 stream-json 队列消息另起一轮限额。两者不代替累计预算或账单上限。使用会派生／重启子 Agent 的插件做非交互任务时，应先核客户端包含 **2.1.304 的停止修复**：官方报告该路径曾越过轮数上限、Stop 或输入结束继续运行，不能只凭已有 2.1.299 修复就认定覆盖。恢复发布等外部写入前仍先查目标结果，可控接口使用幂等键。依据及续接例外详见 [S1a](../research/2026-10-10-audit.md#s1a--2026-10-14-无人值守的停止与重试边界)。
 
-**恢复日志不是当前事实。** 续接前让Agent核当前文件／PR head及对应检查结果；rebase或别人续改后，旧提交的绿灯不能继承，也不覆盖人的新提交。人接产品／风险决定，Agent 交当前证据，详见[P68](../research/2026-10-12-community-source-records.md#p68claude-code-整页选择与产品接收)。
+**恢复日志不是当前事实。** 续接前让Agent核当前文件／PR head及对应检查结果；rebase或别人续改后，旧提交的绿灯不能继承，也不覆盖人的新提交。人接产品／风险决定，Agent 交当前证据，详见[整页选择与产品接收记录](../research/2026-10-12-community-source-records.md#p68claude-code-整页选择与产品接收)。
 
 **依据**：[一手] [Projects 本机线程边界](https://code.claude.com/docs/en/claude-projects#run-a-thread-on-your-own-computer)、[Dynamic Workflows](https://code.claude.com/docs/en/workflows)、[调度限制](https://code.claude.com/docs/en/scheduled-tasks#limitations)、[Routines 间隔](https://code.claude.com/docs/en/routines#add-a-schedule-trigger)、[恢复契约](https://code.claude.com/docs/en/sessions)、[CLI 参考](https://code.claude.com/docs/en/cli-reference)、2.1.304 发布与成本契约；[研究] 入口选择、续接与无人值守边界（2026-10-20，未运行客户端）；[一手：团队自报] Shopify River 状态边界；[社区] 转云打包与取回失败的公开报告；[经验] 转云输入与取回（2026-10-16）；核实 2026-10-22。
 

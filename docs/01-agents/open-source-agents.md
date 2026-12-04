@@ -14,7 +14,7 @@
 
 **开源 harness、IDE 和原生 CLI 不是互斥路线。** [Zed 当前外部 Agent 契约](https://zed.dev/docs/ai/external-agents)把 OpenCode／Pi 的认证、模型选择与宿主界面分开；结合[终端承载](ide-and-others.md#zed)可只换交互层。这是接入机制证据，尚非领先维护成果。
 
-**依据**：[一手] Zed 当前外部 Agent 契约；[研究] P54 入口比较与采用默认（2026-10-21，UTC+8）。
+**依据**：[一手] Zed 外部 Agent 契约；[研究] 入口分层比较与采用默认（2026-10-21 核实）。
 
 ### 迁移验收：成功调用还要对上完整修改
 
@@ -36,7 +36,7 @@
 | [DeepSeek Harness](https://www.deepseek.com/en/harness/) | 桌面 App（macOS、Windows）+ Web UI | 2026-10-02 公开预览并开源；基于 Cordis 的“一切皆插件”架构，可以在“Creator 模式”里让它自己写插件；实验性功能包括 Agent Teams、自动审批评审、定时任务 | 2026-10 | 👀 评估：**桌面版默认开启遥测**（[HN 用户给出了关闭方法](https://news.ycombinator.com/item?id=49929489)），数据合规需要自行评估 |
 | [Aider](https://github.com/Aider-AI/aider) | 终端 | 老牌、git 友好、repo map | **2026-05-22** | ⛔ 依赖持续模型／接口适配的新项目暂缓；已有稳定工作流不据此迁移 |
 
-**本轮补核（2026-10-15，仅 Pi／Aider）**：机制与范围见 [24](../24-community-workflows.md)。Aider main 末次提交仍为 2026-05-22；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
+**维护状态补充（2026-10-15 核实）**：机制与范围见 [24](../24-community-workflows.md)。Aider main 末次提交仍为 2026-05-22；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
 
 **依据**：[一手] 各项目 GitHub 仓库 README（2026-10-03 读取）与固定源码；[社区] HN 原帖；[研究] 分项核查：Cline／Goose／Qwen／Copilot CLI 为 2026-10-16（UTC+8），OpenCode 规划／撤回为 2026-10-15（见 OpenCode 节），Pi／Aider 见上文补核日期；其余沿用 2026-10-08 与 2026-10 记录。未安装或运行客户端，未全量重核。
 
@@ -75,7 +75,7 @@
 | **可选择支持的模型端点**，包括部分本地与国产模型 | [HN“有人用本地模型做日常编码吗”（1318 票）](https://news.ycombinator.com/item?id=48542100)给出 Pi 或 OpenCode + llama.cpp / unsloth 等组合；协议接通后仍须核工具调用和任务质量，不能概括为任何模型都适用 |
 | **能读源码、能改** | 出了问题可以看实现；DeepSeek Harness、Pi 都可以用插件或扩展改造界面和工具 |
 
-**不把旧输入量当当前成本优势。** [Systima 的 token 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead) 在 2026-07、Claude Code 2.1.207／OpenCode 1.17.18 的隔离代理实验中测得首轮约 33k／7k 输入及不同缓存重写行为。是否迁移应比较实际完整任务的质量、返工与含缓存的总成本，先检查当前工具负担和缓存状态，见 [S1c 的范围与诊断入口](../research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
+**不把旧输入量当当前成本优势。** [Systima 的 token 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead) 在 2026-07、Claude Code 2.1.207／OpenCode 1.17.18 的隔离代理实验中测得首轮约 33k／7k 输入及不同缓存重写行为。是否迁移应比较实际完整任务的质量、返工与含缓存的总成本，先检查当前工具负担和缓存状态，见[开销与诊断边界](../research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
 
 **本地模型按任务与配置评估。** 不把家用模型统一对标 Haiku，也不以总参数量断言能否运行。先固定量化、上下文、并发与 CPU／GPU 卸载条件，再比较任务质量、延迟和含返工的总成本；可加载不等于性能满足需求。小模型在多步工具调用上容易出错，接入前要单独核工具调用的稳定性，见 [02 本地模型选择](../02-models-and-cost.md#5-本地--开源权重模型)。
 
@@ -83,7 +83,7 @@
 
 <a id="来源"></a>
 
-**依据**：[社区] HN 原帖、Systima 历史实验（2026-07）；[研究] 采用边界（S1c 补核 2026-10-15）。未重跑模型或成本实验。
+**依据**：[社区] HN 原帖、Systima 历史实验（2026-07）；[研究] 采用边界（2026-10-15 核实）。
 
 ## 评估一个开源 Agent 的清单
 

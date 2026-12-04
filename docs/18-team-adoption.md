@@ -13,9 +13,9 @@
 | 缩短常规改动等待 | Imprint small-change／Will Larson，10月17日：限定资格快速审批，结果尚早 | 窄试可验证任务，保留敏感路径与强制审批；普遍免审收益未覆盖 |
 | 扩大生产变更频率 | Spotify／Tyson Singer，9月16日：自动升级过检查仍生产失败，调整恢复与响应安排 | 生成与生产放量分开；按响应和恢复容量窄放量，不据产出扩大生产承诺 |
 
-以上为不同团队的公开自报，团队采用资料包见[P58](research/2026-10-12-community-source-records.md#p58续接生成与生产放量分开)。
+以上为不同团队的公开自报，团队采用资料包见[生成与生产放量记录](research/2026-10-12-community-source-records.md#p58续接生成与生产放量分开)。
 
-**依据**：[一手] [Shopify Quick／Beauchamp、Pilon（6月10日）](https://shopify.engineering/quick)、[Monzo Agent Chip／Deshayes、Haley（8月13日）](https://monzo.com/blog/building-agent-chip)、[Imprint small-change／Will Larson（10月17日）](https://lethain.com/small-changes/)、[Spotify／Tyson Singer（9月16日）](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)；[研究] 不同团队公开自报的比较与接收边界（P58，见正文）；核实 2026-10-22。
+**依据**：[一手] [Shopify Quick／Beauchamp、Pilon（6月10日）](https://shopify.engineering/quick)、[Monzo Agent Chip／Deshayes、Haley（8月13日）](https://monzo.com/blog/building-agent-chip)、[Imprint small-change／Will Larson（10月17日）](https://lethain.com/small-changes/)、[Spotify／Tyson Singer（9月16日）](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)；[研究] 不同团队公开自报的比较与接收边界（见正文）；核实 2026-10-22。
 
 ## 1. 先看结论
 
@@ -170,7 +170,6 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | 评审时间、返工率、PR 体积 | 开发者自评的提速 | METR：主观感受和实测方向都可能相反 |
 | 重复代码、重构比例 | 测试覆盖率 | GitClear 公开材料只作抽检线索；移动占比不等于全部重构量，不设固定配额，见 09 |
 
-
 **做法**：
 - 在固定的任务集上做小规模对比（同一批任务，用和不用，或新旧配置）；
 - 看趋势，不看单点；把指标和团队一起解读，不用来考核个人。
@@ -289,7 +288,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 3. **先确认贡献准入，再说明 AI 参与程度**：团队内部约定披露；对外按接收渠道核对。Godot 禁止实质 AI 代码、代理代投和 AI 生成人际沟通，有限补全附条件允许；披露不代替准入，见政策与关闭案例；
 4. **按验收与整合能力安排并行**：独立只读调查可交回来源核对，可执行任务提供相应检查；涉及人工决定的部分仍需留出真实审阅能力，不用一个人数上限覆盖所有任务（见 [14 规律三](14-synthesis.md#3-规律三按实际接收能力安排产出)）。
 
-**依据**：[研究] [P45](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)的本地集中政策与原文入口比较、采用边界；[社区] Willison 的 PR 证据要求；[一手] Godot 贡献政策（详见 [政策与关闭案例](research/2026-10-13-godot-contribution-policy.md)）；[经验] 短条件与撤回判断；核实 2026-10-22。
+**依据**：[研究] [质量改进与准入记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)的本地集中政策与原文入口比较、采用边界；[社区] Willison 的 PR 证据要求；[一手] Godot 贡献政策（详见 [政策与关闭案例](research/2026-10-13-godot-contribution-policy.md)）；[经验] 短条件与撤回判断；核实 2026-10-22。
 
 ## 8. 人的成长
 
@@ -301,7 +300,6 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **新人成长 / 陌生模块学习** | 完成当前任务后，还需确认能否运用新概念 | 🧪 以学习为目标时，可在按需提问、解释后，选一个相关小变更由学习者自己修改并测试，先不让 AI 直接给出完整补丁；卡住再求助，观察正确性、所需提示和投入。不把此练习设为日常交付必经步骤。 |
 | **职业倦怠** | “Agent 不在干活就觉得浪费时间”的焦虑 | 不以 token 或并行数衡量人；按自己的交付、返工和主动投入比较，不设未经测量的提速倍数目标 |
 | **乐趣和认同** | 社区两极分化：有人觉得讨厌的部分消失了，有人觉得编程不再好玩 | 允许个人选择 AI 的参与程度；把 AI 当结对伙伴而不是代写 |
-
 
 **依据**：[社区] HN、V2EX 的技能退化与倦怠讨论、正文 11 的既有取舍；[经验] 学习试用建议；[研究] [现有学习实验](research/2026-10-13-immich-handover.md#补充证据陌生模块学习与下一次修改)未证明练习提升后续维护能力；核实 2026-10-22。
 

@@ -171,7 +171,7 @@
 
 ### 当前最高水平与本轮取舍
 
-**原生测量／小修仍是默认起点。** 质量机会与性能维护资料见[C11](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)及[P45记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)；共享状态优化的接收与修订另见[该比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
+**原生测量／小修仍是默认起点。** 质量机会与性能维护资料见[前沿雷达评估标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)、[质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)与[共享状态优化比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
 
 ### 已有配置何时需要复核
 
@@ -184,7 +184,7 @@
 | 任务没完，纠偏、重启还是新开？ | ✅ 目标纠偏先 steer；须停止动作再中断；后台配置问题才考虑重启。Claude 休眠恢复警告出现时，比恢复费用与新开返工 | [Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)与[Claude](01-agents/claude-code.md#33-并行与自动化5-种并行方式)：新会话不等于新进程，中断不回滚；没有端到端净省实测 |
 | 新模型或新 harness 值得换吗？ | 👀 Muse 先核地域、数据设置及普通／Full入口，再比任务收益；原生已够用不因榜单迁移 | [02资格边界](02-models-and-cost.md#1-原则按任务分档而不是追榜单)：先核大陆／港／澳地域限制与订阅默认数据用途 |
 
-**依据**：[研究] 前沿比较、选择与证据范围（2026-10-22，详见 [C11](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)、[P45](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)、[P66](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)）；[一手／研究] 路由、版本、恢复与迁移条件（2026-10-21 补核），详见[02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)、[Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)、[Claude](01-agents/claude-code.md#6-已知问题与社区反馈) 与[核查记录](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)；[一手／社区／研究] 中断、额度边界与换 harness 的采用判断；未运行客户端；核实 2026-10-24。
+**依据**：[研究] 前沿比较、选择与证据范围（2026-10-22，详见 [前沿雷达评估标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)、[质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)、[共享状态优化](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)）；[一手／研究] 路由、版本、恢复与迁移条件（2026-10-21 补核），详见[02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)、[Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)、[Claude](01-agents/claude-code.md#6-已知问题与社区反馈) 与[核查记录](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)；[一手／社区／研究] 中断、额度边界与换 harness 的采用判断；未运行客户端；核实 2026-10-24。
 
 ## 1. 时间线：2026 年发生了什么
 

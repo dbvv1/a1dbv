@@ -185,13 +185,9 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 ### 测试名单、收集阶段和报告的反例
 
-**筛选后有测试通过，也要核必跑用例有没有执行。** 对改动范围筛选、名字匹配或分片，先列必须跑的文件或用例，再对照实际运行回执。缺项就按文件或用例补跑。例：[Vitest 用户公开夹具](https://github.com/vitest-dev/vitest/issues/11917#issuecomment-6965855322)在 5.1.0 上全量 7 项通过，其中 6 项依赖同一文本。运行 `vitest related data/value.txt --run` 仍退出 0，却只执行了 2 项 Node 测试，漏掉 happy-dom 和 jsdom 的 4 个直接 `?raw`／eager glob 用例。显式指定这 4 个文件均执行并通过，JSON 回执的用例名与状态可核。2026-11-21 在 Linux / Node 24.22.3 复跑；不是所有版本或依赖类型的结论。
-
-**修复上轮的收集或导入错误后，按原日志中的文件路径显式补跑。** 例如 `python -m pytest -v <上轮收集报错的文件>`；`--lf` 绿了或失败缓存清空，都不能证明这些测试执行过。[pytest 上游回归](https://github.com/pytest-dev/pytest/pull/15398)的两文件夹具在 Linux／Python 3.12.14／pytest 9.2.0 实跑：先得 1 失败＋1 收集错误，两者恢复后 `--lf` 退出 0、只跑 1 项，失败缓存清空；显式跑漏掉的文件有 2 项通过。同版只应用候选的缓存改动再对照，`--lf` 才跑全 3 项。2026-11-23 核验；候选未合并，不是已发布修复。
-
-**先区分“没执行”和“报告没收录”。** Playwright 的 `onlyFailures: true` 过滤报告，不筛选运行。核必跑名单或用例数时，同一次运行保留完整 JSON／JUnit，把失败专用报告另留给排障。例如配置两个 JSON reporter，分别用 `{ outputFile: "full.json" }` 和 `{ outputFile: "failures.json", onlyFailures: true }`，不用再跑一遍。
-
-若显式配了 `onlyFailures: false` 却仍只有失败项，先核 CI 步骤是否设了 `PLAYWRIGHT_JSON_ONLY_FAILURES` 或 `PLAYWRIGHT_JUNIT_ONLY_FAILURES`：1.65.1 实测相应变量设为 `1` 时，完整报告也被过滤。Linux／Node 24.22.3 上复跑 Playwright 1.65.1：同一全绿运行，完整 JSON 和 JUnit 各有 2 项，失败专用报告均为 0；另一次首跑失败、重试通过的用例仍进入精简报告。[官方 reporter 文档](https://playwright.dev/docs/test-reporters#report-only-failures)、[使用者公开对照](https://github.com/qa-gary-parker/poc-playwright-reporter-size)；核实 2026-11-22，仅核报告，未启动浏览器。
+- **变更关联筛选漏跑（`vitest related`）**：做范围筛选、名称匹配或分片前先列出必跑用例清单并核对回执。[Vitest 5.1.0 公开夹具](https://github.com/vitest-dev/vitest/issues/11917#issuecomment-6965855322)中全量 7 项通过（6 项依赖同一文本），但 `vitest related data/value.txt --run` 退出 `0` 时仅跑了 2 项 Node 测试，漏掉 happy-dom／jsdom 下 4 个 `?raw` 与 eager glob 用例，须按文件名显式补跑（2026-11-21 复跑）。
+- **收集报错恢复后 `--lf` 漏跑（`pytest --lf`）**：修好上一轮导入或收集错误后，必须按原报错文件路径显式执行 `python -m pytest -v <文件路径>`。[pytest #15398 夹具](https://github.com/pytest-dev/pytest/pull/15398)在 pytest 9.2.0 实测：先出 1 失败 + 1 收集错误，修好后 `--lf` 退出 `0` 却只重跑了那 1 个失败项并清空缓存，漏跑曾收集失败文件的 2 个用例（2026-11-23 复跑）。
+- **报告过滤伪装成“0 用例执行”（Playwright `onlyFailures`）**：核对必跑名单时同时挂载完整 `{ outputFile: "full.json" }` 与排障用 `{ outputFile: "failures.json", onlyFailures: true }`；若显式设了 `onlyFailures: false` 仍为空，检查 CI 环境变量 `PLAYWRIGHT_JSON_ONLY_FAILURES=1` 或 `PLAYWRIGHT_JUNIT_ONLY_FAILURES=1` 是否覆盖了配置（见[官方 reporter 文档](https://playwright.dev/docs/test-reporters#report-only-failures)与[公开对照](https://github.com/qa-gary-parker/poc-playwright-reporter-size)，Playwright 1.65.1 实测）。
 
 **分片 CI 先核输入齐不齐，再读合并报告。** 按同次 CI 的矩阵逐片核对产物（环境、分片编号）和原测试 job 的结果；缺片仍可合并排障，不作完整验收。Playwright 1.65.1 实跑：只交 1/2 仍合并退出 0；交两份同一个 1/2 的 blob，总数也能报 2，却只列出 A、不含 B。核实 2026-11-22：[官方漏片回归](https://github.com/microsoft/playwright/blob/v1.65.1/tests/playwright-test/reporter-blob.spec.ts#L360-L412)、[cBioPortal 保留分片退出并另查漏片的 CI 改动](https://github.com/cBioPortal/cbioportal-frontend/pull/5559)（其缺片检查按数量，不证明逐片配对）。
 

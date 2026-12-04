@@ -60,7 +60,7 @@
 | 为质量加队员，还是为速度加队员 | 先找任务瓶颈；费用、质量、整合后等待分别验 | Cohere Labs 的 10-12 评测出现质量提高但更慢、更贵的团队；独立于被评厂商，但自身也是模型厂商，且所测为较早代模型 |
 | 让人转发每次交接，还是由 lead 汇总 | ✅ 由 lead 收集证据、处理矛盾；确需逐次人判断才试人工中转 | APM 作者的配对研究中控制感与客观结果并不同步；五月至六月的整框架比较不是当前原生团队的单因素实验 |
 
-这些材料不能定出通用的最佳分工。对应 [C09 卡](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c09--多-agent)、[独立来源与代际边界](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；权限、恢复与隔离仍按下文入口契约，不由效果案例推定。
+权限、恢复与隔离仍按下文各客户端入口契约核实（评估口径见[多 Agent 审查标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c09--多-agent)与[原生协调 vs 人工中转比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)）。
 
 **依据**：[一手：厂商自报] Cursor 团队 [9-23 原文](https://cursor.com/blog/improved-token-efficiency)；[社区：作者实践] Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)；[研究] [Cohere Labs 的 10-12 评测](https://arxiv.org/html/2610.17471v1)、[APM 作者的配对研究](https://agentic-project-management.dev/research/)、[原生协调与人工中转的独立来源比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；核实 2026-10-22。
 

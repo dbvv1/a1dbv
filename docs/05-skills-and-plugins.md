@@ -32,7 +32,7 @@ Vercel John Phamous 的 6 月 25 日产品设计实践补代码里没有的产�
 
 **反例也影响默认。** Vercel 1 月的 Next.js 同题评测曾出现可用 Skill 不触发，而常驻文档索引更可靠。它超过近期窗口，不能用其旧胜率给十月模型排序；但提醒采用者分别检查“没读到”和“读到了仍没做好”，不要把漏触发直接修成所有任务强制加载。
 
-本仓推荐属于**比较后的条件默认**，不是“少装必胜”或“领域 Skill 必胜”。主流参照是知识／脚本打包与按需读取，采纳率未知；当前跨模型、跨产品的质量与总成本最佳组合仍未知，故差距保留 1 而非 0。Agent 负责按任务取资料并实现，人判断产品标准和实际使用结果；若错误来自运行能力缺失，先修环境，文字配方不能替代工具。历史机制证据继续见 §2.5；[本次来源与回执](research/2026-10-13-domain-skill-contract.md#p52技能代际复核)。
+Agent 负责按任务取资料并实现，人判断产品标准和实际使用结果；若错误来自运行能力缺失，先修环境，文字配方不能替代工具。详细比较见 §2.5 与[技能代际复核记录](research/2026-10-13-domain-skill-contract.md#p52技能代际复核)。
 
 **依据**：[一手] OpenAI 9 月 11 日 [Astra 复盘](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)、Vercel 6 月 25 日[产品设计实践](https://vercel.com/blog/teaching-agents-product-design-at-vercel)、Vercel 1 月 [Next.js 同题评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)；[研究] 迁移判断；[经验] 比较后的条件默认；核实 2026-10-21。
 
@@ -103,7 +103,6 @@ skill-name/            # 目录名必须与 name 字段一致
 **✅ 只需知识时，优先纯指令／参考资料；确需动态取数或事件检查才加执行部分。** Claude Code 的动态 shell 会在正文交给模型前处理，仍受工具权限检查；在普通权限模式下，需要询问的命令会使加载失败，而不是弹窗继续。不要为修复加载失败就给宽泛 shell 许可，可先改为普通工具调用。auto mode 的延后执行例外见官方权限说明。
 
 Skill frontmatter 的 Hook 在调用时注册，后续匹配事件仍可能执行至会话结束；`once: true` 在首次成功后移除，不等于首次尝试后移除。Subagent Hook 的寿命则限该子 Agent。因而一次手动调用后，不能把下一轮当成没有扩展影响；试用退出时应移除对应配置并在干净会话核验。具体事件／匹配与沙箱边界沿用 [06](06-hooks-and-guardrails.md)，不是所有事件都会触发。
-
 
 **依据**：[一手] [Claude Code 注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、[Hook 生命周期](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents)；[经验] 选择建议、撤回建议；核实 2026-10-22。
 

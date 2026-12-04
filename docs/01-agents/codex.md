@@ -33,7 +33,7 @@
 | 继续、分支、纠偏与恢复 | resume／fork／compact；中断、daemon 重启、外层重试 | ✅ 同目标先续接；替代方案才分支；恢复先对账外部结果。等待输入不重试，文件和活进程不随聊天回退。见长任务与慢任务节 |
 | 单一完整目标与跨任务持续派发 | 原生目标内闭环；Symphony 票据／依赖／认领层；dots 持续责任 | ✅ 一件工作先原生做完；多工作项切换成为瓶颈才试派发。无人能解释待答问题、归属与接收状态就退回可见会话。见下文 |
 
-各客户端同任务净收益与长期无人值守可靠性尚缺同题对照；来源角色、可迁移性与未覆盖项见 [P67 证据表](../research/2026-10-10-codex-continuity.md#p67整页选择与前沿登记)。
+各客户端同任务净收益与长期无人值守可靠性尚缺同题对照；来源角色、可迁移性与未覆盖项见 [整页选择证据表](../research/2026-10-10-codex-continuity.md#p67整页选择与前沿登记)。
 
 **依据**：[一手：团队自报] [OpenAI 10-14 维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)、[Cursor 9-23 工程复盘](https://cursor.com/blog/improved-token-efficiency)；[研究] 按缺口配置、来源可迁移性与未覆盖范围；核实 2026-10-22。
 
@@ -113,9 +113,7 @@
 
 **获批提权可能超过原沙箱范围。** 选择 reviewer 不改长期目录、网络或受保护路径配置，但也不能据此说单次获批动作永远不越界；禁止规则、托管要求与执行器仍决定上限。
 
-**Computer Use 的 App 级审批仍由用户处理。** 固定源码还存在模型要求、强制 reviewer 和 strict review 路由，不能将单一路径当作所有客户端承诺。以上核实于 2026-10-11，未运行审批服务；详见[审批证据](../research/2026-10-10-codex-continuity.md)及页尾 S2/S3。
-
-**依据**：[一手] S2/S3 固定审批源码与 Auto-review／配置／托管文档（见页尾，2026-10-11）；[研究] 采用判断、客户端差异；核实 2026-10-11。
+**Computer Use 的 App 级审批仍由用户处理。** 固定源码还存在模型要求、强制 reviewer 和 strict review 路由，不能将单一路径当作所有客户端承诺。**依据**：[一手] 固定审批源码与 Auto-review／配置／托管文档（见页尾来源与[审批证据](../research/2026-10-10-codex-continuity.md)，2026-10-11 核实）；[研究] 采用判断与客户端差异。
 
 ### 子 Agent、Hooks、Skills、插件、记忆
 
@@ -161,7 +159,7 @@
 
 **采用时查公开入口与开通条件，不按源码目录名选功能。** 源码可见 memories、hooks、skills、plugin、worktree、cloud-tasks 等模块；模块存在只支持实现调查，不能证明当前账户或客户端可用。
 
-**依据**：[一手] S1 固定 `agents_md.rs`／测试（见页尾）、0.162.1 导入源码与[导入证据](../research/2026-10-10-codex-continuity.md#7-导入入口配置合并与自动更新)、开发条件记录（本节链接，2026-10-14 main；未验证发行客户端）、Codex 源码模块清单；[经验] 隔离试用（2026-10-15）；[社区／经验] 自动更新采用与撤回；[研究] 加载截断、证据边界；核实 2026-10-15。
+**依据**：[一手] `agents_md.rs` 固定加载实现（见页尾来源）、0.162.1 导入源码与[导入证据](../research/2026-10-10-codex-continuity.md#7-导入入口配置合并与自动更新)；[经验] 工作副本隔离与自动更新撤回条件（2026-10-15 核实）。
 
 ## 3.5 DevDay 2026（2026-09-29）的变化 **[一手：learn.chatgpt.com]**
 
@@ -373,9 +371,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 - **补核（2026-10-17，UTC+8）**：[CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)。先检索再读原文，用于会话选择建议；未运行客户端
 - **各节完整证据、反例与日期**：[Codex 机制与续接记录](../research/2026-10-10-codex-continuity.md)、[开发条件记录](../research/2026-10-12-development-conditions.md)、[官方 Cookbook 核查](../research/2026-10-11-codex-cookbook.md)
-- **S3 审批契约（2026-10-11）**：[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)、[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[托管配置](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
-- **S2 固定审批实现**：[CLI 组合开关](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/utils/cli/src/shared_options.rs)、[headless exec](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/exec/src/lib.rs#L778-L810)、[默认策略](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/guardian/policy.md)、[审批路由](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/ext/guardian-reviewer/src/routing.rs)、[执行编排](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/tools/orchestrator.rs)、[托管要求](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/guardian/decision.rs)
-- **S1 固定加载实现**：[agents_md.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md.rs)、[agents_md_tests.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md_tests.rs)；S1/S2 为只读源码核查，未运行 Rust 测试或审批服务
+- **官方审批与托管契约（2026-10-11）**：[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)、[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[托管配置](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
+- **固定审批源码实现**：[CLI 组合开关](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/utils/cli/src/shared_options.rs)、[headless exec](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/exec/src/lib.rs#L778-L810)、[默认策略](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/guardian/policy.md)、[审批路由](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/ext/guardian-reviewer/src/routing.rs)、[执行编排](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/tools/orchestrator.rs)、[托管要求](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/guardian/decision.rs)
+- **固定指令加载实现**：[agents_md.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md.rs)、[agents_md_tests.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md_tests.rs)
 - **当前官方入口**：[Models](https://learn.chatgpt.com/docs/models)、[AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)、[Import](https://learn.chatgpt.com/docs/import)、[更新记录](https://learn.chatgpt.com/docs/whats-new)
-
-**L3 核查范围（2026-10-17）**：入口、模型、权限与任务选择经全文独立复核，官方记忆作用域冲突已按证据限定。未验证真实客户端行为、账户开通或长期无人监督可靠性；各历史案例仍按原范围理解。

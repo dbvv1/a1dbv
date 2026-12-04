@@ -1,6 +1,6 @@
 # 04 · MCP（Model Context Protocol）
 
-> 能力接入与授权边界的补充证据见[P55统一研究](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)。
+> 能力接入与授权边界的完整源码核查见[能力接入与授权研究](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)。
 
 ## 1. 先决定是否需要新增连接
 
@@ -20,9 +20,7 @@
 
 Microsoft／CMU 的 [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)支持在获准的开放任务中保留 shell；[9-17 消融](https://arxiv.org/html/2609.20804v1)显示删工具的结果随模型和任务反转。默认保留有效原生能力，按状态、权限与组合需求补接口。
 
-**差距**：以上为近期机制比较，缺当前模型实测；变更后按同任务产物与失败去留。
-
-**依据**：[一手：团队自述] [8-25 Runme 复盘](https://developers.openai.com/blog/automating-repetitive-work-at-openai-with-codex)、[10-20 Laminar 系列](https://builders.ramp.com/post/building-laminar)；[研究：作者实验，未复现] [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)、[9-17 coding harness 消融](https://arxiv.org/html/2609.20804v1)；[研究：采用判断] 比较方法与差距边界；核实 2026-10-21。
+**依据**：[一手：团队自述] [8-25 Runme 复盘](https://developers.openai.com/blog/automating-repetitive-work-at-openai-with-codex)、[10-20 Laminar 系列](https://builders.ramp.com/post/building-laminar)；[研究：作者实验] [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)、[9-17 coding harness 消融](https://arxiv.org/html/2609.20804v1)；核实 2026-10-21。
 
 ## 2. MCP vs CLI：按任务与调用路径选择
 
@@ -162,9 +160,29 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 ## 5. 在 Claude Code 中接入与撤回
 
-**✅ 先在 `/mcp` 看已有连接；已有插件提供同一服务时不要再手工加一份。** 确有缺口再按[官方 MCP 配置](https://code.claude.com/docs/en/mcp)选择远程 HTTP 或本地 stdio。项目级 `.mcp.json` 可共享，但只提交环境变量引用，不提交 token；安装命令、服务器地址和工具权限都要评审。插件能自启它打包的服务器，不能只看名称。
+**✅ 先在 `/mcp` 看已有连接；已有插件提供同一服务时不要再手工加一份。** 确有缺口再按[官方 MCP 配置](https://code.claude.com/docs/en/mcp)选择远程 HTTP 或本地 stdio。项目级 `.mcp.json` 可入库共享，但**只提交环境变量占位引用、绝不硬编码凭据**，并固定可审计的包版本（参考 [`templates/generic/.mcp.json.example`](../templates/generic/.mcp.json.example)）：
 
-接入后用窄任务确认拿到所需数据、范围正确、结果与权威来源相符。交互/非交互审批不同，不能依赖“启动时总会弹确认”；按[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)核对。未报告端到端实测收益。
+```json
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@1.0.14"]
+    },
+    "github-readonly": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server", "--read-only"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_READONLY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+安装命令、远端地址和工具权限在入库前逐项评审；插件可自启其打包的服务器，审查时不能只看插件名称。
+
+接入后用窄任务确认拿到所需数据、范围正确、结果与权威来源相符。交互/非交互审批不同，不能依赖“启动时总会弹确认”；按[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)核对。
 
 **撤回条件**：后续反复越权、结果不完整，或维护负担超过省下的查找，就在 `/mcp` 禁用连接，回到已有 CLI／资料。
 
@@ -182,7 +200,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 ## 来源
 
-- [P55 同题比较](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)
+- [能力接入、纠偏与授权同题比较](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)
 - [服务权限与注入反例](research/2026-10-13-context-tool-choice.md#服务接入工具面凭证与外部内容)
 - [MCP 固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
 - Anthropic：[Code execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp)、[Writing tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
