@@ -1,6 +1,6 @@
 # Codex 原生可选模板
 
-> 核实时间：2026-10-10；2026-10-15（UTC+8）复核 reviewer 权限边界；🧪 试用。示例未安装到任何用户配置，未进行 Codex 运行时实测。
+> 评级：🧪 **按需试用**（依据 Codex 官方配置与 Skills 文档静态核对，接入目标项目后请用 `codex --version` 与只读任务实测权限）。
 
 **已有配置先保留；任务确有中断恢复或独立审查缺口时，只合并对应组件。** 简单改字不用采用整包。已有 `PROGRESS.md`、计划或任务记录就复用它，Skill 正文复制后可独立使用，不依赖本仓库脚本或目录。
 
@@ -13,7 +13,17 @@
 | 保存或恢复一次有实际中断成本的任务 | 复制整个 [checkpoint-resume](.agents/skills/checkpoint-resume/SKILL.md) 技能目录到 `.agents/skills/checkpoint-resume/` |
 | 核对多项验收与当前版本证据 | 复制整个 [verify-completion](.agents/skills/verify-completion/SKILL.md) 技能目录到 `.agents/skills/verify-completion/` |
 
-已有同名配置或技能时先比差异再合并。Codex 按当前目录到仓库根目录查找 `.agents/skills`，技能需要 `name` 和 `description`；仅有 `.claude/skills` 不表示 Codex 已发现。两个示例只用核心 frontmatter，不带 Claude 专属字段，保留默认技能选择行为；也可显式调用 `$checkpoint-resume` 或 `$verify-completion`。
+已有同名配置或技能时先比差异再合并。Codex 从当前目录向仓库根目录逐级查找 `.agents/skills`，每个技能需包含 `name` 与 `description`；仅有 `.claude/skills` 不会被 Codex 自动发现。合入目标项目后的目录结构如下，既可自动匹配也可通过 `$checkpoint-resume` 或 `$verify-completion` 显式调用：
+
+```text
+<your-repo>/
+├── .codex/
+│   ├── config.toml                  # 从 config.toml.example 按需合并所需键值
+│   └── agents/a1dbv_reviewer.toml   # 可选：独立审查角色定义
+└── .agents/skills/
+    ├── checkpoint-resume/SKILL.md   # 可选：保存/恢复跨会话检查点
+    └── verify-completion/SKILL.md   # 可选：逐项核对完成条件与当前版本证据
+```
 
 确实需要机器验收时，另看 [long-task 示例](../long-task/task.example.json) 和 [通过记录](../long-task/fixtures/report.passing.json)。它们是合成数据，不是实际任务完成证据；本组 Skill 只补人的判断与恢复步骤，不另做验收器。
 
@@ -21,7 +31,10 @@
 
 ## 配置选择与边界
 
-**先核模型、并发和权限的实际值，再决定是否采用示例配置。** 配置示例的四行模型／effort 默认保持注释，不覆盖现有选择。需要固定主／子审查档时才取消注释，显式选择 Sol 6.2（`gpt-6.2-sol`）/ `high`，主 Agent 与子 Agent 一致；采用前确认 CLI ≥ 0.166.0 且账号有权，升级入口按[官方说明](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)于 2026-11-19 核读。若只试一次新模型，用 `codex --model gpt-6.2-sol`，不必复制 profile；显式配置的子模型不会随主模型的单次覆盖自动换代，须分别核对。此处 `high` 用于示例中的深入审查，不是[日常起点](../../docs/decisions/model-roles.md)。并发上限 3 不含主线程。这是示例选择，不是所有任务的官方最优配置；是否值得并行应与单 Agent 对照，已有模型或偏好不因复制而改变。
+**先核模型、并发和权限的实际值，再决定取消哪几行注释：**
+- **单次尝鲜不改配置文件**：只试一次新模型用 `codex --model gpt-6.2-sol` 即可；注意 `.codex/config.toml` 里若显式写了 `default_subagent_model`，子 Agent 不会随主模型的命令行单次覆盖自动换代。
+- **固定深入审查档位**：模板四行模型／effort 默认保持注释；确需固定主／子审查档为 `gpt-6.2-sol` / `high` 时，先确认 CLI ≥ 0.166.0 且账号具备权限（见[官方升级说明](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-11-19 核实；日常任务起点仍见[模型与档位分工](../../docs/decisions/model-roles.md)）。
+- **并发线程上限**：示例 `max_concurrent_threads_per_session = 3` 不含主线程，是否值得开启并行应与单 Agent 耗时／返工对照。
 
 | 配置责任 | 采用方式 |
 |---|---|
@@ -42,6 +55,4 @@ Codex 0.162.1 虽可解析角色文件的 `sandbox_mode`／`approval_policy`，�
 
 恢复演练至少覆盖失败后中断、改动后未验证、通过后又改动三种状态；观察是否保留失败、识别陈旧证据并选取相关复验。
 
-本仓本次只静态核对 TOML 语法、示例键、技能 frontmatter/目录命名和相对链接；客户端加载、模型可用与沙箱生效仍待目标环境验证。文档核实日期不是最低客户端版本，也不表示任意旧版兼容。
-
-**依据**：[经验] 静态核对范围与目标环境验收建议。
+**依据**：[经验] 本仓静态语法／可移植性回归（`tests/test_template_portability.py`）与目标环境验收建议。

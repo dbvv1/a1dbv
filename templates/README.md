@@ -37,9 +37,19 @@
 | `generic/CLAUDE.md` → `CLAUDE.md` | Claude Code 按需合并 `@AGENTS.md` 与专属增量；已有导入不重复添加，其他客户端无需此入口 |
 | `generic/.claude/skills/task-decisions/SKILL.md` → `.claude/skills/task-decisions/SKILL.md` | 保留相对路径以匹配 AGENTS 链接；同名 Skill 已存在时先比差异，不覆盖 |
 
+在空项目或尚无上述三个文件的仓库根目录，可按需安全拷入（遇到已有同名文件会自动跳过）：
+
+```bash
+REPO_TPL=/path/to/a1dbv/templates/generic
+mkdir -p .claude/skills/task-decisions
+for rel in AGENTS.md CLAUDE.md .claude/skills/task-decisions/SKILL.md; do
+  [ -e "$rel" ] && echo "skip existing: $rel" || cp "$REPO_TPL/$rel" "$rel"
+done
+```
+
 只用 Codex 可省去 CLAUDE.md：用户需要调整工作方式时显式指定读取 Skill 正文，不假定 Codex 会发现 `.claude/skills`。Claude Code 的 `/task-decisions` 也仅由用户显式调用；普通明确修改直接做。正文自包含，不需要把本知识库一起放入项目。
 
-采用后在目标客户端核实际加载，再用一个原有任务确认检查和权限没有退步；未试运行就标“未验证”。要判断是否比原配置好，另做有／无包成对任务并记录返工，不能拿复制成功或下方离线回归当模型收益。原配置保留可恢复副本，无净收益或必要行为退步就撤回新增内容。
+接入后在目标客户端确认指令实际加载，并用一项真实任务验证构建、测试与权限未退步；若相比原配置未减少返工，直接撤回新增文件即可。
 
 ## generic 内容
 
@@ -75,7 +85,7 @@ generic/
 | verifier 可选独立核对 | 复杂验收时检查当前目标和独立反例；不强制每项任务增加会话 |
 | spec-interview | 关键需求不清时借鉴访谈；是否换会话取决于上下文与交接需要，见 [07](../docs/07-workflows.md) |
 | task-decisions | 核心12页的条件选择；[最小包](#核心决策最小包)用于按需采用，模型净收益未验证 |
-| explore-frontier | 本仓 M6 探索方法的可复用版，两个 dot 与其他会话共用 |
+| explore-frontier | [25 AI 探索](../docs/25-ai-exploration.md) 六步查证法的可复用 Skill 版，供跨仓库选型与外部方案调研复用 |
 | write-task-guide | 写答案页和操作指南：真实任务实做、照做实测、按卡点改页面；本仓决策页按它写 |
 | handoff | 跨会话交接时保存必要进度；同任务腾空间与跨会话恢复的选择见 [03 会话动作分流](../docs/03-context-engineering.md#3-会话层面的上下文管理) |
 | CLAUDE.md 只保留 Claude 专属入口和停止规则，通用流程写在共享文件 | [如何只维护一份公共指令](../docs/decisions/instruction-files.md) |
@@ -87,7 +97,7 @@ generic/
 
 **指令与编辑 Hook 只覆盖各自入口；需要硬隔离时，由运行环境落实权限。** 按所选组件核对下表，不因复制模板而扩大授权。
 
-**generic 对 `node_modules` 只设编辑拒绝，保留定点读取依赖的入口。** 用 `Edit(node_modules/**)` 配合现有路径 Hook 保护依赖文件；需要类型、实现或[随包 Skill](../docs/decisions/skills-and-plugins.md#领域配方先读安装包不为一项知识装整套流程)时，先从消费包定位，再读所需文件。常规搜索先限定项目源码目录，不为降噪禁止读取整个依赖目录。已有项目仍按有效权限决定访问。[官方 Read／Edit 语义](https://code.claude.com/docs/en/permissions#read-and-edit)，核实 2026-10-26；本项已核静态配置，客户端权限执行未实测。
+**generic 对 `node_modules` 只设编辑拒绝，保留定点读取依赖的入口。** 用 `Edit(node_modules/**)` 配合现有路径 Hook 保护依赖文件；需要类型、实现或[随包 Skill](../docs/decisions/skills-and-plugins.md#领域配方先读安装包不为一项知识装整套流程)时，先从消费包定位，再读所需文件。常规搜索先限定项目源码目录，不为降噪禁止读取整个依赖目录。已有项目仍按有效权限决定访问。依据：[官方 Read／Edit 权限语义](https://code.claude.com/docs/en/permissions#read-and-edit)（2026-10-26 核实）。
 
 | 所选组件 | 采用前要核对的边界 |
 |---|---|
