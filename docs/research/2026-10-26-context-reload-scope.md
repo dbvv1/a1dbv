@@ -41,5 +41,3 @@ AOCI 固定版本要求压缩后完整重读；分块仍传同一正文，不能
 **任务只需具体源码、又不需要这份全量认知时，明确退出全量流程，按任务读当前源码和相关测试，并保留认知范围说明。** 这是调整工作流的选择，不是把 AOCI 未完成的链改报成功，也不是已有合同内的自动豁免；仍需要全系统判断时，应先解决范围或容量问题。
 
 依据：[Managed Scope 文档 L3–35、L67–75、L112–135](https://github.com/aoci-spec/aoci-code/blob/7351c9de64d2e6de7837f505b921669caf2c1b6f/docs/managed-scope-and-budget.md#L3-L35)；[角色变更与 CoverageReduction 实现 L223–253](https://github.com/aoci-spec/aoci-code/blob/7351c9de64d2e6de7837f505b921669caf2c1b6f/internal/scopechange/plan.go#L223-L253)；[授权分类 L260–287](https://github.com/aoci-spec/aoci-code/blob/7351c9de64d2e6de7837f505b921669caf2c1b6f/internal/scopechange/authorization.go#L260-L287)；[上游测试定义：index→observe 后 Entry 退出、observe 指纹保留](https://github.com/aoci-spec/aoci-code/blob/7351c9de64d2e6de7837f505b921669caf2c1b6f/internal/scopechange/transaction_test.go#L160-L191)；[合同第 14 条](https://github.com/aoci-spec/aoci-code/blob/7351c9de64d2e6de7837f505b921669caf2c1b6f/textassets/en-US/contracts/runtime-rules.txt#L63)。测试只核定义，未运行。
-
-探索回执：这是已有排障缺口的定向核查，读了 Claude Code 官方现行排障、GitHub 原 issue 全文与两条回复、AOCI 固定文档／实现／测试定义；未做全渠道重扫或产品性能比较。网页缓存最初只显示维护者回复，GitHub API 补得第二条用户评论；固定文件网页抓取未命中缓存后由已 fetch 的公开 Git checkout 核读，无登录或权限绕过。

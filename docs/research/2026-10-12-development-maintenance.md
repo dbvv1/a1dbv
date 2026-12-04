@@ -553,5 +553,3 @@ PEG 由[PR19503](https://github.com/python/cpython/pull/19503)于2020-04-23（UT
 **测试能证明什么。** PR报告相同130项测试在新旧实现均通过。可复用候选`tests/test_app.py`里的`test_preserves_line_endings_and_bom`、`test_preserves_mixed_endings_with_scattered_edits`、`test_create_then_repeated_save_uses_returned_version`等，命令为`uv run --extra test pytest`；这是原作者入口，本轮未执行。保存版本常规测试不能单独证明replace后竞态。作者另报600份带跟踪编辑的stdlib样本中总体行尾保持更好，但25份更差；原始真值、20,000次fuzz及基准脚本明确未随PR公开，不把这些汇总当本仓复验。[一手：作者自报／固定测试；研究]
 
 **结果与边界。** 已发布的实现完成了从热点到快路径／算法／I/O修改的接续；作者的loopback吞吐改善只对应其合成负载和运行环境。本仓可核的是公开栈计数、固定差量与发布归属，不声称实时采样、应用测试、浏览器或当前模型收益通过。采样权限仍按平台处理，不照抄报告里的macOS签名或更改系统安全设置。[研究]
-
-探索回执：按已有性能页缺口定向追作者原文、公开原始栈、PR实现／测试和Python官方契约；既有10-20探索已看过web-edit，本轮不算首次发现。未取得同题独立社区复现或作者未公开的验证语料；不为此扩新工具／故障矩阵。[研究]

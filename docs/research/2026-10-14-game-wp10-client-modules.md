@@ -60,7 +60,7 @@
 
 **迟到结果仍要验，取消不是网络／加载中止证明。** 上述 driver 对预取消先释放并返回取消；pending 路径额外持有内部引用，以完成／取消仲裁 source；成功后仍保 token 注册供生命周期结束释放。源码解释了职责，但不证明目标包组合、重入或引擎运行已经正确。AI 可据真实包写验收：完成前退出、成功后退出、失败后对象仍存活、Disable 后重开、缓存同步完成、两个消费者只退出一个；分别核结果身份、有效消费者接收与各持有引用的释放，而不是只断言 await 抛取消。[一手／研究]
 
-**探索回执与失败参照。** 本轮按已有缺口续查官方 4.1.1 文档、固定包源码、原 UniTask #649 研究及 Unity Discussions 原帖，未重做通用异步框架排名。[2025-08 作者升级报告](https://discussions.unity.com/t/scene-loading-hang-after-upgrading-from-2021-3-to-6000-0/1680128)描述 Unity 6000.0.55f1 中场景 Awake 内 `WaitForCompletion` 挂起，旧 2021.3 工程能运行；这是不用同步阻塞掩盖异步问题的实际反例，不证明 4.1.1 修复该问题，也不是新 API 的生产采用证明。[社区／研究] 当前最佳生产表现未知；现成实现优先官方单所有者示例，共享场景沿原生完成通知，不新建通用资源管理器。无引擎授权时停在版本源码与验收清单，不以伪实现实验冒充原生验证。
+**失败参照：** [2025-08 作者升级报告](https://discussions.unity.com/t/scene-loading-hang-after-upgrading-from-2021-3-to-6000-0/1680128)记录 Unity 6000.0.55f1 中场景 `Awake` 内调用 `WaitForCompletion` 挂起（旧 2021.3 工程可运行），说明不能用同步阻塞掩盖异步生命周期问题；现成实现优先采用官方单所有者示例，共享场景沿用原生完成通知。[社区／研究]
 
 ## 2. Unreal 反证：文档承诺与具体版本缺陷分开
 
@@ -263,8 +263,6 @@ Addressables [2.9.1](https://docs.unity3d.com/Packages/com.unity.addressables@2.
 
 [研究] 撤回条件：原生独立引用已够用就不加共享管理层；每次返回都立刻重载且产生实测churn才保小范围有界缓存；双场景超峰值改读条壳；原生4等待与现有版本不兼容就保Completed／原有异步；新后端不满足远程发布则保AssetBundles。若新方案增加状态分支却未改善读者的退出、共享或恢复能力，缩回原生加最小项目语义。
 
-**探索回执。** [研究] 截止2026-10-24（UTC+8），按缺口读Unity4.1.1官方／固定源码、Epic公开API、Unity Discussions原帖与Chop Chop加载器；复用P125版本审查。缺同任务近两年发行案例和引擎实测；下一步在获授权工程走完整流程，以镜头／输入协作验Commit，不另扩探针。
-
 ## 3. ink：存档格式兼容，不等于剧情修改兼容
 
 [一手] `inkle/ink@35c63e52f1d36060930dc7ed3cfba38ea224b528`，commit API 2026-05-05，1.2.1；MIT [LICENSE](https://github.com/inkle/ink/blob/35c63e52f1d36060930dc7ed3cfba38ea224b528/LICENSE.txt)。已读 StoryState／Story／CallStack／VariablesState。
@@ -290,8 +288,6 @@ Addressables [2.9.1](https://docs.unity3d.com/Packages/com.unity.addressables@2.
 **快照语义不是持续世界政策。** 固定 `save_manager.gd` 会删未载入的 `saveable` 节点；`deserializer.gd` 仍用 NodePath 定位。这对恢复当时快照有用，但新增摆放物／移动父节点必须按项目政策处理。官方小示例也只恢复选定字段；不要为了接一次插件反过来扩大玩家承诺。[源码／研究]
 
 [Godot Forum 原帖](https://forum.godotengine.org/t/keeping-old-save-files-working-after-scene-changes/128831)（2025-11）报告节点改名／路径变化后旧档失效，回复建议版本／映射；其中把资源 UID、节点唯一名与所有实例身份混说的部分不采纳。[近期 Reddit 发布 demo 开发者](https://www.reddit.com/r/godot/comments/1x27hhy/save_file_versioning_after_release_how_do_you_do/)询问嵌套农业存档的改名／结构更新，评论有逐版本迁移、备份与结构检查的实际用法，也有失败后当无存档且未提示的缺口。它们支持“正常恢复后继续操作、保原档、明确迁移结果”，不证明某个插件已包办这些步骤。[社区原文]
-
-**探索回执与范围。** 2026-10-26 实读官方文档／完整 demo、SaveKit 固定实现／demo／许可、slot 项目原文和上述原帖；中文 linux.do／V2EX 搜索及开发日记原页未找到足够具体的存档采用证据，不用无关帖子凑结论。原生 Linux headless 两条消费者与二改通过；可选上游 GUT 套件、目标包／硬件、恶意存档、断电恢复、云存档未在本次验证。素材保原通知，未重分发引擎／字体或使用真实玩家数据。
 
 来源：官方 [保存游戏](https://docs.godotengine.org/en/4.7/tutorials/io/saving_games.html)、[完整 serialization 源码](https://github.com/godotengine/godot-demo-projects/tree/6ad6167/loading/serialization)；固定 SaveKit [资源保存](https://github.com/fernforestgames/godot-savekit/blob/9ca2dabdfd24712a2ad60b76d0a04e5a981b6e4a/addons/savekit/resource.gd)、[管理器](https://github.com/fernforestgames/godot-savekit/blob/9ca2dabdfd24712a2ad60b76d0a04e5a981b6e4a/addons/savekit/save_manager.gd)、[反序列化](https://github.com/fernforestgames/godot-savekit/blob/9ca2dabdfd24712a2ad60b76d0a04e5a981b6e4a/addons/savekit/deserializer.gd)。官方 archive 摘要与运行入口见实验；旧资料核实日保持。
 
@@ -447,7 +443,7 @@ Input System 1.19 UI 文档警告：gamepad 同时驱动 Virtual Mouse 与 navig
 
 **按原因读报告。** 最终两包 `player._process` 均 406 次，原刷怪回调 2→5 次，与波次间隔二改一致。报告还包含 `delivery_probe.frames` 的 415 次调用，不能把测试驱动当游戏需要消除的热点；当前正在执行的收尾回调尚未完整计入，停止点后的清理也不在采集范围。`ACCUMULATED.total` 来自各脚本 self 之和，函数 total 则包含子调用，所以百分比可重叠。该例没有目标机掉帧证据，结论是保原玩法实现、拿这条采样链去核真实症状，不报告“优化了多少”。[源码／实测／研究]
 
-**探索回执。** 2026-10-26 读官方 4.7 Profiler／EngineDebugger／Tracy、固定引擎实现、godot-benchmarks README及[中文作者原帖](https://linux.do/t/topic/1891455)与其[项目 README](https://github.com/ForeverVirus/GameAnalytics)。中文作者有成本动机与Godot能力限制，回复只有支持，不能算独立生产效果；两个 Reddit profiler 反馈页分别未取到正文／仅返回页面框架，不据摘要形成结论。未安装上述第三方工具；当前最高行业性能水平未知。真实验证仅覆盖本例脚本采集与内容二改，非 GPU、目标硬件性能或本仓游戏采用。
+**补充来源与边界（2026-10-26 核）：** 另核 Godot 4.7 官方 Profiler／EngineDebugger／Tracy、godot-benchmarks 说明及中文社区[作者原帖](https://linux.do/t/topic/1891455)与[项目 README](https://github.com/ForeverVirus/GameAnalytics)（属作者自述，非独立生产评测；真实验证仅覆盖脚本采集与内容二改，不含 GPU 与目标硬件压测）。
 
 来源：官方 [Profiler](https://docs.godotengine.org/en/4.7/tutorials/scripting/debug/the_profiler.html)、[EngineDebugger](https://docs.godotengine.org/en/4.7/classes/class_enginedebugger.html)、[Tracy](https://docs.godotengine.org/en/4.7/engine_details/development/profiling/tracy.html)，固定 4.7.2 [LocalDebugger](https://github.com/godotengine/godot/blob/4.7.2-stable/core/debugger/local_debugger.cpp)、[GDScript](https://github.com/godotengine/godot/blob/4.7.2-stable/modules/gdscript/gdscript.cpp)、[main](https://github.com/godotengine/godot/blob/4.7.2-stable/main/main.cpp)，[官方 benchmarks](https://github.com/godotengine/godot-benchmarks)。Godot MIT 许可沿原实验；核实 2026-10-26，不刷新下面旧证据日期。
 

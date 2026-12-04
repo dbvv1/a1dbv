@@ -476,8 +476,6 @@ P60已核维护链没有新增运行结果，本轮不重报发现。没有两�
 
 上周新增的固定实现：[lights-on 计划检查](https://github.com/gojko/lights-on-software-factory/blob/7e8ee8b4dcd9857da48845b187540e3e1891c70f/workspace/.claude/workflow/src/generator/plan-checks.js)与[完成判定](https://github.com/gojko/lights-on-software-factory/blob/7e8ee8b4dcd9857da48845b187540e3e1891c70f/workspace/.claude/workflow/src/generator/completed-steps-of.js)，[usage-guard core](https://github.com/rbartoli/agent-usage-guard/blob/8e9f91313eeb2d97bfb1f9f8b64582013cdb39e8/core/agents.ts)与[Claude 适配层](https://github.com/rbartoli/agent-usage-guard/blob/8e9f91313eeb2d97bfb1f9f8b64582013cdb39e8/hooks/register.ts)。只读源码／文档，未运行或改宿主设置；作者生产口径与独立用户反馈分列，不复制省费或拦截胜率。
 
-**探索回执**：截至 2026-10-26 04:40 UTC，官方、GitHub、HN、Reddit、LINUX DO、V2EX 与实践者入口均有相应读取；X 原文受阻、周榜快照过时、部分页面仅摘要／未读如上。完整全渠道查验分母与净工时不能可靠恢复，不补填读取率或效率数字；可复算的是下文的上完整上海自然周 HN 前 10 条样本，13 项目录另记历史补充。最高水平未知，本轮交付的是具体候选与采用边界。
-
 ### 2026-10-26：上周 HN 样本校准
 
 **先固定外部样本，再查已有记录；没写过项目名不等于漏掉重要能力。** 读者是维护发现渠道的人；增量是从上个完整自然周核出值得补的候选与不用重复安装的旧机制；验收是同一成员表、冻结树和判断能复查，并把适用漏项交到收件箱。
@@ -836,8 +834,6 @@ P53 的三页内容与来源交接闭合；01查询正确率与05领先架构同
 **实际验证范围**：标准库 AST 提取上述固定版本的原函数，在合成容器内分别设置 `display_error_messages=True/False`，同一个 timeout 分别登记 1／0 项；这是上游函数的隔离执行，不是完整服务实测。源码文件 SHA256 为 `9b7f246037a66d7cdf91c77f2de105989d95f7f8c93e745998bff51761e05ae8`；根端独立重跑得到相同结果。没有由此计算召回率、错误率或模型效果。[本仓合成检查]
 
 官方实例目录中的一个公开实例 JSON 查询未取得响应，工具只报告不可访问，没有 HTTP 状态，不能归因为服务 403 或验证码；未换实例绕过。[官方 API 文档](https://docs.searxng.org/dev/search_api.html)另说明，实例须启用 JSON 格式，未启用会返回 403。这不是本次失败原因的证明。[本仓尝试／一手]
-
-**探索回执**：10-22 UTC／10-23 UTC+8 核读 HN、LINUX DO 原帖与回复、SearXNG 官方文档和固定实现；真实实例、后端切换收益、排序／召回、延迟和费用未测。既有六项校准分母不变，本次不冒充方法提效或页面差距降低。[研究]
 
 ### P81：交付目标错配的负案例
 

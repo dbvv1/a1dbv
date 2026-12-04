@@ -44,8 +44,6 @@ Unity [2025 夏季官方／社区原帖](https://discussions.unity.com/t/animati
 
 中文渠道读取 Unity 官方社区 [2025-11-10 AnimGraph／RigGraph 原文](https://developer.unity.cn/projects/6911648dedbc2a001c3309f1)：网页解析正文为空，公开 HTML 的 `markdownBody` 可读，明确是团结引擎 1.7.0_preview 起的功能。它不能证明全球 Unity 6 的相同系统已发布；据此在正文留下产品线区分，不转录营销式“完美解决”结论。中文实战根运动文章检索到作者稿但正文抓取失败，未作为事实依据。
 
-探索回执：截止 2026-10-26，查 Unity／Epic／Animancer 官方，Unity Discussions、Reddit 作者讨论及中文 Unity 开发者社区，固定 JLPM22 源码；中文实战稿与 TUNIC 网站无法读取，Death's Door 发行商页返回 403（未重试），Fab 许可正文未呈现。优秀独立作品只列预定的质量参照，不声称完成该作品逐帧评测；技术对照来自官方样例说明。Unity 新动画工具当前全部生产状态与跨作品最优方案未能确立。
-
 ## 4. 接收与尚待验证
 
 正文完整提供默认与替代、现有项目接缝、步态／层／根运动正常链、调校、两轮 AI 实施任务和验证问题。因为没有启动原生引擎，本轮不制作伪造的 Animator 测试、动画帧时间或软件 WebGL 替代证明。

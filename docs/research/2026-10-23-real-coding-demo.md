@@ -78,5 +78,3 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 - [MIT 许可](../../experiments/oil-ui-LICENSE.txt)：保留上游版权与许可；原有源码和模板不重复搬进本仓。
 
 结果：53 个原有非浏览器测试加 5 个新测试通过；明确不运行 3 个真实浏览器测试和 1 个 Windows 专属测试，不报“上游全套通过”。重放脚本自己的缺参数、无效 checkout 也已检查，均失败退出。生成页实际视觉、交互、Windows 和上游接收仍未验证。[本轮实测]
-
-探索回执：本轮是已有研究续接，读取既有 Graphicle／Oil UI 试用与上游源码，定点核 W3C 语法、GitHub main SHA；没有重做社区热度全扫或最高水平排名。GitHub commits 网页读取失败后，官方 API 经连接器读到 SHA；无模型收益比较。[研究]

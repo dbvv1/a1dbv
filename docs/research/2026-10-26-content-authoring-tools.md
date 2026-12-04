@@ -29,8 +29,6 @@
 - **中文原帖**：[2026-01-02 开发者选型记录](https://www.cnblogs.com/wildmelon/p/19432812)强调已有插件与引擎分支的兼容问题；保留为使用者决策背景，不把其个人引擎推荐或支持期限当本页技术结论。对应 API 和产品版本仍回上面的官方／源码。
 - **UE 对照**：[Scripted Actions](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripted-actions-in-unreal-engine)适合选中对象后操作，[Editor Utility Widgets](https://dev.epicgames.com/documentation/en-us/unreal-engine/editor-utility-widgets-in-unreal-engine)提供持续面板；官方页仍标 Beta，未运行。只对照作者入口，不宣称和 Unity 工具互换。
 
-探索回执：截止 2026-10-26，覆盖 Unity／Epic／Odin 官方、Unity Discussions、Reddit 作者与用户原帖、中文博客园原帖，以及固定 Unity 示例／Tri／Alchemy 真实源码。最初猜测的 Odin 页面与 EditorTool 短 URL 不可读，改用已找到的官方实际页面；未通过登录／付费／原生执行补证。最高水平与目标项目效率收益未知。
-
 ## 4. 实际交付与接收边界
 
 给读者的第一版包括默认、何时选择属性库／空间工具／独立窗口、遭遇内容模型、正常作者路径、实际接线、三档预览、难度档位＋远程敌人二改和验收表。使用项目已存在的运行时，不造假遭遇模拟以证明编辑器效果。

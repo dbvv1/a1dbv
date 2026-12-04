@@ -15,8 +15,6 @@
 
 ### 现有覆盖与这次整合
 
-探索回执：[研究] 本轮为既有研究续接，新增读官方页面、作者文章、固定源码与历史 Unity Discussions 原帖；未新增完整中文／多社区扫描，不将旧章探索范围算作本轮完成。
-
 本册已有 [P35](#p35新增移动能力后保住控制契约) 的缓冲／跳跃资格／接续、[3D 运动](#9)的 motor／平台／root motion、[镜头模块](#camera-contract)及[打击感](#hit-feedback)。WP11 的[镜头参照](wp11-camera.md#s9-4)、05 的技能／状态接续可直接引用；这次不改它们、不重包装路线意图研究。[研究]
 
 缺口是：读者仍不容易从“角色发黏／转弯漂／落地不好控”定位控制目标、参数组、身体表现和内容尺度。正文现在给一条从体验目标到现成底座、参数、可操作调校场和 AI 二改的路径。选目标后再选控制器，不把“换为更高级 motor”当手感答案。[研究]
@@ -197,8 +195,6 @@ Penny 是已发行作品的设计取舍，不是通用最优证明；Holden 是�
 **Unreal 对照。** [一手] [Camera Shake](https://dev.epicgames.com/documentation/en-us/unreal-engine/camera-shakes-in-unreal-engine) 的 Single Instance 是再次触发重启，不是忽略重复命中；[UGameplayCueNotify_Burst](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayAbilities/UGameplayCueNotify_Burst) 非实例一次性，不能放 latent delay／timeline。[研究] 原生 Montage／Niagara／Audio／Force Feedback 各自管理生命周期，已用 GAS 才沿下文 PredictionKey；CustomTimeDilation 不能据此推定所有物理／音频／网络都冻结。本轮未核这些覆盖，不造 Unity 式统一暂停配方。
 
 **[研究] AI 与人各验什么。** AI 写绑定、分档参数、身份／时钟 trace、去重和生命周期回归，先锁规则再逐通道 A/B；人验动作接触、可控性、威胁辨识与舒适性。首反馈和帧间隔必须在首次播放、密集命中、30／60／120 显示率及长帧分别看；自动检查不证明外设到发光延迟、真实音频输出或乐趣。第二次需求把单击改多段＋多目标，再加霸体／击杀，核伤害次数与反馈预算各自成立，并覆暂停、回池／重生及网络确认／拒绝／重演。具体步骤沿正文清单，不另建实验平台。
-
-**探索回执。** 截止 2026-10-23，读开发者访谈、官方更新／API、固定 GitHub 源码与 issue、Unity Discussions、Steam、Reddit、中文机核；Wilds 官方正文仅经转引读到，未看视频，Feel 付费源码未取，候选生产采用规模与体验排名未建立。旧 Celeste／Deepnight、Factorio／NGO／GAS 证据复用如下，不计本轮新作品或实测。
 
 **保留的运动边界。** [研究] 2D 精确动作需要才加有期限缓冲／离地宽限，容错改变可达距离和战斗窗口；3D 保一个位移负责人，先 Animator／Clip／Blend Tree，接触缺口才上 Rigging／IK。骨架、方向覆盖不足就换许可清楚资产或缩动作集合。[一手] [Unity 6.3 转场](https://docs.unity3d.com/6000.3/Documentation/Manual/class-Transition.html)区分 Exit Time＋条件、时长单位和打断排队，不支持全关 Exit Time；[Animation Rigging 1.4 页实际 1.4.1](https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.4/manual/index.html)为可选能力。
 
@@ -591,8 +587,6 @@ Human Fall Flat 开发者在 [2017-10-27 回复 #9](https://steamcommunity.com/a
 
 [研究] **二改只预注册：** 新增长物品名／第二类提示，再用同一查看、拖放或键盘连续操作、返回任务比较普通／大字档；核折叠前后摘要更新、教程／危险提示及原布局；档位切换按项目承诺，实时切换保当前操作，需重启则说明并验重进。既有信号与玩法设置沿用 [#67–68](#67)，不另建通用验收；本轮未运行 AI、引擎或游戏。
 
-探索回执（2026-10-23 UTC）：已读两游戏作者、Unity 文档／issue／Discussions、固定开源和 Steam 要求；中文检索含 indienova，未找到近期同题实作，视觉篇及谈话会正文403未读、不绕过。当前最高水平、真实设备与 AI 二改收益仍未知；不提高整格等级。[研究]
-
 <a id="66"></a>
 
 ### 远端界面：监看、局部命令与连续编辑
@@ -856,8 +850,6 @@ Unity 6.3 [Audio设置](https://docs.unity3d.com/6000.3/Documentation/Manual/cla
 
 **官方对照与撤回条件。** Unity Vehicles [0.1.1-exp.1 changelog][vehicle-unity] 已在 2025-09-02 修正空气阻力施加错误、轮力不均导致的偏转等问题，不能把旧帖当现版未修故障，也不能因官方／实验包身份就推定适合该玩法。AI 可先整理状态读写、隔离输入／反馈、补项目规则与验收场景；人决定漂移可控性、保速与碰撞惩罚。新增连锁 boost 后比较：按住式／定时式各自的松键／耗尽、离地后松漂移／落地、高速擦墙／坡顶跳跃、翻车复位；已有连段或可达路线受损就撤回该规则改动。上述两库均未做此二改，不能声称 AI 已节省返工。[一手／研究]
 
-**探索回执与缺口。** 同日检索 indienova「车辆 物理 Unity」「漂移 物理 开发」及知乎「车辆物理 街机」，未找到近两年同题生产比较，不以无关教程凑正例。PGRC 2026 技术视频仅取得简介／章节，未读到字幕正文，不用其推导内部实现。仍缺同一项目的整套复用／抽离规则对照、目标 Unity 版本运行与玩家体验；现有证据只足以改变筛选顺序，不足以选出最优底座。[研究]
-
 [vehicle-netick-code]: https://github.com/NetickNetworking/NetickRocketCars/blob/907ec50519d61920eefbbd34897aecf2e81e5dc1/Assets/Rocket%20Cars/Scripts/Player/Car/CarController.cs
 [vehicle-netick-license]: https://github.com/NetickNetworking/NetickRocketCars/blob/907ec50519d61920eefbbd34897aecf2e81e5dc1/LICENSE
 [vehicle-netick-readme]: https://github.com/NetickNetworking/NetickRocketCars/blob/907ec50519d61920eefbbd34897aecf2e81e5dc1/README.md
@@ -1032,8 +1024,6 @@ Unity 包的 UCL／Unity-dependent 条件、Celeste64 代码与资产分开许�
 
 验收刺激按失败来源选择：急反向查前视翻转，台阶／下落查垂直窗，窄门／绕柱查近裁剪和恢复振荡，近墙换肩查准星承诺，持续输入切镜查参考系，暂停／重生查历史和尾震；30／60／120 Hz、长帧与不同宽高比覆盖呈现变化，不当通用性能承诺。第二次需求加窄门和连续多击后，第一版开阔路线仍须接收。[研究]
 
-探索回执：截至 2026-10-23 UTC，读 Unity／Epic／Xbox 官方、Cinemachine／Celeste64 固定源码、作者 LinkedIn／开发日记、Unity Discussions、Steam 与中文博客原文；中文新版本深度实作未找到可作为决定性证据者。Steam 更新公告正文未取得，改用已可读作者原帖支持发布事实；Unity Issue Tracker 重定向不可读，不报告其当前修复状态。未运行引擎、模型或试玩，不据来源齐全宣称最高水平已知。[研究]
-
 <a id="p117-audio-lifecycle"></a>
 
 ## 音频事件与混音：声音结束，不等于背景应该恢复
@@ -1098,8 +1088,6 @@ Unity 包的 UCL／Unity-dependent 条件、Celeste64 代码与资产分开许�
 
 复跑纯控制：`node experiments/game-audio-lifecycle.mjs`。另有[静态离线页](../../experiments/game-audio-lifecycle.html)，通过本地静态服务打开后用原生 `OfflineAudioContext` 将常量循环缓冲渲染到内存，显示两条路径的断言 JSON；它不播放声音、不请求麦克风、不取外部资源。**本仓浏览器离线渲染已通过：48kHz、双通道、144000帧，12个检查点与预期相符，见[原始结果](../../experiments/game-audio-lifecycle-results.json)。Unity／UE／FMOD／Wwise运行、真实资源听感和设备输出未测。** [W3C Web Audio](https://www.w3.org/TR/webaudio/#OfflineAudioContext)的离线缓冲与实际输出是不同验收面。
 
-**探索回执：** 截至2026-10-23，核Unity／UE／FMOD官方文档、Sandfall团队采访、FMOD 2024／2026原帖与Howler固定源码；中文社区实践页未完整读到，B站只取得说明未听看，未拿它们支撑技术结论；A Sound Effect 长访谈正文不可读，不使用检索摘要补出制作细节。当前最高制作水平未知，默认胜出的是此范围下已有原生能力与最小项目规则。[研究]
-
 <a id="p127-sensor-crossing"></a>
 
 ## P127：高速穿越触发区，事件不等于当前占据
@@ -1134,6 +1122,3 @@ Unity 包的 UCL／Unity-dependent 条件、Celeste64 代码与资产分开许�
 - [一手] UE [OnComponentBeginOverlap](https://dev.epicgames.com/documentation/unreal-engine/BlueprintAPI/Collision/OnComponentBeginOverlap)区分 overlap 与 blocking，双方需开启 GenerateOverlapEvents；继续沿现有 ProjectileMovement／Chaos 运动所有者核路径，不把 Unity trigger 限制翻译为 UE 定律。
 
 [研究] 交给 Agent 的窄二改：先列现有碰撞事实由谁生成、谁移动、哪些消费者需要一次经过／当前占据／停留时长；复用原生事件／查询，保持攻击取消、回池与唯一结算政策。验收增加薄触发区完整穿越、起始已重叠、低速正常进入及实体墙对照。这里实跑了前述Box2D六组；贴身、移动双方与技能消费仍需项目测试，不用库通过代替玩法正确。
-
-**探索回执：** 核到2026-10-23的Box2D官方release、固定两版源码／许可与任务issue、Unity／Epic官方契约；Reddit 2025近战boxcast原帖读取失败，未使用摘要，未取得近期生产作品或中文社区的可靠同题反例。当前最佳近战方案未知，本项只补已证实的静止触发区选择与事件消费边界；未扩成近战教程或新增通用框架。
-

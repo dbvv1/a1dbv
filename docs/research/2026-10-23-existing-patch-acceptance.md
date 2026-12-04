@@ -36,5 +36,3 @@
 **已证实的是调用契约、失败保护和 CLI 行为，不是断电不丢数据。** [Python 文档](https://docs.python.org/3/library/os.html#os.fsync)区分 flush 和 fsync；[Linux fsync 手册](https://man7.org/linux/man-pages/man2/fsync.2.html)明确文件同步不保证目录项已落盘。此 PR 没有目录 fsync，权限复制也在文件 fsync 之后，不能声称整个 rename／元数据事务耐久；并发写、多文件系统、真实断电、原生 Windows 和上游接收均未验。[一手／范围]
 
 迁移到自己的 Agent 任务时，保留这个次序：**先核维护者意图和已有补丁，再让反例在旧代码失败，最后验证真实入口与异常边界。** 它证明这次补丁接收可重放，不证明某个模型、代码图或 Skill 普遍提升效率。[研究]
-
-探索回执：沿既有编码示范自然续题；核 Click、HTTPX、attrs 等官方 issue／PR／源码避开重复修复，选 python-dotenv 维护者 #713 的现成 #717，以 Python os 文档与 Linux fsync 手册核边界；未做广域前沿或模型比较。[研究]

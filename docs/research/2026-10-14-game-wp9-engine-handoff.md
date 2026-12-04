@@ -533,7 +533,7 @@ Unreal 沿用 §4.2 的任务结果接口，补明已核 Python 5.6 的非阻塞
 
 ### 14.3 冻结回执
 
-提示词`2026-10-21-exploration-self-use.md`；基线`cda12a9`；11:32:52–11:35:30 UTC约158秒墙钟，研究／等待净时不可分。按原始页面去重N=13、相关正文F=12（92.3%），D=10、FD=10；已知重读1、新读11。D为上表10页；非D为Void博客、同站[workflow][p53-workflow]和未读到正文的[NVIDIA GTC会话][p53-gtc]。同站页面不是独立团队；旧仓内复用不计F。GitHub元数据web不可访问、公开HTTPS返回403，两个raw镜像Cache miss；不重复计原页面，未绕限制。审计G01已在输入读取，不能当独立盲测；漏检尚无可计算分母。[研究]
+补充参照：除上表 10 份独立来源外，另参同站 [workflow][p53-workflow] 与 [NVIDIA GTC 会话页][p53-gtc]（同站资料不重复计独立团队样本）。[研究]
 
 [p53-nv]: https://developer.nvidia.com/blog/?p=113547
 [p53-nv-guide]: https://forums.developer.nvidia.com/t/cursors-ai-visual-studio-a-powerful-ue5-c-hybrid-workflow/362681

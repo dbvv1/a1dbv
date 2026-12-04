@@ -1,4 +1,4 @@
-主线：二／三；C5前沿发现，供读者找到可上手的新工具与做法。
+主线：二／三；前沿工具与做法上手核查。
 改变的建议：客户端之外先选反馈、流程、窄Skill或语义操作的具体缺口；Graphicle只作导航，Taste先保原instructions。
 新证据：近4周社区原帖／GitHub快照，以及云端Graphicle代码图、Taste安装恢复、HTML参照部分试用的真实产物；不声称模型效果领先。
 
@@ -130,7 +130,7 @@ sh run-jiti-stateful-trial.sh
 
 预期5条SUCCESS和38条PASS，不只看退出0。运行器拒绝覆盖已有world，先保留并移走再重放；每阶段45秒上限。脚本会写一份合成临时文件来验证preview边界。包散列固定本轮字节，不冒充独立签名核验；读source/LICENSE及runtime中的版权说明。本轮源码实际由固定Git blob取回校验，运行时由上述Debian包解压，未做系统安装。[一手／本仓实测]
 
-探索回执：这是核心“按需理解与接管”回扫后的定向新意试验，不是新增全网热榜；前序核心接管问题回扫读过作者、[HN讨论](https://news.ycombinator.com/item?id=50151036)及[中文V2EX](https://www.v2ex.com/t/1248455)可见回复；两帖讨论理解与接管，不是Jiti独立采用证据。核心00／01已有相同选择的材料不重复改写。此次只核固定源码、依赖并跑确定性接口，不声称新增社区共识或当前强Agent净收益。[研究]
+社区讨论与边界：代码理解与接管背景参考 [HN 讨论](https://news.ycombinator.com/item?id=50151036)与 [V2EX 讨论](https://www.v2ex.com/t/1248455)（两帖讨论通用理解与接管，非 Jiti 独立生产采用样本）；本节仅核对固定源码、依赖与确定性接口。[研究]
 
 ## VibeWise：学习项目按需开，reset不是关闭
 
@@ -149,8 +149,6 @@ Claude几行是实际Python hook输入输出，不是Claude客户端加载或模
 可照用的选择是：先在可恢复的学习项目用[官方安装入口](https://github.com/nykooi1/vibe-wise/blob/eefb53df406ab89e31444684ff32c1df205221f8/README.md)，明确learn；赶交付要暂停时确认profile实际为paused，再开新会话核恢复状态。reset是重新入门，真实笔记仍须按helper预览后确认；不要为退出而重置。卸载不会删除项目学习笔记，也不证明当前会话已加载的上下文被清除。[研究／一手]
 
 本轮用独立HOME／CODEX_HOME和Codex CLI0.163.0实跑本地marketplace添加、插件安装、重复安装、移除及marketplace撤回；技能文件与固定源码一致，撤回后注册／缓存清空，项目源文件与合成笔记字节不变。11项真实hook边界检查通过；上游40测38过，2项“无Git目录”前提被环境祖先Git标记破坏，未改环境或产品来凑全绿。源码用路径遍历而非Git命令，Git搜索上界设置不能修这个前提。Claude客户端不在环境中，未安装；学习提升、时间／代码质量收益及真实对话中的pause行为均未验。[本仓实测]
-
-探索回执：本次是已有P90候选的定向上手；读固定README、许可、两端manifest、Learn／reset／恢复源码和开发测试说明。GitHub issues只获索引，未据此声称独立用户效果；不新增社区共识或前沿领先结论。[研究]
 
 ![VibeWise保存试用输出的真实终端截图：安装撤回、paused不返回上下文、reset重新激活，并保留上游两项失败](../img/2026-10-23-vibewise-trial.png)
 
@@ -176,7 +174,7 @@ GitHub累计星数、近期提交和HN／V2EX讨论只补关注及活动信号�
 - **Cursor环境先行**：[7-30环境复盘](https://cursor.com/blog/cloud-agent-environment)用统一CLI／supervisor处理运行入口，单写Skills改善有限；[9-23成本复盘](https://cursor.com/blog/improved-token-efficiency)是多项harness改变的组合，不能只抄缩短提示就承诺省钱。[一手：自家生产；研究]
 - **OpenCode可选模型执行器**：[Vinext](https://blog.cloudflare.com/vinext/)是较早成熟先例，作者仍用架构判断、测试和浏览器反馈纠错，不作当前最高水平认证。[V2文档](https://opencode.ai/v2/docs/migrate-v1/)说明V1/V2发行轨并行，但安装默认不隔离并存；先核主版本、provider及插件兼容；[V2EX Go讨论](https://s.v2ex.com/t/1250404)中的消耗个案带插件和模型组合，不能归因裸执行器。安装和当前V2连续二改本仓未试。[一手／社区／研究]
 
-探索回执：10-22新核官方调查原图／问卷数据、产品契约、GitHub活动及中文双持／Go原帖；旧做事者复盘和[HN理解代码讨论](https://news.ycombinator.com/item?id=50151036)重读，不冒称新发现。另读[V2EX接管问题](https://www.v2ex.com/t/1248455)可见回复，部分正文缺失；Reddit局部抓取失败，linux.do本轮仅检索、X原帖不可读，不采信其摘要投票或未核事件。没有新客户端或模型运行，不调整核心差距分。[研究]
+社区讨论与边界（2026-10-22 核）：综合官方问卷数据、产品契约、GitHub 活跃度，以及 [HN 代码理解讨论](https://news.ycombinator.com/item?id=50151036)与 [V2EX 接管讨论](https://www.v2ex.com/t/1248455)。[研究]
 
 ### 代表机制的采用证据与边界
 
@@ -188,8 +186,6 @@ GitHub累计星数、近期提交和HN／V2EX讨论只补关注及活动信号�
 - **语义MCP**：[Luca](https://www.lucavallin.com/blog/how-i-actually-use-claude-code)自述为声明与调用位置明确指定Serena，否则它可能闲置；[10-16中文短试](https://www.v2ex.com/t/1249379)未感明显差异，语言、规模与版本缺失，无法互比。只在同名符号身份、声明或引用查询有具体缺口时试，原生搜索或已有LSP足够就不加；技术限制沿用[上下文工具记录](2026-10-13-context-tool-choice.md#serena原生引用存在但封装过滤漏掉)。本仓未安装运行，其他项目对LSP集成的取舍不作为Serena效果证据。[社区／研究]
 
 各机制的跨项目采用率、可比满意度及完整净收益仍未知；stars只作发现信号。客户端主专题分别见[Claude](../01-agents/claude-code.md)、[Copilot等入口](../01-agents/README.md)、[Codex](../01-agents/codex.md)、[Cursor工作流](../07-workflows.md)与[OpenCode](../01-agents/open-source-agents.md#opencode规划与撤回边界)，不因入口前移升级推荐等级。[研究]
-
-探索回执：本次按阶段审计复用已有来源，再核Krupa、Luca、Faruk、V2EX两条原帖与Superpowers固定Skill；不是新的全渠道回扫，没有新增安装、模型或GUI试验。[研究：10-23 UTC+8]
 
 ## 模型与反馈组合：现成契约能帮到哪一层
 
@@ -275,7 +271,7 @@ example本来不是精确业务断言，这不是工具缺陷。[默认检查范
 
 仅试了preview/rule准备步骤，隔离HOME与最小环境，没有模型runner、session或host Agent调用；telemetry源码默认关闭，未做网络跟踪，不声称零外连。没有实际审PR、检测缺陷或减轻人审的本仓效果证据。[本仓：验证范围]
 
-探索回执：读官方固定实现／Skill／发行、上述使用者原帖与修复PR；[V2EX](https://www.v2ex.com/t/1248137)及[Reddit](https://www.reddit.com/r/codex/comments/1x9t6o1/does_anyone_even_review_code_anymore/)补评审负担与反方，不充当OCR效果评测。V2EX另一原帖正文不可读、部分GitHub网页失败后读同源固定文件；pair-review／herdr-reviewr未找到足够独立近期采用，不硬加候选。没有完整发现分母，不报全网漏检率或最优。[研究，10-23 UTC+8]
+社区讨论与边界（2026-10-23 核）：除官方实现与使用者修复 PR 外，评审负担与反方反馈参考 [V2EX](https://www.v2ex.com/t/1248137) 及 [Reddit](https://www.reddit.com/r/codex/comments/1x9t6o1/does_anyone_even_review_code_anymore/)（不作 OCR 效果评测）。[研究]
 
 ![OpenCodeReview保存试用输出的真实终端截图：Git变更有两项而preview漏掉src/a.go，对账记录指出缺项](../img/2026-10-23-ocr-input-coverage.png)
 
@@ -313,8 +309,6 @@ example本来不是精确业务断言，这不是工具缺陷。[默认检查范
 采用时，让Agent提供片段引用、变更说明与关键断言，人从固定diff核对解释；若需要自动发现关系或图形点击能力，先试相应GUI，不从本例升级。本仓不因此要求所有评审另建画布。[研究：条件采用]
 
 最小环境、隔离HOME/XDG/state，DO_NOT_TRACK=1；启动前读取实际resolved config，确认summarize.enabled=false。未用Ask、login、trace、connect、share或模型。遥测／崩溃上传的退出设置不等于已验证零外连；原始状态及服务鉴权不公开。首次跨执行调用ECONNREFUSED，改在同一普通执行调用内启停与请求后成功，具体原因未知，未提权或改sandbox。[本仓：运行范围]
-
-探索回执：读官方发行、headless/API实现、隐私与摘要配置、HN原评论及GitHub使用者问题；中文渠道复用本轮V2EX评审负担讨论，未找到Whiteboard独立中文实用效果对照。未补模型或GUI试验，不按star或图示宣称最佳。[研究]
 
 ## Context7：精确版本查询实试
 
@@ -408,8 +402,6 @@ v1返回偏API描述，没有完整满足嵌套示例要求；v2包含示例。�
 Quickstart与Code Basics的部署下一步都指向 `docs_typescript/running-in-teams.txt`，本次返回404；全文保留 `running-in-teams.txt` 这一相对链接名，也没有对应部署节；它相对全文URL解析的目标不同，本轮未测试，不称同一404。遇到这种断口应回官方导航找替代入口，不能把“已读full”当部署前提已齐；本轮止于查文档，未继续搭建。[本仓负结果]
 
 响应修改日期不是SDK兼容声明；本次未取得目标工程安装版本，也未在所取索引发现精确包版本锁。Agent交回适用语言、调用与待解链接，人核项目版本和必要前提；选页缺相关上下文就补章节，无法对应则回固定源码／正式API参考。[经验：采用／撤回]
-
-探索回执：读提案作者、Microsoft发布说明与实际文档、具名实践者、HN和linux.do原帖；根索引可能包含流程指示，始终只作外部资料而非本次授权。截图为真实公开页面，不是生成图、SDK运行或模型回答。无当前代际同题质量对照，保持候选机制，不改页面差距。[研究]
 
 ## RTK：输出变短与恢复能力分开选
 
@@ -542,8 +534,6 @@ openspec validate --specs --strict
 复现脚本需已安装的 1.14.3 CLI，自己只创建临时合成项目；不自动安装、不跑模型、不清理目录，每个子命令限时45秒。脚本覆盖上述正反分支并保留带退出码的输出。[经验；[可复制复现脚本](../../experiments/replay_openspec_handoff.py)]
 
 注意两条路径不同：本次实跑的是确定性 CLI archive；生成的 `/opsx:archive` Skill 则指导 Agent 先评估同步、可选择不同步，再移动目录，`/opsx:sync` 是 Agent 编辑。不能把前者的场景遗漏拦截直接算成后者的运行保证。[一手：本次生成 Skill；未运行 Agent 路径]
-
-探索回执：读官方固定文档／源码、英文团队原文、V2EX及Reddit原帖；linux.do本轮命中转引未作原帖证据。GitHub main历史页缓存较旧，改以发布页与固定发行SHA核实现。不采UVIK的50题排名，既有研究已记录日期及原始材料问题；不因star或数量目标提升评级。[研究]
 
 ## pwasm：把已合入的兼容工作交给真实消费者
 
@@ -725,8 +715,6 @@ export CHUB_DIR="$PWD/chub-data" CHUB_TELEMETRY=0 CHUB_FEEDBACK=0
 
 安装包registry SHA1为`39fad45082d70f0067c352024b96eca20ba0e77c`；Node24.19.0、安装脚本关闭。未配置MCP、未运行feedback命令、未改用户全局配置；环境变量关闭该包遥测／反馈，未做抓包证明。仅确认CLI存储、跨进程读取和文件交接，不宣称Agent理解、模型收益、跨版本正确或胜过普通项目文档。[本仓实试]
 
-探索回执：核官方GitHub／npm、源码、GitHub issue与中文原帖，当前核对截至10-24；中文讨论是旧发现线索，近期独立采用与净收益仍未知，不把新近核实写成新发布。[研究]
-
 ## Lychee：改完文档，验链接能否落到那一节
 
 **多页改标题后，给 Agent 加一次离线深链检查；单个已知链接仍可直接沿 GitHub 页面核对。** 本仓已有检查器确认文件存在，却不检查片段锚点。Lychee 0.24.2 补上的是这层反馈，不是事实核查、内容新鲜度或外链可用性；无需为此安装整套 Agent Skill、Hook 或新全局门。[本仓实际采用／选择]
@@ -770,8 +758,6 @@ lychee --offline --include-fragments --no-progress --format json \
 运行态另行按需求分流：OMP 集成 DAP 的暂停、变量、线程与子会话；[Cursor Debug Mode](https://cursor.com/docs/agent/debug-mode)提供假设驱动插桩与复现。已被原生日志／trace 定位的问题继续修，不为功能表换工具；本轮没运行 DAP，不把七月已关闭的 JS／TS 调试问题 #5984 当当前仍坏。
 
 **依据**：[一手：固定实现] [OMP LSP](https://github.com/can1357/oh-my-pi/blob/0b5c27ab24719c86a5986b95ee55f4e75bc1aaa0/packages/coding-agent/src/lsp/tool.ts#L599-L797)、[模型提示](https://github.com/can1357/oh-my-pi/blob/0b5c27ab24719c86a5986b95ee55f4e75bc1aaa0/packages/coding-agent/src/prompts/tools/lsp.md)、[DAP 文档](https://github.com/can1357/oh-my-pi/blob/0b5c27ab24719c86a5986b95ee55f4e75bc1aaa0/docs/tools/debug.md)；[真实任务] [Actual 迁移需求](https://github.com/actualbudget/actual/issues/1483)；[使用者] [十月实际使用](https://github.com/can1357/oh-my-pi/issues/15618)、[提示与实现不符](https://github.com/can1357/oh-my-pi/issues/15857)、[七月故障及关闭](https://github.com/can1357/oh-my-pi/issues/5984)、[HN 正反反馈](https://news.ycombinator.com/item?id=48994611)、[中文真实使用讨论](https://linux.do/t/topic/2260153)与[七月扩展取舍](https://linux.do/t/topic/2637702)；核实 2026-10-26 UTC。
-
-探索回执：按手册§3与既有来源名册读 Cursor、Claude Code 官方近期工程／评审文章，HN、Reddit、linux.do 原帖和 OMP／Trace／reviewer-agent 开源实现；相关主题优先近 3–6 个月，既有 Cursor Debug Mode 用作成熟基线。HN Algolia 读取失败，HN 网页原帖可读；未取得 X 原帖，不用转载补成已读。本节只交真实 OMP 预览与条件取舍，其他候选留在本地队列，不堆进正文；未形成可比任务对照，最高水平未知。
 
 <a id="review-scope-before-retry"></a>
 ## 评审重试：未变不等于已审，先核前轮覆盖

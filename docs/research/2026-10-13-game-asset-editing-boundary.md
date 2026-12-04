@@ -103,8 +103,6 @@
 
 **验收到哪里：** [资源验收说明][course-art-readme]记录：v1真实浏览器已看见三图，完成三赛道切换、练习自动选训练、进赛与返回；v2做海岸同卡视觉复验；最终整合版另核三卡加载、进赛与退出大厅，本文前后截图仍只用于图片二改对照。处理／DOM生命周期／构建输入／Worker路由有[离线测试][course-art-tests]；显式派发 `load/error` 不算真实浏览器网络失败实测。手机／短屏、真实加载失败、任意损坏图片、玩家收益和发布端尚未验，截图为兼容模式，不能代替WebGL赛中质量。[一手：实际验收与测试范围]
 
-**探索回执：** 截止2026-10-23，复核上述官方包页与条款、固定项目源码／母版／提示词和实际大厅图；本轮是已有研究的实作续接，未另跑模型榜或社区全渠道搜索。读者可借这条“语义与图像分层、缩图验收触发二改”的做法，不应据此选出普遍最好的图像模型。[研究]
-
 [course-art-manifest]: https://github.com/dbvv1/Star-Rush-Reborn/blob/07e18395bff8a172f7d552ccae0f6cefe7458fce/assets/course-art/manifest.json
 [course-art-prompts]: https://github.com/dbvv1/Star-Rush-Reborn/blob/07e18395bff8a172f7d552ccae0f6cefe7458fce/assets/course-art/PROMPTS.md
 [course-art-processing]: https://github.com/dbvv1/Star-Rush-Reborn/blob/07e18395bff8a172f7d552ccae0f6cefe7458fce/prepare-course-art.py

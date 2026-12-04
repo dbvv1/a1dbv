@@ -8,23 +8,23 @@
 
 研究以会改变具体开发决策的问题为单位，不能用工具、文章或记录数代替结果。配置与源码证明机制，实际使用及后续修改才能支持净收益；同一来源的文章、视频和仓库不算独立样本。主干正文保留可采取的建议、主要依据与一句关键限制，本目录保存固定来源、反证与验证范围。
 
-## 开放式探索（M6）
+## 开放式探索
 
 采用方法见 [25 AI 探索任务](../25-ai-exploration.md)；[产品与评测依据](2026-10-15-exploration-evidence.md)记录固定实现、反例与适用边界，[三类纸面案例](2026-10-15-exploration-cases.md)检验方法能否导出条件约束。
 
-## 游戏动态事实表（阶段 F）
+## 游戏动态事实表
 
 统一入口在此，事实行留在各 WP 的既有记录中，避免把同一价格和条款复制成两份真相。每行记录具体事实、来源、核实日期、采用影响与下一次复核日期／触发；2026-11-14 是建议文档复核点，实际选型、付费、换模型或发行更早发生时提前复核，不表示已建立自动监控。固定 SHA 的历史机制与当前服务事实分开。
 
-| 范围 | 事实表与来源记录 | 本轮覆盖状态 |
+| 范围 | 事实表与来源记录 | 覆盖范围与边界 |
 |---|---|---|
-| 2D 型号、透明输出、价格与模型许可 | [WP2](2026-10-14-game-wp2-2d-assets.md) | 本端补核已交付；35 行，含像素工具及条款生效窗口，失访项保留限制 |
-| 3D 服务、权重及程序处理 | [WP3](2026-10-14-game-wp3-3d-assets.md) | 本端补核已交付；22 行，价格／合同冲突及权重失访不默认放行 |
-| 动画／绑定 | [WP4](2026-10-14-game-wp4-animation.md) | 本端补核已交付；22 行，含融资门槛与自动化限制 |
-| 材质／特效 | [WP5](2026-10-14-game-wp5-material-effects.md) | 本端补核已交付；15 行，保留地区价格与训练条款冲突 |
-| 音频 | [WP6](2026-10-14-game-wp6-audio.md) | 本端补核已交付；20 行，通知期不作供应 SLA |
-| 视频及遗漏商业候选 | [WP7](2026-10-14-game-wp7-video.md) | 本端补核已交付；16 行，原厂条款／地区失访维持条件排除 |
-| Unity 原生生成器 | [WP9](2026-10-14-game-wp9-engine-handoff.md#84-动态事实表) | 本端补核已完成；具体账户点击条款仍未读取，商业生产不默认放行 |
+| 2D 型号、透明输出、价格与模型许可 | [WP2](2026-10-14-game-wp2-2d-assets.md) | 已归档：35 行，含像素工具及条款生效窗口，失访项保留限制 |
+| 3D 服务、权重及程序处理 | [WP3](2026-10-14-game-wp3-3d-assets.md) | 已归档：22 行，价格／合同冲突及权重失访不默认放行 |
+| 动画／绑定 | [WP4](2026-10-14-game-wp4-animation.md) | 已归档：22 行，含融资门槛与自动化限制 |
+| 材质／特效 | [WP5](2026-10-14-game-wp5-material-effects.md) | 已归档：15 行，保留地区价格与训练条款冲突 |
+| 音频 | [WP6](2026-10-14-game-wp6-audio.md) | 已归档：20 行，通知期不作供应 SLA |
+| 视频及遗漏商业候选 | [WP7](2026-10-14-game-wp7-video.md) | 已归档：16 行，原厂条款／地区失访维持条件排除 |
+| Unity 原生生成器 | [WP9](2026-10-14-game-wp9-engine-handoff.md#84-动态事实表) | 已归档：具体账户点击条款仍未读取，商业生产不默认放行 |
 | Steam 披露、Playtest 与发行流程 | [WP12](2026-10-14-game-wp12-indie-roadmap.md#六阶段-f-动态事实补核2026-10-14) | 三篇官方公开正文已补核；非实际后台审核 |
 | 风格训练与模块商业条件 | [WP8](2026-10-14-game-wp8-style-consistency.md)、[WP10](2026-10-14-game-wp10-client-modules.md)、[WP11](2026-10-14-game-wp11-gameplay-architecture.md) | Scenario 训练资格、UE issue 状态与 Opsive 采购冲突补核；固定历史源码不重算 |
 | 跨领域授权及发布渠道 | [WP1](2026-10-14-game-wp1-licensing.md) | 已补 Meshy／Eleven Music／Suno及新增候选、四类平台门槛；具体订单／失访合同不代签约清权 |
@@ -96,6 +96,53 @@
 | [2026-10-13-review-inputs.md](2026-10-12-baml-and-review.md#后续任务相同-brief-与过期接口)（已合并） | 三，兼二 | 08/09：用原请求/验收作独立判据；接口变化更新剩余计划，不默认加reviewer/spec | 固定执行/brief路径、#2450/#2470无闭环、#2086小补丁与实验夹具；文件存在和权威答复混杂，无原rollout和成本净效应 |
 | [2026-10-13-session-usage-metrics.md](2026-10-13-session-usage-metrics.md) | 二，兼四 | 02/17（迁移现工具页建议）：区分费用归因、记账增长、整轮吞吐和解码速度；额度用原生状态 | ccusage与Codex固定字段/emit/持久化及回归阅读，去重/cache-write两修复链；未运行上游或读取私人日志 |
 | [2026-10-13-slopcodebench.md](2026-10-13-slopcodebench.md) | 三 | 20/22/24：Regression来源分类≠新增退化；区分会话/规格/反馈条件并先核判定器 | 固定runner/题库/第三方审计核查；原断言24排列和原复制函数实测；无原campaign绑定/模型成绩重算 |
+
+## 分册与后续新增研究索引（2026-10—11）
+
+以下 33 篇记录涵盖早期基线审计、长篇研究拆出的独立分册，以及 2026 年 10 月下旬至 11 月新增的专项实证：
+
+### 工程主干：早期基线、分册与专项实证（19 篇）
+
+| 记录 | 对应主题与核心证据 |
+|---|---|
+| [2026-10-10-audit.md](2026-10-10-audit.md) | 早期主干审查：模型／Effort 定价、Output Styles、Memory 与 Agent SDK 契约核对 |
+| [2026-10-10-catalog-compare.md](2026-10-10-catalog-compare.md) | 目录对比页面验收：95 项离线检查与 102 个数值字段 Decimal 对账 |
+| [2026-10-10-codex-continuity.md](2026-10-10-codex-continuity.md) | Codex 连续性：状态恢复、配置导入合并、入口权限与模型选择边界 |
+| [2026-10-10-pi-trim.md](2026-10-10-pi-trim.md) | 提示词裁剪反例：输入减少 20.66% 但因缓存命中变化导致估算成本反升 5.51% |
+| [2026-10-11-codex-cookbook.md](2026-10-11-codex-cookbook.md) | 官方 Cookbook 与评测门槛：修复循环触发条件与 grader 数值／次序盲区 |
+| [2026-10-12-development-feedback.md](2026-10-12-development-feedback.md) | 开发反馈分册：前端视觉自修、连续主轨验收与测试选择执行边界 |
+| [2026-10-12-development-maintenance.md](2026-10-12-development-maintenance.md) | 持续维护分册：跨版本消费者兼容、故障传播证据与异步上下文豁免 |
+| [2026-10-12-development-migrations.md](2026-10-12-development-migrations.md) | 迁移分册：数据写入权威保护、窄契约回归与框架迁移顺序 |
+| [2026-10-12-development-stateful-diagnostics.md](2026-10-12-development-stateful-diagnostics.md) | 有状态应用诊断分册：逐人状态保持与生成服务故障归因证据 |
+| [2026-10-12-development-workflow-validation.md](2026-10-12-development-workflow-validation.md) | 工作流验证分册：既有流程改组的身份保持与跨环节分项验收 |
+| [2026-10-22-frontier-trials.md](2026-10-22-frontier-trials.md) | 前沿工具上手核查：代码图导航、评审负担、浏览器与终端新工具实试边界 |
+| [2026-10-23-existing-patch-acceptance.md](2026-10-23-existing-patch-acceptance.md) | 现成补丁接收实证：`python-dotenv` 原子替换与 `fsync` 耐久落盘边界 |
+| [2026-10-23-real-coding-demo.md](2026-10-23-real-coding-demo.md) | 真实公开项目修复重放：Oil UI CSS 字符串续行解码故障定位与 CLI 回归 |
+| [2026-10-23-sqlite-migration.md](2026-10-23-sqlite-migration.md) | SQLite 多步升级实证：`sqlite-utils` 重建表外键检查与失败回滚保护 |
+| [2026-10-26-context-reload-scope.md](2026-10-26-context-reload-scope.md) | 上下文重读边界：分块读取与全量重读循环对累计输入 token 的真实影响 |
+| [2026-10-26-mcp-dispatch-boundary.md](2026-10-26-mcp-dispatch-boundary.md) | 本地只读 MCP 安全边界：覆盖实际 dispatcher 与兼容入口而非仅查 `tools/list` |
+| [2026-10-29-agent-reach-trial.md](2026-10-29-agent-reach-trial.md) | Agent-Reach 平台读取试验：公开渠道抓取缺口与动作级验收 |
+| [2026-11-01-pytest-receptor-counts.md](2026-11-01-pytest-receptor-counts.md) | 测试报告器计数保真：`pytest-receptor` 收集阶段错误的统计口径核对 |
+| [2026-11-10-context-case-evidence.md](2026-11-10-context-case-evidence.md) | 上下文管理下沉个例：压缩与新会话切换的局部案例及适用边界 |
+| [2026-11-10-migration-case-evidence.md](2026-11-10-migration-case-evidence.md) | 迁移路线下沉个例：历史迁移路径、局部回归结果与未覆盖范围 |
+| [gpt-62-switch-evidence.md](gpt-62-switch-evidence.md) | 模型切换对照证据：GPT-6.2 与 6.1 同仓库五工单耗时、重试与推理档位拆解 |
+
+### 游戏开发：WP10/WP11 分册、Unity 专题与 3A 架构实证（12 篇）
+
+| 记录 | 对应主题与核心证据 |
+|---|---|
+| [wp10-content.md](wp10-content.md) | WP10 内容与客户端分册：输入模式、UI Toolkit、本地化、存档迁移与合作续局 |
+| [wp10-motion.md](wp10-motion.md) | WP10 运动与反馈分册：3D 角色起停／转向契约、打击反馈、街机车辆与遮挡音频 |
+| [wp11-aiming.md](wp11-aiming.md) | WP11 瞄准与命中分册：输入意图、射程定位、接触判定与手柄陀螺／辅助边界 |
+| [wp11-camera.md](wp11-camera.md) | WP11 镜头与关卡进度分册：构图可读性、遮挡裁剪、整套关卡二改与重试成本 |
+| [wp11-combat.md](wp11-combat.md) | WP11 战斗与 AI 搜索分册：选敌、意图预告、卡牌构筑闭环与敌人失视搜索循环 |
+| [2026-10-23-game-worth-trying.md](2026-10-23-game-worth-trying.md) | 游戏方向新工具与作品核查：Battle Drones、Riposte、Formula Minus One 与 `pxl` |
+| [2026-10-26-animation-runtime.md](2026-10-26-animation-runtime.md) | Unity 角色动画运行时依据：Animator、Animancer 与 Motion Matching 选型源码核对 |
+| [2026-10-26-content-authoring-tools.md](2026-10-26-content-authoring-tools.md) | Unity 内容作者工具依据：UI Toolkit 自定义 Inspector、Tri／Alchemy／Odin 对照 |
+| [2026-10-26-level-design-and-encounters.md](2026-10-26-level-design-and-encounters.md) | 关卡与遭遇设计依据：灰盒体块节奏、LDtk 语义源与遭遇导演边界 |
+| [2026-10-26-physics-interaction.md](2026-10-26-physics-interaction.md) | 物理道具与机关依据：`ConfigurableJoint` 抓取驱动、质量比与高速穿透防护 |
+| [2026-10-26-scene-rendering-and-lighting.md](2026-10-26-scene-rendering-and-lighting.md) | Unity 场景渲染与光照依据：URP 主光／阴影、APV Lighting Scenarios 与两档画质预算 |
+| [2026-11-27-aaa-fps-architecture-and-judge-teardown.md](2026-11-27-aaa-fps-architecture-and-judge-teardown.md) | 商业 3A FPS 与前沿 Web 3D 架构拆解：1P/3P 分离、WebGPU 管线与防自欺双裁判规范 |
 
 ## 为什么这样合并
 

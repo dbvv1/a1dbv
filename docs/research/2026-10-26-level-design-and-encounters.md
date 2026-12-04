@@ -35,5 +35,3 @@
 固定 LDtk 样例 `app/extraFiles/samples/Typical_TopDown_example.ldtk` 的 jsonVersion 为 1.5.3，含三个关卡。用标准库 json 读取首关，Collisions 网格 32×16，512 个值中 200 个墙值、312 个空值；该层自动图块 536 个，Entities 层 8 个实体。图块数与碰撞格数不同，不能逐渲染图块推理占用。
 
 在内存深拷贝中清空每层的 autoLayerTiles／gridTiles，比较每层标识、intGridCsv、实体 iid／类型／位置／字段投影，保持相等，断言通过。这个窄试用只证明样例 JSON 能分离读取，并未证明编辑器重新生成、引擎导入器或游戏碰撞保持正确；原文件未改，未分发样例资产。
-
-探索回执（截止 2026-10-26）：覆盖 Unity／Epic／LDtk 官方、GDC 2025 创作者原稿、固定开源源码、Reddit 两类实际问题及中文作者复盘；GDC 大 PDF 的网页读取因大小失败后正常下载读取，未绕过访问拒绝。工具原生效率、真人节奏与“全行业最强”未知，不用页面检查补齐这些结论。

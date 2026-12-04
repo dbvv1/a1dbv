@@ -188,8 +188,6 @@
 
 **采用边界。** 只清本次已返回、由调用者持有的数组；库内部尚未返回结果时的分配异常以及 Query／默认 filter 自身的销毁不在这项修复内。两次已观察的浏览器崩溃路径失败数都是 0，不能据这处泄漏解释或宣称修好它们。更高版本若已修复，先在本项目成功／局部／失败输出与异常出口上回归，再撤本地适配；Unity NavMesh 与 UE 导航不照抄这些 JS 对象 API。
 
-探索回执：2026-10-27（UTC）定向核官方固定源码、当前 main 与 changelog，复用实际消费者和非作者 CPU 复核；npm 网页本次返回 403，未取得新的发行版列表。原导航选型的游戏作者实践、中文／引擎比较与日期沿前五节，本项不重做导航栈选型。候选仍为本地实现，未提供未发布提交的公开链接。
-
 <a id="s21-1"></a>
 ## 受限动作补研：开放意图不等于更强战斗 AI
 
@@ -589,8 +587,6 @@ OpenRA `release-20250330`固定`b4f3d8ae02b6bd6f4a3a5441e6d0daf7c5073787`，[实
 
 [研究；未执行] 05已给场景与有序事件轨迹；接真实实现后，分别核纯规则、原生感知／导航和真人可读性。故意加入失视读实时位置、旧声音续满预算、不可达永久Running，确认断言会失败。本轮不另写参考FSM自证：没有项目实现时只会证明自己的规则与断言一致。游戏智力、逃脱公平感与AI二改收益仍待验。
 
-**探索回执：** 截至2026-10-23，读Ubisoft／TDM团队2024–26原文、TDM官方镜像固定链、Unity／Epic文档、制作人博客、Reddit正反与机核原文；Indienova／知乎定向检索未取得更强同题实作。另一篇机核算法综述正文cache miss，不采其摘要作实现证据；无付费、引擎、模型或用户电脑运行。[研究]
-
 <a id="p126-immunity-contract"></a>
 ## P126 净化之后为什么仍掉血：状态与伤害的入口不同
 
@@ -624,5 +620,3 @@ OpenRA `release-20250330`固定`b4f3d8ae02b6bd6f4a3a5441e6d0daf7c5073787`，[实
 - [README](https://github.com/No78Vino/gameplay-ability-system-for-unity/blob/801735292820a6de9dd1abbac0e2139025840a61/README.md)提示测试覆盖不足、依赖付费 Odin Inspector；[代码MIT许可](https://github.com/No78Vino/gameplay-ability-system-for-unity/blob/801735292820a6de9dd1abbac0e2139025840a61/LICENSE)不消除第三方依赖成本。[研究] 本次仅作机制参照、未安装／运行；已有它就核这些入口与反馈，不因一个净化需求采用整套移植。没有验证真实发行游戏采用或断言其为当前最佳框架。
 
 [一手] UE公开[UImmunityGameplayEffectComponent](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/GameplayAbilities/UImmunityGameplayEffectComponent)定义为阻止其他 GameplayEffectSpec 施加，instant效果自身不能持续授免疫；[Gameplay Effects](https://dev.epicgames.com/documentation/unreal-engine/gameplay-effects-for-the-gameplay-ability-system-in-unreal-engine?lang=en-US)区分instant执行与持续效果入活容器。[研究] 已用GAS沿原生机制核配置；免疫组件不自动等于清旧、暂挂或拦截绕过GAS的自定义伤害。
-
-**探索回执与限制。** 截至2026-10-23，核SPD开发日志与固定源码、Unity原帖、EX-GAS README／固定源码、Epic公开文档；SPD 2025 Reddit讨论仅检索摘要、原帖获取失败，不采用为玩家失败证据。未安装、未跑Unity／UE／游戏，无观感、性能或模型收益实测；最高水平未知，本项只补已识别的选择缺口。[研究]

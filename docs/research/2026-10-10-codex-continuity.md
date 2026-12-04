@@ -359,8 +359,6 @@ Codex [#46468](https://github.com/openai/codex/issues/46468#issuecomment-6081657
 
 **判定为保留原生，候选效果证据不足。** 本轮确认实际配置与可见分母，不改模型或harness评级。未取得全部尝试的精确目标评分、成本版本、人工投入、留出或后续修改；P44整体未完成。未运行应用／模型、登录或访问私人轨迹，公开页面时区未核的Started字段不作UTC换算。[研究]
 
-独立复核：全新上下文核原文、论文及两臂公开配置／Overview，并复算320行快照；限定通过。报告标识`p44-public-reconciliation-independent-review-20261021`，SHA256 `9c9fb78881c01075fb23c7468126057dfa01903fea2aed5e76b4554b509d1450`；最终树离线另验，非模型复测。[研究]
-
 追加单条Verifier反例经独立云浏览器复核；报告标识`p44-trial-detail-independent-review-20261021`，SHA256 `7b05812a888944ae8cb66d9fd02f139bda7a0657890fff0cfd0521f7d612ec87`。前一树完整离线已过，补此证据后实际最终树重新验收，不沿用旧树通过。[研究]
 
 ## P81：桌面Work与Codex按视图和执行契约选择
@@ -375,8 +373,6 @@ Codex [#46468](https://github.com/openai/codex/issues/46468#issuecomment-6081657
 **独立体验只校准问题，不证明内部实现一致。** [Willison 8-30原文](https://simonwillison.net/2026/Aug/30/understanding-chatgpt-work/)后文主要讨论Work Cloud，不能当同桌面严格A/B；[HN原讨论](https://news.ycombinator.com/item?id=49504625)可见切换与本机状态混淆；[Reddit同题](https://www.reddit.com/r/codex/comments/1w6k8tu/whats_the_diff_between_chatgpt_work_and_codex/)评论对审批、沙箱和harness的归纳相互冲突。已读原帖，不采用“只有UI不同”或“Work只能云端”的泛化。[社区／研究]
 
 默认保留可靠入口，按需要的视图选择；必要上下文、工具或质量门未承接时撤回迁移。仅核文档与公开体验，未运行客户端切换或同任务效果比较，不新增探针。[研究]
-
-独立复核（2026-10-22）：实际六文件修复Hook范围、check结论与测试汇总矛盾、P79结果主语后接收；仅核原文和精确提交元数据，不代表效果实验通过。[研究：审阅范围]
 
 ## 冷恢复的保存设置：0.164.0窄修订
 

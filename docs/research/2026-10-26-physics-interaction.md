@@ -32,5 +32,3 @@
 - [关节稳定性](https://docs.unity3d.com/6000.0/Documentation/Manual/RagdollStability.html)、[AddForce](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Rigidbody.AddForce.html)、[材料组合](https://docs.unity.com/en-us/engine/6000.0/manual/physics-section/physics-overview/collision-section/collider-surfaces/combine)：对应尺度／质量／solver、冲量与速度变化、接触双方摩擦规则。未把文档建议数字写成通用最优设置。
 - [Reddit，2026-03 持物振荡原帖](https://www.reddit.com/r/Unity3D/comments/1rpax1t/any_advice_on_how_to_get_items_grabbed_in_front/)：读原作者 spring joint 使用描述及评论中的阻尼、Lerp、关节／施力方案。它们控制承诺不同，不能作为同效配方混用；未复现作者场景。
 - [中文公开练习](https://github.com/liangbinhi/Unity-Object-Pickup-System/tree/beb757dc1c2f207c8cddaa94ba8eff5fa11c56ad)，SHA `beb757dc1c2f207c8cddaa94ba8eff5fa11c56ad`，2026-03-28：已读 README、ObjectGrabbable.cs 和 PlayerPickUpDrop.cs，输入侧 Raycast、物体侧关重力并在 FixedUpdate 用 Lerp＋MovePosition。Drop 直接重力 true，选层不自动提供完整遮挡策略。未见 LICENSE，因此只做阅读比较，不复用代码；作者将项目定位为练习展示，不把它贬成故障产品。
-
-探索回执（截止 2026-10-26）：覆盖 Unity／Epic 官方、2025 商用游戏官方玩法、2026 官方开源样例、Reddit 实际调校问题与中文作者源码。部分网页缓存缺失后读正常 Git 源码；没有访问拒绝绕行。未找到足以宣称普通屏幕抓取“行业最强”的同题真实评测，选择依据是适用性与接入成本。
