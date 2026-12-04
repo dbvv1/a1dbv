@@ -39,13 +39,13 @@
 
 **一个目标先在原生入口内完成。** 修复检查中发现的问题并复验，不以交回首版代替完成；多个独立目标的排队、归属和接续成为瓶颈时，再考虑外层派发。缺必要用户决定、授权或资源时暂停依赖动作，不自行放宽边界。见[Codex持续责任](codex.md#长时运行与-dots按能力缺口增加任务)及[Claude Code](claude-code.md)。
 
-**人检查目标、兼容行为和验收覆盖，UI／手感亲自体验。** Agent 可能漏调用方、只满足现有测试，或在资源不可达时给出完成自报。必要资源／数据边界不满足就撤回该入口；更强配置未改善质量，或等待、费用与返工抵消收益，就退回原配置。质量目标明确时可预先升档，不必等一次失败。**[研究：风险与撤回；见 [09](../09-review-and-quality.md)、[22](../22-agent-evaluation.md)]**
+**人检查目标、兼容行为和验收覆盖，UI／手感亲自体验。** Agent 可能漏调用方、只满足现有测试，或在资源不可达时给出完成自报。必要资源／数据边界不满足就撤回该入口；更强配置未改善质量，或等待、费用与返工抵消收益，就退回原配置。质量目标明确时可预先升档，不必等一次失败（风险与撤回见 [09](../09-review-and-quality.md)、[22](../22-agent-evaluation.md)）。
 
 ## 当前最高水平：补齐反馈，再决定换哪一层
 
-**🟡 默认沿用能完成当前质量目标的原生入口，缺哪层就先改哪层。** 对同一已有 Web 仓库的可见问题与后续改稿，近期领先实践把实际运行反馈接回 Agent，而不是靠更换界面保证质量；Google 的[生产 profile 改稿](gemini-cli.md#当前最高水平)、Anthropic 的[真实客户端验证](ide-and-others.md#当前最高水平)与 Shopify 的[行为和同状态画面对照](https://shopify.engineering/helix)提供不同团队的参照。哪款入口整体最好仍未知，主流采用比例也未知；本仓推荐是比较后的可行默认。[一手：团队实践；研究]
+**🟡 默认沿用能完成当前质量目标的原生入口，缺哪层就先改哪层。** 对同一已有 Web 仓库的可见问题与后续改稿，近期领先实践把实际运行反馈接回 Agent，而不是靠更换界面保证质量；Google 的[生产 profile 改稿](gemini-cli.md#当前最高水平)、Anthropic 的[真实客户端验证](ide-and-others.md#当前最高水平)与 Shopify 的[行为和同状态画面对照](https://shopify.engineering/helix)提供不同团队的参照。
 
-**三层可以组合。** IDE 可承载原 CLI，浏览工具可接现有 harness，独立环境也可运行这些组合；选择题是需要改变什么，不是三个产品类别选一个。[一手：[Zed两条路径](https://zed.dev/docs/ai/terminal-threads)、[Nous采用](https://github.com/NousResearch/hermes-agent/pull/81958)；研究]
+**三层可以组合。** IDE 可承载原 CLI，浏览工具可接现有 harness，独立环境也可运行这些组合；核心在于补齐缺失的那一层（参见 [Zed 两条路径](https://zed.dev/docs/ai/terminal-threads)与 [Nous 采用](https://github.com/NousResearch/hermes-agent/pull/81958)）。
 
 | 同一修改缺什么 | 当前选择 | 比较理由、验收与撤回 |
 |---|---|---|
@@ -54,30 +54,31 @@
 | 现有工具接口／循环无法表达持续质量目标，或必须自选模型 | 🧪 先扩展现有 harness，仍不足再迁 Pi／OpenCode 等；不为“可定制”本身迁移 | Browser Use的撤自建与Pi工具契约的维护链给出两面：少维护循环，但新模型仍可能不适配工具。Agent交回全部预期修改及后续改稿，人核漏改与兼容；新接口吞改动、隔离或配置不能接续，就撤回该组合 |
 | 关项目窗口后继续，或离开／关闭当前主机 | 🧪 只关窗口先比较持久host；关主机才选独立远端或托管环境 | VS Code Agent Host与Cursor目标环境解决不同缺口；客户端贡献工具可能仍依赖原窗口。Agent在目标环境走同一验收，人核执行位置、批准与恢复，见[IDE迁移验收](ide-and-others.md#迁移前验四件事)；必要路径不成立就保留原环境 |
 
-**补工具足够，就不自建循环；需要强制质量门时，再定制工作流。** [Browser Use](https://browser-use.com/posts/bitter-lesson-browser-agents)需要的是可编程观察，现成coding harness已经承担循环；[Shopify Helix](https://shopify.engineering/helix)则发现通用LLM的开箱输出难以稳定满足其迁移质量，让每个checkpoint通过行为、同状态画面与代码审查再继续，默认再由人批准。应用到本页Web修改：只缺看见页面先补工具；持续漏旧行为、架构或视觉验收时，把这些要求做成可执行门，而不是再加一段提醒。只有现有入口承载不了这些操作与接续时，才换harness；复审无新增有效发现时应[收敛](../09-review-and-quality.md)，不照搬无限重试。[一手：不同任务的团队复盘；研究：条件迁移]
+**补工具足够，就不自建循环；需要强制质量门时，再定制工作流。** [Browser Use](https://browser-use.com/posts/bitter-lesson-browser-agents)需要的是可编程观察，现成coding harness已经承担循环；[Shopify Helix](https://shopify.engineering/helix)则发现通用LLM的开箱输出难以稳定满足其迁移质量，让每个checkpoint通过行为、同状态画面与代码审查再继续，默认再由人批准。应用到本页Web修改：只缺看见页面先补工具；持续漏旧行为、架构或视觉验收时，把这些要求做成可执行门，而不是再加一段提醒。只有现有入口承载不了这些操作与接续时才换 harness；复审无新增有效发现时及时[收敛](../09-review-and-quality.md)。
 
-**浏览反馈要核实际对象，不只看“已连接”。** Nous的[10-02修复](https://github.com/NousResearch/hermes-agent/pull/131623)处理了状态已换、常驻daemon仍驱动旧浏览器的问题。升级或换环境后，Agent应在隔离的验收目标上证明新页面已接管、旧目标不再被触及，人核目标身份和可见结果。[一手：采用者维护；研究]
-
-**较省token不自动成为新的默认。** Browser Use的[10-14同模型浏览工具比较](https://browser-use.com/posts/best-mcp-servers-to-control-a-browser)未检出质量胜者，较低模型费用与较短等待也不在同一方案上。它能帮助筛工具，不能替代本仓Web修复及二改的验收。[一手：厂商评测；研究]
+- **核实际控制对象**：Nous 的 [10-02 修复](https://github.com/NousResearch/hermes-agent/pull/131623)处理了状态已换、常驻 daemon 仍驱动旧浏览器的问题；换环境后须确认新页面已接管且旧目标不再被触及。
+- **综合质量与等待选浏览工具**：Browser Use 的 [10-14 同模型浏览工具比较](https://browser-use.com/posts/best-mcp-servers-to-control-a-browser)中，较低 token 成本与较短等待不在同一方案上，仍需在自身页面验收。
 
 <a id="能力趋同之后真正的差异在哪"></a>
 
-**迁移后用一项代表性的后续修改再验一次。** 人核实际加载的项目规则、可审补丁、原有兼容行为和可体验结果；把适配与维护也计入，[按总投入决定去留](../decisions/tool-adoption.md#怎么决定留还是退)。不要把老版本的 token 个案当价格或质量预测；[Claude 开销边界](claude-code.md#6-已知问题与社区反馈)与[历史计量](../research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)仅供定位。项目保留可复用的任务说明和验收；各入口的权限、恢复和扩展另核，扩展选择见[按缺口选 Skill／插件](../decisions/skills-and-plugins.md)。本节为[公开证据比较](../research/2026-10-12-community-source-records.md#p54续补缺浏览反馈先补工具迁移后验实际对象)，未运行这些客户端／模型。
+**迁移后用一项代表性的后续修改再验一次。** 核对实际加载的项目规则、可审补丁、兼容行为与体验结果，计入适配与维护成本后[按总投入决定去留](../decisions/tool-adoption.md#怎么决定留还是退)（历史开销定位见 [Claude 开销边界](claude-code.md#6-已知问题与社区反馈)与[历史计量](../research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)，扩展选择见[按缺口选 Skill／插件](../decisions/skills-and-plugins.md)）。
+
+**依据**：[一手] Browser Use、Shopify Helix、Zed 文档与 Nous 维护记录；[研究] [公开证据比较](../research/2026-10-12-community-source-records.md#p54续补缺浏览反馈先补工具迁移后验实际对象)；核实 2026-10-22。
 
 ## 选型建议
 
 | 你的任务或约束 | 起点 | 何时增加或换路 |
 |---|---|---|
 | 复杂、长程、跨模块修改 | 🟡 沿用可验收的 **Codex／Claude Code** 入口；困难任务按[模型与推理档位选路](../decisions/model-roles.md#按任务分配而不是全员一起升档)，保项目检查 | 当前入口无法完成必要操作，或同题比较显示质量／后续修改／总投入有明确收益时再换；见 [15](../15-task-playbooks.md)与[22](../22-agent-evaluation.md) |
-| 已有 JetBrains 工程，需要 IDE 上下文 | 🧪 先核 AI Chat／ACP 能否覆盖必要操作 | 平台、认证或工具路径不兼容时再退回 CLI；CLI 能运行不保证 IDE 集成同配置可用，见 [JetBrains 边界](ide-and-others.md#jetbrainsintellij--rider--pycharm) **[一手；研究]** |
+| 已有 JetBrains 工程，需要 IDE 上下文 | 🧪 先核 AI Chat／ACP 能否覆盖必要操作 | 平台、认证或工具路径不兼容时再退回 CLI；CLI 能运行不保证 IDE 集成同配置可用，见 [JetBrains 边界](ide-and-others.md#jetbrainsintellij--rider--pycharm) |
 | 任务可脱离本机，想减少占用与等待 | 🧪 评估 Codex 云端任务／Claude 云端入口 | 先确认依赖和验收能在该环境运行；需要本机资源时按下方[环境表](#对比矩阵终端--通用-agent)选择 **[研究]** |
 | 等待或预算已成为瓶颈 | 🧪 在当前入口对比候选模型 | 按同一验收分别记录质量、等待、费用与主动工时，再决定是否连 Agent 一起换，见 [02](../02-models-and-cost.md) **[研究]** |
 | 高风险改动，需要第二意见 | 🧪 增加针对明确风险的新上下文评审 | 用新增有效发现与误报核查成本决定保留；同模型与跨模型均可能共享盲点，见 [09](../09-review-and-quality.md#2-评审手段) **[研究]** |
-| 需要自选服务商或本地模型 | 🧪 从 **OpenCode／Qwen Code／Goose** 中选能接所需协议的入口 | 先核工具调用与任务质量，再承担模型服务、适配和升级维护，见 [开源 Agent](open-source-agents.md)与[本地模型](../02-models-and-cost.md#5-本地--开源权重模型) **[一手；研究]** |
-| 代码或任务数据必须留在内网 | 👀 先核模型端点、联网工具与扩展的数据路径 | 只有可部署、可约束且能验收的组合才进入试用；OpenCode 的具体反例见[下文](#本地模型与数据边界) **[一手；研究]** |
-| 考虑 Google 编码入口 | 🧪 先核 **Gemini CLI** 认证／合同；个人入口另评估 **Antigravity CLI** | 迁移需验真实宿主、返回语义与续接，不只看配置导入；API／旧企业合同与迁移条件见 [接入选择](gemini-cli.md#1-基本情况)及[深页](gemini-cli.md) **[一手；研究]** |
-| 愿意自己定制 harness 并维护隔离 | 🧪 **Pi** | 默认启用 4 个工具，可扩展 MCP／codemode；按进程权限运行，隔离需另设，见 [固定来源](../research/2026-10-12-community-source-records.md#2026-10-15-选型补核默认工具不是成本或隔离边界) **[一手；研究]** |
-| 新项目需要持续的模型／接口适配 | ⛔ 暂缓新采用 **Aider** | 既有核查中 main 末次提交为 2026-05-22；较新模型配置不等于稳定版发布。已有稳定工作流可继续用，见 [维护边界](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断) **[一手；研究]** |
+| 需要自选服务商或本地模型 | 🧪 从 **OpenCode／Qwen Code／Goose** 中选能接所需协议的入口 | 先核工具调用与任务质量，再承担模型服务、适配和升级维护，见 [开源 Agent](open-source-agents.md)与[本地模型](../02-models-and-cost.md#5-本地--开源权重模型) |
+| 代码或任务数据必须留在内网 | 👀 先核模型端点、联网工具与扩展的数据路径 | 只有可部署、可约束且能验收的组合才进入试用；OpenCode 的具体反例见[下文](#本地模型与数据边界) |
+| 考虑 Google 编码入口 | 🧪 先核 **Gemini CLI** 认证／合同；个人入口另评估 **Antigravity CLI** | 迁移需验真实宿主、返回语义与续接，不只看配置导入；API／旧企业合同与迁移条件见 [接入选择](gemini-cli.md#1-基本情况)及[深页](gemini-cli.md) |
+| 愿意自己定制 harness 并维护隔离 | 🧪 **Pi** | 默认启用 4 个工具，可扩展 MCP／codemode；按进程权限运行，隔离需另设，见 [固定来源](../research/2026-10-12-community-source-records.md#2026-10-15-选型补核默认工具不是成本或隔离边界) |
+| 新项目需要持续的模型／接口适配 | ⛔ 暂缓新采用 **Aider** | 既有核查中 main 末次提交为 2026-05-22；较新模型配置不等于稳定版发布。已有稳定工作流可继续用，见 [维护边界](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断) |
 
 ### 团队要统一哪一层？
 
@@ -94,7 +95,7 @@
 
 ## 对比矩阵（终端 / 通用 Agent）
 
-这里比较**会改变入口选择的条件**。模型名、订阅资格与插件数量回深度页维护，避免用一个功能勾选推定适合所有客户端。**[研究：组织原则]**
+下表只对照**会改变入口选择的条件**；模型名、订阅资格与插件细节见各深度页。
 
 | 必须满足什么 | Codex | Claude Code | Gemini CLI／开源入口 |
 |---|---|---|---|
@@ -104,30 +105,29 @@
 | 出错后恢复改动 | 按实际入口留检查点，见 [恢复边界](codex.md#4-优势与短板) | checkpoint／`/rewind`，范围见 [深页](claude-code.md) | Gemini 的 [rewind／restore](gemini-cli.md#恢复范围)不同；OpenCode 的 [undo／redo](open-source-agents.md#opencode规划与撤回边界)依赖 Git 与快照 |
 | 任务确实需要语义导航 | [LSP 边界](codex.md#lsp修复反馈与语义操作不能混为一谈)按客户端／扩展核查 | 官方插件需要服务器二进制，官方云会话不启动，见 [05](../05-skills-and-plugins.md#3-插件与市场) | 回对应深页核必要操作与版本，不仅看“支持 LSP” |
 
-**[一手：各深页所引官方文档与固定源码；研究：入口选择]** 表中“恢复”只应按已核范围使用；例如 OpenCode 文件快照不会替你撤销外部服务副作用，详见[固定实现反例](../research/2026-10-12-community-source-records.md#opencode规划权限与文件恢复分开选择)。
+注：表中“恢复”仅覆盖本地已核范围，例如 OpenCode 文件快照不会撤销外部服务副作用（见[固定实现反例](../research/2026-10-12-community-source-records.md#opencode规划权限与文件恢复分开选择)）。
 
 同一桌面 App 的 Work／Codex，先按是否需要开发视图选择，再核环境、记忆与 Hook 承接；上下文与自动检查按入口分别核对，见 [Codex 入口](codex.md#1-形态与入口)。
 
 ### 本地模型与数据边界
 
-**需要内网处理时，先选可约束的完整组合，再考虑开源 Agent 品牌。** OpenCode 官方支持本地模型，企业文档也提供内部 AI gateway 的采用路径；这支持把它列为候选，但没有替读者验证目标部署的数据边界。**[一手：[模型](https://opencode.ai/docs/models/)、[企业部署](https://opencode.ai/docs/enterprise/)；研究：采用判断，2026-10-17 核]**
+**需要内网处理时，把模型端点、联网工具和外部扩展分开约束。**
 
-**反例：模型在本机，工具仍可联网。** 官方工具文档列出 `webfetch`；固定提交 `f40dc433` 的实现先检查该工具对目标 URL 的权限，再发出 HTTP 请求。这条路径独立于模型推理端点；是否调用取决于任务与有效权限，不能据此声称默认上传代码。**[一手：[工具文档](https://opencode.ai/docs/tools/#webfetch)、[固定源码](https://github.com/anomalyco/opencode/blob/f40dc433cb52eeb3ff5ec7a755f0ba0162216a51/packages/core/src/tool/plugin/webfetch.ts)；原文／源码已读，未运行客户端，2026-10-17 核]**
+- **模型在本机不等于离线**：OpenCode 支持[本地模型](https://opencode.ai/docs/models/)与[企业内部网关](https://opencode.ai/docs/enterprise/)，但其内置 [`webfetch`](https://opencode.ai/docs/tools/#webfetch)（[固定源码 `f40dc433`](https://github.com/anomalyco/opencode/blob/f40dc433cb52eeb3ff5ec7a755f0ba0162216a51/packages/core/src/tool/plugin/webfetch.ts)）仍可按工具权限独立发起外部 HTTP 请求。
+- **三层同时收敛**：用 [`enabled_providers`](https://opencode.ai/docs/config/#enabled-providers) 限定模型服务商，用[工具权限](https://opencode.ai/docs/tools/#configure)关闭未获准外联工具，并在部署层加网络出口控制；Qwen Code、Goose 等其他开源入口须各自单核离线与策略边界。
 
-采用前把允许的数据目的地写清：模型、网络工具和外部扩展分别核查。OpenCode 的 `enabled_providers` 限定模型服务商，工具另有权限配置；严格内网要求还应核部署层的出口控制。若必要工具依赖未经批准的外部服务，就暂缓这套组合，而不是只更换模型。**[一手：[配置](https://opencode.ai/docs/config/#enabled-providers)、[工具权限](https://opencode.ai/docs/tools/#configure)；研究：部署建议，2026-10-17 核]**
-
-此处只核 OpenCode 的具体机制；Qwen Code／Goose 的完整离线性、组织策略强制性及目标环境实际隔离仍须另查，不能由同属开源推定。**[研究：证据范围]**
+**依据**：[一手] OpenCode 官方文档与固定源码 `f40dc433`；[研究] 内网数据边界；核实 2026-10-17。
 
 ### 跨客户端混用先核指令加载与插件遮蔽
 
 - **多客户端共用指令，先验实际装载。** 不默认两端会合并 `AGENTS.md` 与 `CLAUDE.md`。Codex 同目录最多取一份，默认合计 32 KiB；写法、覆盖和加载检查统一见[指令文件决策页](../decisions/instruction-files.md)。
-- **Claude Code 内跨派 Codex**：官方 [`openai/codex-plugin-cc`](https://github.com/openai/codex-plugin-cc) 提供 `/codex:review`、`/codex:adversarial-review` 与 `/codex:rescue`；迁移插件须避开在根目录与 `.codex-plugin/plugin.json` 并放旧 `plugin.json`，否则 Codex 0.162.1 静默不跑 Hook，且冷启动外部审阅循环曾因每轮重建前缀出现 2,904 次调用耗 79.4M 输入 token（[2026-11-24 复盘](https://dev.to/iliaa/porting-claude-codes-you-should-know-to-codex-and-the-hooks-that-never-ran-2m35)）。**[社区实测，未在本仓复跑]**
+- **Claude Code 内跨派 Codex**：官方 [`openai/codex-plugin-cc`](https://github.com/openai/codex-plugin-cc) 提供 `/codex:review`、`/codex:adversarial-review` 与 `/codex:rescue`；迁移插件须避开在根目录与 `.codex-plugin/plugin.json` 并放旧 `plugin.json`，否则 Codex 0.162.1 静默不跑 Hook，且冷启动外部审阅循环曾因每轮重建前缀出现 2,904 次调用耗 79.4M 输入 token（[2026-11-24 复盘](https://dev.to/iliaa/porting-claude-codes-you-should-know-to-codex-and-the-hooks-that-never-ran-2m35)）。
 
 ## 照做证据：保留已有入口
 
-**本次采用**：沿用已有云端 Agent 修复公开 [git-filter-repo #739](https://github.com/newren/git-filter-repo/issues/739)，修后真实 CLI 完成目录过滤，并保住空值、多行值与重复键的原语义。2026-11-08 的[独立云端复验与补丁](../../experiments/git-filter-repo-config/README.md)补齐缺失依赖，项目原生 `make test` 134 项全过，生产脚本语句覆盖率 100%；未更换客户端或模型。这支持保留入口，不作产品优劣比较。作者实作 2026-11-02；入口和验收边界见下表。
+**本次采用**：沿用已有云端 Agent 修复公开 [git-filter-repo #739](https://github.com/newren/git-filter-repo/issues/739)，修后真实 CLI 完成目录过滤，并保住空值、多行值与重复键的原语义。2026-11-08 的[独立云端复验与补丁](../../experiments/git-filter-repo-config/README.md)补齐缺失依赖，项目原生 `make test` 134 项全过，生产脚本语句覆盖率 100%；未更换客户端或模型。作者实作 2026-11-02。
 
-**新读者照做**：另一新上下文云端读者只读本页和目标项目，沿同一路线修复 [BMAD #3143](https://github.com/bmad-code-org/BMAD-METHOD/issues/3143) 的独立故事日志混合与同名附件冲突。真实 CLI 先复现，两个文件的候选保留原 ticket 路径；非读者另用三个故事核日志隔离、引用、后续读写和失败保旧，31 项迁移测试通过。读者没有选型卡点；依赖缓存问题在当前环境解决，没有因此换 Agent。该[可重放补丁与验收边界](../../experiments/bmad-migration-receipt/README.md#loose-story-reader)支持本页主路线的实际采用，不证明特定模型／effort 更优或完整 Agent 工作流通过。实做与独立接收：2026-11-08。
+**新读者照做**：另一新上下文云端读者只读本页和目标项目，沿同一路线修复 [BMAD #3143](https://github.com/bmad-code-org/BMAD-METHOD/issues/3143) 的独立故事日志混合与同名附件冲突。真实 CLI 先复现，两个文件的候选保留原 ticket 路径；非读者另用三个故事核日志隔离、引用、后续读写和失败保旧，31 项迁移测试通过。读者没有选型卡点；依赖缓存问题在当前环境解决，没有因此换 Agent。详见[可重放补丁与验收边界](../../experiments/bmad-migration-receipt/README.md#loose-story-reader)（实做与独立接收 2026-11-08）。
 
 ## 深度页
 
@@ -140,4 +140,4 @@
 | 保留 IDE 工作流或选择其他集成 | [ide-and-others.md](ide-and-others.md) |
 | 嵌入产品或自动化流水线，选择程序化调用方式 | [16 自建 Agent](../16-building-agents.md) |
 
-来源与分项日期见各深度页及[选型证据记录](../research/2026-10-12-community-source-records.md)；近期改变建议的更新见 [13 前沿雷达](../13-frontier-radar.md)。本页已有独立云端读者实做；本机新读者的另一真实任务验收仍待，云端结果不替代这道门槛，页面及地图保持 🟡。各客户端深页、具体型号配置和迁移分支仍保留各自核查范围，目标部署隔离与跨入口效果未实测。
+来源与分项核实日期见各深度页及[选型证据记录](../research/2026-10-12-community-source-records.md)；近期更新见 [13 前沿雷达](../13-frontier-radar.md)。

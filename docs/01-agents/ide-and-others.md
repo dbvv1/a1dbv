@@ -6,11 +6,11 @@
 
 **⛔ 不因“后台、worktree、自托管、支持 ACP”就整套迁移。** 先核实际执行主机、必要审批、失败恢复与最终验收；其中一项不满足，就保留原路或缩小委派。
 
-Agent负责在目标入口完成同一任务，交回改动、检查和未完成项；人核实际文件状态、必要权限和可体验结果。换面板不能补足缺失的运行环境，也不自动保留原 CLI 的全部能力。[研究]
+Agent 负责在目标入口完成同一任务并交回改动、检查与未完成项；人核实际文件状态、必要权限和可体验结果。换面板不能补足缺失的运行环境，也不自动保留原 CLI 的全部能力。
 
 ## 当前最高水平
 
-**近期领先机制是持久宿主、可运行环境和可接收的工作状态，而不是统一赢家。** VS Code [8-26 Agent Host](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)把会话生命周期移出单个窗口；Cursor [7-30 工程复盘](https://cursor.com/blog/cloud-agent-environment)先简化启动和长期进程，再接浏览验证。Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp)独立展示跨 harness 整理与上下文接续；其自有产品推广不是效果复现。[一手：不同团队自报；研究]
+**近期领先机制是持久宿主、可运行环境和可接收的工作状态，而不是统一赢家。** VS Code [8-26 Agent Host](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)把会话生命周期移出单个窗口；Cursor [7-30 工程复盘](https://cursor.com/blog/cloud-agent-environment)先简化启动和长期进程，再接浏览验证。Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp)独立展示跨 harness 整理与上下文接续。
 
 | 主要选择 | 近期领先替代与反例 | 本仓决定 |
 |---|---|---|
@@ -31,63 +31,65 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 3. **接续什么状态**：聊天内容、代码分支、未提交文件和外部动作分别确认；多个会话是否正在改同一份代码。
 4. **接收什么结果**：看实际 diff、未跟踪文件、当前 head 的检查及真实体验；Agent 的完成自报只作线索。
 
-以上用于同一任务的小范围试换，不要求为每个产品新建测试框架。已有结果可复用；必要能力缺失就退回原路，获准修复后再验。[研究]
+同一任务小范围试换即可复用既有检查；必要能力缺失就退回原路，获准修复后再验。
 
 ## Cursor
 
-**🧪 需要独立执行和运行反馈时再试 Cloud Agents，不为侧栏迁移。** Cursor 的工程复盘先处理 Mac／Linux 开发差异，再以统一启动入口和进程 supervisor 减少复杂命令的维护负担；补 Skills 只改善了部分问题。对已有项目，先让目标环境能跑原验收，再判断浏览演示是否补上真实缺口。[一手：7-30内部复盘；研究：不照搬其平台]
+**🧪 需要独立执行和运行反馈时再试 Cloud Agents，不为侧栏迁移。** Cursor 7-30 工程复盘先抹平 Mac／Linux 开发差异，再用统一启动入口和进程 supervisor 降低命令维护成本；对已有项目，先让目标环境跑通原验收，再看浏览演示是否补上真实缺口。
 
 ### 远程执行为什么值得换：Navan的能力缺口
 
-[Navan 10-16 案例](https://cursor.com/pt-BR/blog/navan)描述从依赖开启桌面会话转向自托管执行；这是供应商客户案例。独立的[Monzo Chip 8-13](https://monzo.com/blog/building-agent-chip)也把任务环境、受控访问和工程师接收放在入口背后。两者确认应按执行缺口试换，没有同题 IDE／CLI 净收益对照。[一手：供应商案例／独立团队自报；研究]
+- **按执行缺口迁移**：[Navan 10-16 客户案例](https://cursor.com/pt-BR/blog/navan)从依赖桌面常开转向自托管执行；独立的 [Monzo Chip 8-13](https://monzo.com/blog/building-agent-chip) 同样围绕独立任务环境、受控访问与工程师接收建设入口。
+- **自托管的数据边界**：当前[运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)仅将 checkout 与工具执行放到自有硬件，agent loop 与推理仍在 Cursor 云端，不满足“全部数据不出域”要求。
+- **机器池运维成本**：My Machines 的在线与环境健康由使用者维护，Team Pools 另增镜像、容量与重置责任；托管环境够用时不自建机器池，仅在特殊硬件或内网资源不可达时采用。
 
-**自托管只解决明确的运行位置需求。** 当前[运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)把 checkout 和工具执行放到自有硬件，agent loop 与推理仍在 Cursor 云端；要求全部数据不出域时，这不构成满足条件的证明。
-
-My Machines 的在线和环境健康由使用者维护，Team Pools 还增加镜像、容量与重置责任。托管环境已经满足资源与数据要求，就不先建机器池；特殊系统、硬件或不可达资源确有需求时再承担这层维护。[一手；研究]
+**依据**：[一手] Cursor 7-30 工程复盘、运行位置文档、Navan 案例与 Monzo Chip 复盘；[研究] 运行位置与运维取舍；核实 2026-10-22。
 
 ## JetBrains（IntelliJ / Rider / PyCharm…）
 
-**🧪 需要 IDE 语义、调试和审查时先保留现有工程入口，分清 AI Chat 集成、ACP 与独立插件。** [Claude Agent](https://www.jetbrains.com/help/ai-assistant/claude-agent.html)与独立 Claude Code Beta 插件不是同一路径；[ACP 当前文档](https://www.jetbrains.com/help/ai-assistant/acp.html)仍列 WSL 不支持，不能外推为所有 JetBrains 入口都不可用。[一手：10-22核]
+**🧪 需要 IDE 语义、调试和审查时先保留现有工程入口，分清 AI Chat 集成、ACP 与独立插件。**
 
-**先检查真正传入的上下文和排除规则。** 当前[Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html)／Claude 集成的自动上下文是当前文件与选区，不是所有打开文件；两页均说明不遵循 `.aiignore`。Agent应核目标文件与诊断，人核数据边界；依赖该排除保证时不要直接迁移。[一手；研究]
+- **接入路径差异**：[Claude Agent](https://www.jetbrains.com/help/ai-assistant/claude-agent.html) 与独立 Claude Code Beta 插件分属不同路径；[ACP 文档](https://www.jetbrains.com/help/ai-assistant/acp.html)仍列 WSL 不支持，其他入口按各自契约核对。
+- **自动上下文与 `.aiignore`**：当前 [Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html) 与 Claude 集成默认只传当前文件与选区（非全部打开文件），且均不遵循 `.aiignore`；依赖 `.aiignore` 隔离敏感文件时勿直接迁入。
+- **运行时与引擎工程**：认证与命令边界见[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)；C#／Unity 项目沿用已能编译验证的 IDE，详见 [Unity 条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-10)。
 
-认证、运行时与必要命令仍按[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)分路径判断。C#／Unity项目也先沿用能完成编译和验证的 IDE，确有缺口再比较 Rider 等支持，见[Unity条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-10)。[研究；未作跨IDE效果排名]
+**依据**：[一手] JetBrains AI Assistant／ACP 官方文档；[研究] 路径与数据边界核查；核实 2026-10-22。
 
 ## VS Code + GitHub Copilot（CLI / App / VS Code）
 
-**✅ 已有 VS Code 工作流可先保留；是否用 Copilot、Claude 或 Codex 另核 harness 与有效策略。** 当前[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host)能让会话跨窗口接续，本地模式仍须应用和主机保持运行；客户端贡献的工具也可能随客户端断开而不可用。[一手：10-22契约]
+**✅ 已有 VS Code 工作流可先保留；是否用 Copilot、Claude 或 Codex 另核 harness 与有效策略。**
 
-**并行前同时选代码隔离与批准方式。** 当前[审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确 Copilot harness 的 Worktree sessions 使用 Allow all。需要人工确认的任务不能默认选这组；先选实际满足门禁的工作区／harness。sandbox 是另一层边界，不覆盖所有工具。[一手；研究]
-
-[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许同一工作树内多个聊天；fork对话也不自动分离代码。Agent开工先核分支与当前改动，人确认并行任务不会互相覆盖；不能把第二个标签页当隔离副本。[一手；研究]
+- **跨窗口与主机条件**：[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) 支持跨窗口接续，但本地模式仍要求应用和主机运行，客户端贡献的工具会随断开失效。
+- **Worktree 默认审批风险**：[审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确 Copilot harness 的 Worktree sessions 默认启用 Allow all；需人工门禁的任务勿直接选用，sandbox 也不覆盖全部工具。
+- **多会话同树冲突**：[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许同一工作树开多个聊天，fork 对话也不自动隔离代码；并行修改前须先核分支与工作树。
 
 ### Copilot：接入与治理边界
 
-**按目标客户端和组织有效设置采用。** Free、BYOK、企业托管与 GitHub 能力不是同一资格，见[已有接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围)。严格MCP准入还须核CLI的具体覆盖及内建服务器例外，不满足就保留原合格入口。当前 VS Code 托管 Copilot 策略生效时，Claude／Codex harness 可能被禁用，不用另一家同名集成绕过策略。[一手：当前审批文档；研究]
+- **资格与托管策略**：Free、BYOK、企业托管与 GitHub 能力资格不同（见[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围)），严格 MCP 准入另核 CLI 内建服务器例外；组织托管策略禁用 Claude／Codex harness 时，不换同名插件绕过。
+- **落盘与回退边界**：[Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下编辑已直接落盘，Local 的 pending／Keep 只是审阅标记，checkpoint 也不撤销部署或网络请求等外部副作用。
 
-**评审按钮不是文件写入闸门。** [Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits)说明相关入口已直接落盘，Local 的 pending／Keep是评审状态。Agent交回全部修改与未跟踪文件，人对当前树复验；checkpoint也不撤销部署和网络等外部状态。[一手；研究]
+**依据**：[一手] VS Code Agent Host、审批、会话管理与代码审阅文档；[研究] 并行隔离与治理边界；核实 2026-10-22。
 
 ## Kiro（AWS）
 
-**🧪 规格有助于跨步骤保留决定时采用，不把三份文档当目标。** 原生需求／设计／任务及 Sync Files 可保留；实现出现新约束后仍核受影响需求、代码和检查。额外文档不改变决定时，退回短说明；依据见[规格修订核查](../research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界)。[一手／社区／研究]
+**🧪 规格有助于跨步骤保留决定时采用，不把三份文档当目标。**
 
-**当前 Kiro 也要按执行位置和门禁选。** [云会话](https://kiro.dev/docs/cloud-sessions/)可跨 IDE／CLI／Web接续，服务端克隆仓库，不上传本地工作副本；现有限制却不提供 Supervised 或逐修改批准。需要这类人工门禁时保留符合要求的本地路径。[一手：10-21更新，10-22核]
+- **规格同步**：原生需求／设计／任务及 Sync Files 在实现出现新约束后仍须回核代码与检查；额外文档不改变决定时退回短说明（见[规格修订核查](../research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界)）。
+- **云会话门禁**：[云会话](https://kiro.dev/docs/cloud-sessions/)由服务端克隆仓库、不上传本地副本，但当前不支持 Supervised 或逐修改批准；需人工逐改确认时保留本地路径。
+- **本地沙箱范围**：[10-14 工程说明](https://kiro.dev/blog/local-sandboxing/)与[沙箱契约](https://kiro.dev/docs/sandbox/)仅覆盖 shell 子进程（stdio MCP 需另启包装，内建文件工具与远程 MCP 不在列），状态显示 Unavailable 时无隔离。
+- **rewind 与 checkpoint**：[能力表](https://kiro.dev/docs/checkpoints/)中 IDE 提供 checkpoint（回文件与上下文，不跟踪 bash／MCP 改动且可能覆盖后续人工编辑），CLI 提供 rewind（仅分叉对话，checkpoint 为 v2 实验项），Web／Mobile 均不支持；异步任务另须预演故障恢复（参见[headless 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
 
-**本地命令隔离先看有效状态与覆盖。** [10-14工程说明](https://kiro.dev/blog/local-sandboxing/)提出用 OS 边界减轻审批疲劳；[当前契约](https://kiro.dev/docs/sandbox/)只覆盖 shell 子进程，stdio MCP需另启包装，内建文件工具及远程MCP不在其中。显示 Unavailable 时不能当已隔离。[一手；研究]
-
-**回聊天与回文件是两件事，支持入口也不同。** [能力表](https://kiro.dev/docs/checkpoints/)中，IDE提供checkpoint，CLI提供rewind；CLI checkpoint仅列为v2实验功能，Web／Mobile均不支持两者。rewind只分叉对话，checkpoint回文件与上下文；后者不跟踪bash／MCP改动，并可能覆盖已快照文件上的后续人工修改，回退前先核Git diff和外部状态。[一手：10-22核；研究]
-
-异步改代码还要验失败恢复。作者公开的[Kiro headless实验](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)报告误写后连诊断命令也受阻；本仓只核公开配置及汇总，原始轨迹未公开。它支持预演必要恢复路径，不证明增加护栏一定提升成功率。[社区：9月作者实验；研究]
+**依据**：[一手] Kiro 云会话、沙箱与 checkpoints 文档（10-21 更新）；[社区] 9 月 headless 实验；[研究] 门禁与回退边界；核实 2026-10-22。
 
 ## Zed
 
-**🧪 只缺会话整理，先试 Terminal Threads；需要结构化编辑／审查才试 ACP。** [终端线程](https://zed.dev/docs/ai/terminal-threads)由Zed整理，认证、模型、工具和指令由原CLI管理；远程项目用远程环境。关闭线程不进入Zed Thread History，另验CLI恢复。[一手；研究]
+**🧪 只缺会话整理，先试 Terminal Threads；需要结构化编辑／审查才试 ACP。**
 
-**ACP先验协商能力，再验真实审批和接续。** [v1规范](https://agentclientprotocol.com/protocol/v1/session-setup)的历史加载是可选能力；[权限流程](https://agentclientprotocol.com/protocol/v1/tool-calls)也依赖客户端实现和设置。Agent应在允许的测试任务完成取消／继续，人核内容和配置；支持协议不等于原CLI完整对等。[一手；研究]
+- **Terminal Threads**：[终端线程](https://zed.dev/docs/ai/terminal-threads)仅由 Zed 整理窗口，认证、模型、工具和指令仍归原 CLI；关闭线程不进 Zed Thread History，需按原 CLI 方式恢复。
+- **ACP 协商与审批**：[ACP v1 会话规范](https://agentclientprotocol.com/protocol/v1/session-setup)中历史加载为可选能力，[权限调用](https://agentclientprotocol.com/protocol/v1/tool-calls)亦依赖客户端实现（如 [#62788](https://github.com/zed-industries/zed/issues/62788) 在 1.15.0／macOS 12.3 报告审批卡缺失仍 Open）；接入后须先在测试任务跑通审批、取消与继续。
+- **历史落盘分路**：native-agent 退出落盘与 Terminal Threads 的 CLI 历史互不互通，详见[采用与维护链](../research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)。
 
-[#62788](https://github.com/zed-industries/zed/issues/62788)的历史审批卡缺失报告当前仍Open，无关联修复；范围限所报1.15.0／macOS 12.3。必要批准不能完成就退原路排查，不据此判当前全线失败，也不称已修复。[社区：10-22复核]
-
-**接续要看内容，不只看条目。** native-agent的退出落盘修复与Terminal Threads由CLI管理历史是不同路径；[原采用和维护链](../research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)不合并成统一恢复保证。[一手／社区／研究]
+**依据**：[一手] Zed 文档与 ACP v1 规范；[社区] Zed #62788；[研究] 整理层与协议边界；核实 2026-10-22。
 
 ## 国内工具（面向中文开发者）
 
@@ -103,9 +105,7 @@ My Machines 的在线和环境健康由使用者维护，Team Pools 还增加镜
 
 ## 接收与长期维护
 
-**把“可演示”接到当前代码上。** [Shopify River](https://shopify.engineering/river-vulnerability-remediation)在rebase后弃用旧head的绿CI，遇人工接管交回维护者，并撤回需求不成立的补丁。迁移时借这些接收规则，不照搬它的专用平台。[一手：9-02独立团队自报；研究]
-
-保留原任务的测试、实际使用路径和后续修改要求，比较适配、等待、人工复核与返工。新入口未补足缺口或维护负担抵消收益就撤回；没有同题完整投入数据时，不把更多PR、截图或会话数写成效率优势。[研究]
+**把“可演示”接到当前代码上。** [Shopify River](https://shopify.engineering/river-vulnerability-remediation)（2026-09-02）在 rebase 后作废旧 head 绿灯、遇人工接管即交回维护者，并撤回前提不成立的补丁。迁移入口时保留原任务的测试、真实使用路径与后续二改要求，综合适配、等待、人工复核与返工决定去留；新入口未补足缺口或维护负担抵消收益即撤回。
 
 ## 来源
 

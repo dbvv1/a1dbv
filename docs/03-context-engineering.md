@@ -70,7 +70,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 - **跨仓库时**：`--add-dir` 只增加可访问目录，不默认加载其指令；额外目录加载开关覆盖 CLAUDE 文件与 rules，不覆盖原生 AGENTS 发现。确实需要共享约定时，选择相应 CLAUDE 入口或显式导入，并核实外部导入批准状态，不能只看目录可读。
 - **验证加载时**：新版本用 `/memory` 核对原生 AGENTS 路径，导入入口用 `/context all` 展开 Memory files；`InstructionsLoaded` 不报告原生 AGENTS，但会报告 CLAUDE 导入（`include`）。没有该事件不能证明 AGENTS 没读，事件存在也不证明模型遵守了规则。
 
-**关键局限**：以上是官方加载契约、发布记录和 Codex／OpenCode 的上下文组装核对，不是模型效果实测；详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)。需要多工具生成配置时可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，但生成文件仍须通过目标客户端的加载检查。
+详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)；多工具生成配置可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成后仍须在目标客户端核对加载。
 
 **依据**：[一手] [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README；[本仓已接收调查] [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25，复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果）；[经验] 建议；核实 2026-10-24。
 
@@ -373,7 +373,7 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 | **ContextWeaver v1**，2026-04-24 | SWE-bench Verified 的同模型构图/执行条件下，Sonnet 4 有提升，GPT-5 与 Gemini 3 Flash 略降；多次运行子集均值差较小 | 图更复杂不等于更好；计入控制器成本，未核实对应开源实现 |
 | **Compaction Cliff v1**，2026-08-24 | 分类保留约束可改善某些下游表现，但依赖分类召回，且部分比较未匹配保留 token 量 | 主要是医疗/零售/航空代理，不是 coding 收益证据；约束仍须真实执行边界 |
 
-表内是相关方法、结果与局限的原文，不是本仓独立复现。旧模型/Python issue 修复结果不能直接替代当前 Codex 大功能和多日任务测量。
+旧模型与单仓 Python issue 修复结果不能直接外推至跨日大功能开发。
 
 **依据**：[研究：原文] [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[The Complexity Trap v3](https://arxiv.org/html/2508.21433v3)、[Agent KB v5](https://arxiv.org/html/2507.06229v5)、[ContextWeaver v1](https://arxiv.org/html/2604.23069v1)、[Compaction Cliff v1](https://arxiv.org/html/2608.22752v1)；核实 2026-10-24。
 

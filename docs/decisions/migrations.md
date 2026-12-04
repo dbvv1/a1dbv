@@ -35,13 +35,13 @@
 
 **先试真实消费者，再扩量；待迁声明与全部写入范围分开。** Claude Code 的 fan-out 配方适合先用少量文件调好任务，但跨文件迁移不能机械按文件或 tsconfig 拆开。Angular 的 `--path` 限定待迁的查询声明，目录外引用仍可能被分析和改写；`--analysis-dir` 则会裁掉分析，可能漏改外部引用。重叠配置保持完整，不靠删配置消除重复改写；迁移器报告成功后，仍须核实际 diff、构建和原消费者。
 
-来源：[Claude Code 官方 fan-out](https://code.claude.com/docs/en/best-practices#fan-out-across-files)原核实 2026-10-15；[Angular 查询迁移范围](https://angular.dev/reference/migrations/signal-queries)与[跨配置迁移实测](../../experiments/angular-query-migration/README.md)核实 2026-11-11。采用其分批与范围机制，不声称已证明 Agent 净提效。
+来源：[Claude Code 官方 fan-out](https://code.claude.com/docs/en/best-practices#fan-out-across-files)原核实 2026-10-15；[Angular 查询迁移范围](https://angular.dev/reference/migrations/signal-queries)与[跨配置迁移实测](../../experiments/angular-query-migration/README.md)核实 2026-11-11。
 
 <a id="导入已换新运行时可能还没换"></a>
 
 **导入路径换新，不代表运行行为已升级。** Sentry 的 React Router 迁移先通过兼容层维持旧 runtime，再按环境分阶段切新版本，并保留双版本测试与类型检查。让 Agent 给每个实际入口列出 runtime、adapter、允许 API 和检查命令；共享代码兼容所有仍支持的版本，全部切完再清临时支架。单版本升级不另加双矩阵。
 
-来源：[Sentry 迁移指令](https://github.com/getsentry/sentry/blob/8891ab865ca741f83cbcd20349bd21c03ad92ffc/static/AGENTS.md#L30-L39)、[环境选择](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.ts#L8-L39)、[构建消费者断言](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.test.ts#L28-L162)；原核实 2026-11-03，固定源码复核 2026-11-08。这是已完成迁移的历史机制，不是 Sentry 当前仍运行旧版的判断。
+来源：[Sentry 迁移指令](https://github.com/getsentry/sentry/blob/8891ab865ca741f83cbcd20349bd21c03ad92ffc/static/AGENTS.md#L30-L39)、[环境选择](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.ts#L8-L39)、[构建消费者断言](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.test.ts#L28-L162)；原核实 2026-11-03，固定源码复核 2026-11-08。
 
 **验检查工具的实际规则，别只看绿灯。** ESLint 9→10 时，在原 CI 工作目录、用项目入口分别对根目录和子包的代表文件跑 `eslint --print-config <文件>`，再用一条已知违规核严重度和退出码。v10 从各受检文件所在目录向上找配置；子包可能用另一套规则。若原来就要求统一根配置，用普通模块承载共享实现并从根配置导出，或给该检查显式指定 `--config`。从 CI 和子包钩子的各自工作目录复验：即使配置和目标文件都是绝对路径，指定 `--config` 后相对 `files` 模式仍按工作目录匹配。保留有意设置的子包差异。
 
@@ -93,7 +93,7 @@ git cherry -v base candidate
 | Decimal JSON／PyYAML 消费者 | 2 过、22 失败 | 24/24 | 24/24 |
 | 来自基线的 msgspec typed-deque | 11/11 | 5 过、6 失败 | 11/11 |
 
-[Windows／CPython 新读者回执](../../reader-tests/A-MIGRATION-CATTRS-DECIMAL-READER-20261114-u1.md)与 Linux 复跑得到同一矩阵。旧 PR 比基线少 6 个提交、只多 1 个；修订页尚未由新读者复测。
+[Windows／CPython 新读者回执](../../reader-tests/A-MIGRATION-CATTRS-DECIMAL-READER-20261114-u1.md)与 Linux 复跑得到同一矩阵（旧 PR 比基线少 6 个提交、多 1 个提交）。
 
 从本仓根目录可直接复跑这三份公开源码与产物（Bash 4+、Git、CPython 3.12、uv；需下载公开依赖）：
 
@@ -101,14 +101,17 @@ git cherry -v base candidate
 bash artifacts/A-MIGRATION-CATTRS-DECIMAL-READER-20261114/replay_posix.sh
 ```
 
-[脚本](../../artifacts/A-MIGRATION-CATTRS-DECIMAL-READER-20261114/replay_posix.sh)只在新临时目录工作，输出 6 组日志及 `builds.tsv`，不覆盖既有证据；结果已在 Linux CPython 3.12.14 复跑。这是固定案例的 wheel 验收，不是自动整合任意 PR，也不替代 Windows 原生或上游完整 CI。
+[脚本](../../artifacts/A-MIGRATION-CATTRS-DECIMAL-READER-20261114/replay_posix.sh)在独立临时目录输出 6 组日志及 `builds.tsv`（Linux CPython 3.12.14 已复跑）。
 
 ## 怎样验收，什么时候停止扩量
 
 <a id="公开-api库能构建旧调用方仍可能坏"></a>
 
 1. **同一个消费者前后对照。** 保留输入、依赖选项、target 与断言；公开 API 的编译破坏和行为变化分开核。协议固定两代分别调用，不能用自动降级后的成功替代新版通过。
-2. **先确认原生环境和源码完整，再按实际交付形式检查。** checkout 失败或包导入异常时，先核缺失文件、路径与实际解释器，不把环境故障当迁移红灯。局部消费者可以继续定位，但缺文件的源码副本不能作为整仓升级依据；Windows 使用原生解释器和短工作路径，不用 WSL 结果替代。类型检查之外运行构建后的入口；发布 wheel／库时从独立环境安装产物，不拿源码目录的成功代替发行包。审查迁移器改动的检查选项；换测试 runner 时单列环境、原断言与覆盖率门槛的差异，替代环境通过只补充对应证据，不代替原 CI。数据迁移须重开并核业务行，事务未报错或外键检查为空都不足够。
+2. **先确认原生环境与源码完整，再按实际交付形态验收**：
+   - **环境与路径**：checkout 失败或导入异常时先核缺失文件与解释器；Windows 用原生解释器和短路径，不用 WSL 替代。
+   - **发行产物**：类型检查外须运行构建后入口；发布库从独立环境安装 wheel／tarball 测试，不用工作树导入代替。
+   - **Runner 与持久数据**：换测试 runner 时单列环境、断言与覆盖率差异；数据迁移须重开并核业务行，不只看事务无报错。
 3. **出现破坏先修，不降低原目标。** 规则漏改、消费者失败或主干行为丢失时停止扩量；缺依赖按项目方式准备，缺 UI／旧缓存验收就保留候选。已经写入新状态时先核恢复点与新增数据，反向应用依赖补丁不能恢复数据库。
 
 <a id="test-runner-named-config"></a>
@@ -123,4 +126,4 @@ bash artifacts/A-MIGRATION-CATTRS-DECIMAL-READER-20261114/replay_posix.sh
 
 本页不适用于把纯内部重构统一升级成双版本兼容流程；没有持久状态的语法改写也无需数据库恢复演练。批量与并行只在迁移单元可独立接收时增加。
 
-[历史实测、读者卡点与未验范围](../research/2026-11-10-migration-case-evidence.md)：原任务证据保留；Windows 新读者已采用路线完成旧/新 SDK 局部消费者，路径卡点已改回步骤；改后路线尚未通过两项真实任务及新读者复测，保持 🟡。
+更多案例与边界见[历史实测、读者卡点与未验范围](../research/2026-11-10-migration-case-evidence.md)。

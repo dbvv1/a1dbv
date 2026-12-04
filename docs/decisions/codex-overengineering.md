@@ -41,7 +41,7 @@
 | 再加一个评审 Agent 反复精简 | 先审当前 diff 的新增机制，复用现有测试与评审 |
 | 换模型或降低推理档 | 先把范围与完成条件说清，再用同一任务比较配置 |
 
-**依据**：[社区／原帖] [V2EX：感叹 Codex 的过度设计](https://www.v2ex.com/t/1250482)（2026-10 月）、[LINUX DO：如何阻止 Codex 防御性编程](https://linux.do/t/topic/2678531)（2026-07-30）；核读 2026-10-26。取舍是本页综合建议；这些是个人反馈，提示词效果尚未做模型对照。
+**依据**：[社区／原帖] [V2EX：感叹 Codex 的过度设计](https://www.v2ex.com/t/1250482)（2026-10 月）、[LINUX DO：如何阻止 Codex 防御性编程](https://linux.do/t/topic/2678531)（2026-07-30）；核读 2026-10-26。
 
 ## 一个能照着判断的小例子：配置导出
 
@@ -77,7 +77,7 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 ![opensrc 本地首版修复把 +main 解释成强制标记加源 main，取错分支；经审查的补丁校验单个 ref 后构造 ++main:refs/opensrc/source，保留字面源名 +main。](../img/opensrc-ref-language-boundary.svg)
 
-最终补丁保留选项边界，支持完整 SHA 与 `+main`。回归还让非法输入经过已有缓存的 `opensrc path` 入口，确认它在返回路径前失败；只测 clone helper 会漏掉缓存绕过。两例验证的是代码行为，提示词或模型收益仍需另测。
+最终补丁保留选项边界，支持完整 SHA 与 `+main`。回归还让非法输入经过已有缓存的 `opensrc path` 入口，确认它在返回路径前失败；只测 clone helper 会漏掉缓存绕过。
 
 **依据**：[本仓真实脚本／合成输入实跑] [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
 

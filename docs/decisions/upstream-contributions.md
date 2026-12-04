@@ -67,4 +67,4 @@
 
 **项目明确不接这类贡献、已有同等修复，或没人能理解和承担后续时，不再向评审队列增加生成代码。** 先交自己的可用产品结果，或按项目允许的方式补充问题证据。`403` 应结合响应判断工具权限，结果未知先回读；明确拒绝不换账号或通道绕过。项目允许投稿不等于工具已有写权限。
 
-[历史候选、旧版读者回执与验证边界](https://github.com/dbvv1/a1dbv/blob/f06519e9f980ef1053252e79120e15035a278e1c/docs/decisions/upstream-contributions.md)：自家实验及个例仅作历史证据；当前页未完成新版全文的独立读者实做与完整投稿闭环，保持 🟡。
+早期实验与读者回执见[历史候选记录](https://github.com/dbvv1/a1dbv/blob/f06519e9f980ef1053252e79120e15035a278e1c/docs/decisions/upstream-contributions.md)。

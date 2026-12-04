@@ -25,7 +25,7 @@ UI：从[原 URL／入口及前置状态]实际输入、点击或键盘操作，
 
 **没有 UI 改动就删去 UI 段，实际运行 CLI、库或 API；涉及原生输入法、系统弹窗和设备行为时回目标环境验。** 临时验收复用现有入口，长期防回归才接入测试套件；不为短修复先造框架。源码或相关配置在检查后又改了，就重验受影响路径。
 
-**CLI 的失败路径也要验输出契约，不只验非零退出。** 增加开关时，用实际交付的宿主各跑一次生效路径和应维持原样的路径；`--help` 里看得到，不代表真的生效。见[两项新增 CLI 能力实做](#new-cli-feature-checks)。本仓链接检查器原先遇到畸形 URL 或编码 NUL 路径时 exit 1，却只给 traceback、没有 JSON；修后仍 exit 1，返回带文件／行号的错误并继续收集后续链接问题。原实现上的新增回归失败，修后 [14 项检查器测试](../../tests/test_check_repo.py)与直接消费者的 [4 项模板复制测试](../../tests/test_template_portability.py)通过（2026-11-04，云端 POSIX）；UTF-8／GBK／ASCII 重定向输出均核过，未测原生 Windows。这只是诊断稳定性，不把本地链接检查升级成外链可达性或内容真实性验证。
+**CLI 的失败路径也要验输出契约，不只验非零退出。** 增加开关时，用实际交付的宿主各跑一次生效路径和应维持原样的路径；`--help` 里看得到，不代表真的生效。见[两项新增 CLI 能力实做](#new-cli-feature-checks)。本仓链接检查器原先遇到畸形 URL 或编码 NUL 路径时 exit 1，却只给 traceback、没有 JSON；修后仍 exit 1，返回带文件／行号的错误并继续收集后续链接问题。原实现上的新增回归失败，修后 [14 项检查器测试](../../tests/test_check_repo.py)与直接消费者的 [4 项模板复制测试](../../tests/test_template_portability.py)通过（2026-11-04，云端 POSIX）；UTF-8／GBK／ASCII 重定向输出均核过，未测原生 Windows。
 
 **测试报告是绿的，先核哪些必跑项真的执行。** 从改动列出必须覆盖的文件、用例或分片；依次核实际运行、报告过滤、分片来源。总数和退出码都不能替代身份对账。
 
@@ -80,7 +80,7 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 命中只说明选中的文件含该内容；无命中时先核目标文件确在清单中，再作结论。上述入口只读提交内容，不包括未提交修改。依据：[Git grep 的树对象搜索](https://git-scm.com/docs/git-grep)、[Git 路径模式与 glob](https://git-scm.com/docs/gitglossary#Documentation/gitglossary.txt-aiddefpathspecapathspec)，2026-11-16 结合真实跨版本核查实跑。
 
-**依据**：[Git worktree](https://git-scm.com/docs/git-worktree)、[Git 索引枚举](https://git-scm.com/docs/git-ls-files)；[本仓误报修复与回归](https://github.com/dbvv1/a1dbv/commit/5f8b0b10e9e3fbf173253e2179afcab5cd06b193)。2026-10-30 在 POSIX 实跑旧败新过，并复现未跟踪子目录的 0 项问题；2026-11-21 用两份非 Git 源码副本复跑该回归。修订页的本机新读者验收仍待补。
+**依据**：[Git worktree](https://git-scm.com/docs/git-worktree)、[Git 索引枚举](https://git-scm.com/docs/git-ls-files)；[本仓误报修复与回归](https://github.com/dbvv1/a1dbv/commit/5f8b0b10e9e3fbf173253e2179afcab5cd06b193)。2026-10-30 在 POSIX 实跑旧败新过并复现未跟踪子目录 0 项问题；2026-11-21 复跑通过。
 
 ### 交互 bug：别只验完成后的画面
 
@@ -138,7 +138,7 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 **真实包说明为什么不能只验 main。** Miniflare 的固定 beta 包能安装，但新读者的严格 TypeScript 消费者仍在已安装声明中报 `./shared` TS2307；tarball 中确实没有相应文件。读者没有关闭库检查来消除报错，保留其他诊断另列，因而能回答“这个发布包是否满足我的声明消费要求”。包验收失败，仍然完成了核查任务；不据此判断其运行时好坏。
 
-**依据与复跑**：[npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/)与[生命周期](https://docs.npmjs.com/cli/v11/using-npm/scripts/)，原核实 2026-11-05；[Miniflare 固定发布物、独立消费者与新读者结果](../../experiments/miniflare-release-consumer/README.md#新读者的真实包消费)，2026-11-08 云端读者实际照做，非读者重跑并核包身份。仅验固定 beta 的声明路线；本地 prepack、运行时和 Windows 未验，不新增全仓门禁或改地图评级。
+**依据与复跑**：[npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/)与[生命周期](https://docs.npmjs.com/cli/v11/using-npm/scripts/)，原核实 2026-11-05；[Miniflare 固定发布物、独立消费者与新读者结果](../../experiments/miniflare-release-consumer/README.md#新读者的真实包消费)，2026-11-08 云端读者实际照做，非读者重跑并核包身份。覆盖固定 beta 的声明消费路线。
 
 ## 失败后修实现，不把契约修没
 
@@ -173,7 +173,7 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 **未使用的导出也可能仍是必需的局部变量。** Knip 6.44.1 的公开复现中，`localOnly` 不被外部导入，却仍被本模块函数使用；自动修复删掉局部绑定后，复扫为空，原程序却抛 `ReferenceError`。保留解构绑定、仅单独导出仍需公开的名称，才能同时保住消费者输出与清理目标；只有确认外部不再需要该导出时才这样改。
 
-**依据与复跑**：[Ruff 固定 SDK 与三组消费者](../../experiments/ruff-import-consumer/README.md)、[Knip 用户公开复现与局部修正](../../experiments/knip-workspace-entry/export-fix/README.md)，原实测均为 2026-11-05。2026-11-08 新读者照本节步骤在独立副本完成 Knip 修复，非读者复验三阶段消费者、复扫和最终导出契约通过；原调用方输出仍为 `44`。只覆盖这两个输入，未验完整 SDK、真实 API 或其他清理形状，也未比较模型收益。
+**依据与复跑**：[Ruff 固定 SDK 与三组消费者](../../experiments/ruff-import-consumer/README.md)、[Knip 用户公开复现与局部修正](../../experiments/knip-workspace-entry/export-fix/README.md)，原实测均为 2026-11-05。2026-11-08 新读者照本节步骤在独立副本完成 Knip 修复，非读者复验三阶段消费者、复扫和最终导出契约通过；原调用方输出仍为 `44`。
 
 ## 怎样确认交付
 
@@ -204,8 +204,8 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 - **Node.js 新增超时开关**：[原改动](https://github.com/nodejs/node/pull/66138)、[固定发行版及其检查](https://github.com/nodejs/node/blob/v26.11.0/test/parallel/test-process-timeout.js)。用官方 v26.11.0 的 `node --process-timeout=1s -e '<脚本>'`：即时输出仍退出 0；待定时器、同步忙循环在输出就绪标记后均退出 124，标准错误分别指出仍活跃的定时器、当前执行栈。v26.10.0 拒绝新参数，不算旧缺陷。Electron [同类宿主的集成改动](https://github.com/electron/electron/commit/6bcbfc55a2755da1148a4fe28a20e3094d6b4280)曾出现参数已接受、看门狗却未启动；只核了 Electron 上游记录，未实跑其宿主。
 - **Ruff 新增 TC010 修复动作**：非作者照本页用 [官方夹具](https://github.com/astral-sh/ruff/blob/0.17.6/crates/ruff_linter/resources/test/fixtures/flake8_type_checking/TC010_2.py#L16)的运行时类型表达式，给同一输入加了一条应保持不变的合法声明。用 `ruff check --isolated --no-cache --preview --target-version py312 --select TC010 --fix` 指向独立副本：0.17.6 恰修一处，合法声明原字节不变；Python 3.12.14 加载结果并核两项类型约束。0.17.5、以及不带 `--preview` 的 0.17.6 都只报诊断，不改文件。非读者重跑三组结果一致；[官方发布说明](https://github.com/astral-sh/ruff/releases/tag/0.17.6)列为预览。这两项证明新增 CLI 路线可照做，不替代 UI 实做、完整上游测试或在读者项目中采用。
 
-- [项目方法与实际入口](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)、[Willison 的实际运行实践](https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/)；沿用 2026-10-25 选择，原文重核 10-26。任务片段是机制整理，未做提示词收益对照。
+- [项目方法与实际入口](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)、[Willison 的实际运行实践](https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/)；沿用 2026-10-25 选择，原文重核 10-26。
 - [Playwright 用户可见行为](https://playwright.dev/docs/best-practices)、[Storybook 交互测试](https://storybook.js.org/docs/writing-tests/interaction-testing)、[healer](https://playwright.dev/docs/test-agents#-healer)与[Trace Viewer](https://playwright.dev/docs/trace-viewer)，核实 2026-10-26。[GitButler 按需 UI 修订](https://github.com/gitbutlerapp/gitbutler/commit/d44d5f6382a9c8719c0873ab3d9250c2c2661adf)说明可先查当前组件再开 story；仅源码与作者反馈已核，未运行该项目。
 - [VS Code 固定 Skill](https://github.com/microsoft/vscode/blob/6ba33e0ca0954b1ca03607d016f4b90768b32732/.github/skills/validate-ui-scenario/SKILL.md)、[Next.js 构建前提](https://github.com/vercel/next.js/blob/f922205f9e860de24673269f81dea51e9e33b0cb/AGENTS.md#L73-L107)，核实 2026-10-28；两项目未运行。本仓[并行检查候选](https://github.com/dbvv1/a1dbv/commit/144409dcd3e507520157d9e3a939c6ccd50f4218)同日核过被测提交、Linux 离线结果与发布内容。
 - [Maka 组件续改](../23-browser-verification.md#先让真实组件接住续改再验完整应用)：旧候选同组 5 项失败，修后 82 项及 4 个 Chrome play 通过；假服务＋真实组件，真实后端／Electron 未验，MCP 未调用。[Memos 匿名页](../collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)验浏览器路径、网络／SQLite 和实际导出 PNG，owner 写入未验。均为 2026-10-25 既有实试，不是本页重跑。
-- [SpiceScript 正反探针](https://github.com/spiceai/spiceai/pull/15674)、[Turso 原问题](https://github.com/tursodatabase/turso/issues/10906)及[定向修正](https://github.com/tursodatabase/turso/pull/10942)，核实 2026-10-28；[V2EX 使用反馈](https://www.v2ex.com/t/1248370)，重核 10-26，个人自述不能给工具／模型排胜负。当前比较的是原生反馈、按需 Storybook 与自动修测试路线，跨任务最优仍未知。
+- [SpiceScript 正反探针](https://github.com/spiceai/spiceai/pull/15674)、[Turso 原问题](https://github.com/tursodatabase/turso/issues/10906)及[定向修正](https://github.com/tursodatabase/turso/pull/10942)，核实 2026-10-28；[V2EX 使用反馈](https://www.v2ex.com/t/1248370)（重核 2026-10-26）。

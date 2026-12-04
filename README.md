@@ -12,18 +12,18 @@
 | 选 Claude Code、Codex 还是 Cursor | [01 Agent 选择](docs/01-agents/README.md) | 🟡 |
 | 模型、推理档与强弱分工怎么选、多贵 | [按任务分工](docs/decisions/model-roles.md) · [计费明细](docs/02-models-and-cost.md) | 🟡 |
 | CLAUDE.md／AGENTS.md 怎么写 | [共享规则、加载首验与真实团队样例](docs/decisions/instruction-files.md) | 🟡 |
-| 怎样让 Agent 自己验证，包括前端与 UI | [按目标行为选检查、修复与接收](docs/decisions/verification.md) | 🟡 新版新增 CLI 路线已由读者实做；UI 路线待按新版复测 |
+| 怎样让 Agent 自己验证，包括前端与 UI | [按目标行为选检查、修复与接收](docs/decisions/verification.md) | 🟡 CLI 路线已实做，UI 路线待复测 |
 | 上下文怎么管、会话越聊越笨怎么办 | [按症状压缩、重开与恢复检查点](docs/decisions/context-management.md) | 🟡 |
 | 该装哪些 Skill 与插件 | [按能力缺口选一项，附配置与起步](docs/decisions/skills-and-plugins.md) | 🟡 |
 | 该接哪些 MCP | [04 MCP](docs/04-mcp.md) | ✅ 既有授权接入查 CI |
 | Codex 过度防御、过度工程怎么治 | [按触发输入与契约收敛改动](docs/decisions/codex-overengineering.md) | ✅ 新读者完成真实脚本修复 |
-| 子代理怎么组织，长任务怎么无人值守 | [委派、整合验收与中断续接](docs/decisions/long-tasks.md) | 🟡 此前版接续已实用、Windows 已补验；新增基线步骤与长期稳定性待整页复测 |
+| 子代理怎么组织，长任务怎么无人值守 | [委派、整合验收与中断续接](docs/decisions/long-tasks.md) | 🟡 接续与 Windows 已验，新版待复测 |
 | 怎么审 AI 写的代码 | [按真实差异与原需求审查、逐条接收](docs/09-review-and-quality.md#现在就审一份改动)、[托管 GitHub REVIEW 模板](templates/generic/REVIEW.md) | ✅ 真实补丁评审 |
 | 权限、沙箱与 Hooks 怎么配 | [工作区自主执行与必要边界](docs/decisions/permissions-and-hooks.md) | 🟡 |
 | 调试、Agent 跑偏或谎报完成 | [17 排障](docs/17-troubleshooting.md)、[15 调试](docs/15-task-playbooks.md) | ✅ 因果定位／回归 |
 | 测试驱动、规格驱动、计划模式 | [按缺口选计划、测试与规格](docs/decisions/planning-and-tests.md) | ✅ Oil UI 失败先行／回归 |
-| 遗留代码与大迁移 | [先核平台与行为契约，再迁移和验消费者](docs/decisions/migrations.md) | 🟡 Windows 新读者已验局部消费者；路径步骤已补，改后待复测 |
-| 新模型、工具或流程值得换吗 | [用真实任务比较质量与总投入](docs/decisions/tool-adoption.md) | 🟡 exporter 修复已采用；配置同题对照与新版照做待验 |
+| 遗留代码与大迁移 | [先核平台与行为契约，再迁移和验消费者](docs/decisions/migrations.md) | 🟡 局部消费者已验，改后待复测 |
+| 新模型、工具或流程值得换吗 | [用真实任务比较质量与总投入](docs/decisions/tool-adoption.md) | 🟡 修复已采用，同题对照待验 |
 | 已有产品正常工作，还应怎样改 | [按具体问题选择后续改进](docs/decisions/product-improvement.md) | ✅ exporter 输入校验改进 |
 | 团队怎么推广 | [18 团队落地](docs/18-team-adoption.md) | 🟡 |
 | AI 辅助补丁怎样贡献给开源项目 | [先核准入、上游现状与投稿主体](docs/decisions/upstream-contributions.md) | 🟡 准入核查／投稿待验 |
@@ -31,9 +31,6 @@
 | 用 AI 做游戏 | [游戏分支](domains/game-dev/README.md) | 🟡 |
 
 需要自己找当前最强的做法时，用 [explore-frontier Skill](templates/generic/.claude/skills/explore-frontier/SKILL.md)。
-
-
----
 
 ## 一页纸：怎样把 AI 编程用好
 

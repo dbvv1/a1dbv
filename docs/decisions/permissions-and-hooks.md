@@ -89,7 +89,7 @@ network_access = false
 
 诊断可能初始化本地配置状态与备份；本次没有改动输入 settings 文件，但不应把它描述成绝不写盘。
 
-**依据**：[一手] [设置加载与错误处理](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器配置来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)；[开源] [固定 SchemaStore 配置 schema](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)；[社区：原始需求] [schema 滞后与静默忽略 #94232](https://github.com/anthropics/claude-code/issues/94232)、[同配置 CLI／桌面行为不同的作者报告 #102422](https://github.com/anthropics/claude-code/issues/102422)，未复现桌面问题；[本次原生检查] 官方 Linux x64 2.1.321、隔离的合成用户／项目配置，仅核诊断与配置读取，未运行模型、权限动作或上述沙箱配置，核心路线仍待实际采用；核实 2026-11-11。
+**依据**：[一手] [设置加载与错误处理](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器配置来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)；[开源] [固定 SchemaStore 配置 schema](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)；[社区：原始需求] [schema 滞后与静默忽略 #94232](https://github.com/anthropics/claude-code/issues/94232)、[同配置 CLI／桌面行为不同的作者报告 #102422](https://github.com/anthropics/claude-code/issues/102422)，未复现桌面问题；[本次原生检查] 官方 Linux x64 2.1.321、隔离的合成用户／项目配置，核实 2026-11-11。
 
 ## Copilot CLI：共享配置不能代替成员的批准
 
@@ -154,6 +154,6 @@ network_access = false
 - **想边做边理解代码**：保留人工审查关键修改，探索阶段再试自动审批。HN 使用者报告探索时逐条批准很烦、切到自动后更顺，但仍选择手审编辑；这是工作方式取舍，不应为了减少提示把所有阶段一并放开。
 - **考虑审批插件**：Dippy 的用途是自动批准其判为安全的命令，方向是减少询问；CC-Monitor 作者则明确当前主要是拦截和告警。两者都不能替代环境隔离，现阶段不作为本页默认安装项。
 
-**依据**：[一手／社区原文] [V2EX 审批反馈与回复](https://v2ex.com/t/1249304)、[Dippy 作者说明](https://github.com/ldayton/Dippy)、[CC-Monitor 作者说明](https://v2ex.com/t/1241604)；插件未试用，作者自报效果不作为提速结论。核实 2026-10-26。完整边界与案例见 [10 安全](../10-security.md)。
+**依据**：[一手／社区原文] [V2EX 审批反馈与回复](https://v2ex.com/t/1249304)、[Dippy 作者说明](https://github.com/ldayton/Dippy)、[CC-Monitor 作者说明](https://v2ex.com/t/1241604)；核实 2026-10-26；完整边界与案例见 [10 安全](../10-security.md)。
 
 **独立使用反馈**：[HN 用户为何手审](https://news.ycombinator.com/item?id=49241276)与[探索阶段改用自动审批的反馈](https://news.ycombinator.com/item?id=49243370)；首次试用自报，核实 2026-10-28。

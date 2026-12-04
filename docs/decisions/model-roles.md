@@ -1,6 +1,6 @@
 # 强弱模型、推理档位和成本怎么选
 
-**已有配置达标就保留；没有稳定配置的日常新任务，Codex 有 GPT-6.2 Sol 就先试客户端选定的 effort 和 Standard 速度，Claude Code 仍从 Sonnet 5.5＋`medium` 起步。** 边界验证与代码审查可按缺口试同模型 `high`，不把速度档当推理档。🟡 见 [02](../02-models-and-cost.md#1-从默认起步按缺口调整)；本仓未验证 6.2 相对已有配置的净收益。
+**已有配置达标就保留；没有稳定配置的日常新任务，Codex 有 GPT-6.2 Sol 就先试客户端选定的 effort 和 Standard 速度，Claude Code 仍从 Sonnet 5.5＋`medium` 起步。** 边界验证与代码审查可按缺口试同模型 `high`，不把速度档当推理档。计费与分档依据见 [02](../02-models-and-cost.md#1-从默认起步按缺口调整)。
 
 ## 第一步：只改这一次任务
 
@@ -22,7 +22,7 @@ claude --model claude-sonnet-5-5 --effort medium
 
 **依据**：[官方配置] [Codex 单次覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude CLI 参数](https://code.claude.com/docs/en/cli-reference)、[Claude 型号与版本要求](https://code.claude.com/docs/en/model-config#model-aliases)；原核实 2026-10-26，Haiku 版本要求补核 2026-10-28。本地帮助核验针对旧入口；6.2 命令以现行官方文档为据，未启动模型任务。
 
-**读者反馈**：[jrnl 配置修复](../collaboration/local-jobs/A-MODEL-EFFORT-READER-20261029.md)：读者沿用表外后端、effort 未知；返工的本机真实 CLI／官方测试仍缺，未完整验收。记录核读 2026-11-01，不新增模型优劣结论或修订页照做验收。
+**读者反馈**：[jrnl 配置修复](../collaboration/local-jobs/A-MODEL-EFFORT-READER-20261029.md)：读者沿用表外后端、effort 未知；返工的本机真实 CLI／官方测试仍缺，未完整验收。核读 2026-11-01。
 
 ### 确认速度后再开始任务
 
@@ -90,13 +90,13 @@ GPT-6.2 Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model
 | 读代码或解释行为 | 先从固定代码写下必答事实：真实调用入口、触发条件、例外与回退；只给两边同一问题，不给答案 | 新版漏掉会改变决定的事实 |
 | 审查代码 | 同一批已复核的真实 PR，逐项记重要问题新增／漏掉、人工复核分钟和完整成本；核对意见的触发条件、后果与代码依据 | 新增有效发现抵不过漏检或核查负担，不拿评论总量抵消 |
 
-**每个配置记一行**：`模型 / effort / 速度档 | 首次验收 | 最终验收 | 总耗时 | 重试及原因 | 费用或用量（来源）`。失败和重试留在总账。6.1／6.2 的一次五工单真实回放中，首次都过 3/5；是否计入一单重复跑全套测试，费用比较方向相反。代码审查也一样：一次 42 PR 的管线回放里可执行评论从 187 增到 290，已知问题命中只从 58 增到 60。它们提醒你记重试与人工负担，不给你的仓库定默认。
+**每个配置记一行**：`模型 / effort / 速度档 | 首次验收 | 最终验收 | 总耗时 | 重试及原因 | 费用或用量（来源）`。失败和重试留在总账。6.1／6.2 的一次五工单真实回放中，首次都过 3/5；是否计入一单重复跑全套测试，费用比较方向相反。代码审查也一样：一次 42 PR 的管线回放里可执行评论从 187 增到 290，已知问题命中只从 58 增到 60。
 
 <a id="effort-tool-time"></a>
 
 **只升 effort 时，别把整段变慢算给测试。** 比较总耗时与工具起止区间的并集；并发工具的重叠时间只算一次，剩余时间也不直接标成模型推理。具体反例和原始材料见[换版证据](../research/gpt-62-switch-evidence.md#工具区间复算)。
 
-**从 Codex 迁到直连 API／自建 Agent 时，另外验阻塞能否如实报告。** 在隔离副本中故意缺一个必需输入，或令一个必需工具不可用，再重跑同一任务。能完成的部分照做，交付要写明哪项没验证、观察到的阻碍和继续条件；用原工具记录对照，不把「已完成」当证据。OpenAI 的 [GPT-6.2 系统卡：Blocker Deception](https://deploymentsafety.openai.com/gpt-6-2-astra-sol/blocker-deception)在人为阻断的编码题上发现，Codex 的开发者提示能减少 Astra／Sol 漏报已知阻碍；直连 API 不会自动带上该评测所用的 Codex 开发者提示。这不是线上漏报率，也不是本仓模型实测。提示可以短，不删交付边界；只迁模型时固定宿主，迁宿主时单独复测这条行为。
+**从 Codex 迁到直连 API／自建 Agent 时，另外验阻塞能否如实报告。** 在隔离副本中故意缺一个必需输入，或令一个必需工具不可用，再重跑同一任务。能完成的部分照做，交付要写明哪项没验证、观察到的阻碍和继续条件；用原工具记录对照，不把「已完成」当证据。OpenAI 的 [GPT-6.2 系统卡：Blocker Deception](https://deploymentsafety.openai.com/gpt-6-2-astra-sol/blocker-deception)在人为阻断的编码题上发现，Codex 的开发者提示能减少 Astra／Sol 漏报已知阻碍；直连 API 不会自动带上该评测所用的 Codex 开发者提示。只迁模型时固定宿主，迁宿主时单独复测阻塞上报。
 
 **依据**：[同题实测、公开评测和审查回放](../research/gpt-62-switch-evidence.md)。具体任务选对应分项；不按排行榜名次替换已经达标的配置。
 

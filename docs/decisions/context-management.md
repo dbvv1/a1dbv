@@ -141,8 +141,6 @@ async for event in result.stream_events():
 
 官方压缩有例外：用 `/responses/compact` 时按说明省略 `instructions`，下次按原顺序回传返回的窗口；历史含换档或输出格式更新时，先[按压缩入口保留和接回配置](../02-models-and-cost.md#同模型换推理档保留缓存前缀)。不要把自制摘要插进旧工具链，再假设后面的推理还可沿用。
 
-依据：[OpenAI 前缀与诊断](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged#auditing-your-integration-for-prefix-changes) · [推理项移除条件](https://developers.openai.com/api/docs/guides/reasoning#reasoning-item-removal-across-requests)，2026-11-21 核读。[GPT-6.2 Sol 外部配对实测](https://kingy.ai/blog/gpt-6-2-sol-prompt-history-coding-test/#how-we-tested-the-two-workflows)，2026-11-22 核读：预试的三轮计划都没产出推理项；改后正式跑 15 对，回改移除 15 次、追加 0 次，两组补丁全部通过。三道小题、不调用工具，不据此比较补丁质量或解释 Codex 客户端。
+依据：[OpenAI 前缀与诊断](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged#auditing-your-integration-for-prefix-changes) · [推理项移除条件](https://developers.openai.com/api/docs/guides/reasoning#reasoning-item-removal-across-requests)，2026-11-21 核读。[GPT-6.2 Sol 外部配对实测](https://kingy.ai/blog/gpt-6-2-sol-prompt-history-coding-test/#how-we-tested-the-two-workflows)，2026-11-22 核读：预试的三轮计划都没产出推理项；改后正式跑 15 对，回改移除 15 次、追加 0 次，两组补丁全部通过。该测试为三道无工具小题，仅验证推理项保留。
 
----
-
-[验证范围与个例](../research/2026-11-10-context-case-evidence.md)：当前起手已用于 [Click 的真实 CLI 修复](../../experiments/click-auto-envvar-error/README.md)；当前检查点方法又由独立新上下文读者用于[接续 BMAD 迁移修复](../../experiments/bmad-migration-receipt/README.md#接收范围)。读者先核指定正文、公开补丁与已完成范围，再复现并修剩余的只读日志故障，原有迁移行为经独立消费者复验保留。本页仍为 🟡：这支持按检查点接续，不是 Claude／Codex 原生压缩或自动恢复的验证，也未验长期无人值守；侧问未试用。继续阅读：[常驻指令](instruction-files.md) · [长任务](long-tasks.md)。
+**采用回执**：起手提示已用于 [Click 真实 CLI 修复](../../experiments/click-auto-envvar-error/README.md)，检查点方法已由新上下文读者用于[接续 BMAD 迁移修复](../../experiments/bmad-migration-receipt/README.md#接收范围)（详见[验证范围与个例](../research/2026-11-10-context-case-evidence.md)）。继续阅读：[常驻指令](instruction-files.md) · [长任务](long-tasks.md)。

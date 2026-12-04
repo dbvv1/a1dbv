@@ -35,7 +35,7 @@
 | 更高综合分或主测试通过，是否足以接受升级 | Cognition／Eric Lu 等 6-08 FrontierCode 的维护者接收标准是领先参照；独立 Stet 10-12 同题维护公开产物暴露硬失败与软评分不一致，Tor 固定构造题展示同过主检查但回归保护不同 | **保留并收紧**先核真实需求和判定器，再比较新增保护；不让参考实现形状替代语义，也不由构造题推出通用 high |
 | 账单高是否直接降模型 | Cursor 9-23 生产比较先减上下文与工具负担；Cloudflare 的采用反馈补充独立核对：不同角色的降本与有效覆盖并不同步 | **保留**先定位冗余、缓存、重复工作与能力缺口，改变可控的一项；成本下降而重要覆盖变差就撤回，不能用总账单证明各角色无损 |
 
-**厂商按任务分档是当前主流参照，保留已验证配置是可行基线。** 本仓采纳上述质量优先的投入选择机制，不照搬某团队的节省比例；长会话切换还核缓存重建，续做与多候选分别比较，详见下节及[研究记录](research/2026-10-10-audit.md#p65模型换代与effort的实际质量差异)。整体最优型号和完整人工净收益仍未知。
+**厂商按任务分档是当前主流参照，保留已验证配置是可行基线。** 本仓采纳上述质量优先的投入选择机制，不照搬某团队的节省比例；长会话切换还须核缓存重建，详见下节及[研究记录](research/2026-10-10-audit.md#p65模型换代与effort的实际质量差异)。
 
 **依据**：[研究] 前沿比较与采用判断（2026-10-22）；[一手] [9-25 同题比较](https://claude.dev/blog/spending-your-effort/)、[Cloudflare 10-19 生产复盘](https://blog.cloudflare.com/obsessive-inference-optimization/)、[Cognition 6-08 FrontierCode](https://cognition.com/blog/frontier-code)、[Cursor 9-23 生产比较](https://cursor.com/blog/improved-token-efficiency)；[社区：单例] Stet 10-12 同题维护样本；核实 2026-10-22。
 
@@ -193,8 +193,8 @@ claude --model claude-fable-5-2 --effort medium
 
 - **缓存收益看实际复用**：长且稳定的前缀在有效期内反复命中时，可降低重复输入成本；折扣按模型价表，不统一按十分之一。Claude 缓存指南的 5 分钟／1 小时写入分别按普通输入价的 1.25／2 倍收费；未复用的写入、缓存重建以及输出、工具与返工仍计入整项任务成本。先查实际命中与总费用，不为保缓存拒绝必要的模型调整。
 - **失效排查按厂商与配置**：Claude 缓存指南说明，更改顶层 `output_config.effort` 会使消息缓存失效，对工具/系统缓存的影响依模型而异；显式写出原默认值不算变化，支持逐消息 effort 的模型也有保留前缀的路径。模型切换、前缀改动和 TTL 是排查因素，不能一概断言每次修改都会清空全部缓存。当前 Claude Code 成本文档将缓存统计放在 `/usage` 的 Session 区；它覆盖主会话，不能当作全部子 Agent 的合计。
-- **先分开记子任务、摘要调用和订阅扣额。** [社区] 一个后台任务密集的团队统计一周，`agent_summary` 占按 API 价估算成本的 16.4%，占请求数的 19.7%。[原始统计](https://news.ycombinator.com/item?id=50284256)。[一手] [Anthropic 工程师](https://news.ycombinator.com/item?id=50284699)说明约 30 秒一次只发生在忙碌的后台 Agent；其当周遥测样本按 API 价估算总体约 2%、终端约 6%。这些都不是订阅周额度或实际账单。
-- **确是等待导致缓存反复写入，再单独试 TTL。** [社区] 两项目 35 次对照的作者没有试 1 小时 TTL；同帖另一位用户报告缓存重写指标约 8% 降到低于 2%，不代表总成本降幅。[原帖与讨论](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)。[一手] [官方设置](https://code.claude.com/docs/en/env-vars)从 2.1.242 起支持 `5m` 或 `1h`，后者 API 缓存写入单价更高。未在本仓验证净收益；对照时固定任务和模型，比总耗时与实际用量，拿不到实扣就记未知。
+- **先分开记子任务、摘要调用和订阅扣额。** 某后台密集型团队统计一周内 `agent_summary` 占 API 估算成本 16.4%、请求数 19.7%（[原始统计](https://news.ycombinator.com/item?id=50284256)）；[Anthropic 工程师回应](https://news.ycombinator.com/item?id=50284699)指出约 30 秒一次仅针对忙碌后台 Agent，其遥测样本按 API 价估算总体约 2%、终端约 6%（均非订阅实扣）。
+- **确因等待导致缓存反复重建，再单独试 TTL。** 某社区帖报告改用长 TTL 后缓存重写占比从约 8% 降至低于 2%（[原帖与讨论](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)）；[官方环境变量](https://code.claude.com/docs/en/env-vars)自 2.1.242 起支持 `5m` 或 `1h`，但 `1h` 写入单价更高，对照时须比总耗时与实际扣费。
 - **Harness 开销看完整任务**：[Systima 历史实验](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)与[本仓旧实验](19-experiments.md#3-e1固定开销)记录的是含缓存的原始输入量，不能当普通输入账单、订阅消耗或当前客户端成本排名。先定位实际负担，再比较质量、返工与含缓存总成本，配置范围和当前诊断见 [S1c](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
 
 **依据**（2026-10-15～10-27 核官方价表，未实测）：
@@ -314,13 +314,13 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 ### 3.1 查异常消耗：ccusage 只补历史诊断
 
-**🧪 原生状态无法解释历史异常时，再试 ccusage。** 当前会话先查 Codex `/status`、`/statusline`，实际结算看服务商；ccusage 补日/月/会话报告，已知 UUID 可用 `ccusage codex session --id <完整UUID> --json` 定位。只读获准的脱敏日志，能解释差异才保留；本地读取不授权上传。**关键局限**：实验性适配无法补回缺失日志，token、估算成本、实扣与剩余额度不能互换；[计量复核](research/2026-10-13-session-usage-metrics.md)记录缓存分项与修复链，速度另见 [17](17-troubleshooting.md#会话用量与速度不能混算)。
+**🧪 原生状态无法解释历史异常时，再试 ccusage。** 当前会话先查 Codex `/status`、`/statusline`，实际结算看服务商；ccusage 补日/月/会话报告，已知 UUID 可用 `ccusage codex session --id <完整UUID> --json` 定位。只读获准的脱敏日志，能解释差异才保留；本地读取不授权上传。实验性适配无法补回缺失日志，token、估算成本、实扣与剩余额度不能互换；[计量复核](research/2026-10-13-session-usage-metrics.md)记录缓存分项与修复链，速度另见 [17](17-troubleshooting.md#会话用量与速度不能混算)。
 
 ### 3.2 多账号与网关：先区分显式切换和请求调度
 
-**Magpie：👀 评估自动多账号调度。** 基线是官方登录与明确的账号/项目边界；多个已授权个人账号确有配额分担需求，才评估按配额调度、会话黏性与指定账号。**关键局限**：黏性不是硬隔离、额度阈值也不保证绝不超额；须核对真实请求账号与凭据流向，公司任务不自动 fallback 到个人订阅。
+**Magpie：👀 评估自动多账号调度。** 基线是官方登录与明确的账号/项目边界；多个已授权个人账号确有配额分担需求，才评估按配额调度、会话黏性与指定账号。会话黏性不是硬隔离、额度阈值也不保证绝不超额；须核对真实请求账号与凭据流向，公司任务不自动 fallback 到个人订阅。
 
-**CC Switch：👀 评估显式账号与供应商切换。** 官方登录及独立配置已够用就不加；需要统一管理时，比较独立账号卡与切换后重启。4.0 已有 Routing 与 Aggregation，不能仅按直连切换器比较；官方 ChatGPT 卡排除自动 failover。**关键局限**：切卡不证明旧进程已换身份，登录包写入与 OAuth 代理的账户/条款风险须单独审查，不让两个管理器同时改配置。
+**CC Switch：👀 评估显式账号与供应商切换。** 官方登录及独立配置已够用就不加；需要统一管理时，比较独立账号卡与切换后重启。4.0 已有 Routing 与 Aggregation，不能仅按直连切换器比较；官方 ChatGPT 卡排除自动 failover。切换卡片不会让已运行旧进程自动换身份，登录包写入与 OAuth 代理的账户/条款风险须单独审查，不让两个管理器同时改配置。
 
 **依据**：[一手] [Magpie 账户选择](https://github.com/yetone/magpie/blob/main/docs/reference.md#how-magpie-picks-an-account)、[社区：单例] [Magpie #1295](https://github.com/yetone/magpie/issues/1295)（2026-10-12，未实测）；[一手] [CC Switch 3.20.0 说明](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v3.20.0-en.md)、[CC Switch 4.0.0 说明](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v4.0.0-en.md)、[供应商配置风险](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/2-providers/2.1-add.md)（2026-10-12，未实测）、[Codex 命令文档](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[ccusage Codex 指南](https://github.com/ccusage/ccusage/blob/main/docs/guide/codex/index.md)（2026-10-13，未运行）；[经验] 采用判断、消耗诊断判断（2026-10-13，未运行）；核实 2026-10-12（消耗诊断部分 2026-10-13，未运行）。
 

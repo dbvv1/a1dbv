@@ -36,7 +36,7 @@
 
 **维护改进，借 OpenAI Core Experimentation 的“先一项有运行依据的小改，再按反馈扩大”。** 团队让 Codex 查历史、配置和获准的运行证据，保留生产行为与应急开关，为具体清理给出理由；评审反馈进入下一轮。作者也承认部分建议增加的复杂度不值预期收益。因此让 Agent 找眼前可证明的负担，而非把“清理整个仓库”当默认任务。
 
-**依据**：[一手：真实配置与作者反馈] [GitButler 固定修订及 Skill](https://github.com/gitbutlerapp/gitbutler/commit/d44d5f6382a9c8719c0873ab3d9250c2c2661adf)（2026-09-25）；[一手：团队实践自报] [OpenAI 维护实践](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（2026-10-14）；重核 2026-10-26。两者支持借用机制，不构成跨项目最优或本仓效率收益证明；同预算整体最优仍未知。
+**依据**：[一手：真实配置与作者反馈] [GitButler 固定修订及 Skill](https://github.com/gitbutlerapp/gitbutler/commit/d44d5f6382a9c8719c0873ab3d9250c2c2661adf)（2026-09-25）；[一手：团队实践自报] [OpenAI 维护实践](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（2026-10-14）；重核 2026-10-26。
 
 ## 已有产物怎样接住下一次修改
 
@@ -48,7 +48,7 @@
 | **Maka 侧聊模型选择**：[补丁、直接测试与故事](../collaboration/local-jobs/A-STORYBOOK-ADOPTION-001.md#本地执行端最终独立差量复核)，沿现有 Panel／hook 与 `apps/desktop/stories/session-workbar.stories.tsx` | 新选择器遇到无效模型无法恢复，发送也没等设置写入；续改分开选择与发送就绪状态，让发送等待写入结算 | 同组检查旧候选 5 项失败、修后 82 项通过；4 个 Chrome story play 通过。82 项含既有用例，play 使用假服务和真实组件；真实后端／Electron 未验 |
 | **a1dbv 配置导出**：[现有解析器](../../scripts/export_ai_config.py)与[回归](../../tests/test_config_export.py) | 正常配置能导出，继续维护时发现非法数字常量会穿过合法 JSON 契约；只补 `parse_constant` 拒绝，不把合法大指数一并封掉 | 真实 `stage` 对 6 份直接／嵌套非法输入由接收 6/6 变为 0/6；8/8 合法对照仍能 `stage → promote`，21 项模块测试通过 |
 
-Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时保住父子过滤与键盘焦点**；a1dbv 则说明收紧一条契约也应保留 `{}`、引号内常量和合法大指数等旧输入。只有清楚地减少了当前负担，才把改法保留；这些案例没有测得模型、工具或流程的净效率收益。
+Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时保住父子过滤与键盘焦点**；a1dbv 则说明收紧一条契约也应保留 `{}`、引号内常量和合法大指数等旧输入。只有清楚减少了当前负担，才保留对应改法。
 
 **依据**：[本仓实际采用] [Memos 组件二改](../collaboration/local-jobs/A-MEMOS-CONTINUATION-001.md#执行与结果)、[匿名页面接收](../collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)，原运行 2026-10-25、回流 2026-10-26；[Maka 固定消费者](../23-browser-verification.md#先让真实组件接住续改再验完整应用)，原核实 2026-10-25，未调用 Storybook MCP；[a1dbv 固定修复](https://github.com/dbvv1/a1dbv/commit/023c325247b9f50375cea14e72b807d35b3fa316)，实跑 2026-10-26，合成配置、未读取个人配置。本页复用这些结果，未重跑应用或做正式方法对照。
 
@@ -58,7 +58,7 @@ Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时
 
 中文使用反馈也提醒接收环境要跟目标一致：V2EX 有人实际用 Gemini＋Playwright 做 Web E2E，另有人报告单测顺利、真机上的组件仍因字体包过大消失。把可执行部分交给 Agent；“更好理解”“目标设备可用”等承诺，回原读者和实际路径判断。
 
-**依据**：[社区：使用者原帖] [CodexBar #4386](https://github.com/steipete/CodexBar/issues/4386)、[V2EX 使用 AI 测试讨论](https://www.v2ex.com/t/1248370)，重读 2026-10-26；[既有修订链](../research/2026-10-13-product-feedback-contract.md#codexbar发布后的理解反馈)原核实 2026-10-13。个人回执不作为工具或模型排名。
+**依据**：[社区：使用者原帖] [CodexBar #4386](https://github.com/steipete/CodexBar/issues/4386)、[V2EX 使用 AI 测试讨论](https://www.v2ex.com/t/1248370)，重读 2026-10-26；[既有修订链](../research/2026-10-13-product-feedback-contract.md#codexbar发布后的理解反馈)原核实 2026-10-13。
 
 ## 何时换路线
 
@@ -68,4 +68,4 @@ Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时
 - **没有自然的第二次需求**：当前目标完成即可，不制造续改或为了证明方法故意埋 bug。
 - **缺的是工具能力，而不是改进方向**：再看[Skill 与插件选择](skills-and-plugins.md)；单纯指令／流程膨胀看[Codex 过度工程](codex-overengineering.md)。
 
-改进对象是模型、Skill 或工作流时，看[工具采用取舍](tool-adoption.md)；需要扩大比较再看 [22](../22-agent-evaluation.md#7-何时推广何时停止)。**探索回执**：截至 2026-10-26，重读 OpenAI 团队原文、GitButler 固定配置／提交、GitHub 用户原帖与 V2EX 中文反馈，并核本仓三条实际产物链；决定性来源均取得正文。
+改进对象是模型、Skill 或工作流时，看[工具采用取舍](tool-adoption.md)；需要扩大比较再看 [22](../22-agent-evaluation.md#7-何时推广何时停止)。

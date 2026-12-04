@@ -98,10 +98,9 @@ AI coding 主干的 ✅／🟡 与[首页读者入口](../README.md#按目标开
 
 **下面是各轮实际读到的材料和未覆盖范围，判断标签适用范围时以此为准。**
 
-- **第二轮（2026-10-05）**：直接读取 arXiv 原文或摘要、METR 原始报告、GitClear 公开摘要／报告图示、SWE-bench 与 Scale 官方榜单、OpenAI（learn.chatgpt.com）／Cursor／Unity 官方文档，以及 HN（Algolia API 读原帖和评论）、Lobsters、V2EX、Simon Willison 博客和 Latent Space。更正了上一轮基于搜索摘要的结论，例如 AGENTS.md 研究、METR 数据方向、Codex Auto-review 配置名、并行冲突率含义。未覆盖 Reddit、linux.do（拦截机房 IP）和少数被网络策略拦截的博客。`[研究：摘要]` 表示只读 arXiv 摘要原文，`[研究：原文]` 表示读了正文。
-- **第三轮（2026-10-08）**：新增 [14 深度分析](14-synthesis.md)，从前两轮材料提炼六条底层规律、决策框架和成熟度路线，每条标明「什么证据会推翻它」；游戏开发分支扩展为 [domains/game-dev](../domains/game-dev/README.md)，克隆阅读 Epic 的 Unreal 官方插件，读 Roblox、Blender 官方文档、GDC 2026 调查和 Steam 全量统计原文；读 HumanLayer、Lilian Weng、Will Larson 关于 harness engineering 和软件工厂的原文，以及 10 月第一周的模型和产品发布。
-- **第六轮（2026-10-08）**：在云端用 `claude -p` 做三组实验，写成 [19 实测记录](19-experiments.md)，证据等级标为 `[经验：实测]`；读 Anthropic 多 Agent 研究系统、Code Review、安全 SDLC 原文，Cognition 的反方观点，Claude Code 沙箱、Agent Teams、子 Agent 文档，Nx、AWS 安全公告，据此加厚 08、09、10。
-- **证据补充约定（2026-10-11）**：单个 issue 或实践者报告写 `[社区：单例]`，不能据此称普遍现象；官方和作者的效果自报不等于独立验证。`[经验：设计]`／`[经验：待验证]` 表示本仓库建议，`[经验：合成测试]` 只表示固定夹具通过。重要事实同时注明来源、日期、适用版本与读取程度，未确认首次修复版本就明确未知。
+- **读取程度标注（2026-10-05 起）**：`[研究：原文]` 表示已读论文或报告正文，`[研究：摘要]` 仅读摘要；网络受阻的论坛或博客直接记未验证，不拿摘要冒充原帖。
+- **主干与分支扩展（2026-10-08）**：提炼六条底层规律与推翻条件入 [14 深度分析](14-synthesis.md)，扩展 [domains/game-dev](../domains/game-dev/README.md) 游戏分支，并将本仓云端受控实验归入 [19 实测记录](19-experiments.md)（标 `[经验：实测]`）。
+- **粒度与单例约定（2026-10-11）**：单个 issue 或实践者报告标 `[社区：单例]`，不外推为普遍现象；官方与作者自报效果不等于独立复现；`[经验：合成测试]` 仅代表固定夹具通过。
 
 ## 核心页面成熟度
 

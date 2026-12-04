@@ -28,9 +28,9 @@
 
 命令从当前项目复制并试跑；版本值指向配置，少维护一份会过期的副本。任务导航写“做什么 → 去哪里 → 为什么”，不用展开整棵目录树。更多项目特有项从[现有 AGENTS 模板](../../templates/generic/AGENTS.md)挑选，不整份叠加。
 
-**把已知环境条件写进实际命令，不只放在旁注。** Ruff 的维护者发现，已有沙箱限制说明，Codex 仍先照完整命令跑监听测试；随后把 `-E 'not binary(=file_watching)'` 写进 `cargo nextest run` 命令。此过滤只适用于缺少所需 OS 事件的环境，涉及监听行为的改动仍须在支持事件的环境另验。本仓未运行 Ruff。
+**把已知环境条件写进实际命令，不只放在旁注。** Ruff 的维护者发现，已有沙箱限制说明，Codex 仍先照完整命令跑监听测试；随后把 `-E 'not binary(=file_watching)'` 写进 `cargo nextest run` 命令。涉及文件监听的改动仍须在支持对应 OS 事件的环境另验。
 
-**依据**：[一手／真实项目] 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24。这里沿用已有模板的写法，跨任务最优篇幅仍未知。Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)，核实 2026-10-28。
+**依据**：[一手／真实项目] 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24。Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)，核实 2026-10-28。
 
 ## 要不要同时放两种文件
 
@@ -62,7 +62,7 @@
 
 **PostHog 的 Signals inbox 给了一个具体写法。** 根 `AGENTS.md` 已规定局部文件在本目录优先，并要求所有前端工作遵循 `frontend/src/AGENTS.md`；`products/signals/frontend/AGENTS.md` 明确只覆盖共享 Rule 6 的“不做手机界面”一条，保留其余规则，再要求约 390px 实际渲染与无需 hover 的 tap 路径。共享文件与产品目录不在同一祖先链，不能把这解释为“路径越深自动继承并覆盖”。约 520px 的桌面窄场景或仅有静态文件，都不足以证明手机要求完成。
 
-**依据**：[固定根规则](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/AGENTS.md)、[共享前端规则](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/frontend/src/AGENTS.md)、[局部 inbox 例外](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/products/signals/frontend/AGENTS.md)，2026-11-04 静态核读。该例支持作用域与验收写法；本仓未验证其客户端加载、模型遵守或手机行为，也未读取上游私人产品讨论。
+**依据**：[固定根规则](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/AGENTS.md)、[共享前端规则](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/frontend/src/AGENTS.md)、[局部 inbox 例外](https://github.com/PostHog/posthog/blob/4e1d31b2e1a18ea43f20bf278d8ac5463a1d11f4/products/signals/frontend/AGENTS.md)，2026-11-04 静态核读。
 
 ## 第二步：核对加载入口与当前上下文
 
@@ -94,7 +94,9 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 - **Claude 原生 AGENTS**：用 `claude --version` 和 `/config` 核版本及 **Project instructions**。要求 v2.1.277+ 且内置能力可用；Bedrock、Vertex、Foundry、LLM 网关或关闭遥测需 v2.1.281+。从 v2.1.276 或更早升级的首个会话、插件停用、设置不可见或设成 `claude-md`／`managed-only`，都不能按原生已加载处理。v2.1.280+ 用 `/memory` 查看 `AGENTS.md` 路径；v2.1.277–279 不列原生 AGENTS，用下方复述核可见内容。
 - **已有 Claude 文件**：工作目录或祖先目录里的 `CLAUDE.md`、`.claude/CLAUDE.md`、`CLAUDE.local.md` 默认会让它改读 CLAUDE 文件。若必须同时加载并去重，`claude-md-and-agents-md` 只从用户、`--settings` 或 managed 层生效，不把项目级配置当成团队保证。
 - **Claude 显式导入**：用 [`/context all`](https://code.claude.com/docs/en/memory#set-up-a-project-claudemd) 展开 **Memory files**（全屏版的裸 `/context` 折叠列表），对照外层 `CLAUDE.md` 与指向共享正文的 `@AGENTS.md`，再核实际可见内容。Linux 2.1.329 假端点实跑：`@AGENTS.md` 紧跟独占一行的 `<role>` 时，请求里只有外层正文和字面 `@` 行；加一个空行恢复。这个对照只证明该排版的加载，未调用模型。依据：[使用者同类故障](https://github.com/anthropics/claude-code/issues/110857)，2026-11-21 复跑。
-- **Codex**：上方启动命令已把无工具核对放进第一轮提示，直接对照返回的项目规则；不要先让它泛泛总结，再补“不读文件”的限制。它从项目根到当前目录每层最多取一份，优先 `AGENTS.override.md`、再取 `AGENTS.md`／配置的备用文件名，默认合计上限 32 KiB。**缺规则时，先看客户端是否显示项目指令的字节预算警告。** Codex 0.171.0 会为截断发出警告，注明文件、环境和已读／原始字节数；预算耗尽还可能提示从哪份文件或哪个环境开始跳过。警告指向预算不足时，先精简较早加载的文件；分拆到各层不会增加总额度，必须保留时可提高 `project_doc_max_bytes`。没看到警告时，仍要核实际项目根、启动目录和覆盖文件：项目内空的 `AGENTS.override.md` 也会遮住同目录 `AGENTS.md`，而全局空覆盖会回退；不需要覆盖就移走它。依据：[一手] [0.171.0 加载与预算](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L58-L185)、[同目录选择](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L245-L279)、[警告事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/session/mod.rs#L2529-L2537)（2026-11-26 核源码，未验证各客户端是否显示）。
+- **Codex**：从项目根到当前目录每层最多取一份（优先 `AGENTS.override.md`，再取 `AGENTS.md`／备用文件名），默认合计上限 32 KiB。规则缺失时按两步排查：
+  - **看字节预算警告**：0.171.0 会注明截断文件、已读／原始字节及跳过起点；分拆目录不增加总额度，超限时先精简上层文件或调高 `project_doc_max_bytes`。
+  - **查空覆盖与工作目录**：项目内空的 `AGENTS.override.md` 仍会遮蔽同目录 `AGENTS.md`（全局空覆盖才会回退），不需覆盖时直接移走。依据：[0.171.0 加载与预算](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L58-L185)、[同目录选择](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L245-L279)、[警告事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/session/mod.rs#L2529-L2537)（核实 2026-11-26）。
 
 核对时选共享文件里已有的一条项目特有契约和一条检查命令，不另加暗号。已在目标目录新开交互会话、尚未给首轮任务的读者，可直接发下面这段；用了上方 Codex 启动命令就无需再发：
 
@@ -114,7 +116,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 更多排障见 [03：加载规则](../03-context-engineering.md#21-各工具的加载规则一手)。
 
-**依据**：[官方] [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。共享方案尚待真实多工具任务的加载与行为验收。
+**依据**：[官方] [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。
 
 ## 第三步：让规则参与眼前的真实修改
 
@@ -136,7 +138,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 **把契约对应到会失败的检查，而不只记录“读过规则”。** MOBA-Like 的稳定席位输入接入已有真实采用：共享文件给出 `src/sim/` 导航、确定性契约与 `npm test`／`npm run sim` 入口，同目录 `CLAUDE.md` 导入它。实现保留玩家与机器人输入次序、历史回放和旧档兼容，并加入乱序席位、席位内次序及旧档续玩回归；默认可玩入口不切换。可借的是这条“规则 → 实际接线 → 回归与前后对照”的链，而不是仅把两种文件放在一起。
 
-**依据**：[历史真实任务 `9777b840`](https://github.com/dbvv1/MOBA-Like/commit/9777b84044e19dd297be1675195cfe41d0152159)、[当时的共享指令](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/AGENTS.md)与[导入文件](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/CLAUDE.md)。该提交报告 464 项测试、模拟回放 hash 与两场 seed 4242 前后对照一致；本次核对源码和提交说明，未重跑，也未取得原会话的启动加载证据。源码重核 2026-11-02；不是新读者验收。
+**依据**：[历史真实任务 `9777b840`](https://github.com/dbvv1/MOBA-Like/commit/9777b84044e19dd297be1675195cfe41d0152159)、[当时的共享指令](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/AGENTS.md)与[导入文件](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/CLAUDE.md)。该提交报告 464 项测试、模拟回放 hash 与两场 seed 4242 前后对照一致；本次核对源码和提交说明，未重跑，也未取得原会话的启动加载证据。源码重核 2026-11-02。
 
 有遗漏就修那条规则或执行结果，结论记在现有提交说明里。**多工具共享要分别看 Codex 与 Claude Code 各自的自然任务。** 验收通过可说明这次任务遵守了约定，效率或返工改善另需比较。缺某个工具、共享文件的启动证据或真实任务，就保留对应待验项和原配置；可继续完成手头任务，不把局部通过升级为共享方案已采用。
 
