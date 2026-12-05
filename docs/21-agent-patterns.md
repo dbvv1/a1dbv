@@ -16,7 +16,7 @@
 
 **可行基线是现成 Agent＋仓库 CI；以下开源实现用于按缺口借用跨次控制机制。**
 
-**依据**：[一手：团队自报；研究：机制比较] [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[云端 Agent 复盘](https://cursor.com/blog/cloud-agent-lessons)；[研究] 采用率缺口与下文比较；核实 2026-10-21。
+**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[云端 Agent 复盘](https://cursor.com/blog/cloud-agent-lessons)； 采用率缺口与下文比较；核实 2026-10-21。
 
 ## 1. 选择依据
 
@@ -33,7 +33,7 @@
 
 **评级是本仓库的设计判断，不按关注度或收益排名选型。**
 
-**依据**：[一手] 已读取的源码／文档（[Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3)、[Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e)、[GSD Core](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)、[OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9)、[Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c)）；[经验：设计判断] 评级；核实 2026-10-21。
+**依据**： 已读取的源码／文档（[Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3)、[Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e)、[GSD Core](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)、[OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9)、[Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c)）； 评级；核实 2026-10-21。
 
 ## 2. 有用的机制与反例
 
@@ -45,13 +45,13 @@ Shopify 的 River 报告在过期依赖 PR 上保住相邻 lockfile 升级、丢
 
 **怎么验证这条：** 让同一 CI／依赖请求在下一次主干变化后继续，三条路线都须保住无关新改动、处置全部目标并说明真正关闭了什么。把提示／映射、环境、等待／费用、复核和再次修改的投入一起比较；缺失结果就留未完成，不能靠降低接收标准维持自动化。
 
-**依据**：[一手：原文] [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)；[研究：采用边界] 接收职责；[研究：拟验收，未运行] 同题验收设计；核实 2026-10-21。
+**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)； 接收职责； 同题验收设计；核实 2026-10-21。
 
 ### 接收外部回执：保留未运行项
 
 **把必需检查逐项对上，未运行项保留给人接收。** Anthropic 安全参考实现的结果类型允许无测试命令或未再攻击时总 passed 仍为真；Agent 应保留这些未运行项，人按本项目要求接收，不把参考实现的可选项默认算完整通过。何时只补领域验收、何时沿用专用入口，详见 [16](16-building-agents.md#专用维护先现成入口再补领域证明链)。
 
-**依据**：[一手：固定源码；研究] [Anthropic 安全参考实现的结果类型](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py)；核实 2026-10-21。
+**依据**： [Anthropic 安全参考实现的结果类型](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py)；核实 2026-10-21。
 
 ### 评审越多不一定越好
 
@@ -59,25 +59,25 @@ Shopify 的 River 报告在过期依赖 PR 上保住相邻 lockfile 升级、丢
 
 Superpowers #1120 只是用户对小任务调用开销的估计，不是统一的 10–15 倍成本定律；当前版本已有批处理、限定评审范围等改进，不能只引用旧抱怨描述新实现。
 
-**依据**：[社区：单例；一手：当前 Skill] [Superpowers #1120](https://github.com/obra/superpowers/issues/1120)、当前 Superpowers Skill；[经验：设计判断] 评审分层与成本口径；核实 2026-10-21。
+**依据**： [Superpowers #1120](https://github.com/obra/superpowers/issues/1120)、当前 Superpowers Skill； 评审分层与成本口径；核实 2026-10-21。
 
 ### 改名不能让验证器悄悄漏项
 
 **从 spec 取 ID 和输出路径，而不是猜文件名。** OpenSpec #2027 的用户报告涉及自定义 artifact 名称与硬编码验证假设冲突；对应测试已区分未验证状态。模板测试只证明生成的指令含要求，不证明模型一定执行。
 
-**依据**：[社区：单例；一手：修复测试] [OpenSpec #2027](https://github.com/Fission-AI/OpenSpec/issues/2027)、[OpenSpec 修复测试](https://github.com/Fission-AI/OpenSpec/blob/9111a7654d7800391459431fff4eaf66e33a3d2e/test/core/templates/verify-change.test.ts)；核实 2026-10-21。
+**依据**： [OpenSpec #2027](https://github.com/Fission-AI/OpenSpec/issues/2027)、[OpenSpec 修复测试](https://github.com/Fission-AI/OpenSpec/blob/9111a7654d7800391459431fff4eaf66e33a3d2e/test/core/templates/verify-change.test.ts)；核实 2026-10-21。
 
 ### 恢复机制也可能成为复杂度来源
 
 **恢复记录要版本化、任务隔离，坏记录只阻止依赖它的动作；保持一个权威状态入口，别同时维护五份不一致的“当前状态”。** 原 gsd-build/get-shit-done 已归档并指向 GSD Core，旧收藏链接不能作为当前维护状态。GSD #5291 报告旧验证状态阻塞无关阶段；#4909 讨论提示、CLI、安装路径与产物漂移。
 
-**依据**：[一手：仓库状态；社区：待独立复测] [GSD 仓库状态](https://github.com/gsd-build/get-shit-done)、[GSD #5291](https://github.com/open-gsd/gsd-core/issues/5291)、[GSD #4909](https://github.com/open-gsd/gsd-core/issues/4909)；核实 2026-10-21。
+**依据**： [GSD 仓库状态](https://github.com/gsd-build/get-shit-done)、[GSD #5291](https://github.com/open-gsd/gsd-core/issues/5291)、[GSD #4909](https://github.com/open-gsd/gsd-core/issues/4909)；核实 2026-10-21。
 
 ### 有安全组件不等于默认安全
 
 **分别检查配置意图、实际生效权限、工具边界和运行结果。** OpenHands 当前 state.py 的默认策略包含 `NeverConfirm`；OpenHands 安全指南区分风险分析、确认行为和绕开会话循环的直接工具执行。仅安装 analyzer 不能承诺每个动作已审查；恢复时也不能把旧日志当新授权。
 
-**依据**：[一手] [OpenHands 当前 state.py](https://github.com/OpenHands/software-agent-sdk/blob/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9/openhands-sdk/openhands/sdk/conversation/state.py#L123)、[OpenHands 安全指南](https://docs.openhands.dev/sdk/guides/security)；核实 2026-10-21。
+**依据**： [OpenHands 当前 state.py](https://github.com/OpenHands/software-agent-sdk/blob/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9/openhands-sdk/openhands/sdk/conversation/state.py#L123)、[OpenHands 安全指南](https://docs.openhands.dev/sdk/guides/security)；核实 2026-10-21。
 
 ### 验证回执能复用什么
 
@@ -93,23 +93,23 @@ Superpowers #1120 只是用户对小任务调用开销的估计，不是统一�
 
 **指纹机制边界**：首尾文件指纹相同不能排除运行中临时改写后还原，也不覆盖进程环境、已装依赖或外部服务状态，且源码对多行命令与变量展开仍有解析限制。
 
-**依据（条件与边界）：** [研究：采用边界] 复用边界；[经验：设计判断] 收窄采用；[经验：设计建议] 最小复用条件；核实 2026-10-21。
+**依据（条件与边界）：** 复用边界； 收窄采用； 最小复用条件；核实 2026-10-21。
 
 **机制与观察版本：** gstack v1.91.83.0，提交 `5cb5e1c`。gstack 指纹脚本用临时 Git index 收入已跟踪与未忽略的新文件；gstack 回执脚本比较运行前后指纹，保存命令摘要、退出码和日志位置，复用时须显式指定必需 lane，并用 `--expect-cmd` 检查预期命令。gstack 的对应测试覆盖 dirty → commit 的相同内容复用、源码或新文件变化、运行前后内容不同、命令变化。
 
-**依据（机制）：** [一手：实现与测试；经验：外推边界] [gstack v1.91.83.0](https://github.com/garrytan/gstack/tree/5cb5e1cfc115e82388df07896664640a1224fe5d)、[指纹脚本](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/bin/gstack-wtree)、[回执脚本](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/bin/gstack-evidence)、[对应测试](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/test/evidence.test.ts#L148-L235)；核实 2026-10-21。
+**依据（机制）：** [gstack v1.91.83.0](https://github.com/garrytan/gstack/tree/5cb5e1cfc115e82388df07896664640a1224fe5d)、[指纹脚本](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/bin/gstack-wtree)、[回执脚本](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/bin/gstack-evidence)、[对应测试](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/test/evidence.test.ts#L148-L235)；核实 2026-10-21。
 
 **反例与修复测试：** gstack #2624 的用户报告指出，Bun 包装器自动加载 dotenv，导致同一测试通过包装器失败、直接执行通过。该 issue 已关闭，当前脚本已有 `childEnv` 清理及回归；不能继续描述成“当前完全没修”。更值得借鉴的是 gstack 修复测试的正向对照：必须清除 `NODE_ENV=test` 并确认清理诊断实际出现，否则 `.env.local` 根本没被加载，测试也会假绿。
 
-**依据（#2624）：** [社区：单例报告；一手：当前修复及局限] [gstack #2624](https://github.com/garrytan/gstack/issues/2624)、gstack #2624 的当前脚本与源码、[修复测试的正向对照](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/test/evidence.test.ts#L316-L375)；核实 2026-10-21。
+**依据（#2624）：** [gstack #2624](https://github.com/garrytan/gstack/issues/2624)、gstack #2624 的当前脚本与源码、[修复测试的正向对照](https://github.com/garrytan/gstack/blob/5cb5e1cfc115e82388df07896664640a1224fe5d/test/evidence.test.ts#L316-L375)；核实 2026-10-21。
 
 **离线夹具：** 本仓库另用 Python 标准库临时夹具演示：同一源码字节、同一 argv、同一工作目录，仅把合成非秘密变量 `REUSE_PROBE_MODE` 从 `expected` 改成 `changed`，实际退出码由 0 变 1；两次运行前后源码均未变。这只说明内容与命令相同不足以证明结果可复用，不是上游漏洞复现、客户端测试或收益实验。无需为该反例新增永久实验框架。
 
-**依据（离线夹具）：** [经验：2026-10-11 离线示例] 临时夹具演示；核实 2026-10-21。
+**依据（离线夹具）：** 临时夹具演示；核实 2026-10-21。
 
 **Windows 修复历史：** gstack #3101 的 linked worktree 盘符路径重复拼接已由 1.91.89.0 标号提交修复，不再作为未修缺陷；但 gstack #3197 又报告 Windows 11／Bun 1.4.2 下同一脚本从 Git Bash 手动运行成功、由 Bun 直接启动失败。维护链与测试范围的明细详见[维护链与测试范围](research/2026-10-12-community-source-records.md#gstackwindows指纹修复与实际调用入口)。
 
-**依据（Windows 入口）：** [一手：固定补丁；社区：不同入口的单例报告；研究：采用边界] [gstack #3101](https://github.com/garrytan/gstack/issues/3101)、[1.91.89.0 标号提交](https://github.com/garrytan/gstack/commit/e6edff026519da3e06dce1e91d83932c43527a8d)、[gstack #3197](https://github.com/garrytan/gstack/issues/3197)；核实 2026-10-21。
+**依据（Windows 入口）：** [gstack #3101](https://github.com/garrytan/gstack/issues/3101)、[1.91.89.0 标号提交](https://github.com/garrytan/gstack/commit/e6edff026519da3e06dce1e91d83932c43527a8d)、[gstack #3197](https://github.com/garrytan/gstack/issues/3197)；核实 2026-10-21。
 
 ## 3. 转化为本仓库的最小改动
 
@@ -133,7 +133,7 @@ Superpowers #1120 只是用户对小任务调用开销的估计，不是统一�
 
 固定任务与版本、随机运行顺序、保留每次结果和失败案例。先独立测每个干预，再测组合；不能同时换模型、技能和工具后把改善全归给某一项。
 
-**依据**：[经验：本仓库实测] 原创离线恢复探针；[经验：待验证方案与实验边界] 实验顺序与边界；核实 2026-10-21。
+**依据**： 原创离线恢复探针； 实验顺序与边界；核实 2026-10-21。
 
 ## 5. 来源与复制边界
 
@@ -141,4 +141,4 @@ Superpowers #1120 只是用户对小任务调用开销的估计，不是统一�
 
 进一步看：[Codex 长程执行闭环](20-codex-long-horizon.md)、[Skills](05-skills-and-plugins.md)、[工作流](07-workflows.md)、[多 Agent](08-multi-agent.md)、[实测与局限](19-experiments.md)。
 
-**依据**：[一手] 各仓库固定版本的许可声明；核实 2026-10-21。
+**依据**： 各仓库固定版本的许可声明；核实 2026-10-21。

@@ -75,7 +75,7 @@
 
 需要换执行者时确认旧写者停止，再交同一写域。已正式交回的固定成果若允许独立接收，可以在新树审查整合；这不等于旧进程已退出，也不能跳过原任务明确规定的退出条件。跨宿主恢复用 [checkpoint-resume](../../templates/codex/.agents/skills/checkpoint-resume/SKILL.md)，恢复仍须实际读取当前记录和工作区。
 
-**依据**：[宿主能力与边界](../08-multi-agent.md#21-启动与撤回后台不等于无人值守)，原核实 2026-10-15；[本仓状态实试](../../experiments/deepseek-superagent-receipt/README.md)，核实 2026-11-02：输入 delivered／read、assignment 与原任务完成分别处理，未运行 DSH／模型。这三步是据上述边界提出的本仓操作检查；本次单轮接续见 §5 的采用记录，不由此推定长期可靠性。
+**依据**：[宿主能力与边界](../08-multi-agent.md#21-启动与撤回后台不等于无人值守)，原核实 2026-10-15；[本仓状态实试](../../experiments/deepseek-superagent-receipt/README.md)，核实 2026-11-02：输入 delivered／read、assignment 与原任务完成分别处理（单轮接续案例见 §5）。
 
 <a id="交出去什么收到后核什么"></a>
 

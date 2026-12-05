@@ -18,7 +18,7 @@
 
 **pnpm 12.15.0 要区分显式策略与内建默认。** 显式设置 `minimumReleaseAge` 时 strict 默认开启，内建 1440 分钟则默认非 strict；有效 `minimumReleaseAgeStrict:false` 下的新解析可能回退到新版本，并将例外写进 `minimumReleaseAgeExclude`。已有锁文件也可重新受策略检查，fresh install 成功后仍核项目的 frozen CI；这套版本契约不能直接套给其他包管理器。
 
-**依据**：[固定默认值实现](https://github.com/pnpm/pnpm/blob/91774e72a04d52ce61db06339696a433d383c764/pnpm/crates/config/src/registry_options.rs#L194-L223)、[例外处理](https://github.com/pnpm/pnpm/blob/91774e72a04d52ce61db06339696a433d383c764/pnpm/crates/package-manager/src/minimum_release_age.rs)、[锁文件策略](https://pnpm.io/settings/dependency-resolution#trustlockfile)、[Sanity 的实际 Agent 约定](https://github.com/sanity-io/sanity/blob/a19012b7e77ee33888c3b5072e8486dc5997f367/AGENTS.md#L1286)、[用户报告及历史修复 #14409](https://github.com/pnpm/pnpm/issues/14409)；核实 2026-10-27，本仓尚无对应升级任务，未实跑此策略。
+**依据**：[固定默认值实现](https://github.com/pnpm/pnpm/blob/91774e72a04d52ce61db06339696a433d383c764/pnpm/crates/config/src/registry_options.rs#L194-L223)、[例外处理](https://github.com/pnpm/pnpm/blob/91774e72a04d52ce61db06339696a433d383c764/pnpm/crates/package-manager/src/minimum_release_age.rs)、[锁文件策略](https://pnpm.io/settings/dependency-resolution#trustlockfile)、[Sanity 的实际 Agent 约定](https://github.com/sanity-io/sanity/blob/a19012b7e77ee33888c3b5072e8486dc5997f367/AGENTS.md#L1286)、[用户报告及历史修复 #14409](https://github.com/pnpm/pnpm/issues/14409)（2026-10-27 核）。
 
 ## Codex：先用工作区写入，按需申请越界
 
@@ -40,7 +40,7 @@ network_access = false
 
 **想减少越界审批，先看当前审核者与 Auto-review 是否适用。** `approvals_reviewer = "auto_review"` 把适用的请求交给独立审核者，仍保留沙箱边界；它要求 `on-request` 或会产生相应请求的 granular 审批策略。`approval_policy = "never"` 没有请求可审，超出边界的动作可能失败。托管要求优先于本地设置；日常开发不用 Full Access 来修复反复询问。
 
-**依据**：[一手] [Codex 审批与安全](https://learn.chatgpt.com/docs/agent-approvals-security)（原核实 2026-10-26）、[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)（核实 2026-10-28）；[本地] 2026-10-26 用 Codex CLI 0.163.0 的 `--help` 核对上述启动参数；配置未部署。2026-11-03 补核 profiles 的托管例外与网络前提，仅核官方文档，未运行客户端。
+**依据**： [Codex 审批与安全](https://learn.chatgpt.com/docs/agent-approvals-security)（原核实 2026-10-26）、[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)（核实 2026-10-28）； 2026-10-26 用 Codex CLI 0.163.0 的 `--help` 核对上述启动参数（2026-11-03 补核 profiles 托管例外与网络前提）。
 
 ## Claude Code：编辑自动通过，命令留在沙箱
 
@@ -62,12 +62,12 @@ network_access = false
 
 `acceptEdits` 也会自动批准工作目录及 `additionalDirectories` 内的 `rm`、`mv` 等常用文件系统命令；写受保护路径或被识别的 `rm`／`rmdir` 关键路径删除仍需询问。上例在缺必需沙箱依赖时退出，并禁止 unsandboxed retry。**先检查已有 `excludedCommands` 及其设置层**：有效条目可让命令直接在沙箱外运行，新增上面四项不会清空它们；沙箱为 admin-required 时，仓库设置里的排除项会被忽略，不能据此推断用户或托管层也没有排除项。
 
-**验 Agent 的沙箱，别用自己手输的命令替代。** 用当前会话的 `/sandbox` 查看有效配置，再让 Claude 通过它的 Bash 工具执行无害检查。从 v2.1.260 起，手输的 `!` shell-mode 命令通常不在这道边界内；严格后台会话和启用子进程环境清理的 Linux 会话例外。依据：[Claude Code 严格沙箱](https://code.claude.com/docs/en/sandboxing#turn-off-the-retry-with-strict-sandbox-mode)，2026-11-21 核读，未运行客户端。
+**验 Agent 的沙箱，别用自己手输的命令替代。** 用当前会话的 `/sandbox` 查看有效配置，再让 Claude 通过它的 Bash 工具执行无害检查。从 v2.1.260 起，手输的 `!` shell-mode 命令通常不在这道边界内；严格后台会话和启用子进程环境清理的 Linux 会话例外。依据：[Claude Code 严格沙箱](https://code.claude.com/docs/en/sandboxing#turn-off-the-retry-with-strict-sandbox-mode)（2026-11-21 核）。
 
 - **需要访问新服务**：按实际用途批准目标域名。要锁定列表，在用户级、托管配置或 `--settings` 设 `sandbox.network.strictAllowlist`（v2.1.219+）；项目／本地设置中的该键无效。文件工具与 WebFetch 另受工具权限约束。
 - **环境里有秘密**：默认命令可读取多数宿主文件，也继承环境变量；同时限制文件工具读取与命令子进程的凭证。`sandbox.credentials` 的 deny 条目合并，其他设置层不能撤销已有 deny；默认没有内建凭证拒绝清单。需要把 Hook、MCP 一并限制时，改用整个 Agent 的容器／虚拟机边界。
 
-**依据**：[一手] [权限模式](https://code.claude.com/docs/en/permission-modes)、[沙箱与凭证](https://code.claude.com/docs/en/sandboxing)、[设置来源](https://code.claude.com/docs/en/settings)；[开源示例] [Anthropic 仓库 settings](https://github.com/anthropics/claude-code/tree/main/examples/settings)（仓库注明为社区维护示例）；本段配置未部署、未试用。原核实 2026-10-26；2026-11-03 补核平台、自动批准范围与设置层级，仅核官方文档。
+**依据**： [权限模式](https://code.claude.com/docs/en/permission-modes)、[沙箱与凭证](https://code.claude.com/docs/en/sandboxing)、[设置来源](https://code.claude.com/docs/en/settings)； [Anthropic 仓库 settings](https://github.com/anthropics/claude-code/tree/main/examples/settings)（仓库注明为社区维护示例）（2026-11-03 复核）。
 
 **常规命令仍反复询问，才补与本项目匹配的窄规则。** Anthropic 的 Python Agent SDK 实际允许 `Bash(python -m pytest tests/)` 等具体测试／检查命令，可借其粒度，不照抄为 `Bash(python *)`。测试仍会执行仓库代码；匹配的 `allow` 也会批准 unsandboxed retry，因此保留上面的严格沙箱并核 `excludedCommands`。用户级 `allowUnsandboxedCommands:false` 压过项目级 `true` 需 Claude Code v2.1.285+。
 
@@ -89,7 +89,7 @@ network_access = false
 
 诊断可能初始化本地配置状态与备份；本次没有改动输入 settings 文件，但不应把它描述成绝不写盘。
 
-**依据**：[一手] [设置加载与错误处理](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器配置来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)；[开源] [固定 SchemaStore 配置 schema](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)；[社区：原始需求] [schema 滞后与静默忽略 #94232](https://github.com/anthropics/claude-code/issues/94232)、[同配置 CLI／桌面行为不同的作者报告 #102422](https://github.com/anthropics/claude-code/issues/102422)，未复现桌面问题；[本次原生检查] 官方 Linux x64 2.1.321、隔离的合成用户／项目配置，核实 2026-11-11。
+**依据**： [设置加载与错误处理](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器配置来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)； [固定 SchemaStore 配置 schema](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)； [schema 滞后与静默忽略 #94232](https://github.com/anthropics/claude-code/issues/94232)、[同配置 CLI／桌面行为不同的作者报告 #102422](https://github.com/anthropics/claude-code/issues/102422)； 官方 Linux x64 2.1.321、隔离的合成用户／项目配置，核实 2026-11-11。
 
 ## Copilot CLI：共享配置不能代替成员的批准
 
@@ -97,7 +97,7 @@ network_access = false
 
 **把项目测试、lint 等具体命令和用途入库，让成员按自己的原生权限入口审阅采用。** `~/.copilot/permissions-config.json` 是按本机绝对项目位置保存的批准记录，不支持 deny、ask 或仓库共享策略，不宜复制给全队；同一用户配置下，linked worktrees 按主仓位置共享批准，不是独立权限边界。需要统一强制规则时，由管理员配置 managed permissions，不能拿仓库文件或 `--allow-all` 补缺。
 
-**依据**：[真实工作坊需求 #5297](https://github.com/github/copilot-cli/issues/5297)（仍开放）；[官方仓库设置](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#repository-settings-githubcopilotsettingsjson)、[个人批准记录](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#permissions-configjson)、[托管权限](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#managed-permission-rules)。核实 2026-10-31；本仓未运行 Copilot CLI 或部署这些策略。
+**依据**：[真实工作坊需求 #5297](https://github.com/github/copilot-cli/issues/5297)（仍开放）；[官方仓库设置](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#repository-settings-githubcopilotsettingsjson)、[个人批准记录](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#permissions-configjson)、[托管权限](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#managed-permission-rules)。核实 2026-10-31。
 
 ## Hooks：先补一种反复出现的漏项
 
@@ -142,7 +142,7 @@ network_access = false
 
 环境脚本需把后续 Bash 所需的 `export` 语句追加到 `$CLAUDE_ENV_FILE`；只在 Hook 子进程里激活环境，退出后不会传给后续命令。
 
-**依据**：[一手／实际配置] PostHog 固定 [AGENTS 优先次序 L282–293](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/AGENTS.md#L282-L293)、[SessionStart 配置 L3–21](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/settings.json#L3-L21)、[环境脚本 L1–16、L51–66](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/hooks/setup-flox.sh#L1-L66)；核实 2026-10-27，未运行上游脚本或客户端。
+**依据**： PostHog 固定 [AGENTS 优先次序 L282–293](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/AGENTS.md#L282-L293)、[SessionStart 配置 L3–21](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/settings.json#L3-L21)、[环境脚本 L1–16、L51–66](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/hooks/setup-flox.sh#L1-L66)（2026-10-27 核）。
 
 本仓路径 Hook 已有[合成输入回归](../19-experiments.md#10-e6路径-hook-的确定性回归)（原核实 2026-10-11，非真实客户端验收）；覆盖、失败语义与 Claude → Codex 迁移差异见 [06](../06-hooks-and-guardrails.md)，不能只改目录便搬到 Codex。官方 [`onFailure: "block"`](https://code.claude.com/docs/en/hooks) 需 v2.1.295+，不适用于 Stop 或后台 Hook，核实 2026-10-26。
 
@@ -154,6 +154,6 @@ network_access = false
 - **想边做边理解代码**：保留人工审查关键修改，探索阶段再试自动审批。HN 使用者报告探索时逐条批准很烦、切到自动后更顺，但仍选择手审编辑；这是工作方式取舍，不应为了减少提示把所有阶段一并放开。
 - **考虑审批插件**：Dippy 的用途是自动批准其判为安全的命令，方向是减少询问；CC-Monitor 作者则明确当前主要是拦截和告警。两者都不能替代环境隔离，现阶段不作为本页默认安装项。
 
-**依据**：[一手／社区原文] [V2EX 审批反馈与回复](https://v2ex.com/t/1249304)、[Dippy 作者说明](https://github.com/ldayton/Dippy)、[CC-Monitor 作者说明](https://v2ex.com/t/1241604)；核实 2026-10-26；完整边界与案例见 [10 安全](../10-security.md)。
+**依据**： [V2EX 审批反馈与回复](https://v2ex.com/t/1249304)、[Dippy 作者说明](https://github.com/ldayton/Dippy)、[CC-Monitor 作者说明](https://v2ex.com/t/1241604)；核实 2026-10-26；完整边界与案例见 [10 安全](../10-security.md)。
 
 **独立使用反馈**：[HN 用户为何手审](https://news.ycombinator.com/item?id=49241276)与[探索阶段改用自动审批的反馈](https://news.ycombinator.com/item?id=49243370)；首次试用自报，核实 2026-10-28。

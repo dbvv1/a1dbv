@@ -41,7 +41,7 @@
 
 具体 Skill 选型见[按缺口选插件](skills-and-plugins.md)。
 
-依据：[一手／团队实际配置] [Cursor 工程复盘](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare 工程复盘](https://blog.cloudflare.com/obsessive-inference-optimization/)；[社区／使用者原文] [V2EX 正反反馈](https://v2ex.com/t/1227194)（7-14）、[Luca 的采用与清理](https://www.lucavallin.com/blog/how-i-actually-use-claude-code)（9-16）；原文重核 2026-10-26。
+依据： [Cursor 工程复盘](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare 工程复盘](https://blog.cloudflare.com/obsessive-inference-optimization/)； [V2EX 正反反馈](https://v2ex.com/t/1227194)（7-14）、[Luca 的采用与清理](https://www.lucavallin.com/blog/how-i-actually-use-claude-code)（9-16）；原文重核 2026-10-26。
 
 ## 本仓已有结果：保留有效交付，撤掉无增量机制
 

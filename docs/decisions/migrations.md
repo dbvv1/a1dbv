@@ -45,7 +45,7 @@
 
 **验检查工具的实际规则，别只看绿灯。** ESLint 9→10 时，在原 CI 工作目录、用项目入口分别对根目录和子包的代表文件跑 `eslint --print-config <文件>`，再用一条已知违规核严重度和退出码。v10 从各受检文件所在目录向上找配置；子包可能用另一套规则。若原来就要求统一根配置，用普通模块承载共享实现并从根配置导出，或给该检查显式指定 `--config`。从 CI 和子包钩子的各自工作目录复验：即使配置和目标文件都是绝对路径，指定 `--config` 后相对 `files` 模式仍按工作目录匹配。保留有意设置的子包差异。
 
-在 [ESLint 上游固定夹具](https://github.com/eslint/eslint/tree/4e6c4ac042e321da8fc29ce53ed03c86dcaa44a7/tests/fixtures/lookup-from-file)的根目录对 `subdir/code.js` 实跑：9.39.4 默认是 `no-unused-vars` error／退出 1；同版开启新版查找或 10.0.0 默认都是 warn／退出 0；10.0.0 显式 `--config ./eslint.config.js` 恢复 error／1。根目录的 `code.js` 两版仍是 error／1。依据：[查找规则与旧旗标](https://eslint.org/docs/latest/use/migrate-to-10.0.0#new-configuration-file-lookup-algorithm)、[Gutenberg 把共享实现改为普通模块](https://github.com/WordPress/gutenberg/pull/77215)；2026-11-21 Linux、Node 24.22.3 运行 ESLint 夹具。另用子包范围规则最小样例固定两个绝对路径，只改工作目录，让 v10 从根目录的 error／1 变为子包目录的 warn／0；未运行真实钩子或 Gutenberg 全仓。
+在 [ESLint 上游固定夹具](https://github.com/eslint/eslint/tree/4e6c4ac042e321da8fc29ce53ed03c86dcaa44a7/tests/fixtures/lookup-from-file)的根目录对 `subdir/code.js` 实跑：9.39.4 默认是 `no-unused-vars` error／退出 1；同版开启新版查找或 10.0.0 默认都是 warn／退出 0；10.0.0 显式 `--config ./eslint.config.js` 恢复 error／1。根目录的 `code.js` 两版仍是 error／1。依据：[查找规则与旧旗标](https://eslint.org/docs/latest/use/migrate-to-10.0.0#new-configuration-file-lookup-algorithm)、[Gutenberg 把共享实现改为普通模块](https://github.com/WordPress/gutenberg/pull/77215)；2026-11-21 Linux、Node 24.22.3 运行 ESLint 夹具。另用子包范围规则最小样例固定两个绝对路径，只改工作目录，让 v10 从根目录的 error／1 变为子包目录的 warn／0。
 
 ## 共享依赖升级：先核是否还能保留原行为
 
@@ -61,7 +61,7 @@
 
 Hermes 的 [SDK 2 候选](../../experiments/anthropic-sdk-migration/README.md#sdk2-current-candidate)实际经过 timeout 类型、认证、主/辅助/流式边界的逐层修复；仅改主 helper 会漏掉直接 stream。修好这些局部请求后仍不能更新全产品默认：新的 native API 不再支持非默认采样，官方也要求 Bedrock 旧模型保留旧 SDK/API。第三方网关能够序列化旧参数不等于它接受新版 API header。这类共享 pin 冲突先阻止扩量，不用换模型或删除功能降低原目标。
 
-依据：[官方跨版本升级](https://github.com/anthropics/anthropic-sdk-python/blob/v2.3.0/MIGRATION.md)、[API 支持范围与参数变化](https://platform.claude.com/docs/en/api/migration-2026-10-21)、[真实需求 #142796](https://github.com/NousResearch/hermes-agent/issues/142796)、[Bedrock 原帖与后续对照](https://github.com/anthropics/anthropic-sdk-python/issues/2031#issuecomment-6796169642)；2026-11-13 固定源码与内存请求实测，未调用真实服务。依赖的所有消费者都只有单一平台/简单类型变化时，不额外搭多平台矩阵。
+依据：[官方跨版本升级](https://github.com/anthropics/anthropic-sdk-python/blob/v2.3.0/MIGRATION.md)、[API 支持范围与参数变化](https://platform.claude.com/docs/en/api/migration-2026-10-21)、[真实需求 #142796](https://github.com/NousResearch/hermes-agent/issues/142796)、[Bedrock 原帖与后续对照](https://github.com/anthropics/anthropic-sdk-python/issues/2031#issuecomment-6796169642)（2026-11-13 源码与内存请求实测）。依赖的所有消费者都只有单一平台/简单类型变化时，不额外搭多平台矩阵。
 
 ## 接收旧迁移 PR：从当前主干接差量
 

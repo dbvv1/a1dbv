@@ -15,7 +15,7 @@
 
 以上为不同团队的公开自报，团队采用资料包见[生成与生产放量记录](research/2026-10-12-community-source-records.md#p58续接生成与生产放量分开)。
 
-**依据**：[一手] [Shopify Quick／Beauchamp、Pilon（6月10日）](https://shopify.engineering/quick)、[Monzo Agent Chip／Deshayes、Haley（8月13日）](https://monzo.com/blog/building-agent-chip)、[Imprint small-change／Will Larson（10月17日）](https://lethain.com/small-changes/)、[Spotify／Tyson Singer（9月16日）](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)；[研究] 不同团队公开自报的比较与接收边界（见正文）；核实 2026-10-22。
+**依据**： [Shopify Quick／Beauchamp、Pilon（6月10日）](https://shopify.engineering/quick)、[Monzo Agent Chip／Deshayes、Haley（8月13日）](https://monzo.com/blog/building-agent-chip)、[Imprint small-change／Will Larson（10月17日）](https://lethain.com/small-changes/)、[Spotify／Tyson Singer（9月16日）](https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity)； 不同团队公开自报的比较与接收边界（见正文）；核实 2026-10-22。
 
 ## 1. 先看结论
 
@@ -27,7 +27,7 @@
 4. **衡量结果而不是产出**：主观感受不能代替任务测量。METR 2025 年 2–6 月的资深开源开发者实验中，实测耗时增加 19%，参与者事后却自评提速约 20%；这是历史样本，不能预测当前团队收益，见 [11 的证据范围](11-community-pulse.md#4-生产力证据来源范围见各行)。
 5. **交付须有真实的人或团队接收**：发起人对委托给 Agent 的工作负责，接收方确认产品取舍及维护范围；bot 署名不能承担责任。Godot 的政策公告仍要求贡献者承担解释与修复责任，不由一次移交免除。
 
-**依据**：[研究] METR 2025 年 2–6 月实验（详见正文 11 的证据范围）、本页采用判断；[一手：项目立场] [Godot 贡献政策](https://godotengine.org/article/contribution-policy-2026/)；核实 2026-10-22。
+**依据**： METR 2025 年 2–6 月实验（详见正文 11 的证据范围）、本页采用判断； [Godot 贡献政策](https://godotengine.org/article/contribution-policy-2026/)；核实 2026-10-22。
 
 ## 2. 推广路线
 
@@ -54,7 +54,7 @@ Quick 的“无站点 owner”不等于平台无人维护，员工可覆盖站�
 
 **单次发布健康，仍要核跨次用户退化。** Spotify报告小回归会累积、只影响特定设备或落在既有指标之外。接收时复用用户质量趋势和必要反馈；恶化就先缩小生产放量，再定位验证缺口，不为维持吞吐修改质量阈值。
 
-**依据**：[一手] Shopify Quick、Monzo Agent Chip、Imprint small-change、Spotify 公开实践；[研究] 推广路线、公网服务接收与跨次质量边界（详见正文 07 的接收表）；[经验] 接收分工；核实 2026-10-22。
+**依据**： Shopify Quick、Monzo Agent Chip、Imprint small-change、Spotify 公开实践； 推广路线、公网服务接收与跨次质量边界（详见正文 07 的接收表）； 接收分工；核实 2026-10-22。
 
 ## 3. 准入与数据政策
 
@@ -75,7 +75,7 @@ Anthropic 按其地区文档核 workspace 和实际推理设置；原 2026-10-15
 
 **GPT-6.2 依据**：[OpenAI API 项目与地区支持表](https://developers.openai.com/api/docs/guides/data-residency#api-endpoint-tool-and-model-support) · [Ultrafast 地区限制](https://developers.openai.com/api/docs/guides/ultrafast-mode#availability)，2026-11-21 核读；未创建项目或执行计费请求。
 
-**依据**：[一手] [Anthropic 官方地区边界](https://platform.claude.com/docs/en/manage-claude/data-residency)、[OpenAI 官方数据指南](https://developers.openai.com/api/docs/guides/your-data)、[10 的防护原则](10-security.md#3-防护原则)；[社区] 插件行为、遥测与 HN 隐私提醒；[研究] 准入、数据保留与驻留边界；[经验] 入口隔离与准入取舍；核实 2026-10-22。
+**依据**： [Anthropic 官方地区边界](https://platform.claude.com/docs/en/manage-claude/data-residency)、[OpenAI 官方数据指南](https://developers.openai.com/api/docs/guides/your-data)、[10 的防护原则](10-security.md#3-防护原则)； 插件行为、遥测与 HN 隐私提醒； 准入、数据保留与驻留边界； 入口隔离与准入取舍；核实 2026-10-22。
 
 ### 需要零保留时，先选可覆盖的工作方式
 
@@ -87,13 +87,13 @@ Anthropic 按其地区文档核 workspace 和实际推理设置；原 2026-10-15
 
 ZDR 仍有本地记录、管理数据、第三方处理及法律／安全例外；换组织、模型或功能时须按合同重核。
 
-**依据**：[一手] [Code ZDR](https://code.claude.com/docs/en/zero-data-retention)、[Privacy Center](https://privacy.claude.com/en/articles/8956058-i-have-a-zero-data-retention-agreement-with-anthropic-what-products-does-it-apply-to)、[API 数据保留](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)、[2026-09-01 Covered Models 政策](https://support.claude.com/en/articles/15425695-covered-models)；[研究] [来源、反证与复核触发](research/2026-10-13-cloud-spend-boundaries.md#补充团队准入的数据保留边界)保留完整范围、本节采用边界；核实 2026-10-15（UTC+8）。
+**依据**： [Code ZDR](https://code.claude.com/docs/en/zero-data-retention)、[Privacy Center](https://privacy.claude.com/en/articles/8956058-i-have-a-zero-data-retention-agreement-with-anthropic-what-products-does-it-apply-to)、[API 数据保留](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)、[2026-09-01 Covered Models 政策](https://support.claude.com/en/articles/15425695-covered-models)； [来源、反证与复核触发](research/2026-10-13-cloud-spend-boundaries.md#补充团队准入的数据保留边界)保留完整范围、本节采用边界；核实 2026-10-15（UTC+8）。
 
 ### 模型与输出许可
 
 **引入模型或生成内容时，按实际用途分开核对代码、权重与输出许可。** 准入记录写明版本／计划、输入及依赖授权、地域、营收／主体、署名与终止条件；云服务按适用合同核查。代码可商用不自动放行权重，输出可商用不能反推模型可用于商业生产。游戏授权核查与阶段 F 图像复核有具体反例；2026-10-14 核实的 FLUX.2-klein-9B 许可 §2 仍分别约束模型用途与输出。输出独占性、侵权风险与接收平台政策须另按发行要求核查。
 
-**依据**：[一手] [FLUX.2-klein-9B 许可 §2](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/blob/main/LICENSE.md)、[游戏授权核查](research/2026-10-14-game-wp1-licensing.md)、[阶段 F 图像复核](research/2026-10-14-game-wp2-2d-assets.md#9-阶段-f-b图像动态事实表)；[经验] 分层准入判断；核实 2026-10-14。
+**依据**： [FLUX.2-klein-9B 许可 §2](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/blob/main/LICENSE.md)、[游戏授权核查](research/2026-10-14-game-wp1-licensing.md)、[阶段 F 图像复核](research/2026-10-14-game-wp2-2d-assets.md#9-阶段-f-b图像动态事实表)； 分层准入判断；核实 2026-10-14。
 
 ## 4. 配置治理
 
@@ -113,9 +113,9 @@ ZDR 仍有本地记录、管理数据、第三方处理及法律／安全例外�
 
 **生成成功后，再核宿主实际读到了哪些规则。** 给共享规则末段留一个可辨标记，在合成副本从真实工作目录检查加载结果，不只看生成文件或成功退出码。Codex 的项目指导受 `project_doc_max_bytes` 合并预算约束（官方默认 32 KiB），不是每份文件各有一份额度；把同一长文拆进同一加载链的多个文件不能扩容。先精简常驻规则、把长参考留作按需读取，再按当前客户端和实际作用域核预算。支持 `codex debug prompt-input` 的版本可用离线入口检查标记；先看 `--help`，隔离测试配置，原始输入可能含私人指导，不直接公开。入口失败不能算读取成功。
 
-Ruler `b905f192`／0.3.46 的读者回执在 Windows Codex 0.166.0 中报告：生成 51241 字节，加载 32768 字节，末两段未进入输入；候选警告不改变生成件，也不修复读取上限。接收端独立复跑生成端及 7 项定向测试通过，并核输入与摘要一致性；云端另一 CLI 版本离线入口受阻，未独立复现客户端行为。依据：[原始产物与接收边界](collaboration/local-jobs/artifacts/A-TEAM-RULER-BUDGET-READER-20261114/result.md)、[官方合并预算说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)，核实 2026-11-18；不推广为所有版本的静默行为，不计真实团队采用。
+Ruler `b905f192`／0.3.46 的读者回执在 Windows Codex 0.166.0 中报告：生成 51241 字节，加载 32768 字节，末两段未进入输入；候选警告不改变生成件，也不修复读取上限。接收端独立复跑生成端及 7 项定向测试通过，并核输入与摘要一致性。依据：[原始产物与接收边界](collaboration/local-jobs/artifacts/A-TEAM-RULER-BUDGET-READER-20261114/result.md)、[官方合并预算说明](https://learn.chatgpt.com/docs/agent-configuration/agents-md)（2026-11-18 核）。
 
-**🧪 让下一次真实任务从惯用入口用上共享规则。** 如果同类纠正反复出现，先核当前代码与适用范围，再把常驻约定放进实际加载的 AGENTS.md／CLAUDE.md，步骤放 Skill，可机械判定的错误交检查；长参考文档迁出后，入口保留何时读取它的指针。下一项相关任务从团队原有入口开始，核是否读到并改变行为、结果是否真的更新；仍反复出错时，查缺的是正确指导、检查还是工具能力。本仓未做团队实用验证。
+**🧪 让下一次真实任务从惯用入口用上共享规则。** 如果同类纠正反复出现，先核当前代码与适用范围，再把常驻约定放进实际加载的 AGENTS.md／CLAUDE.md，步骤放 Skill，可机械判定的错误交检查；长参考文档迁出后，入口保留何时读取它的指针。下一项相关任务从团队原有入口开始，核是否读到并改变行为、结果是否真的更新；仍反复出错时，查缺的是正确指导、检查还是工具能力。
 
 TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净时，全仓 `lint:fix` 淹没了任务差异；`gh pr edit` 返回 0 却未更新 PR，让按失败退出码触发的备用路径失效。Meta Forum 的页面定位反复出错，则改为让 Agent 行动前查询实时 UI 层级。前者提醒核实际结果，后者说明缺少状态查询能力时，补规则不如补工具。
 
@@ -131,13 +131,13 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 只分享必要的脱敏诊断，原始日志留本地。此路线用于定位交付问题，不证明客户端策略能替代受管设备、沙箱或网络边界。
 
-**依据**：[交付诊断](https://code.claude.com/docs/en/server-managed-settings#verify-settings-delivery)、[缓存与启动条件](https://code.claude.com/docs/en/server-managed-settings#fetch-and-caching-behavior)、[实际来源](https://code.claude.com/docs/en/managed-settings#read-the-source-in-status)与[读取失败](https://code.claude.com/docs/en/managed-settings#find-entries-claude-code-dropped)、[Hook 菜单](https://code.claude.com/docs/en/hooks#the-hooks-menu)与[组织限制](https://code.claude.com/docs/en/hooks#hook-locations)，2026-11-04 复核官方文档；未部署、未运行客户端或 Hook，不提升本页团队实用评级。
+**依据**：[交付诊断](https://code.claude.com/docs/en/server-managed-settings#verify-settings-delivery)、[缓存与启动条件](https://code.claude.com/docs/en/server-managed-settings#fetch-and-caching-behavior)、[实际来源](https://code.claude.com/docs/en/managed-settings#read-the-source-in-status)与[读取失败](https://code.claude.com/docs/en/managed-settings#find-entries-claude-code-dropped)、[Hook 菜单](https://code.claude.com/docs/en/hooks#the-hooks-menu)与[组织限制](https://code.claude.com/docs/en/hooks#hook-locations)（2026-11-04 复核）。
 
 **配置迁移保住作用范围。** 先用现成分层、优先级与选择性同步：共享格式／检查契约，允许个人编辑体验不同；跨设备偏好与本机衍生值分开，不广播个人覆盖或机器默认。Ruff、Firefox 与 Prettier 的取舍支持按语义选择；局部历史反馈不证明所有配置都应同步或隔离。
 
 **维护节奏**：模型或宿主升级后，只试撤无必要的可选步骤，比较行为、质量与总投入并保留恢复路径；保留稳定契约与必要回归。官方提示审计和 Claude Code `/skill-doctor` 只提供候选／调用／成本线索，少用不等于无效。方法与命令范围见 [09 §3–4](09-review-and-quality.md#3-给自己的-ai-配置做评估)及 [05](05-skills-and-plugins.md)。
 
-**依据**：[一手] [server-managed settings](https://code.claude.com/docs/en/server-managed-settings)、Claude Code／Codex 托管配置契约；[一手／社区] [Ruff、Firefox 与 Prettier 的取舍](research/2026-10-12-development-conditions.md#配置迁移保留作用阶段与设备边界)的实践反馈；[研究] 配置迁移与维护边界、托管下发边界；[经验] 三层治理与配置迁移判断；核实 2026-10-15（UTC+8，托管边界）。
+**依据**： [server-managed settings](https://code.claude.com/docs/en/server-managed-settings)、Claude Code／Codex 托管配置契约； [Ruff、Firefox 与 Prettier 的取舍](research/2026-10-12-development-conditions.md#配置迁移保留作用阶段与设备边界)的实践反馈； 配置迁移与维护边界、托管下发边界； 三层治理与配置迁移判断；核实 2026-10-15（UTC+8，托管边界）。
 
 ## 5. 成本治理
 
@@ -157,7 +157,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 注意：GCP 的计费延迟超额、执行中请求和持续固定费用仍可能产生账单，不能视作全账户硬封顶。
 
-**依据**：[一手] [官方资格说明](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)、AWS 与 Google Cloud 预算契约；[研究] [记录](research/2026-10-13-cloud-spend-boundaries.md#补充地区策略交付与订阅赠额)、[官方来源核对](research/2026-10-13-cloud-spend-boundaries.md)、计费与停用边界；核实 2026-10-31（UTC，订阅赠额）；未领取或实跑计费。
+**依据**： [官方资格说明](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)、AWS 与 Google Cloud 预算契约； [记录](research/2026-10-13-cloud-spend-boundaries.md#补充地区策略交付与订阅赠额)、[官方来源核对](research/2026-10-13-cloud-spend-boundaries.md)、计费与停用边界；核实 2026-10-31（UTC，订阅赠额）。
 
 ## 6. 怎么衡量效果
 
@@ -177,7 +177,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 🧪 **交接试点让下一位维护者完成真实小变更，分记熟悉环境、理解、修改与返工投入。** 按行为验证与耗时决定是否补解释或缩小范围。耗时比较注明有效计时人数、来源与排除规则，不用成功提交者耗时代表完成率，见固定数据复算。Echoes of AI 未检出明确时间差异；小任务的不确定估计不证明长期维护等价或试点有效。
 
-**依据**：[研究：原文] METR 2025 年 2–6 月实验（详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）；[一手：厂商公开资料，观察性] Faros；[一手／研究] GitClear 公开材料（详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）；[研究：原文] [Echoes of AI](research/2026-10-13-immich-handover.md#补充证据接管后实际修改的受控实验)、[固定数据复算](research/2026-10-13-immich-handover.md#公开数据复算计时分母与来源)；[经验] 试用建议；核实 2026-10-22。
+**依据**： METR 2025 年 2–6 月实验（详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）； Faros； GitClear 公开材料（详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）； [Echoes of AI](research/2026-10-13-immich-handover.md#补充证据接管后实际修改的受控实验)、[固定数据复算](research/2026-10-13-immich-handover.md#公开数据复算计时分母与来源)； 试用建议；核实 2026-10-22。
 
 ## 7. 评审与协作规范
 
@@ -185,7 +185,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 **接管 Agent 生成的服务**：除正常功能外，让下一位维护者能区分目标故障并找到原始证据；已有遥测优先，不以用户提示代根因。采用／撤回与最小交付统一见 [15 §2](15-task-playbooks.md#接管生成服务先交能区分原因的证据)。
 
-**依据**：[研究] 资料建议，非运行验收（见正文 15 §2）；核实 2026-10-22。
+**依据**： 资料建议，非运行验收（见正文 15 §2）；核实 2026-10-22。
 
 ### 首次启动：从实际宿主和目标环境验收
 
@@ -196,7 +196,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **终端成功，桌面集成也通过了吗？** | 从实际宿主入口验收，注明包装和权限上下文；分清 OS 拒绝与应用安全检查，不一律重置权限 | CBM 宿主对照：终端与 MSIX 宿主结果不同；跨版本恢复自报不能归因于单补丁或证明安全性／全部业务。 |
 | **构建通过，接收环境能加载吗？** | 含原生依赖时写清系统／架构／运行库，复用发布检查，在目标环境验最终产物加载和关键功能；读嵌套原因区分缺包与无法加载，再修解析或构建配置，不默认删锁文件重装 | Rollup 维护链：仅特定 Linux 原生包案例，静态符号检查不替代目标环境运行。 |
 
-**依据**：[社区：接收者报告] [CBM 宿主对照](research/2026-10-13-immich-handover.md#接收入口增量同机终端成功仍未验收桌面宿主)；[一手：固定源码与 CI] [Rollup 维护链](research/2026-10-13-immich-handover.md#补充证据构建成功与接收环境的原生依赖)；[研究] 宿主与原生依赖接收边界；核实 2026-10-22。
+**依据**： [CBM 宿主对照](research/2026-10-13-immich-handover.md#接收入口增量同机终端成功仍未验收桌面宿主)； [Rollup 维护链](research/2026-10-13-immich-handover.md#补充证据构建成功与接收环境的原生依赖)； 宿主与原生依赖接收边界；核实 2026-10-22。
 
 ### 识别权威版本：以实际采用的补丁和交付产物为准
 
@@ -207,7 +207,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **上游停止发行，接管构建就够了吗？** | 分清缺二进制发行还是源码维护；前者评估窄构建接管，后者先明确修复来源，再决定保留、换源或缩小支持。镜像日期、标签和构建成功不代替修复来源与宿主验收 | MinIO接管链：只核停发／停维护声明、固定实现及宿主差异自报，不推荐该镜像或证明持续维护。 |
 | **上游已修，下游能直接交付吗？** | 按接收方包装、工具链配置和下游补丁组合重建；旧补丁失配先核上下文及剩余职责。报告真实命令与固定版本，分开构建、启动和核心业务验收 | Handy Nix/Darwin 接收链：仅局部运行自报，普通构建不能记成指定验收工具已运行。 |
 
-**依据**：[一手] [Immich 两轮修改](research/2026-10-13-immich-handover.md)、[MinIO接管链](research/2026-10-13-immich-handover.md#补充证据接管构建不等于接管源码维护)的固定实现、[Handy Nix/Darwin 接收链](research/2026-10-13-handy-retest-adoption.md#接收方重建上游修复还要穿过下游包装)的固定补丁；[社区] 宿主差异与局部运行回执；[研究] 补丁、版本与接收成本边界；核实 2026-10-22。
+**依据**： [Immich 两轮修改](research/2026-10-13-immich-handover.md)、[MinIO接管链](research/2026-10-13-immich-handover.md#补充证据接管构建不等于接管源码维护)的固定实现、[Handy Nix/Darwin 接收链](research/2026-10-13-handy-retest-adoption.md#接收方重建上游修复还要穿过下游包装)的固定补丁； 宿主差异与局部运行回执； 补丁、版本与接收成本边界；核实 2026-10-22。
 
 ### 理解必要取舍：能解释最终行为，也核对修复依据
 
@@ -215,7 +215,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 **接管持久化临时绕过的补丁前，核原故障阶段、实际参数与补丁范围。** 参数未启用或补丁仅影响故障后的阶段，测试通过也不能证明原问题已修；独立需求另验。Anaconda 的接收与撤回仅一次维护链，AI 归属仍为维护者怀疑，不证明安全事故或长期维护收益。
 
-**依据**：[经验] 作者负责与定向走读判断（见正文 14）；[一手] [Anaconda 的接收与撤回](research/2026-10-13-immich-handover.md#补充证据解释完整仍须核对原故障阶段)的固定源码与补丁；[社区] 维护链回执；[研究] 故障阶段与解释边界；核实 2026-10-22。
+**依据**： 作者负责与定向走读判断（见正文 14）； [Anaconda 的接收与撤回](research/2026-10-13-immich-handover.md#补充证据解释完整仍须核对原故障阶段)的固定源码与补丁； 维护链回执； 故障阶段与解释边界；核实 2026-10-22。
 
 ### 完成下一修改：决定保留、替换或删除哪些实现
 
@@ -228,7 +228,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 交接是否足以支持真实小变更，可按[§6 的接管试点](#6-怎么衡量效果)观察熟悉环境、理解、修改与返工投入。
 
-**依据**：[一手：固定源码与 CI] [本地退出条件误判](research/2026-10-12-development-conditions.md#上游接管后的退出条件aiohttp-误判修复版本)、[Pydantic AI 下游接管](research/2026-10-12-development-conditions.md#接收者接下来做了什么删除补偿层而非恢复旧测试期待)、[Handy 暂停／降音量比较](research/2026-10-13-handy-retest-adoption.md#体验升级局部补充还是替换旧功能)；[社区] 反馈；[研究] 删除补偿层与替换边界；核实 2026-10-22。
+**依据**： [本地退出条件误判](research/2026-10-12-development-conditions.md#上游接管后的退出条件aiohttp-误判修复版本)、[Pydantic AI 下游接管](research/2026-10-12-development-conditions.md#接收者接下来做了什么删除补偿层而非恢复旧测试期待)、[Handy 暂停／降音量比较](research/2026-10-13-handy-retest-adoption.md#体验升级局部补充还是替换旧功能)； 反馈； 删除补偿层与替换边界；核实 2026-10-22。
 
 ### Agent 交付桌面更新：先保住旧工作
 
@@ -241,7 +241,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 见两份任务包。旧样本仅作兼容研究，非2026推荐；原生更新与AI净收益未测。
 
-**依据**：[一手] [两份任务包](research/2026-10-13-immich-handover.md#agent桌面原型的连续交付项目提议2026-10-20)的固定实现；[研究] 兼容样本与未测边界；核实 2026-10-22。
+**依据**： [两份任务包](research/2026-10-13-immich-handover.md#agent桌面原型的连续交付项目提议2026-10-20)的固定实现； 兼容样本与未测边界；核实 2026-10-22。
 
 ### Agent 更新前端：先给旧用户的验收输入
 
@@ -252,7 +252,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 两条维护链解释新页检查的缺口，非 Agent 失败率证据。按[23](23-browser-verification.md#5-浏览器状态也是测试输入)分核原始版本、实际路由和用户写入；检测后刷新不等于保住旧工作。
 
-**依据**：[一手] [两条维护链](research/2026-10-12-development-feedback.md#agent更新前端旧会话是验收输入)的固定实现与旧会话入口；[社区] 维护链反馈；[研究] 前端状态接收边界（详见正文 23）；未做客户端或模型实测；核实 2026-10-22。
+**依据**： [两条维护链](research/2026-10-12-development-feedback.md#agent更新前端旧会话是验收输入)的固定实现与旧会话入口； 维护链反馈； 前端状态接收边界（详见正文 23）；核实 2026-10-22。
 
 ### 失败恢复：按入口、实例权限和数据产物查用
 
@@ -288,7 +288,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 3. **先确认贡献准入，再说明 AI 参与程度**：团队内部约定披露；对外按接收渠道核对。Godot 禁止实质 AI 代码、代理代投和 AI 生成人际沟通，有限补全附条件允许；披露不代替准入，见政策与关闭案例；
 4. **按验收与整合能力安排并行**：独立只读调查可交回来源核对，可执行任务提供相应检查；涉及人工决定的部分仍需留出真实审阅能力，不用一个人数上限覆盖所有任务（见 [14 规律三](14-synthesis.md#3-规律三按实际接收能力安排产出)）。
 
-**依据**：[研究] [质量改进与准入记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)的本地集中政策与原文入口比较、采用边界；[社区] Willison 的 PR 证据要求；[一手] Godot 贡献政策（详见 [政策与关闭案例](research/2026-10-13-godot-contribution-policy.md)）；[经验] 短条件与撤回判断；核实 2026-10-22。
+**依据**： [质量改进与准入记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)的本地集中政策与原文入口比较、采用边界； Willison 的 PR 证据要求； Godot 贡献政策（详见 [政策与关闭案例](research/2026-10-13-godot-contribution-policy.md)）； 短条件与撤回判断；核实 2026-10-22。
 
 ## 8. 人的成长
 
@@ -301,7 +301,7 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 | **职业倦怠** | “Agent 不在干活就觉得浪费时间”的焦虑 | 不以 token 或并行数衡量人；按自己的交付、返工和主动投入比较，不设未经测量的提速倍数目标 |
 | **乐趣和认同** | 社区两极分化：有人觉得讨厌的部分消失了，有人觉得编程不再好玩 | 允许个人选择 AI 的参与程度；把 AI 当结对伙伴而不是代写 |
 
-**依据**：[社区] HN、V2EX 的技能退化与倦怠讨论、正文 11 的既有取舍；[经验] 学习试用建议；[研究] [现有学习实验](research/2026-10-13-immich-handover.md#补充证据陌生模块学习与下一次修改)未证明练习提升后续维护能力；核实 2026-10-22。
+**依据**： HN、V2EX 的技能退化与倦怠讨论、正文 11 的既有取舍； 学习试用建议； [现有学习实验](research/2026-10-13-immich-handover.md#补充证据陌生模块学习与下一次修改)未证明练习提升后续维护能力；核实 2026-10-22。
 
 ## 9. 检查清单
 

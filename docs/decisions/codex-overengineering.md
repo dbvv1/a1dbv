@@ -21,7 +21,7 @@
 
 本仓随后在 [testmon 的真实修复](../../experiments/testmon-outer-coverage/README.md)中采用同一取舍：外层 coverage 共存走原有停采集分支，旧版缺少 core 配置只处理对应 `ConfigError`，其他异常继续抛出。最终组合在三个依赖环境中各有 29 项相关测试通过，保住了执行记录、选测和真实失败退出码。
 
-**依据**：[一手项目规则](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/AGENTS.md#user-input-tolerance)、[固定 Flux 输入处理与输出裁剪](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/comfy/ldm/flux/model.py#L314-L408)；源码核实 2026-10-27，未实跑该图像模型。
+**依据**：[一手项目规则](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/AGENTS.md#user-input-tolerance)、[固定 Flux 输入处理与输出裁剪](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/comfy/ldm/flux/model.py#L314-L408)（2026-10-27 源码核实）。
 
 ## 为什么选这个做法
 
@@ -31,7 +31,7 @@
 
 这份文件由 `review_request.rs` 读入，review task 再把它设为审查线程的基础指令。上面的任务提示是本页改写，把审查中的“证明影响”前移到实现时的取舍。
 
-**依据**：[一手／实际配置] [Codex review rubric](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/prompts/templates/review/rubric.md)、[读取入口](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/prompts/src/review_request.rs#L8-L9)、[实际装配](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/core/src/tasks/review.rs#L118-L139)；2026-10-26 重核，rubric 与当日 main 相同。
+**依据**： [Codex review rubric](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/prompts/templates/review/rubric.md)、[读取入口](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/prompts/src/review_request.rs#L8-L9)、[实际装配](https://github.com/openai/codex/blob/970111f6cb62cc02fe36a82ea7d71b37a2889c97/codex-rs/core/src/tasks/review.rs#L118-L139)；2026-10-26 重核，rubric 与当日 main 相同。
 
 **真实反馈支持收窄到具体行为，效果仍要在自己的任务里看。** V2EX 的近期讨论中，#41 已写“不要过度设计”仍遇到扩写；#59 则认为有些安全边界正是自己需要的。LINUX DO #2 报告压制防御后代码质量下降，#5 建议控制功能范围。它们共同提示：单写禁令太含糊，按所需行为取舍更有针对性。
 
@@ -41,7 +41,7 @@
 | 再加一个评审 Agent 反复精简 | 先审当前 diff 的新增机制，复用现有测试与评审 |
 | 换模型或降低推理档 | 先把范围与完成条件说清，再用同一任务比较配置 |
 
-**依据**：[社区／原帖] [V2EX：感叹 Codex 的过度设计](https://www.v2ex.com/t/1250482)（2026-10 月）、[LINUX DO：如何阻止 Codex 防御性编程](https://linux.do/t/topic/2678531)（2026-07-30）；核读 2026-10-26。
+**依据**： [V2EX：感叹 Codex 的过度设计](https://www.v2ex.com/t/1250482)（2026-10 月）、[LINUX DO：如何阻止 Codex 防御性编程](https://linux.do/t/topic/2678531)（2026-07-30）；核读 2026-10-26。
 
 ## 一个能照着判断的小例子：配置导出
 
@@ -79,7 +79,7 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 最终补丁保留选项边界，支持完整 SHA 与 `+main`。回归还让非法输入经过已有缓存的 `opensrc path` 入口，确认它在返回路径前失败；只测 clone helper 会漏掉缓存绕过。
 
-**依据**：[本仓真实脚本／合成输入实跑] [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
+**依据**： [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
 
 ## 何时不适用
 

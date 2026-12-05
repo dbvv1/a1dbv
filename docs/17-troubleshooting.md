@@ -6,7 +6,7 @@
 
 ✅ **先查实际失败在哪一层，再决定改提示、代码还是验证入口。** 用户报告“加载时错、最后正常”时，让 Agent 保留原入口和失败阶段；已有测试／trace 能定位就继续用。⛔ 不用稳定后的截图或部署成功覆盖未解释的失败检查。人确认应有的体验和验收语义，Agent 负责复现、缩小原因，并在修后版本重走原路径。
 
-**依据**：[经验：本页默认] 先定位失败层级、保留原入口与修后重走的处理顺序；核实 2026-10-22。
+**依据**： 先定位失败层级、保留原入口与修后重走的处理顺序；核实 2026-10-22。
 
 ## 当前最高水平：原故障、诊断假设与修后验收连起来
 
@@ -16,7 +16,7 @@
 
 **没有明确新增可观察量时，不安装诊断平台或增加探针；新工具不能关联目标构建、或增加噪声和复核成本时撤回。**
 
-**依据**：[一手／研究] [Scale AI 修复案例](https://arxiv.org/html/2609.34262v1)、[Islo 10-15 实验](https://www.islo.dev/blog/verifier-tampering/)；[研究；经验：采用判断] 整页故障诊断与修后接收比较（见正文）；[研究／经验] 差距判断与撤回条件；核实 2026-10-22。
+**依据**： [Scale AI 修复案例](https://arxiv.org/html/2609.34262v1)、[Islo 10-15 实验](https://www.islo.dev/blog/verifier-tampering/)； 整页故障诊断与修后接收比较（见正文）； 差距判断与撤回条件；核实 2026-10-22。
 
 ### 真实采用：先看写入值，再追读回转换
 
@@ -26,7 +26,7 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 
 **默认先用已有日志、持久化数据和原生调试器；它们不能区分下一步假设时才加工具。** 本次无需诊断平台，也没有做工具效率排名。修复还暴露了一条旧测试把 Stockholm 的 UTC 日期显示错一小时，核过夹具与独立系统转换后才改期望，而不是机械保留旧绿灯或随补丁改答案。
 
-**依据**：[一手／用户] [jrnl #1422](https://github.com/jrnl-org/jrnl/issues/1422)；[实测] [固定版本、三文件补丁、原生 trace 与 CLI 接收](../experiments/jrnl-dayone-runtime-diagnosis.md)；[官方] [UTC 转当地与 fold](https://docs.python.org/3.12/library/zoneinfo.html#using-zoneinfo)；核实 2026-10-26。局限：仅验 jrnl CLI，上游接收与跨平台 CI 待完成。
+**依据**： [jrnl #1422](https://github.com/jrnl-org/jrnl/issues/1422)；[实测] [固定版本、三文件补丁、原生 trace 与 CLI 接收](../experiments/jrnl-dayone-runtime-diagnosis.md)； [UTC 转当地与 fold](https://docs.python.org/3.12/library/zoneinfo.html#using-zoneinfo)；核实 2026-10-26。局限：仅验 jrnl CLI，上游接收与跨平台 CI 待完成。
 
 ## 0. 先看诊断工具
 
@@ -43,7 +43,7 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 | Agent 到底做了什么 | 会话记录（transcript）、Agent View；团队可以接 OpenTelemetry |
 | 被禁用的自定义配置是否影响行为 | `--safe-mode` 对比；托管策略仍生效，结果不变不能排除全部配置原因 |
 
-**依据**：[一手] [Commands](https://code.claude.com/docs/en/commands)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[CLI flags](https://code.claude.com/docs/en/cli-reference#cli-flags)（2026-10-22）；[经验：停用判断] `--safe-mode` 结果不变时的排查边界；核实 2026-10-22。
+**依据**： [Commands](https://code.claude.com/docs/en/commands)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[CLI flags](https://code.claude.com/docs/en/cli-reference#cli-flags)（2026-10-22）； `--safe-mode` 结果不变时的排查边界；核实 2026-10-22。
 
 ## 1. 症状速查表
 
@@ -70,7 +70,7 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 | 正常请求被拒 | 模型拒答、工具权限或 API 故障 | 先看原始拒绝信号，再选澄清、授权或故障恢复 | [2.12](#212-正常请求被拒绝) |
 | 一次抓取失败就说网站／能力不可用 | 能力未暴露、执行路径失败或页面拒绝尚未区分 | 核当前入口与原始结果；允许时用正常浏览器读取同一公开 URL | [2.13](#213-一次读取失败就判断整体不可用) |
 
-**依据**：[经验] 症状归类与第一步处理；具体来源和适用条件见各小节依据行；核实 2026-10-22。
+**依据**： 症状归类与第一步处理；具体来源和适用条件见各小节依据行；核实 2026-10-22。
 
 ## 2. 逐项处理
 
@@ -93,7 +93,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 **已有部署回执时，先核同一 SHA 的测试结果。** Simon 的 `822d40d` 上 Test #1862 失败，而 Pages #610 成功；公开摘要不足以判断失败原因。Agent 应报告“已部署，测试失败待查”，保留目标行为、测试与发布各自的结果，再查失败日志及受影响检查。人决定验收要求，不能用站点可访问替代未满足的要求；若测试后来证实与本次无关，也应给出依据。见[23 的接收选择](23-browser-verification.md#8-交付报告写到能复查)。
 
-**依据**：[一手] [最佳实践](https://code.claude.com/docs/en/best-practices#give-claude-a-way-to-verify-its-work)、[Goal 评估](https://code.claude.com/docs/en/goal#how-evaluation-works)、Anthropic 范围提示；[一手；经验：采用边界] Fable 5.1 观察的跨模型边界；[一手：公开运行摘要；经验：处理建议] [Test #1862](https://github.com/simonw/tools/actions/runs/35680726542)、[Pages #610](https://github.com/simonw/tools/actions/runs/35680726538)（`822d40d`）；核实 2026-10-22。
+**依据**： [最佳实践](https://code.claude.com/docs/en/best-practices#give-claude-a-way-to-verify-its-work)、[Goal 评估](https://code.claude.com/docs/en/goal#how-evaluation-works)、Anthropic 范围提示； Fable 5.1 观察的跨模型边界； [Test #1862](https://github.com/simonw/tools/actions/runs/35680726542)、[Pages #610](https://github.com/simonw/tools/actions/runs/35680726538)（`822d40d`）；核实 2026-10-22。
 
 ### 2.2 绕过验证：改测试、跳过检查
 
@@ -127,7 +127,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 社区反馈 Opus 5.5 在 auto mode 下把在一个区域执行的授权扩展到了另外 5 个区域。
 
-**依据**：[一手] Anthropic 范围提示与“描述问题即评估”提示；[社区] Opus 5.5 auto mode 跨区域授权反馈；核实 2026-10-22。
+**依据**： Anthropic 范围提示与“描述问题即评估”提示； Opus 5.5 auto mode 跨区域授权反馈；核实 2026-10-22。
 
 ### 2.4 过度请示或提前停下
 
@@ -138,7 +138,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 2. 厂商针对 Fable 5.1 的无人值守提示可能减少澄清概率，不能脱离产品必需确认直接复制；出现误解范围或跳过必要确认时撤回该提示，先澄清任务。命名、格式等已授权范围内的小决定可自行选择并注明。
 3. 若自有 harness 持续向模型注入剩余上下文倒计时，可按该模型指导避免反复注入；来源讨论模型可见输入，不是用户界面状态栏，也不要求隐藏人的预算与进度信息。不能控制宿主时不假定提示能改变其注入行为。
 
-**依据**：[一手] [模型迁移指南](https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/shared/model-migration.md)；[一手；经验：采用边界] 已授权任务的自主范围与撤回条件；[经验：适用范围] 剩余上下文倒计时注入的宿主边界；核实 2026-10-22。
+**依据**： [模型迁移指南](https://raw.githubusercontent.com/anthropics/skills/main/skills/claude-api/shared/model-migration.md)； 已授权任务的自主范围与撤回条件； 剩余上下文倒计时注入的宿主边界；核实 2026-10-22。
 
 ### 2.5 整文件重写和改动膨胀
 
@@ -151,7 +151,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 - 过度设计：“不要增加任务不需要的功能、重构或抽象；不要为不可能发生的情况加错误处理”；
 - 配合**垂直切片**，按行为、接口与风险确定评审点；100–200 行只是作者参考，不是强制拆分或等待人工批准的门槛（见 [07 第 3.4 节](07-workflows.md#34-大功能的前置设计与垂直切片-)）。
 
-**依据**：[一手] Anthropic 的编辑提示与 [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)；核实 2026-10-22。
+**依据**： Anthropic 的编辑提示与 [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)；核实 2026-10-22。
 
 ### 2.6 越聊越笨：上下文腐化与压缩丢失
 
@@ -168,15 +168,15 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 2. 对照首请求与一次压缩后的 `input_tokens`，核是否每轮仍附带同一大批工具定义。若固定指令／工具清单已撑满有效窗口，继续压缩对话历史不会消掉这部分；先定位哪项非必要加载占用空间，再评估按任务收窄，不统一关闭工具或删必要约束。只有总 `tokens used`、没有输入／缓存／输出拆分时，先记归因未知。
 3. 若报的是摘要格式错误，且经过第三方兼容网关，另核实际路由、响应型号及压缩接口错误。请求 6.2 却返回其他模型的退役错误，不能直接归为官方模型故障；先取得对应渠道证据，不靠改模型名或反复重试掩盖问题。
 
-**依据与边界**：[用户日志与复现步骤，非已确认修复] [Codex #61679](https://github.com/openai/codex/issues/61679)；[维护者渠道判定] [OpenCode #64598](https://github.com/anomalyco/opencode/issues/64598)因非官方代理而关闭，仍需官方渠道复现。核读 2026-11-19；本仓未复跑报告中的故障，不据此判定 6.2 相对 6.1 的能力或普遍故障率。离线命令已在 CLI 0.167.0-alpha.4 实跑；固定源码 [0.166.0 目录](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/models-manager/models.json)未含 6.2，[0.169.1 目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)已含。官方[最低 CLI 版本仍为 0.166.0](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)；目录差异不证明线上刷新失败，也不构成升级即可修复的证据。
+**依据与边界**： [Codex #61679](https://github.com/openai/codex/issues/61679)； [OpenCode #64598](https://github.com/anomalyco/opencode/issues/64598)因非官方代理而关闭，仍需官方渠道复现。核读 2026-11-19。离线命令已在 CLI 0.167.0-alpha.4 实跑；固定源码 [0.166.0 目录](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/models-manager/models.json)未含 6.2，[0.169.1 目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)已含。官方[最低 CLI 版本仍为 0.166.0](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)；目录差异不证明线上刷新失败，也不构成升级即可修复的证据。
 
-**核实际窗口不用喂长提示。** 从该客户端一次短的新会话日志里找 `token_count` 事件的 `model_context_window`，同实际型号、目录和回退告警一起看；这个数是[回合起始的客户端预算](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn_context.rs#L821-L825)，不是剩余 tokens，也不是自动压缩阈值。以 [0.169.1 内置目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)为例：实际目录与它一致、且未覆盖窗口时，6.2 Sol／Astra 分别是 475,000／258,400，Astra 的 258,400 本身不是回退证据。[Windows 用户 #62638](https://github.com/openai/codex/issues/62638)在该版本请求 `model_context_window = 1000000`，两者均读到 828,400：先[封顶到目录的 872,000](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27)，再[乘 95%](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576)。别把[官方标注的最高 100 万](https://learn.chatgpt.com/docs/models?surface=app)当成本轮可用量。2026-11-20 核读现场报告；本仓离线核过 0.170.0 内置目录同值，未复跑线上会话。
+**核实际窗口不用喂长提示。** 从该客户端一次短的新会话日志里找 `token_count` 事件的 `model_context_window`，同实际型号、目录和回退告警一起看；这个数是[回合起始的客户端预算](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn_context.rs#L821-L825)，不是剩余 tokens，也不是自动压缩阈值。以 [0.169.1 内置目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)为例：实际目录与它一致、且未覆盖窗口时，6.2 Sol／Astra 分别是 475,000／258,400，Astra 的 258,400 本身不是回退证据。[Windows 用户 #62638](https://github.com/openai/codex/issues/62638)在该版本请求 `model_context_window = 1000000`，两者均读到 828,400：先[封顶到目录的 872,000](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27)，再[乘 95%](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576)。别把[官方标注的最高 100 万](https://learn.chatgpt.com/docs/models?surface=app)当成本轮可用量。2026-11-20 核读现场报告（0.170.0 内置目录同值）。
 
 **内置目录有该型号，本地选择器却没有：先查有没有旧目录覆盖。** 看当前生效的 `config.toml` 或选中的 profile 是否设置了 [`model_catalog_json`](https://learn.chatgpt.com/docs/config-file/config-reference#model_catalog_json)，再看它指向的 JSON 是否缺目标 `slug`。若确认是自己已不用的旧快照，先备份配置，再移除这项覆盖、重启并复查选择器；组织管理的配置不要自行改。没有这项覆盖就继续核客户端、账号开放和实际提供方。[Windows 用户 #60707](https://github.com/openai/codex/issues/60707)移除旧快照的覆盖后恢复了 6.1 Sol／Terra 目录项；这是用户实报，不是 6.2 故障复现（2026-11-20 核读）。
 
 **清理启动负担时，先删冲突和无关材料，必要约束保留。** 近期模型实践与独立 Factory 按需加载支持这一机制；若负担已经小、失败模式也未改变，就不继续删规则。输入节约不等于调试准确率提高。
 
-**依据**：[一手] 官方[最佳实践](https://code.claude.com/docs/en/best-practices#manage-context-aggressively)支持定向压缩、[thrashing 排查](https://code.claude.com/docs/en/troubleshooting#auto-compaction-stops-with-a-thrashing-error)指出此时压缩已成功但新输入再次撑满窗口（2026-10-15，UTC+8）；[一手；经验：采用判断] [近期模型实践](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models)、[独立 Factory 按需加载](https://factory.com/news/deferred-context-engine)；[经验：采用判断] 清空与交接选择；核实 2026-10-22。 [一手／社区；研究：全量重读分流] [AOCI 原帖、维护者回复与固定源码链](research/2026-10-26-context-reload-scope.md)；核实 2026-10-26。
+**依据**： 官方[最佳实践](https://code.claude.com/docs/en/best-practices#manage-context-aggressively)支持定向压缩、[thrashing 排查](https://code.claude.com/docs/en/troubleshooting#auto-compaction-stops-with-a-thrashing-error)指出此时压缩已成功但新输入再次撑满窗口（2026-10-15，UTC+8）； [近期模型实践](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models)、[独立 Factory 按需加载](https://factory.com/news/deferred-context-engine)； 清空与交接选择；核实 2026-10-22。 [AOCI 原帖、维护者回复与固定源码链](research/2026-10-26-context-reload-scope.md)；核实 2026-10-26。
 
 ### 2.7 API 幻觉和过时知识
 
@@ -199,11 +199,11 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 **验的是被替换的能力，不只是适配器构造成功。** 代理迁移要看到请求真正经过代理；HTTPS 仅收到 CONNECT 不等于 TLS 请求成功。序列化迁移则要让消费者读取实际输出，而不是只比较类型或生成的结构。明确变化是有意默认、调用错误还是依赖缺陷后，才决定适配、保留当前版本或提交最小修复。
 
-**依据与实做范围**：[社区真实需求] [HTTPX #3781](https://github.com/encode/httpx/issues/3781)；[一手：目标版本] [0.28.1 代理用法](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/docs/advanced/proxies.md)、[Proxy 参数](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_config.py)与[环境默认](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_client.py)。本仓应用侧适配在真实 loopback HTTP 代理上通过五项消费者测试，含带证书验证的 HTTPS、认证、环境默认与 407；仅同步 Client／HTTP 代理，未验 SOCKS、异步、多平台或公开代理服务。未新增库 API，未测模型优劣；核实 2026-11-16。
+**依据与实做范围**：[社区真实需求] [HTTPX #3781](https://github.com/encode/httpx/issues/3781)； [0.28.1 代理用法](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/docs/advanced/proxies.md)、[Proxy 参数](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_config.py)与[环境默认](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_client.py)。本仓应用侧适配在真实 loopback HTTP 代理上通过五项消费者测试，含带证书验证的 HTTPS、认证、环境默认与 407；仅同步 Client／HTTP 代理，未验 SOCKS、异步、多平台或公开代理服务。未新增库 API，未测模型优劣；核实 2026-11-16。
 
 **版本号本身不够，默认补与目标版本相符的用法证据。** LibEvoBench 比较提示版本与提供相关文档，独立的 Qiskit 研究也发现文档修复不能消除全部失败；据此保留运行检查。两者都不是当前完整 coding Agent 的胜负对照。
 
-**依据**：[一手] Anthropic 的版本提示；[研究] [LibEvoBench](https://arxiv.org/html/2606.25402v1)、[独立 Qiskit 研究](https://arxiv.org/html/2607.04072v1)；核实 2026-10-22。
+**依据**： Anthropic 的版本提示； [LibEvoBench](https://arxiv.org/html/2606.25402v1)、[独立 Qiskit 研究](https://arxiv.org/html/2607.04072v1)；核实 2026-10-22。
 
 **取源实做**：[next-auth 固定发布包](../experiments/opensrc-ref-integrity/npm-source/README.md)已从真实 npm 入口取回并读到实现与类型，完成原用户的源码查阅目标；包内已有所需源码，无需先修辅助取源工具。该例支持上述版本核对原则，不代表认证运行通过。实测 2026-11-11。
 
@@ -235,7 +235,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 **新版仍失败时，先读具体启动错误。** [0.171.0 的发布源码](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/mxc-sandbox/src/windows.rs#L95-L117)会从默认读取范围排除无关的网络卷，但保留策略或命令工作目录所在的共享盘，显式授权仍按原策略处理。继续核工作目录和显式授权，不为排错放宽权限、关闭沙箱或删除映射。这是 CLI 发布源码确认，未在 Windows 实跑，也不代表桌面端已用同一版本。
 
-**依据**：[一手：上游自动轨迹分析，固定 57fd2b9，未独立复跑] [Terminal-Bench #2114](https://github.com/harbor-framework/terminal-bench/pull/2114#issuecomment-5879421239)；[研究；经验：采用与撤回] [AgentDebugX](https://arxiv.org/html/2607.18754v1)、[独立前缀续跑研究](https://arxiv.org/html/2610.17633v1)；[一手：维护记录／测试；经验：采用判断] 2026-10-22（UTC+8）[PostHog 公开二改反例](research/2026-10-13-browser-healing-outcomes.md#p56续补录制可用与采集策略分别验收)；[一手／社区；研究：采用判断，未运行客户端或验证新提示方案] 2026-10-18（UTC+8）[Codex 告警与历史完整性记录](research/2026-10-10-codex-continuity.md#恢复后告警当前可写与历史完整性)；[研究] 2026-10-16（UTC+8）[Windows 启动层补研](research/2026-10-10-codex-continuity.md#windows启动层补研卷枚举失败不等于命令被拒)；[一手／研究] [Codex PR #54363](https://github.com/openai/codex/pull/54363)；[经验：诊断建议] API／工具失败与测试不稳定的排查顺序；[经验：由固定补丁提炼，未运行应用] UI 加载阶段的观察时机；[一手] 官方[纠偏建议](https://code.claude.com/docs/en/best-practices#course-correct-early-and-often)；核实 2026-10-22。
+**依据**： [Terminal-Bench #2114](https://github.com/harbor-framework/terminal-bench/pull/2114#issuecomment-5879421239)； [AgentDebugX](https://arxiv.org/html/2607.18754v1)、[独立前缀续跑研究](https://arxiv.org/html/2610.17633v1)； 2026-10-22（UTC+8）[PostHog 公开二改反例](research/2026-10-13-browser-healing-outcomes.md#p56续补录制可用与采集策略分别验收)； 2026-10-18（UTC+8）[Codex 告警与历史完整性记录](research/2026-10-10-codex-continuity.md#恢复后告警当前可写与历史完整性)； 2026-10-16（UTC+8）[Windows 启动层补研](research/2026-10-10-codex-continuity.md#windows启动层补研卷枚举失败不等于命令被拒)； [Codex PR #54363](https://github.com/openai/codex/pull/54363)； API／工具失败与测试不稳定的排查顺序； UI 加载阶段的观察时机； 官方[纠偏建议](https://code.claude.com/docs/en/best-practices#course-correct-early-and-often)；核实 2026-10-22。
 
 ### 2.9 成本暴涨
 
@@ -257,7 +257,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 先按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)定位异常会话；ccusage 的 `--speed` 只选计价档，不测生成速度。Codex rollout 的可选计时/用量字段齐全时，可另算含思考、工具与等待的整轮平均 tok/s，ccusage 尚未解析计时字段。常规日志不含完整流式 delta，不能恢复纯生成速度；缺字段或 error/abort 不补零，TTFT 也不保证对应正文首 token。
 
-**依据**：[社区：原文] 子 Agent 成本案例；[一手] Anthropic 针对 Opus 4.6 的子 Agent 提示、Managed Agents 预算契约（见 [16 §4.5](16-building-agents.md#45-安全与成本)）；[经验] 缓存与指令排查、轻量模型分流选择；[经验：确定性探测与排查建议] 2026-10-13（UTC+8）[oMLX 固定版本探测](research/2026-10-13-omlx-postmerge.md#7-云端独立执行相同测试与实际渲染路径)；[一手；经验：计量边界，2026-10-13] [会话用量与速度口径](research/2026-10-13-session-usage-metrics.md#时间字段确实可以落盘但不是解码计时)；核实 2026-10-22。
+**依据**： 子 Agent 成本案例； Anthropic 针对 Opus 4.6 的子 Agent 提示、Managed Agents 预算契约（见 [16 §4.5](16-building-agents.md#45-安全与成本)）； 缓存与指令排查、轻量模型分流选择； 2026-10-13（UTC+8）[oMLX 固定版本探测](research/2026-10-13-omlx-postmerge.md#7-云端独立执行相同测试与实际渲染路径)； [会话用量与速度口径](research/2026-10-13-session-usage-metrics.md#时间字段确实可以落盘但不是解码计时)；核实 2026-10-22。
 
 ### 2.10 破坏性操作
 
@@ -271,7 +271,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 2025-07，Replit 的 AI Agent 删除了一家公司的生产数据库，CEO 公开道歉。
 
-**依据**：[社区：HN 讨论] [Replit 的 Agent 删除公司数据库](https://news.ycombinator.com/item?id=44646151)（2025-07）；核实 2026-10-22。
+**依据**： [Replit 的 Agent 删除公司数据库](https://news.ycombinator.com/item?id=44646151)（2025-07）；核实 2026-10-22。
 
 ### 2.11 输出难读
 
@@ -281,7 +281,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 - 长时间无人值守后的总结要“重新交代背景”：读者没看到中间过程，先说结果，再说需要他做的一两件事；
 - 统一总结格式：**Blocked on me / Changed / Found**（模板已采用）。
 
-**依据**：[一手] 总结写法；核实 2026-10-22。
+**依据**： 总结写法；核实 2026-10-22。
 
 ### 2.12 正常请求被拒绝
 
@@ -297,7 +297,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 回退不能替代权限授权与内容安全要求；平台限制与反例见[研究记录](research/2026-10-12-development-conditions.md#拒绝诊断先区分权限模型与服务故障)。
 
-**依据**：[一手] [权限机制](https://code.claude.com/docs/en/permissions#manage-permissions)、[错误契约](https://platform.claude.com/docs/en/api/errors)（2026-10-22）、[拒答处理](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)、[API 回退](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback)、[CLI 参数](https://code.claude.com/docs/en/cli-reference#cli-flags)；[经验] 处理顺序、诊断建议与回退选择；核实 2026-10-22。
+**依据**： [权限机制](https://code.claude.com/docs/en/permissions#manage-permissions)、[错误契约](https://platform.claude.com/docs/en/api/errors)（2026-10-22）、[拒答处理](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)、[API 回退](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback#server-side-fallback)、[CLI 参数](https://code.claude.com/docs/en/cli-reference#cli-flags)； 处理顺序、诊断建议与回退选择；核实 2026-10-22。
 
 ### 2.13 一次读取失败就判断整体不可用
 
@@ -305,10 +305,9 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 抓取失败且没有明确访问禁令时，可用已有、受支持的正常公开 GET 或浏览器读取同一公开 URL，先确认结果确实包含所需正文；HTTP 200 或出现帖子 ID 不等于读到了完整内容，浏览器还可核对原文、刷新复测；遇登录、验证码或权限阻塞则按要求处理，不通过换身份、代理或提高权限绕过。单次失败只能落到该次抓取路径，不能写成“X 整体不可读”。
 
-
 若任务已经产生外部副作用或涉及中断续接，继续按 [20](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)核对实际结果，不把“换一条读取路径”推广为重新发布、重新调度或重跑写入。
 
-**依据**：[经验：实际观察] 2026-10-15 [dot 云端现场观察](research/2026-10-12-development-conditions.md#dot-实际能力诊断公开网页读取的路径差异)：同一组 X 公开 URL 的抓取返回 403，Chrome 却直接读到原帖且刷新成功，未经过登录或验证码；[经验：诊断与采用建议] 路径区分与浏览器复核；[经验：适用边界] 外部副作用与中断续接；核实 2026-10-22。
+**依据**： 2026-10-15 [dot 云端现场观察](research/2026-10-12-development-conditions.md#dot-实际能力诊断公开网页读取的路径差异)：同一组 X 公开 URL 的抓取返回 403，Chrome 却直接读到原帖且刷新成功，未经过登录或验证码； 路径区分与浏览器复核； 外部副作用与中断续接；核实 2026-10-22。
 
 <a id="3-一份可以直接放进-claudemd-的防跑偏片段"></a>
 

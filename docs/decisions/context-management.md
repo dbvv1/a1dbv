@@ -84,7 +84,7 @@
 
 分开记录不等于只读权限。Cursor 侧聊带父背景，不是干净会话，也不支持 Cloud Agents；云端沿用可用主会话或独立调查入口。Codex 侧聊不能嵌套或在 review 模式启动。
 
-依据：[Claude 侧问](https://code.claude.com/docs/en/interactive-mode#side-questions-with-btw)，2026-11-23 核读官方历史范围与终端按键，未运行模型；[Cursor 侧聊](https://cursor.com/help/ai-features/side-chats)、[原生入口](https://cursor.com/changelog/side-chat)，核读 2026-11-09。 [Codex 侧聊](https://learn.chatgpt.com/docs/developer-commands#start-a-side-chat-with-side)及 [0.171.0 的保存／临时分支](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/tui/src/app/side.rs#L847-L856)，2026-11-22 核对，未运行 TUI。
+依据：[Claude 侧问](https://code.claude.com/docs/en/interactive-mode#side-questions-with-btw)（2026-11-23 核）；[Cursor 侧聊](https://cursor.com/help/ai-features/side-chats)、[原生入口](https://cursor.com/changelog/side-chat)，核读 2026-11-09。 [Codex 侧聊](https://learn.chatgpt.com/docs/developer-commands#start-a-side-chat-with-side)及 [0.171.0 的保存／临时分支](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/tui/src/app/side.rs#L847-L856)（2026-11-22 核）。
 
 <a id="agents-chat-history"></a>
 

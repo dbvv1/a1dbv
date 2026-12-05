@@ -43,7 +43,7 @@
 
 当前工程取舍、旧代独立实验与当前接口契约的区分见[研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)。
 
-**依据**：[一手：团队自报] [Ramp Laminar 复盘（10-20）](https://builders.ramp.com/post/building-laminar)、[Spotify 6月3日复盘](https://engineering.atspotify.com/2026/6/code-with-claude-coding-is-no-longer-the-constraint)；[研究] [研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)、本节同题比较；核实 2026-10-22。
+**依据**： [Ramp Laminar 复盘（10-20）](https://builders.ramp.com/post/building-laminar)、[Spotify 6月3日复盘](https://engineering.atspotify.com/2026/6/code-with-claude-coding-is-no-longer-the-constraint)； [研究记录](research/2026-10-12-long-task-evidence.md#p83整页构建agent的选择)、本节同题比较；核实 2026-10-22。
 
 ### 同一个维护请求，三种实现怎么接收
 
@@ -59,7 +59,7 @@
 
 **把准备和再改也算进去。** Spotify 的数据迁移复盘（Devon Edwards Joseph，2026-04-22）在当时不能外取 schema／文档的受限入口下，因全量提示难维护而放弃 Scio 分支。若新需求持续膨胀提示／映射，先收窄覆盖或改善接口。Agent 查当前代码并验证，人决定业务语义、风险和接收；继续的 dbt／BigQuery 路线因缺构建时单测，仍由下游团队手测。
 
-**依据**：[一手] [Databricks 生产代码库历史任务比较](https://www.databricks.com/blog/benchmarking-coding-agents-databricks-multi-million-line-codebase)、[Spotify 数据迁移复盘（2026-04-22）](https://engineering.atspotify.com/2026/4/background-coding-agents-dataset-migrations-honk-part-4)、[Ramp Laminar 复盘（10-20）](https://builders.ramp.com/post/building-laminar)；[研究] [独立原生／通用框架研究](https://arxiv.org/html/2609.11987)、同题比较口径；核实 2026-10-22。
+**依据**： [Databricks 生产代码库历史任务比较](https://www.databricks.com/blog/benchmarking-coding-agents-databricks-multi-million-line-codebase)、[Spotify 数据迁移复盘（2026-04-22）](https://engineering.atspotify.com/2026/4/background-coding-agents-dataset-migrations-honk-part-4)、[Ramp Laminar 复盘（10-20）](https://builders.ramp.com/post/building-laminar)； [独立原生／通用框架研究](https://arxiv.org/html/2609.11987)、同题比较口径；核实 2026-10-22。
 
 ### 专用维护：先现成入口，再补领域证明链
 
@@ -71,7 +71,7 @@
 
 内网工具优先接已有 MCP／CLI（见 [04](04-mcp.md)）；若工具输入输出也不得出网，先排除不符合数据边界的路线，细节见 §4.5。
 
-**依据**：[一手] [Claude Security 文档](https://support.claude.com/en/articles/14661296-use-claude-security)、[Codex Security 文档](https://help.openai.com/en/articles/20001107-codex-security)、[Anthropic 固定参考版本](https://github.com/anthropics/defending-code-reference-harness/tree/d3bea6b5793b5f3d59a75ebe69a58efa88383145)、Shopify／Anthropic 团队原文；[经验] 团队分工取舍；[研究] [固定源码与比较](research/2026-10-12-long-task-evidence.md#p57续补专用入口与领域证明链)；核实 2026-10-22。
+**依据**： [Claude Security 文档](https://support.claude.com/en/articles/14661296-use-claude-security)、[Codex Security 文档](https://help.openai.com/en/articles/20001107-codex-security)、[Anthropic 固定参考版本](https://github.com/anthropics/defending-code-reference-harness/tree/d3bea6b5793b5f3d59a75ebe69a58efa88383145)、Shopify／Anthropic 团队原文； 团队分工取舍； [固定源码与比较](research/2026-10-12-long-task-evidence.md#p57续补专用入口与领域证明链)；核实 2026-10-22。
 
 ## 2. 两个关键问题：谁提供 harness，谁提供部署
 
@@ -94,14 +94,14 @@ OpenAI 的对应划分（developers.openai.com）：
 | **Codex SDK**（TypeScript / Python） | 程序化控制**本地的 Codex**（启动、继续、恢复线程），用于 CI 和内部工具 | Claude Agent SDK |
 | **Codex app-server** | Codex 给 VS Code 扩展等富客户端用的接口（认证、会话历史、审批、事件流），开源；`codex mcp-server` 已被移除，迁移到这里 | — |
 
-**依据**：[一手] Anthropic 官方文档（harness／部署划分）、[OpenAI Agents 文档](https://developers.openai.com/api/docs/guides/agents)；核实 2026-10-22。
+**依据**： Anthropic 官方文档（harness／部署划分）、[OpenAI Agents 文档](https://developers.openai.com/api/docs/guides/agents)；核实 2026-10-22。
 
 <a id="3-怎么选"></a>
 
 ## 3. 选定 SDK 后，固定运行契约
 
 **两个容易混淆的点**：
-- **Tool Runner 不等于 Claude Agent SDK。** 前者不自带 Claude Code 的本地读改测环境，但可接自定义工具和服务端搜索／代码执行；后者提供现成编码 harness。截至 2026-10-10，Python 版 Agent SDK 的官方发行包已捆绑 Claude Code CLI，默认无需另外安装；可用 `ClaudeAgentOptions(cli_path=...)` 指定其他 CLI。见[官方 README 固定来源 S6](research/2026-10-10-audit.md)；安装文档未运行验证。
+- **Tool Runner 不等于 Claude Agent SDK。** 前者不自带 Claude Code 的本地读改测环境，但可接自定义工具和服务端搜索／代码执行；后者提供现成编码 harness。截至 2026-10-10，Python 版 Agent SDK 的官方发行包已捆绑 Claude Code CLI，默认无需另外安装；可用 `ClaudeAgentOptions(cli_path=...)` 指定其他 CLI。见[官方 README 固定来源 S6](research/2026-10-10-audit.md)。
 - **Agent Skills 不等于 Managed Agents。** 前者是给模型加载的知识包，后者是托管的运行环境。
 
 **需要自管工作区，先核现成 SDK 的沙箱接口。** OpenAI SandboxAgent 把应用内 harness 与文件／命令执行环境分开；已有编码 SDK 足够时不换，仅缺计算面的提供方或生命周期控制时先比较这一现成路径。
@@ -118,9 +118,9 @@ OpenAI 的对应划分（developers.openai.com）：
 
 固定实现、测试定义及维护者原帖见 [S6a 选型补核](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)；源码和当前文档不证明读者已经安装对应版本。
 
-**依据**：[一手] [OpenAI SandboxAgent](https://developers.openai.com/api/docs/guides/agents/sandboxes)、[Agents API Functions](https://developers.openai.com/api/docs/guides/agents-api/tools/functions)、[app-server 当前契约](https://learn.chatgpt.com/docs/app-server)、Claude／Codex SDK 固定文档、Claude Agent SDK 安装文档（未运行验证）；[研究] [S6a 选型补核](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)；核实 2026-10-22。
+**依据**： [OpenAI SandboxAgent](https://developers.openai.com/api/docs/guides/agents/sandboxes)、[Agents API Functions](https://developers.openai.com/api/docs/guides/agents-api/tools/functions)、[app-server 当前契约](https://learn.chatgpt.com/docs/app-server)、Claude／Codex SDK 固定文档、Claude Agent SDK 安装文档； [S6a 选型补核](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)；核实 2026-10-22。
 
-**用 Codex TypeScript SDK 交截图时，把要检查的问题和图片放在同一轮。** 给 `thread.run` 同时传非空 `{ type: "text", text: "检查窄屏提交按钮是否被遮挡" }` 和 `{ type: "local_image", path: imagePath }`。Linux 上用官方 SDK／CLI 0.171.0 复测：仅传有效 PNG 会报 `No prompt provided via stdin`，模拟端点未收到请求；加文字越过该检查，本次环境未能启动会话。较早的 Windows [使用者对照](https://github.com/openai/codex/issues/60996)已在模拟端点收到带文字的同一图片。接入时另用实际入口核图片随请求到达、有针对图片内容的观察，再判断是否完成视觉验收。依据：[固定 SDK 的文本拼接](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/sdk/typescript/src/thread.ts#L145-L158)、[CLI 的空提示处理](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/codex-rs/exec/src/lib.rs#L2554-L2559)；2026-11-21，未调用真实模型。
+**用 Codex TypeScript SDK 交截图时，把要检查的问题和图片放在同一轮。** 给 `thread.run` 同时传非空 `{ type: "text", text: "检查窄屏提交按钮是否被遮挡" }` 和 `{ type: "local_image", path: imagePath }`。Linux 上用官方 SDK／CLI 0.171.0 复测：仅传有效 PNG 会报 `No prompt provided via stdin`，模拟端点未收到请求；加文字越过该检查，本次环境未能启动会话。较早的 Windows [使用者对照](https://github.com/openai/codex/issues/60996)已在模拟端点收到带文字的同一图片。接入时另用实际入口核图片随请求到达、有针对图片内容的观察，再判断是否完成视觉验收。依据：[固定 SDK 的文本拼接](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/sdk/typescript/src/thread.ts#L145-L158)、[CLI 的空提示处理](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/codex-rs/exec/src/lib.rs#L2554-L2559)（2026-11-21 核）。
 
 ### 工具外派时，分别验证框架回传与服务端关联
 
@@ -148,7 +148,7 @@ OpenAI 的对应划分（developers.openai.com）：
 
 **先复用审批，但核清实际执行者。** Managed Agents 内置 toolset 默认 `always_allow`，MCP 默认 `always_ask`；必须人工把关的动作明确设为 `always_ask`，`auto` 不是固定人工检查点。应用自定义工具不归该策略管，在实际工具执行前做授权检查，不能把生成工具结果当审批。
 
-**依据**：[一手] Anthropic Agent 设计指南、[Managed Agents 权限契约](https://platform.claude.com/docs/en/managed-agents/permission-policies)；[研究] [10 安全](10-security.md)、采用建议；[经验] 采用判断；核实 2026-10-22。
+**依据**： Anthropic Agent 设计指南、[Managed Agents 权限契约](https://platform.claude.com/docs/en/managed-agents/permission-policies)； [10 安全](10-security.md)、采用建议； 采用判断；核实 2026-10-22。
 
 ### 4.2 上下文：先复用按需加载，再按 API 契约保缓存
 **先复用按需加载与缓存契约，再补自己的上下文逻辑。**
@@ -166,7 +166,7 @@ OpenAI 的对应划分（developers.openai.com）：
 
 **先验适配层，再启用**：API 支持不等于所用框架已支持。OpenAI Responses 路径须保留程序事件、原始调用来源 `caller` 和结果关联；缺失时留在直接调用或换已支持该契约的接口，不能只加一个开关。普通业务工具仍先用 Tool Runner／Agents SDK，不新增自建 harness。限制：节省与兼容性都依赖具体任务、版本和执行路径，真实失败及固定源码详见 [S6b](research/2026-10-10-audit.md#s6b--2026-10-15-程序化工具调用的采用边界)。
 
-**依据**：[一手] [Claude 程序化工具调用](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling)、[OpenAI 程序化工具调用](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)、固定源码；[研究] [S6b 采用边界](research/2026-10-10-audit.md#s6b--2026-10-15-程序化工具调用的采用边界)、采用判断；核实 2026-10-22。
+**依据**： [Claude 程序化工具调用](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling)、[OpenAI 程序化工具调用](https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling)、固定源码； [S6b 采用边界](research/2026-10-10-audit.md#s6b--2026-10-15-程序化工具调用的采用边界)、采用判断；核实 2026-10-22。
 
 ### 4.4 质量：把“完成标准”交给独立的评判者
 **把完成标准交给独立评判者，并读取 outcome result 判断是否达标。**
@@ -190,7 +190,7 @@ OpenAI 的对应划分（developers.openai.com）：
 - **先核临时留存，再算全链路费用。** 支持折扣窗口的 ZDR 项目即使按 `store=false` 处理，也会[临时保存应用状态](https://developers.openai.com/api/docs/guides/your-data#responses-api)供执行和取回；官方约 10 分钟只指默认窗口。若不允许这类留存，不选后台窗口。次日改用普通 Standard 复审时，不能复用折扣窗口写入的提示缓存；用实得缓存与用量核算初审加复审成本。
 - **已核版本**：用 `httpx.MockTransport` 测 Python SDK 3.52.0／3.53.0。前者拒绝 `background_options`，没发 HTTP；后者捕获了「新建 → 按 ID 读取 → 带工具结果续接」三步，确认队列 ID 与历史 ID 分开传。只验证 SDK 发出的请求，未测线上权限、排队、费用，不是 Codex／Work 的长任务设置。见[官方后台模式](https://developers.openai.com/api/docs/guides/background#use-discounted-completion-windows)。
 
-**依据**：[一手] [outcomes 契约](https://platform.claude.com/docs/en/managed-agents/define-outcomes)（2026-10-15 UTC+8）、[vault 与适配范围](https://platform.claude.com/docs/en/managed-agents/vaults)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets)、[Self-hosted sandboxes](https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes)、[Agents API 概览](https://developers.openai.com/api/docs/guides/agents-api/overview)、[web 工具限制](https://platform.claude.com/docs/en/managed-agents/tools-web-restrictions)、固定证据；[研究] [22 评估](22-agent-evaluation.md)、[14 规律一](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)、[20 §9](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)、[02](02-models-and-cost.md#21-新类别决策模型2026-09-起)、[S1d](research/2026-10-10-audit.md#s1d--2026-10-16-决策接口的评分与执行边界)；核实 2026-10-22。
+**依据**： [outcomes 契约](https://platform.claude.com/docs/en/managed-agents/define-outcomes)（2026-10-15 UTC+8）、[vault 与适配范围](https://platform.claude.com/docs/en/managed-agents/vaults)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets)、[Self-hosted sandboxes](https://platform.claude.com/docs/en/managed-agents/self-hosted-sandboxes)、[Agents API 概览](https://developers.openai.com/api/docs/guides/agents-api/overview)、[web 工具限制](https://platform.claude.com/docs/en/managed-agents/tools-web-restrictions)、固定证据； [22 评估](22-agent-evaluation.md)、[14 规律一](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)、[20 §9](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)、[02](02-models-and-cost.md#21-新类别决策模型2026-09-起)、[S1d](research/2026-10-10-audit.md#s1d--2026-10-16-决策接口的评分与执行边界)；核实 2026-10-22。
 
 ## 5. 成本参考
 
@@ -202,7 +202,7 @@ OpenAI 的对应划分（developers.openai.com）：
 | 网页搜索 | $10 / 1000 次 | 同上 |
 | 子 Agent 的候选轻量模型 | 先核任务能力、长输入分档与缓存口径，不在这里重复维护模型价表 | [02 模型与成本](02-models-and-cost.md#2-价格快照api-美元百万-token) |
 
-**依据**：[一手] [当前会话预算文档](https://platform.claude.com/docs/en/managed-agents/budgets)（公开标价，2026-10-15）；[研究] [02 模型与成本](02-models-and-cost.md#2-价格快照api-美元百万-token)、采用判断；核实 2026-10-22。
+**依据**： [当前会话预算文档](https://platform.claude.com/docs/en/managed-agents/budgets)（公开标价，2026-10-15）； [02 模型与成本](02-models-and-cost.md#2-价格快照api-美元百万-token)、采用判断；核实 2026-10-22。
 
 ## 6. 评级
 
@@ -215,8 +215,6 @@ OpenAI 的对应划分（developers.openai.com）：
 | Claude Agent SDK / Codex SDK | 🧪 | 在自己的基础设施上跑编码 Agent；注意它们依赖对应 CLI 的版本 |
 | Managed Agents / OpenAI Agents API | 🧪 | 托管运行，长时间、定时、需要工作区的任务；都还是较新的产品 |
 | 从零手写 Agent 循环 | 👀 | 现成循环无法表达所需能力，且同题结果值得承担持续适配时再选；产品控制层可独立建设 |
-
-未实测 SDK 或模型效果。
 
 ## 来源
 

@@ -30,7 +30,7 @@
 
 **把已知环境条件写进实际命令，不只放在旁注。** Ruff 的维护者发现，已有沙箱限制说明，Codex 仍先照完整命令跑监听测试；随后把 `-E 'not binary(=file_watching)'` 写进 `cargo nextest run` 命令。涉及文件监听的改动仍须在支持对应 OS 事件的环境另验。
 
-**依据**：[一手／真实项目] 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24。Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)，核实 2026-10-28。
+**依据**： 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24。Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)，核实 2026-10-28。
 
 ## 要不要同时放两种文件
 
@@ -93,7 +93,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 - **Claude 原生 AGENTS**：用 `claude --version` 和 `/config` 核版本及 **Project instructions**。要求 v2.1.277+ 且内置能力可用；Bedrock、Vertex、Foundry、LLM 网关或关闭遥测需 v2.1.281+。从 v2.1.276 或更早升级的首个会话、插件停用、设置不可见或设成 `claude-md`／`managed-only`，都不能按原生已加载处理。v2.1.280+ 用 `/memory` 查看 `AGENTS.md` 路径；v2.1.277–279 不列原生 AGENTS，用下方复述核可见内容。
 - **已有 Claude 文件**：工作目录或祖先目录里的 `CLAUDE.md`、`.claude/CLAUDE.md`、`CLAUDE.local.md` 默认会让它改读 CLAUDE 文件。若必须同时加载并去重，`claude-md-and-agents-md` 只从用户、`--settings` 或 managed 层生效，不把项目级配置当成团队保证。
-- **Claude 显式导入**：用 [`/context all`](https://code.claude.com/docs/en/memory#set-up-a-project-claudemd) 展开 **Memory files**（全屏版的裸 `/context` 折叠列表），对照外层 `CLAUDE.md` 与指向共享正文的 `@AGENTS.md`，再核实际可见内容。Linux 2.1.329 假端点实跑：`@AGENTS.md` 紧跟独占一行的 `<role>` 时，请求里只有外层正文和字面 `@` 行；加一个空行恢复。这个对照只证明该排版的加载，未调用模型。依据：[使用者同类故障](https://github.com/anthropics/claude-code/issues/110857)，2026-11-21 复跑。
+- **Claude 显式导入**：用 [`/context all`](https://code.claude.com/docs/en/memory#set-up-a-project-claudemd) 展开 **Memory files**（全屏版的裸 `/context` 折叠列表），对照外层 `CLAUDE.md` 与指向共享正文的 `@AGENTS.md`，再核实际可见内容。Linux 2.1.329 假端点实跑：`@AGENTS.md` 紧跟独占一行的 `<role>` 时，请求里只有外层正文和字面 `@` 行；加一个空行恢复。依据：[使用者同类故障](https://github.com/anthropics/claude-code/issues/110857)，2026-11-21 复跑。
 - **Codex**：从项目根到当前目录每层最多取一份（优先 `AGENTS.override.md`，再取 `AGENTS.md`／备用文件名），默认合计上限 32 KiB。规则缺失时按两步排查：
   - **看字节预算警告**：0.171.0 会注明截断文件、已读／原始字节及跳过起点；分拆目录不增加总额度，超限时先精简上层文件或调高 `project_doc_max_bytes`。
   - **查空覆盖与工作目录**：项目内空的 `AGENTS.override.md` 仍会遮蔽同目录 `AGENTS.md`（全局空覆盖才会回退），不需覆盖时直接移走。依据：[0.171.0 加载与预算](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L58-L185)、[同目录选择](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L245-L279)、[警告事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/session/mod.rs#L2529-L2537)（核实 2026-11-26）。
@@ -116,7 +116,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 更多排障见 [03：加载规则](../03-context-engineering.md#21-各工具的加载规则一手)。
 
-**依据**：[官方] [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。
+**依据**： [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。
 
 ## 第三步：让规则参与眼前的真实修改
 
@@ -138,7 +138,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 **把契约对应到会失败的检查，而不只记录“读过规则”。** MOBA-Like 的稳定席位输入接入已有真实采用：共享文件给出 `src/sim/` 导航、确定性契约与 `npm test`／`npm run sim` 入口，同目录 `CLAUDE.md` 导入它。实现保留玩家与机器人输入次序、历史回放和旧档兼容，并加入乱序席位、席位内次序及旧档续玩回归；默认可玩入口不切换。可借的是这条“规则 → 实际接线 → 回归与前后对照”的链，而不是仅把两种文件放在一起。
 
-**依据**：[历史真实任务 `9777b840`](https://github.com/dbvv1/MOBA-Like/commit/9777b84044e19dd297be1675195cfe41d0152159)、[当时的共享指令](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/AGENTS.md)与[导入文件](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/CLAUDE.md)。该提交报告 464 项测试、模拟回放 hash 与两场 seed 4242 前后对照一致；本次核对源码和提交说明，未重跑，也未取得原会话的启动加载证据。源码重核 2026-11-02。
+**依据**：[历史真实任务 `9777b840`](https://github.com/dbvv1/MOBA-Like/commit/9777b84044e19dd297be1675195cfe41d0152159)、[当时的共享指令](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/AGENTS.md)与[导入文件](https://github.com/dbvv1/MOBA-Like/blob/9777b84044e19dd297be1675195cfe41d0152159/CLAUDE.md)。该提交报告 464 项测试、模拟回放 hash 与两场 seed 4242 前后对照一致（2026-11-02 源码复核）。
 
 有遗漏就修那条规则或执行结果，结论记在现有提交说明里。**多工具共享要分别看 Codex 与 Claude Code 各自的自然任务。** 验收通过可说明这次任务遵守了约定，效率或返工改善另需比较。缺某个工具、共享文件的启动证据或真实任务，就保留对应待验项和原配置；可继续完成手头任务，不把局部通过升级为共享方案已采用。
 
@@ -160,7 +160,7 @@ pnpm -w test:ci -F <package> -- <test-file>
 
 **最值得借的是“改一个地方，会影响谁”。** 它把开发功能尽量放进 Miniflare 的共享实现，并要求检查 Wrangler、Vite、Vitest 消费方；先跑最小相关测试，再按影响扩大。换到自己的项目，就写清共享层、调用方和必要检查，避免“单个入口能用”便交付。
 
-**依据**：[一手／实际配置] [Cloudflare Workers SDK AGENTS.md](https://github.com/cloudflare/workers-sdk/blob/1787b353ddb35c9d82a6a7fdae8bc4dc2f4cd035/AGENTS.md)；2026-10-26 重核，与当日 main 文件相同。
+**依据**： [Cloudflare Workers SDK AGENTS.md](https://github.com/cloudflare/workers-sdk/blob/1787b353ddb35c9d82a6a7fdae8bc4dc2f4cd035/AGENTS.md)；2026-10-26 重核，与当日 main 文件相同。
 
 ### Anthropic：写出 Agent 容易误改的领域意图
 
@@ -176,7 +176,7 @@ make check
 
 这条命令属于 Claude Cookbooks 的 format-check＋lint；notebook 执行另验。换到自己的项目，留下同类信息：哪些看似多余的输出、兼容行为或资源是产品刻意保留的，以及怎样确认它仍然可用。
 
-**依据**：[一手／实际配置] [Anthropic Claude Cookbooks 固定文件](https://github.com/anthropics/claude-cookbooks/blob/9c1e493ddd2b82df399d2a61b9c806c539e18be6/CLAUDE.md)与[当前文件](https://github.com/anthropics/claude-cookbooks/blob/main/CLAUDE.md)；上述规则与命令重核 2026-10-26。两份上游配置均为源码核查，未运行其构建或模型任务。
+**依据**： [Anthropic Claude Cookbooks 固定文件](https://github.com/anthropics/claude-cookbooks/blob/9c1e493ddd2b82df399d2a61b9c806c539e18be6/CLAUDE.md)与[当前文件](https://github.com/anthropics/claude-cookbooks/blob/main/CLAUDE.md)；上述规则与命令重核 2026-10-26。
 
 ### NVIDIA：小改动用原生补丁，批量转换保留脚本
 
@@ -196,7 +196,7 @@ Claude Code 的 `Edit` 默认要求 `old_string` 与当前内容精确且唯一�
 
 issue #92178 的使用者报告，几处字符串替换被写成 50 多行 Python，因 heredoc 脚本语法错误做了三次尝试；另有反馈说，写进指令后仍未稳定遵守。
 
-**依据**：[一手／实际配置] [NVIDIA cuda-python 固定文件 L191–205](https://github.com/NVIDIA/cuda-python/blob/585038dfa23437c17bb60b210a3db25464e32171/AGENTS.md#L191-L205)；[官方] [当前 Edit 行为与编码边界](https://code.claude.com/docs/en/tools-reference#edit-tool-behavior)；[社区原帖] [脚本三次尝试](https://github.com/anthropics/claude-code/issues/92178#issuecomment-5621524015)、[指令未稳定遵守](https://github.com/anthropics/claude-code/issues/92178#issuecomment-5979127203)、[linux.do 讨论](https://linux.do/t/topic/2828925)。核实 2026-10-26；Claude 工具语义按文档核对，社区结果为使用者自述。
+**依据**： [NVIDIA cuda-python 固定文件 L191–205](https://github.com/NVIDIA/cuda-python/blob/585038dfa23437c17bb60b210a3db25464e32171/AGENTS.md#L191-L205)； [当前 Edit 行为与编码边界](https://code.claude.com/docs/en/tools-reference#edit-tool-behavior)；[社区原帖] [脚本三次尝试](https://github.com/anthropics/claude-code/issues/92178#issuecomment-5621524015)、[指令未稳定遵守](https://github.com/anthropics/claude-code/issues/92178#issuecomment-5979127203)、[linux.do 讨论](https://linux.do/t/topic/2828925)。核实 2026-10-26；Claude 工具语义按文档核对，社区结果为使用者自述。
 
 ## 何时不适用，怎么知道该改了
 
@@ -209,7 +209,7 @@ issue #92178 的使用者报告，几处字符串替换被写成 50 多行 Pytho
 
 **试跑指令里的选测命令，查测试本身的退出码和实跑数量。** 不能只看 `tail` 成功或摘要没有红字。Bash 中必须裁剪日志时，可用 `(set -o pipefail; python -m pytest <实际测试路径> 2>&1 | tail -n 8)`（先替换占位）；仍要确认跑到了预期测试。
 
-[PyFlow 固定源码](https://github.com/ZJU-PL/pyflow/blob/0128cfd98dccabf86b82d37e0ca956e1ed8852ba/AGENTS.md#L28)的 `pytest tests/ifds tests/cli/test_dataflow.py` 实跑退出 4、没有测试；接 `tail` 却返回 0，开启 `pipefail` 后仍返回 4。同树只将首个路径改为 `tests/analysis/ifds`，463 项通过（Linux／Python 3.12／pytest 8.4.2，2026-11-20）。[原研究](https://arxiv.org/html/2611.09802v1#S4)同一案例中，Sonnet 5.5 的首次验证没跑到测试是保留旧行 19/40、修正后 0/40；两组最终修复率接近，本次未重跑模型。
+[PyFlow 固定源码](https://github.com/ZJU-PL/pyflow/blob/0128cfd98dccabf86b82d37e0ca956e1ed8852ba/AGENTS.md#L28)的 `pytest tests/ifds tests/cli/test_dataflow.py` 实跑退出 4、没有测试；接 `tail` 却返回 0，开启 `pipefail` 后仍返回 4。同树只将首个路径改为 `tests/analysis/ifds`，463 项通过（Linux／Python 3.12／pytest 8.4.2，2026-11-20）。[原研究](https://arxiv.org/html/2611.09802v1#S4)同一案例中，Sonnet 5.5 的首次验证没跑到测试是保留旧行 19/40、修正后 0/40（两组最终修复率接近）。
 
 **用眼前的一次真实修改验收：Agent 是否找对入口、保留那条特殊契约、跑了相关检查？** 漏哪项就补哪项；已过时的内容直接替换，不把旧状态和更正说明越叠越长。
 

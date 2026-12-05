@@ -36,7 +36,7 @@
 
 **维护改进，借 OpenAI Core Experimentation 的“先一项有运行依据的小改，再按反馈扩大”。** 团队让 Codex 查历史、配置和获准的运行证据，保留生产行为与应急开关，为具体清理给出理由；评审反馈进入下一轮。作者也承认部分建议增加的复杂度不值预期收益。因此让 Agent 找眼前可证明的负担，而非把“清理整个仓库”当默认任务。
 
-**依据**：[一手：真实配置与作者反馈] [GitButler 固定修订及 Skill](https://github.com/gitbutlerapp/gitbutler/commit/d44d5f6382a9c8719c0873ab3d9250c2c2661adf)（2026-09-25）；[一手：团队实践自报] [OpenAI 维护实践](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（2026-10-14）；重核 2026-10-26。
+**依据**： [GitButler 固定修订及 Skill](https://github.com/gitbutlerapp/gitbutler/commit/d44d5f6382a9c8719c0873ab3d9250c2c2661adf)（2026-09-25）； [OpenAI 维护实践](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（2026-10-14）；重核 2026-10-26。
 
 ## 已有产物怎样接住下一次修改
 
@@ -50,7 +50,7 @@
 
 Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时保住父子过滤与键盘焦点**；a1dbv 则说明收紧一条契约也应保留 `{}`、引号内常量和合法大指数等旧输入。只有清楚减少了当前负担，才保留对应改法。
 
-**依据**：[本仓实际采用] [Memos 组件二改](../collaboration/local-jobs/A-MEMOS-CONTINUATION-001.md#执行与结果)、[匿名页面接收](../collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)，原运行 2026-10-25、回流 2026-10-26；[Maka 固定消费者](../23-browser-verification.md#先让真实组件接住续改再验完整应用)，原核实 2026-10-25，未调用 Storybook MCP；[a1dbv 固定修复](https://github.com/dbvv1/a1dbv/commit/023c325247b9f50375cea14e72b807d35b3fa316)，实跑 2026-10-26，合成配置、未读取个人配置。本页复用这些结果，未重跑应用或做正式方法对照。
+**依据**： [Memos 组件二改](../collaboration/local-jobs/A-MEMOS-CONTINUATION-001.md#执行与结果)、[匿名页面接收](../collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)，原运行 2026-10-25、回流 2026-10-26；[Maka 固定消费者](../23-browser-verification.md#先让真实组件接住续改再验完整应用)，原核实 2026-10-25，未调用 Storybook MCP；[a1dbv 固定修复](https://github.com/dbvv1/a1dbv/commit/023c325247b9f50375cea14e72b807d35b3fa316)，实跑 2026-10-26，合成配置、未读取个人配置。
 
 ## 使用反馈怎样决定保留、再改或撤回
 
@@ -58,7 +58,7 @@ Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时
 
 中文使用反馈也提醒接收环境要跟目标一致：V2EX 有人实际用 Gemini＋Playwright 做 Web E2E，另有人报告单测顺利、真机上的组件仍因字体包过大消失。把可执行部分交给 Agent；“更好理解”“目标设备可用”等承诺，回原读者和实际路径判断。
 
-**依据**：[社区：使用者原帖] [CodexBar #4386](https://github.com/steipete/CodexBar/issues/4386)、[V2EX 使用 AI 测试讨论](https://www.v2ex.com/t/1248370)，重读 2026-10-26；[既有修订链](../research/2026-10-13-product-feedback-contract.md#codexbar发布后的理解反馈)原核实 2026-10-13。
+**依据**： [CodexBar #4386](https://github.com/steipete/CodexBar/issues/4386)、[V2EX 使用 AI 测试讨论](https://www.v2ex.com/t/1248370)，重读 2026-10-26；[既有修订链](../research/2026-10-13-product-feedback-contract.md#codexbar发布后的理解反馈)原核实 2026-10-13。
 
 ## 何时换路线
 

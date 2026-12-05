@@ -12,7 +12,7 @@
 
 **“不知道怎么实现”和“不知道要什么”分开处理。** API、目录、调用链和现有默认值先让 Agent 查；默认是否开启、是否修改原数据、兼容到哪一版等缺少依据的产品取舍，才需要澄清。跨多个文件会增加规划收益，但文件数不是流程开关。
 
-**依据**：[官方] [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)，原核实 2026-10-26、现行入口复核 2026-11-03；[既有选择与实证](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)，原核实 2026-10-25。
+**依据**： [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)，原核实 2026-10-26、现行入口复核 2026-11-03；[既有选择与实证](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)，原核实 2026-10-25。
 
 ## 第一步：在现有任务里补这几句话
 
@@ -30,7 +30,7 @@
 
 例如“隐藏已完成任务”，**默认关闭、本机阅读偏好、不改原文、保留未完成子项的父级上下文**一旦明确，Agent 就能沿现有偏好与渲染链实现。Memos 的本仓采用正是这条路线；真实组件反馈又发现结构化列表和 raw Markdown 两种展示路径，促使修补遗漏。工程检查与浏览器体验分别接收，不能由“功能做过了”推断所有交互都通过。
 
-**依据**：[本仓实际采用] [Memos 阅读偏好与保留契约](../../experiments/memos-reading-adoption.md)，原核实 2026-10-25／26；[任务起点](../15-task-playbooks.md#3-新功能)，原核实 2026-10-25。
+**依据**： [Memos 阅读偏好与保留契约](../../experiments/memos-reading-adoption.md)，原核实 2026-10-25／26；[任务起点](../15-task-playbooks.md#3-新功能)，原核实 2026-10-25。
 
 ## 先 Plan：让下一步少猜，而不是先写一遍代码
 
@@ -54,7 +54,7 @@ claude --permission-mode plan
 
 值得借的是具体文件、接口、需求值、测试断言和验证命令；函数体留给实现者，确有歧义的算法再展开。若修改了接口，同次更新尚未执行的计划与调用方。当前 Skill 已提供 Native 与逐任务子 Agent 两种执行选择；无需把整包的审批、拆分和评审节奏复制到每个小改。
 
-**依据**：[官方] [Plan 行为、批准与权限例外](https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode)、[工具范围](https://code.claude.com/docs/en/cli-reference)、[计划目录](https://code.claude.com/docs/en/settings-reference#plansdirectory)与[非交互配置加载](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)，文档重核 2026-11-03；隔离建议由这些边界推导，未运行客户端验证。[真实配置] [Superpowers writing-plans 固定版本](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-plans/SKILL.md)；[社区反例] [接口已改、后续计划仍用旧调用的报告](https://github.com/obra/superpowers/issues/2450)，单例未独立复现；核实 2026-10-26。配置已读，未运行该 Skill；[既有计划产物比较](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)保留原实测范围。
+**依据**： [Plan 行为、批准与权限例外](https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode)、[工具范围](https://code.claude.com/docs/en/cli-reference)、[计划目录](https://code.claude.com/docs/en/settings-reference#plansdirectory)与[非交互配置加载](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)，文档重核 2026-11-03。 [Superpowers writing-plans 固定版本](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-plans/SKILL.md)； [接口已改、后续计划仍用旧调用的报告](https://github.com/obra/superpowers/issues/2450)；核实 2026-10-26。[既有计划产物比较](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)保留原实测范围。
 
 ## 先测试：正确行为已知，才把它锁成断言
 
@@ -79,7 +79,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 固定版本与准备方法见[完整示范](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)。入口会创建隔离副本；本页重新跑过上述结果，3 个浏览器测试与 1 个 Windows 测试未运行。
 
-**依据**：[真实项目配置] [Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26；[本仓实测] Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
+**依据**：[真实项目配置] [Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
 
 ## 留 Spec：下一次修改还需要这份契约
 
@@ -101,7 +101,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 社区的 LINUX DO 使用者也把规格的价值放在 Git 共享当前要求、归档合并后的约定与决策。能接着用才值得维护；若只是把同一份实现重复描述，缩回原任务和测试即可。
 
-**依据**：[官方] [Spec Kit existing-project 指南](https://github.github.com/spec-kit/guides/existing-projects.html)、[OpenSpec 工作流](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)，核实 2026-10-26；[本仓实际采用](../../experiments/openspec-mdx-adoption.md)，沿用 [07 的 2026-10-25 核查](../07-workflows.md#从规格到实际消费者原生-agent-完成一次扩展及二改)；[社区原帖](https://linux.do/t/topic/2099475)，2026-05 使用经验、2026-10-26 重读。更多可借机制见 [21](../21-agent-patterns.md#1-选择依据)。
+**依据**： [Spec Kit existing-project 指南](https://github.github.com/spec-kit/guides/existing-projects.html)、[OpenSpec 工作流](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)，核实 2026-10-26；[本仓实际采用](../../experiments/openspec-mdx-adoption.md)，沿用 [07 的 2026-10-25 核查](../07-workflows.md#从规格到实际消费者原生-agent-完成一次扩展及二改)；[社区原帖](https://linux.do/t/topic/2099475)，2026-05 使用经验、2026-10-26 重读。更多可借机制见 [21](../21-agent-patterns.md#1-选择依据)。
 
 ### Spec Kit 的真实反例：解析链已变，Skill 仍旧
 
