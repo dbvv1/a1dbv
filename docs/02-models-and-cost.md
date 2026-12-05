@@ -52,7 +52,7 @@
 | 困难的跨模块重构、架构或疑难 bug；已有推理缺口或明确更高质量目标 | 🧪 直接选更强能力 | 按[模型分工的困难任务行](decisions/model-roles.md#按任务分配而不是全员一起升档)选择当前可用的强模型和 effort。开放式难题再评 [Fable 5.2](#fable-52-choice)；不能达到目标或新增投入不值得就撤回 |
 | 目标明确、结果容易检查的检索型子 Agent、批量小改、格式化 | 🧪 尝试轻量模型 | Claude Haiku 5.5、GPT-6 Luna；复杂调查不因交给子 Agent 就自动降档，返工抵消节省就撤回 |
 | 反复出现的有限选项语义判断 | 🧪 有具体缺口才试决策接口 | 规则或当前模型在质量、等待、成本上不足时再比较；分数、回退与授权见第 2.1 节 |
-| 离线 / 保密 | 🧪 评估本地开源权重 | Qwen 3.8 27B、Qwen3.6-35B-A3B；硬件、质量与数据路径条件见第 5 节 |
+| 离线 / 保密 | 🧪 评估本地或自托管开源权重 | 本地端侧 Qwen 3.8 27B、Qwen3.6-35B-A3B；自托管集群可评估 Qwen4 Max、GLM 5.4、Kimi K3.1、DeepSeek V4.1（见第 5 节） |
 
 **🧪 有现成反馈的整合任务，也可比较“轻量模型＋既有反馈”。** 已有可运行接口契约、故障样例和行为检查时，轻量模型不必只做检索与格式化：让 Agent 使用这些反馈，人保持同一业务接收标准，比较漏项、返工、等待和维护投入，节省被抵消就撤回；不为降模型先重建整套 harness。组合选择与反馈范围详见[模型与反馈组合](research/2026-10-22-frontier-trials.md#模型与反馈组合现成契约能帮到哪一层)。
 
@@ -204,7 +204,9 @@ claude --model claude-fable-5-2 --effort medium
 
 ### GPT-6.2 自建 Responses：缓存异常先比较请求形状
 
-**固定指令反复被记为未缓存时，先只改它在请求里的位置。** [OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching#how-prefix-matching-works)明确：从 GPT-6.2 起，顶层 `instructions` 在可缓存前缀之后，即使重复也按未缓存输入计。用相同模型、工具、缓存设置和后续消息，从两个新会话分别试顶层 `instructions`，以及把同一段固定文本放到 `input` 开头的 `developer` 消息；不同时发送两份。用首轮后的 `usage.input_tokens_details.cached_tokens` 看命中；比较总成本要包含首轮，按价表区分缓存读、缓存写和普通输入，不以诊断里的 `cache_hit` 单独推断费用。已用 OpenCode 的读者先核是否已含 2.3.2 的修复，不必另改提示；原生 Codex／Work 不照搬 API 字段。
+**固定指令反复被记为未缓存时，先检查它在 Responses 请求里的位置：**
+- **`instructions` 不进缓存前缀**：[OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching#how-prefix-matching-works)明确自 GPT-6.2 起，顶层 `instructions` 排在可缓存前缀之后，重复发送仍按普通输入计费。
+- **对照与修复路径**：在相同模型与工具配置下，将固定系统指令改放到 `input` 首条 `developer` 消息（切勿两处同时发送），从次轮 `usage.input_tokens_details.cached_tokens` 核验命中并连同首轮写入费比较总账单；OpenCode 用户直接升级至 `v2.3.2+`（当前最新 `v2.4.5`）即可自动获益，原生 Codex／Work 无需手动调整 API 字段。
 
 OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：API key 路径上，6.2 Sol 的第二步，旧形状读取 0 个缓存 token，新形状读取 9,632 个（总输入分别为 9,670／9,663）。6.1 Sol 在同组两种形状都能命中。**如果指令需要逐轮替换，别整块搬到历史里。** `previous_response_id` 不继承顶层 `instructions`，而头部消息属于历史；迁移后核下一轮与压缩后是否仍只用当前指令、不重复注入。没有确认行为与用量改善就保留旧配置。
 
@@ -269,7 +271,9 @@ API-key 计费另按 API 价表；不要由美元或 credit 单价估算订阅�
 
 **关闭自动充值，不会保护已有 credits。** 个人套餐的 Work／Codex 先用套餐额度，耗尽后继续运行可自动扣已有 credits；自动充值只控制是否自动买新的，“先问我”的保存指令不提供计费确认。长任务开跑前先在「设置 → 用量」核对套餐剩余、credits 余额和自动充值状态；并行任务可能先用尽余额，已启动的任务收尾时仍可能让余额变负。[官方用量与自动充值说明](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)。
 
-**ChatGPT 订阅内用量与赠送的 API credits 分开核。** 符合资格的 Pro／Business 在关联的 API 组织激活权益后，API 赠额可抵该组织的 Responses、Decisions 等付费用量；**API-key 登录的 Codex 不在抵扣范围内**，赠额也不增加 ChatGPT／登录态 Codex 的限额。免费赠额耗尽后，有已购 API credits 会继续扣费。Sign in with ChatGPT（SIWC）直接使用订阅用量是另一条路径，当前推理入口仍是 Responses，不能因为 Decisions 可用 API 赠额，就把它接到 SIWC 订阅用量流程。先核调用渠道、关联组织与有效权益，再判断实际支出，不凭订阅名称推定资格。依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)；2026-11-19 核读，未读取账户或激活权益。
+**ChatGPT 订阅内用量与赠送的 API credits 走两条独立账本：**
+- **API 赠额抵扣边界**：符合资格的 Pro／Business 在关联 API 组织激活权益后，赠额可抵扣该组织的 Responses、Decisions 等 API 调用，但**不抵扣 API-key 登录的 Codex**，也不增加登录态 Codex 额度；赠额耗尽后自动扣减已购 API credits。
+- **SIWC 订阅直连边界**：Sign in with ChatGPT（SIWC）消耗的是用户自身订阅额度，当前推理入口仅限 Responses API，不可将 Decisions API 混入 SIWC 路径（依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)，2026-11-19 核实）。
 
 **Claude：先分清 5 小时与周额度，再判断是否要升级。** 旧 Max 20x 已自动改名 Ultra，月费不变；不能把旧名称里的“20x”和当前“每周 10x”直接相除，得出额度减半。
 

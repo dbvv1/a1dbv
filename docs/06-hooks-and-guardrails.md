@@ -125,7 +125,7 @@ PreToolUse 的结构化决定：
 
 **把纠错变成 Hook**：官方插件 `hookify` 可分析对话并生成 Hook；生成后仍按上述三类区分目的，验证触发与失败路径，不把一次纠错自动升级为永久规则。
 
-**依据**：[一手] [CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README，官方插件 `hookify` 能力；[经验] 采用判断与边界；核实 2026-10-15（UTC+8）。
+**依据**：[CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README 与官方插件 `hookify` 文档（2026-10-15 核实）。
 
 ### 同名事件不等于可直接迁移（Claude Code → Codex）
 
@@ -137,7 +137,7 @@ PreToolUse 的结构化决定：
 
 以上对照的证据与边界见[跨宿主迁移核对](research/2026-10-12-development-conditions.md#hook-跨宿主迁移匹配成功不等于协议适配)。
 
-**依据**：[一手] Codex 官方契约与固定发布源码 `rust-v0.162.1`、本仓合成 stdin 对照；[经验] 采用判断；补核并核实 2026-10-15（UTC+8）。
+**依据**：Codex 官方契约、固定发布源码 `rust-v0.162.1` 与本仓合成 stdin 对照（2026-10-15 核实）。
 
 ## 3. 权限模式
 
@@ -154,7 +154,8 @@ PreToolUse 的结构化决定：
 
 **Plan 的放行取决于入口，不是 OS 隔离。** 交互终端已提供 bypass 切换时，Plan 本身不再拦编辑或审核 shell；`-p`、SDK 和 VS Code 聊天面板不适用此例外。其余入口中，auto 可用且 `useAutoModeDuringPlan` 开启（默认）时由分类器审核 shell；否则，内置只读集合以外的命令需要批准。显式权限规则和关键路径删除仍另行处理。
 
-- **auto 的入口边界**：v2.1.283+ 的内建 auto 默认指**交互终端与 VS Code**，仍受入口、配置和可用性影响；不要推到所有客户端／非交互任务。
+- **auto 的入口边界与非交互严格退出（`v2.1.337`）**：内建 auto 默认针对交互终端与 VS Code；自 **Claude Code `v2.1.337`（2026-12-04）** 起，`claude -p` 与 Agent SDK 在 `auto` 模式下若某动作无法完成安全分类审查，会直接以 `is_error: true` 退出码 `1` 中止（确属受控隔离环境且需保留旧放行行为时才显式设 `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`）。
+- **MCP Hook 来源识别（`v2.1.337`）**：MCP 工具触发的 Hook 载荷现包含布尔字段 `built_in`，策略脚本可直接区分客户端内置 MCP 与用户／项目接入的外部 MCP 服务。
 - **规则求值**：权限规则可在 `.claude/settings.json` 等设置层配置，按 deny → ask → allow 求值；`Agent(model:opus)` 这类参数规则用于 deny／ask，不是任意参数 allow。具体设置先查官方当前文档。
 - **⚠️ v2.1.246 提醒**：`Bash(git * main)` 这类**通配符写在子命令前面**的 allow 规则，会把插在子命令前的选项也匹配进去，存在被绕过的风险。
 

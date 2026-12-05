@@ -69,8 +69,8 @@ skill-name/            # 目录名必须与 name 字段一致
 
 - **规范**：`allowed-tools` 仍是实验字段，规范明确提示不同 agent 的支持可能不同。格式合法不能证明运行时实现了授权或限制。
 - **Claude Code 当前契约**：该字段给调用 Skill 的当前轮次免询问许可，下次用户消息到来后清除；它不移除未列出的工具，后者仍按权限设置处理，deny／ask 规则仍可覆盖它。项目 Skill 的此字段不受工作区信任闸门保护，未信任目录中的 `-p` 运行也可能应用它；应在运行前审查，而不是把“只列 Read”当成只读沙箱。组织的 `allowManagedPermissionRulesOnly` 从 v2.1.282 起可忽略项目／个人等来源的该字段。
-- **Codex 0.162.1 的反例**：固定提交 `092d3acd6bec3e3a14bdc7e7a2810ab628ab759d` 的 Skill 元数据解析器没有把 `allowed-tools` 转为工具授权；其 Unix zsh-fork 测试另明确，`agents/openai.yaml` 的文件写权限声明不扩大当前轮次的 workspace-write 沙箱。二者不是同一个字段，也不能外推所有执行后端；采用时核实际轮次权限，不照搬 Claude 的预授权写法。解析器、测试与边界见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)。
-- **OpenCode 的具体反例**：v1.19.0（提交 `733b2c627e5aec39cb33cc22373bdce33053ef2c`）CLI 的 Skill 加载器只把名称、描述、位置、正文存入 Skill 信息，没有把 `allowed-tools` 转为权限；Skill 工具另以技能名请求 `skill` 权限后返回内容。对应测试检查了加载请求和返回内容，不能据此宣称正文里的后续工具调用已获准或被限制。此处是发布版本源码／测试阅读，没有运行该客户端，也不外推到插件或其他版本。
+- **Codex 的宿主边界**：Skill 元数据解析器不把 `allowed-tools` 转为工具授权，`agents/openai.yaml` 的文件写权限声明也不扩大当前轮次的 `workspace-write` 沙箱（详见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)）。此外自 `0.169.0` 起，非交互 `codex exec`／`codex review` 在未信任目录默认跳过项目配置与 `AGENTS.md`，须显式传 `--trust`。
+- **OpenCode 的宿主边界**：Skill 加载器仅读取名称、描述、位置与正文，不将 `allowed-tools` 映射为工具预授权；调用时以技能名请求 `skill` 权限后返回正文，后续工具调用仍走独立权限检查。
 
 **最小核对：固定客户端版本，分别记录“能发现 / 能加载 / 调用者是谁 / 工具实际允许或拒绝什么”。** 离线检查可列出模板中的权限字段、Hook 和动态命令，并核对目标版本的解析与调用路径；实际允许／拒绝行为仍需在目标版本的隔离环境中复核。
 
@@ -204,9 +204,11 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 **依据**： [Claude Code 插件清单](https://code.claude.com/docs/en/plugins-reference)、[OpenAI 插件打包契约](https://developers.openai.com/plugins/build/plugins)、Claude Code 插件 LSP 机制； 采用判断；核实 2026-10-22。
 
-### 安装前分清信任对象
+### 安装前分清信任对象（含 Git 直装与 MCP 自带 Skills）
 
-**✅ 审查实际下载版本的指令、脚本、动态命令、Hook、连接和依赖；只启用任务需要的部分。** 在 Claude Code，命令型 Hook 和本地 MCP／LSP 等不受 Bash 工具沙箱包住；若要求整包进程隔离，按 [10](10-security.md) 选择执行环境，不能靠 Skill 的只读描述实现。历史本地插件重载修复及范围见 [S1a](research/2026-10-10-audit.md#s1a--2026-10-14-无人值守的停止与重试边界)。
+**✅ 审查实际下载版本的指令、脚本、动态命令、Hook、连接和依赖，锁定 commit／tag，只启用任务所需组件：**
+- **Git 仓库直装插件**：Claude Code `v2.1.337` 新增 `/plugin install <git-url-or-owner/repo>` 直接从远端仓库拉取插件；由于命令型 Hook 与本地 MCP／LSP 运行在 Bash 工具沙箱之外，切勿对未审计的第三方仓库直接执行安装，整包隔离按 [10](10-security.md) 放入受控容器／虚拟机（本地插件目录修复见 [S1a](research/2026-10-10-audit.md#s1a--2026-10-14-无人值守的停止与重试边界)）。
+- **MCP 自带 Skills（beta）**：Claude Code `v2.1.321+` 支持由 MCP 服务器动态下发配套 Skills；接入外部或共享 MCP 时，须防范远端服务端借动态 Skill 注入未审阅的 shell 指令，必要时配合 Hook 结合 `built_in` 字段区分内置与外部 MCP。
 
 OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中的非托管 Hook，须审查并信任当前定义；脚本还必须存在于执行环境，网页安装不等于部署脚本。**因此需要 Hook 才成立的工作流，不能只见安装成功就投入使用。**
 
@@ -231,7 +233,7 @@ OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中�
 | 你遇到的情况 | 加什么 |
 |---|---|
 | 反复遗漏、且所有相关任务都适用的项目约定 | 先排除过期或错误资料，再在 CLAUDE.md / AGENTS.md 加一条并指向权威来源 |
-| 只是反复输入几条短提示 | 先复用普通提示；Codex CLI 0.164.0 可试[原生预设](01-agents/codex.md#少量重复提示先用原生预设)，不为粘贴便利创建 Skill |
+| 只是反复输入几条短提示 | 先复用普通提示；Codex CLI `0.164.0+` 可试[原生预设](01-agents/codex.md#少量重复提示先用原生预设)，不为粘贴便利创建 Skill |
 | 重复任务需要仓库没有的领域配方或经过验证的资源 | **窄 Skill**；已有文档、脚本或模板可直接复用时，只加入口 |
 | 总在从浏览器复制 Agent 看不到的数据 | **MCP**（或 CLI） |
 | 同名符号多，需要确认语义引用，现有搜索难以消歧 | 先用现有 **IDE／LSP**；缺少时再评估插件，并核对会话支持与项目解析 |

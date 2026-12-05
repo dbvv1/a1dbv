@@ -3,7 +3,9 @@
 > **一句话：用能访问工程的原生入口给完整目标，先跑出一个有验收的交付，再按缺口加模型 effort、上下文与评审。**
 > 评级：✅ **采用**（日常开发或交叉评审）；内容成熟度 L3
 
-**已有可靠配置就保留。没有稳定配置的新任务，若账号可用，用 `codex --model gpt-6.2-sol`，保留客户端选定的 effort，先用 Standard 完成一项有验收的交付。** CLI 建议升级至 `0.174.0+`（最低 `0.166.0+`）；`--model` 不重置已保存速度，开始前按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认速度档（ChatGPT Pro `$200/月` 现已在 GPT-6.2 Sol 上包含最高 4.5 倍速的 Ultrafast）。在 CI 或全新未信任目录运行非交互 `codex exec`／`codex review` 且依赖仓库 `.codex/config.toml`、项目 MCP 或 `AGENTS.md` 时，**自 `0.169.0`（2026-11-13）起必须显式传入 `--trust`**，否则仅打印警告并跳过项目配置与规则。入口依据见[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)与 [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)（2026-12-05 核）。
+**已有可靠配置就保留。没有稳定配置的新任务，默认以 `codex --model gpt-6.2-sol` 配合 Standard 速度档完成首个有验收交付，再按缺口调整：**
+- **版本与速度档核对**：CLI 建议升至 `0.174.0+`（支持 `6.2` 最低需 `0.166.0+`，`0.174.0` 新增 `codex --cloud`／`resume --cloud` 与 `/rc` 远程控制）；`--model` 不会重置已保存的速度档，开跑前先按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认（ChatGPT Pro `$200/月` 现已在 GPT-6.2 Sol 上内置最高 `4.5x` 的 Ultrafast）。
+- **非交互 `--trust` 必传门禁**：自 `0.169.0`（2026-11-13）起，在 CI 或全新未信任目录执行 `codex exec`／`codex review` 时，默认跳过仓库 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`（仅打印警告，`--sandbox workspace-write` 不自动视为信任），依赖项目规则时必须显式加 `--trust`（依据：[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)，2026-12-05 核实）。
 
 **何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
 
@@ -56,7 +58,9 @@
 
 <a id="codex-local-hook-orchestration"></a>
 
-**必要质量门依赖本地 Hook 时，编排与执行都留在本机。** Work Cloud／dot 将工具交给本机执行，并不会运行本地 command／prompt／agent Hook 或本地配置、插件的 Hook。符合托管策略并启用远程 Hook 的工作区，云编排只支持 Global MCP Hook，且不支持 `SessionEnd`。云端 `PreToolUse` 可以显式拒绝，但报错、超时或响应格式无效时，工具仍可能运行。迁移前在实际宿主验证检查确实触发；检查故障时也必须阻止的操作，不要只靠 Hook，要核验[原生权限](../decisions/permissions-and-hooks.md#codex先用工作区写入按需申请越界)或独立强制控制。依据：[官方云编排 Hook 契约](https://learn.chatgpt.com/docs/hooks#hooks-with-cloud-orchestration)、[适用范围与社区反例](../research/2026-10-10-codex-continuity.md#p81桌面work与codex按视图和执行契约选择)，2026-11-23 核。
+**必要质量门依赖本地 Hook 时，编排与执行都必须留在本机：**
+- **云编排不跑本地 Hook**：Work Cloud／dot 虽把工具交给本机执行，但不会触发本地 command／prompt／agent Hook 或插件 Hook；开启远程 Hook 的托管工作区仅支持 Global MCP Hook，且不支持 `SessionEnd`。
+- **故障默认放行风险**：云端 `PreToolUse` 可显式拒绝，但遇报错、超时或响应格式异常时工具仍可能继续执行；高危拦截须落到[原生沙箱与权限](../decisions/permissions-and-hooks.md#codex先用工作区写入按需申请越界)而非单靠 Hook（依据：[官方云编排 Hook 契约](https://learn.chatgpt.com/docs/hooks#hooks-with-cloud-orchestration) · [桌面 Work 与 Codex 契约对照](../research/2026-10-10-codex-continuity.md#p81桌面work与codex按视图和执行契约选择)，2026-11-23 核实）。
 
 **套餐不只影响额度。** Pricing 为 Free／Go 列桌面 Luna Standard（受 rollout 限制），Plus 列 web／CLI／IDE／iOS 及云端集成；GitLab beta 另明确支持所有 ChatGPT plans，不能把价格表当集成排除清单。
 
@@ -129,7 +133,7 @@
 
 ### 少量重复提示：先用原生预设
 
-🧪 **只想复用几条短提示，先试 CLI 原生 `/presets`，不必为此做 Skill。** 适用于 Codex 0.164.0 交互式终端；例如保存“收齐当前 PR 新增和未决反馈，按当前 head 判断应修／不修／待证据，先不改文件”。需要项目共享的领域知识、脚本或参考资料时，仍选[窄 Skill](../05-skills-and-plugins.md#4-skillmcpsubagenthookclaudemd-怎么选)。
+🧪 **只想复用几条短提示，先试 CLI 原生 `/presets`，不必为此做 Skill。** 适用于 Codex `0.164.0+` 交互式终端；例如保存“收齐当前 PR 新增和未决反馈，按当前 head 判断应修／不修／待证据，先不改文件”。需要项目共享的领域知识、脚本或参考资料时，仍选[窄 Skill](../05-skills-and-plugins.md#4-skillmcpsubagenthookclaudemd-怎么选)。
 
 - **保存**：输入 `/presets` → 按 `n` → 填提示 → Enter → 选 0–9 中一个槽位；覆盖已有槽位还需确认。
 - **复用**：打开 `/presets` 后按已有槽位的数字，提示会**直接提交**，不是先填入输入框供检查；已有草稿保留。
@@ -157,7 +161,7 @@
 
 **采用时查公开入口与开通条件，不按源码目录名选功能。** 源码可见 memories、hooks、skills、plugin、worktree、cloud-tasks 等模块；模块存在只支持实现调查，不能证明当前账户或客户端可用。
 
-**依据**：[一手] `agents_md.rs` 固定加载实现（见页尾来源）、0.162.1 导入源码与[导入证据](../research/2026-10-10-codex-continuity.md#7-导入入口配置合并与自动更新)；[经验] 工作副本隔离与自动更新撤回条件（2026-10-15 核实）。
+**依据**：`agents_md.rs` 固定加载实现（见页尾来源）、0.162.1 导入源码与[导入证据](../research/2026-10-10-codex-continuity.md#7-导入入口配置合并与自动更新)（2026-10-15 核实）。
 
 ## 3.5 DevDay 2026（2026-09-29）的重要变化
 

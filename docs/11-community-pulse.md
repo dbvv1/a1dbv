@@ -45,11 +45,11 @@
 
 ## 3. Cursor：按实际接入路径判断是否迁移
 
-**先核自己的必要路径，再决定是否迁移；最终日期未定，不保证此前一直可用。** OpenAI 已宣布拟终止对 Cursor 的供模合同，提出 2026-11-12 作为过渡截止日期；这是官方计划与过渡条件，不是 8 月已全面停供。
+**OpenAI 与 SpaceX 已于 2026-12-02 达成新供模协议，无需因“断供传言”恐慌性迁移。** SpaceX 收购 Cursor（现更名为 **Grok Build**）后，OpenAI 虽曾在 8 月拟定 11-12 停供并于当日临时顺延，但双方已于 **2026-12-02** 签署[正式新协议](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)，保留 Grok Build 内的 OpenAI 模型供给并进一步开放 **`gpt-6.2-astra`** 接入。
 
-必要路径要分开核对：Cursor 原生模型入口、编辑器内独立 Codex 扩展、本地自带 API key 的支持范围、费用和数据政策不同，不能互当替代。只有所需能力无法满足时才考虑迁移；收购本身、未核的普遍涨价或用户流失都不构成迁移依据。来源与入口限制见[来源记录](research/2026-10-12-community-source-records.md#cursor-供模计划与实际入口2026-10-15-补核)，成本口径见 [02](02-models-and-cost.md#3-订阅额度与成本控制)。
+评估去留只需看实际工程路径：Grok Build 原生托管模型、编辑器内独立 Codex 扩展、自带 API Key（BYOK）的计费口径与数据留存条款各不相同，不可混用。仅在必需工具链、企业合规域或真实任务性价比不达标时再迁移；早期过渡期脉络见[来源记录](research/2026-10-12-community-source-records.md#cursor-供模计划与实际入口2026-10-15-补核)，套餐核算见 [02](02-models-and-cost.md#3-订阅额度与成本控制)。
 
-**依据**： OpenAI 官方计划与过渡条件 https://help.openai.com/en/articles/20001506-using-openai-models-in-cursor； 来源与入口限制、成本口径（见正文）；核实 2026-10-15。
+**依据**：[OpenAI 对 Cursor/SpaceX 供模决定与 12-02 更新公告](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)（2026-12-05 核实）。
 
 <a id="4-生产力证据来源范围见各行"></a>
 
@@ -65,7 +65,7 @@
 | GitClear 2026（厂商公开摘要与图示） | 重复指标上升、移动占比下降可提示抽检；单位与定义冲突不支持直接计算维护成本或 AI 因果，见 [09](09-review-and-quality.md)。另条 2026-01 效率报告未复核，不据此预测当前团队提速 |
 | 不同实践者的自述 | 《2x, not 10x》作者描述初稿后仍需大量结构迭代；另一评论者自报评审耗时为手写的 2–3 倍；研究任务使用者描述过去不会尝试的任务，也抱怨代码冗长。三者不是同一人的完整成本记录 |
 
-**采用判断**：这些研究与自述的任务、样本和收益口径不同，不能据此预测本团队提速。METR 2025 实验中，自评提速与实测方向相反，说明主观感受不能单独承担采用判断。对原本不做的新任务，先验证产物是否有用，不能用任务数量当净收益；也不按单人评审倍率决定手写或免审。作者与反例见[来源记录](research/2026-10-12-community-source-records.md#实践者倍率分清作者与收益口径)，方法见 [09](09-review-and-quality.md) 与 [18](18-team-adoption.md)。
+**采用判断**：外部研究与个案的任务复杂度和统计口径差异极大，团队评估必须实测本地交付周期与返工率——METR 2025 随机试验中开发者主观自评提速 20%、实测反而慢 19%，证明体感不能替代计时与缺陷率度量；对原本不做的新增边角任务，也须先验证产物是否真被采用，而非单数 PR 数量（详见[来源记录](research/2026-10-12-community-source-records.md#实践者倍率分清作者与收益口径)、[09](09-review-and-quality.md) 与 [18](18-team-adoption.md)）。
 
 **依据**： METR [2025 RCT](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)、[2026-02 实验设计更新](https://metr.org/blog/2026-02-24-uplift-update/)、[2026-05 问卷](https://metr.org/blog/2026-05-11-ai-usage-survey/)； GitClear 2026（厂商公开摘要与图示）； 《2x, not 10x》https://obryant.dev/p/2x-not-10x/、HN https://news.ycombinator.com/item?id=49118572、https://news.ycombinator.com/item?id=49116268；作者与反例见正文来源记录； 采用判断与证据边界；核实 2026-10-12。
 

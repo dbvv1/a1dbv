@@ -196,7 +196,9 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 **依据**： [anymd #881](https://github.com/SylphxAI/anymd/issues/881)； [8.5.3 发布](https://github.com/SylphxAI/anymd/releases/tag/v8.5.3)、[后续安全公告](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)、[MCP 工具契约](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool)、[JSON Schema required](https://json-schema.org/understanding-json-schema/reference/object#required-properties)；[固定源码与回归定义](research/2026-10-13-context-tool-choice.md#接入验收nullable与optional分开核对)；核实 2026-10-26。
 
-**参数转换还要保住原值。** [Continue 三版真实 stdio 对照](../experiments/continue-mcp-args/README.md)中，两个既有补丁都让字符串化数组／布尔参数完成文件修复、错误恢复与再次修改；较短方案却改变合法 `string | array` 输入并舍入大整数，较保守方案仍把数组内的 `9007199254740993` 变为 `9007199254740992`。这支持保留已有原生类型入口，而非把“报错消失”当作可采用通用转换器；也不能把顶层整数保护扩大为嵌套安全。范围是固定 core TypeScript → SDK stdio → 官方文件服务及自有 schema 服务，未验 IDE／模型生成，两个 PR 的托管检查仍有失败；现有默认与读者状态不变。依据：[用户 #13350](https://github.com/continuedev/continue/issues/13350)、[候选 #13416](https://github.com/continuedev/continue/pull/13416)、[对照 #13386](https://github.com/continuedev/continue/pull/13386)及上述实测；核实 2026-11-02。
+**MCP 参数反序列化必须保住原始类型与大整数精度：**
+- **真实精度丢失反例**：[Continue 三版真实 stdio 对照](../experiments/continue-mcp-args/README.md)中，两个候选补丁虽跑通字符串化数组／布尔修复，但宽泛转换会误改合法 `string | array` 联合类型，并将数组内的 `9007199254740993` 静默舍入为 `9007199254740992`。
+- **安全边界**：优先保留原生类型入口，切勿把顶层整数保护误当嵌套数组／对象安全（依据：[Continue #13350](https://github.com/continuedev/continue/issues/13350) · [#13416](https://github.com/continuedev/continue/pull/13416) · [#13386](https://github.com/continuedev/continue/pull/13386)，2026-11-02 核实）。
 
 ## 来源
 

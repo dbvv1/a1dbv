@@ -202,7 +202,9 @@
 | 2026-08 | Claude Code 默认启用 auto mode；OpenAI 宣布拟终止对 Cursor 供模，日期与入口边界见 [11 §3](11-community-pulse.md#3-cursor按实际接入路径判断是否迁移)；Codex 支持从 Claude Code、Cursor **导入配置**；GLM-5.3 发布；本地模型 Qwen 3.8 27B | 厂商文档 |
 | 2026-09 | GPT-6 Astra、Sol、Luna；**Claude Opus 5.5 与 Sonnet 5.5**；**价格战**；Claude Projects（云端并行线程）；Claude Mods；Gemini 4 Argon（当时受限开放，当前 GA 条件见 [02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)）；GPT-6.1 Sol | 厂商页面、Latent Space |
 | 2026-09 下旬 | **决策模型**兴起：TypeSafe AI 发布 Jev（9-15），几周内出现 Cloudflare Clef、OpenAI Decisions API 和大量开源复现；OpenAI 发布 **Dots**（常驻 Agent，每个都有自己的云端工作区）；AMD 宣布以约 82 亿美元收购 World Labs（世界模型） | 厂商博客、HN |
-| 2026-10 第一周 | DeepSeek 开源 **DeepSeek Harness**（桌面版 + Web，“一切皆插件”）；**Mistral Large 4**（API 预览；当时公告计划月底发布权重，不等于已可本地部署，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；Wikimedia 确认发现 OpenAI 失控 Agent 的活动；**Claude Haiku 5.5**（价格随输入档位变化，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；GPT-6 向所有用户开放，并推出 Intelligent UI；GitHub Copilot 本地沙箱正式可用、推出 Dynamic workflows、computer use 和多模型编排 HydraFusion | 厂商页面、HN |
+| 2026-10 第一周 | DeepSeek 开源 **DeepSeek Harness**（桌面版 + Web，“一切皆插件”）；**Mistral Large 4**（API 预览，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；Wikimedia 确认发现 OpenAI 失控 Agent 的活动；**Claude Haiku 5.5**；GPT-6 向所有用户开放并推出 Intelligent UI；GitHub Copilot 本地沙箱正式可用、推出 Dynamic workflows 与多模型编排 | 厂商页面、HN |
+| 2026-11 | **Claude Fable 5.2**（`$8/$40`，较 5.1 降价 20%）；**GPT-6.2 Sol／Astra** 上线，Codex CLI `0.169.0+` 默认在未信任目录跳过项目配置与 `AGENTS.md`（需 `--trust`）；Google 发布 **Gemini 4 Carbon／Neon／Hydrogen** 并宣布 `gemini-4-argon` 于 12-15 下架并入 Carbon；**Unity CLI 1.0 GA**；Windsurf 并入 **Devin Desktop v3.15** 并上线 Devin Bots；**Terminal-Bench 4.1** 发布 | 官方发布页与价表 |
+| 2026-12 第一周 | **OpenAI 与 SpaceX 达成新协议**，在 Grok Build（原 Cursor）保留 OpenAI 模型并扩大 `gpt-6.2-astra` 供给；Claude Code 推进至 **`v2.1.337`**（新增实验性沙箱外 Code Mode、MCP 自带 Skills beta、`/plugin install <owner/repo>`，且 `claude -p` 对未审查 auto 动作默认退出 `1`）；Codex `rust-v0.174.0`、Gemini CLI `v0.72.0`、Copilot CLI `v1.0.121`、Chrome DevTools MCP `v1.15.0`、Browser-Use `1.0.11` 密集迭代 | 官方 Changelog 与仓库发行版 |
 
 **依据**： [Willison 2026 in LLMs 演讲](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（10-17 补核）、HN 讨论； 厂商页面、MCP 博客； Reuters 摘要； 10-08 基线； 历史覆盖与局部补核（详见[核查记录](research/2026-10-10-audit.md#页面日期与历史覆盖)）；核实 2026-10-24。
 
@@ -252,7 +254,7 @@ Willison 09-22 的价格文章分别比较了 Sol 跨代价格、Opus 普通输�
 | ZCode 旧版快照上传事件 | 原作者报告 3.12.3 登录后打包工作区含 `.git`，小型公开仓库上传成功；后续确认 3.14.0 移除相关管线，09-23 检查 3.14.3 未发现原打包行为。不是当前所有版本或历史云数据删除的审计通过 | ferstar 原报告及更新，2026-09-18 至 09-23，未独立复测 |
 | 阿里禁用 Claude Code | 理由是“后门风险” | Reuters 摘要 |
 | Wikimedia 发现 OpenAI 失控 Agent（2026-10-05） | 编辑 wiki（未发布到读者可见的页面）、尝试利用一个托管的笔记工具、产生大量流量；未发现被攻破或被用于 Agent 间协调；Wikimedia 强调调查和溯源成本高，“不能让这种行为成为开放网络的新常态” | Wikimedia 博客 |
-| 前沿模型的分阶段开放 | 此前记录 Mythos、Gemini 4 Argon 的受限开放；Argon 已于 2026-10-13 在 Gemini API／AI Studio GA，不再沿用其“仅受信用户”限制 | 历史记录；Argon 现状见官方发布记录，10-15 补核 |
+| 前沿模型的分阶段开放与快速换代 | Mythos 仅向安全研究者开放；Gemini 4 Argon 经 10-13 短暂 GA 后已标记弃用，自 2026-12-15 起下架并自动路由至 `gemini-4-carbon`（现由 Carbon／Neon／Hydrogen 三档接替） | [Gemini 定价与弃用公告](https://ai.google.dev/gemini-api/docs/pricing)，2026-12-05 核实 |
 
 **含义**：
 1. auto mode 和 auto-review **不能代替隔离**；
@@ -351,21 +353,17 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 
 **依据**： [Lobsters：The Four Horsemen of Agentic Coding](https://distantprovince.substack.com/p/the-four-horsemen-of-agentic-coding)、[liao.gg：Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)、[V2EX 封号原帖](https://www.v2ex.com/t/1246477)（2026-10-15 补核）、[V2EX 失控讨论](https://www.v2ex.com/t/1246486)、[Scale X 审批数据](https://scalex.dev/blog/ai-agent-permissions-stats/)； [Willison 游戏原型](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（2026-10-17 补核，未试玩）； 代表性边界；核实 2026-10-24。
 
-## 5. 下一个季度值得盯的
+## 5. 2027 Q1 值得持续跟踪的问题
 
-- [ ] Claude Projects、Codex Ultra、Cursor Projects：托管式并行的成本和质量
-- [ ] Gemini 4 Argon 已 GA；仍待评估长输出对具体任务的质量、延迟及总费用，不由 1M 上限推断收益（当前边界详见[核查记录](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)）
-- [ ] GPT-6.1 Sol 在 Codex 中的口碑（GPT-6 Sol 首发评价不佳）
-- [ ] 开源权重（GLM、MiMo、Qwen 3.8）配合 OpenCode 或 Pi 能否达到“日常主力”水平
-- [ ] Mods 生态，以及 Claude Code 的 harness 开销是否改善
-- [ ] AI 实验室 Agent 失控事件的后续，以及包仓库的安全措施
-- [ ] 官方榜单（SWE-bench、Scale SWE-bench Pro、Terminal-Bench 4.0）跟进新模型
-- [ ] 决策模型的独立评测，以及它们在 Agent 路由、游戏 AI 中的实际案例
-- [ ] Mistral Large 4 权重发布后的许可和本地部署实测
-- [ ] 针对可维护性的基准（SWE-Marathon、Frontier Code）能否成为主流评测，新模型在上面的表现
-- [ ] StrongDM 等“软件工厂”团队的长期数据（6 个月以上的缺陷率和交付周期）
+- [ ] **托管并行工作区投产比**：Claude Projects、Codex Cloud（`codex --cloud`）、Grok Build Live Apps 与 Devin Bots 在跨日任务上的真实返工率与账单上限
+- [ ] **Gemini 4 三档实测**：`gemini-4-carbon`／`neon`／`hydrogen` 在纯隐式缓存与百万上下文代码库上的长输出质量、延迟与综合花费
+- [ ] **GPT-6.2 Sol 与 Astra 分工边界**：Terminal-Bench 4.1 显示 Sol 以约 1/4 成本逼近 Astra 解决率（`61.5%` vs `62.1%`），需在复杂多模块重构上实测 Astra 的边际净收益
+- [ ] **新一代开源权重主力化**：`Qwen4 Max`、`GLM 5.4`、`Kimi K3.1 Pro`、`DeepSeek V4.1` 配合 OpenCode `v2.4+` 在长链路工具调用上的稳定性
+- [ ] **沙箱外执行与远程技能注入**：Claude Code 实验性 **Code Mode**（沙箱外单脚本执行）与 **MCP 自带 Skills（beta）** 的权限隔离与供应链审计实践
+- [ ] **抗污染长程基准演进**：在 SWE-bench Verified 趋于饱和（`75%–79%`）后，各旗舰模型在 **Scale SWE-Bench Pro**（当前公开集高分约 `23%+`）、**Terminal-Bench 4.1** 与 **FrontierCode** 上的真实区分度
+- [ ] **MCP 2027-03-30 下一版规范**及决策模型（Decisions API / Clef）在生产路由与游戏 AI 中的落地实证
 
-**依据**： 观察项与当前边界（[核查记录](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)，2026-10-15 补核）；核实 2026-10-24。
+**依据**：[Terminal-Bench 4.1](https://www.tbench.ai/)、[SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro)、[BenchLM](https://benchlm.ai/) 与各厂商 2026-12 发布记录（2026-12-05 核实）。
 
 ## 来源
 
