@@ -8,13 +8,13 @@
 
 **本仓默认：先让有用产物被接收，再扩大承诺。** 生成、接收、减人审和生产放量分开决定；代码可继续生成，生产放行仍受实际响应和恢复容量约束，不拿使用量代替持续收益。近期 Spotify 复盘（9-16）补充规模化生产反例；四路采用与撤回见[18 §2](18-team-adoption.md#2-推广路线)。
 
-**依据**：[一手：团队自报] Shopify Quick／Beauchamp、Pilon（6-10）https://shopify.engineering/quick；Monzo Agent Chip／Deshayes、Haley（8-13）https://monzo.com/blog/building-agent-chip；Imprint small-change／Will Larson（10-17）https://lethain.com/small-changes/；[研究] Spotify 复盘（9-16）https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity；核实 2026-10-21。
+**依据**： Shopify Quick／Beauchamp、Pilon（6-10）https://shopify.engineering/quick；Monzo Agent Chip／Deshayes、Haley（8-13）https://monzo.com/blog/building-agent-chip；Imprint small-change／Will Larson（10-17）https://lethain.com/small-changes/； Spotify 复盘（9-16）https://engineering.atspotify.com/2026/9/ai-changed-how-spotify-builds-what-we-learned-and-fixed-about-quality-at-higher-velocity；核实 2026-10-21。
 
 ## 本轮新增：实际工作流与失败案例（2026-10-10）
 
 **先读作者原帖，不把单篇工作流包装成全社区统计。** GitHub 原帖的读取结果汇总在[24 社区工作流](24-community-workflows.md)：Superpowers 的计划与测试共享盲点、接口修改后的计划漂移；Pi 用户的 Issue 驱动开发、单次硬预算和提示裁剪；BAML 的公开交付与 Ghostty 的维护者责任讨论。
 
-**依据**：[社区：原帖] GitHub 工作流原帖与第 2 节两串 HN 讨论汇总（2026-10-10 核实）。
+**依据**： GitHub 工作流原帖与第 2 节两串 HN 讨论汇总（2026-10-10 核实）。
 
 ## 1. 已关闭的需求，是否已适合采用
 
@@ -28,7 +28,7 @@
 
 限制：没有当前 App 构建的实际拒绝结果，不把 CLI 发布、旧用户反馈或测试定义外推为所有入口已经修复；完整证据与反证见[来源记录](research/2026-10-12-community-source-records.md#codex-文件排除从关闭请求到采用条件)。
 
-**依据**：[研究：撤回范围] 2026-10-03 点赞排行不再作为采用依据；[一手：源码、版本与维护者说明] Codex issue #2847 https://github.com/openai/codex/issues/2847、固定补丁 https://github.com/openai/codex/commit/46f30d02828bd4c52827e5f0482a6f2a982cce5b；[社区：原帖后续] 7 月使用者报告（见来源记录）；[一手：当前文档] Codex 文件排除的采用条件（见正文）；核实 2026-10-12。
+**依据**： 2026-10-03 点赞排行不再作为采用依据； Codex issue #2847 https://github.com/openai/codex/issues/2847、固定补丁 https://github.com/openai/codex/commit/46f30d02828bd4c52827e5f0482a6f2a982cce5b； 7 月使用者报告（见来源记录）； Codex 文件排除的采用条件（见正文）；核实 2026-10-12。
 
 ## 2. Claude Code 与 Codex：何时需要第二工具
 
@@ -41,7 +41,7 @@
 
 两串自选回复不能估计采用率或隔离模型与任务差异；作者、日期与反证见[来源记录](research/2026-10-12-community-source-records.md#历史口碑不能直接推出双工具采用)。
 
-**依据**：[研究：采用判断] 第二工具采用判断；[社区：不同作者原帖] d-lo https://news.ycombinator.com/item?id=47751351、beecasthurlbow https://news.ycombinator.com/item?id=48990675、aykutulis https://news.ycombinator.com/item?id=48995909、wek https://news.ycombinator.com/item?id=48996640、bicepjai https://news.ycombinator.com/item?id=48999094；[社区／研究：证据范围与建议] 4 月原帖 https://news.ycombinator.com/item?id=47750069、7 月原帖 https://news.ycombinator.com/item?id=48989357；核实 2026-10-12。
+**依据**： 第二工具采用判断； d-lo https://news.ycombinator.com/item?id=47751351、beecasthurlbow https://news.ycombinator.com/item?id=48990675、aykutulis https://news.ycombinator.com/item?id=48995909、wek https://news.ycombinator.com/item?id=48996640、bicepjai https://news.ycombinator.com/item?id=48999094； 4 月原帖 https://news.ycombinator.com/item?id=47750069、7 月原帖 https://news.ycombinator.com/item?id=48989357；核实 2026-10-12。
 
 ## 3. Cursor：按实际接入路径判断是否迁移
 
@@ -49,7 +49,7 @@
 
 必要路径要分开核对：Cursor 原生模型入口、编辑器内独立 Codex 扩展、本地自带 API key 的支持范围、费用和数据政策不同，不能互当替代。只有所需能力无法满足时才考虑迁移；收购本身、未核的普遍涨价或用户流失都不构成迁移依据。来源与入口限制见[来源记录](research/2026-10-12-community-source-records.md#cursor-供模计划与实际入口2026-10-15-补核)，成本口径见 [02](02-models-and-cost.md#3-订阅额度与成本控制)。
 
-**依据**：[一手] OpenAI 官方计划与过渡条件 https://help.openai.com/en/articles/20001506-using-openai-models-in-cursor；[研究：采用判断与边界] 来源与入口限制、成本口径（见正文）；核实 2026-10-15。
+**依据**： OpenAI 官方计划与过渡条件 https://help.openai.com/en/articles/20001506-using-openai-models-in-cursor； 来源与入口限制、成本口径（见正文）；核实 2026-10-15。
 
 <a id="4-生产力证据来源范围见各行"></a>
 
@@ -67,7 +67,7 @@
 
 **采用判断**：这些研究与自述的任务、样本和收益口径不同，不能据此预测本团队提速。METR 2025 实验中，自评提速与实测方向相反，说明主观感受不能单独承担采用判断。对原本不做的新任务，先验证产物是否有用，不能用任务数量当净收益；也不按单人评审倍率决定手写或免审。作者与反例见[来源记录](research/2026-10-12-community-source-records.md#实践者倍率分清作者与收益口径)，方法见 [09](09-review-and-quality.md) 与 [18](18-team-adoption.md)。
 
-**依据**：[研究：原文] METR [2025 RCT](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)、[2026-02 实验设计更新](https://metr.org/blog/2026-02-24-uplift-update/)、[2026-05 问卷](https://metr.org/blog/2026-05-11-ai-usage-survey/)；[一手：公开材料；研究：边界] GitClear 2026（厂商公开摘要与图示）；[社区：历史原文与原帖] 《2x, not 10x》https://obryant.dev/p/2x-not-10x/、HN https://news.ycombinator.com/item?id=49118572、https://news.ycombinator.com/item?id=49116268；作者与反例见正文来源记录；[研究：证据边界；经验：采用判断] 采用判断与证据边界；核实 2026-10-12。
+**依据**： METR [2025 RCT](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)、[2026-02 实验设计更新](https://metr.org/blog/2026-02-24-uplift-update/)、[2026-05 问卷](https://metr.org/blog/2026-05-11-ai-usage-survey/)； GitClear 2026（厂商公开摘要与图示）； 《2x, not 10x》https://obryant.dev/p/2x-not-10x/、HN https://news.ycombinator.com/item?id=49118572、https://news.ycombinator.com/item?id=49116268；作者与反例见正文来源记录； 采用判断与证据边界；核实 2026-10-12。
 
 ## 5. 正在被讨论的话题
 
@@ -83,7 +83,7 @@
 | 记忆还是文档 | 最新任务记录够用就不加记忆服务；确有跨任务检索缺口时，再核来源、失效处理与总成本，持续召回过期决定就撤回 | [03](03-context-engineering.md#4-跨会话记忆) |
 | 人工审批是否可靠 | 模拟审批游戏提示漏判风险，不能据此估计生产漏检率或取消审批；按风险保留审批，并验证权限与环境隔离 | [10](10-security.md#2-2026-年的真实事件与研究) |
 
-**依据**：[一手／经验] MCP 价值；[经验] SDD、多 Agent 并行、记忆与文档；[研究／经验] 指令文件、人工审批；[社区／经验] 软件工厂；详见正文对应决策页；核实 2026-10-12。
+**依据**： MCP 价值； SDD、多 Agent 并行、记忆与文档； 指令文件、人工审批； 软件工厂；详见正文对应决策页；核实 2026-10-12。
 
 ## 6. 社区体验能改变哪些选择
 
@@ -97,7 +97,7 @@
 
 公司成本新闻、社会事件、产品热度与点数表不提供这里所需的任务结果、预算执行或迁移证据，不作为选择依据；原帖范围与反证见[来源记录](research/2026-10-12-community-source-records.md#社区体验额度与迁移不能代替采用证据)。
 
-**依据**：[社区／研究：原帖] 例行调试使用者 https://news.ycombinator.com/item?id=49999802、SRE 使用者 https://news.ycombinator.com/item?id=49998245、技能生疏作者 https://news.ycombinator.com/item?id=49980570、委托实现作者 https://news.ycombinator.com/item?id=49984233、导出 Markdown 提议 https://news.ycombinator.com/item?id=49903477、另一回复 https://news.ycombinator.com/item?id=49901636；[研究：撤回与采用边界] 社区共识边界；[研究：范围] 任务结果、预算执行与迁移证据的范围；核实 2026-10-12。
+**依据**： 例行调试使用者 https://news.ycombinator.com/item?id=49999802、SRE 使用者 https://news.ycombinator.com/item?id=49998245、技能生疏作者 https://news.ycombinator.com/item?id=49980570、委托实现作者 https://news.ycombinator.com/item?id=49984233、导出 Markdown 提议 https://news.ycombinator.com/item?id=49903477、另一回复 https://news.ycombinator.com/item?id=49901636； 社区共识边界； 任务结果、预算执行与迁移证据的范围；核实 2026-10-12。
 
 ## 7. 中文社区：额度与交付自述
 
@@ -111,7 +111,7 @@
 
 **中文产品作者把产品取舍、Agent 验证和真实用户版本分开处理，可借的是可检查的完成条件。** 宝玉／Tw93 的原文与 BaoCut 独立用户反例见[24 的产品验收](24-community-workflows.md#中文产品实践先定观察面再让-agent-验收)；不据个人偏好推荐固定双持或普遍免审。
 
-**依据**：[社区：原帖；研究：撤回范围] V2EX 额度 https://www.v2ex.com/t/1246316、团队交付 https://www.v2ex.com/t/1246486；[社区／研究] 团队交付回复边界；[研究：撤回范围] 账户事件与未核工具指控；[一手／社区；研究] 宝玉／Tw93 产品实践与 BaoCut 独立用户反例（见正文 24 页）；02 页 Pro 200 新旧订户条件：2026-10-17 补核；本节核实 2026-10-17，2026-10-22 补核。
+**依据**： V2EX 额度 https://www.v2ex.com/t/1246316、团队交付 https://www.v2ex.com/t/1246486； 团队交付回复边界； 账户事件与未核工具指控； 宝玉／Tw93 产品实践与 BaoCut 独立用户反例（见正文 24 页）；02 页 Pro 200 新旧订户条件：2026-10-17 补核；本节核实 2026-10-17，2026-10-22 补核。
 
 ## 来源
 

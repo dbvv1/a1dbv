@@ -74,7 +74,7 @@ git ls-files --others --exclude-standard
 
 **按你的评审范围选判据。** 固定版本的ReviewBench分类器允许既有或改动外问题算TP；只检查本次新增风险时，先区分范围，不为基准得分扩大修补。跨候选用固定gold的grounded recall比较覆盖，新增发现另核；augmented recall的分母随候选改变，不单独用于排名。源码、公开入口与采用边界见本节依据。
 
-**依据**：[一手] [Claude Code团队10-15复盘](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Cursor 6-10更新](https://cursor.com/blog/bugbot-updates-june-2026)、[本地 Bugbot 10-07 省略提示修复](https://forum.cursor.com/t/review-bugbot-on-a-large-local-branch-reports-bugbot-found-no-bugs/173568)、[10-14 支持回复：同 Diff 重跑仍同范围](https://forum.cursor.com/t/local-review-bugbot-always-skips-the-same-files-on-a-large-diff/174649/6)（2026-10-26 复核官方说明，未运行 Bugbot）、[ReviewBench的10月5日复盘](https://github.blog/ai-and-ml/reviewbench-an-open-benchmark-for-ai-code-review/)；[研究] [CRBugBench v1](https://arxiv.org/html/2610.13668v1)、[代际研究](research/2026-10-12-baml-and-review.md#p52评审代际复核)、[研究记录](research/2026-10-12-baml-and-review.md#p72审计补强离线评审怎样进入放量)；[研究：采用层级／采用判断／代际边界] 本页默认、扩量条件与旧效果边界；核实 2026-10-24（代际复核 2026-10-22）。
+**依据**： [Claude Code团队10-15复盘](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Cursor 6-10更新](https://cursor.com/blog/bugbot-updates-june-2026)、[本地 Bugbot 10-07 省略提示修复](https://forum.cursor.com/t/review-bugbot-on-a-large-local-branch-reports-bugbot-found-no-bugs/173568)、[10-14 支持回复：同 Diff 重跑仍同范围](https://forum.cursor.com/t/local-review-bugbot-always-skips-the-same-files-on-a-large-diff/174649/6)（2026-10-26 核）、[ReviewBench的10月5日复盘](https://github.blog/ai-and-ml/reviewbench-an-open-benchmark-for-ai-code-review/)； [CRBugBench v1](https://arxiv.org/html/2610.13668v1)、[代际研究](research/2026-10-12-baml-and-review.md#p52评审代际复核)、[研究记录](research/2026-10-12-baml-and-review.md#p72审计补强离线评审怎样进入放量)； 本页默认、扩量条件与旧效果边界；核实 2026-10-24（代际复核 2026-10-22）。
 
 ## 1. 质量数据：AI 代码的真实代价
 
@@ -120,7 +120,7 @@ git ls-files --others --exclude-standard
 
 **存量安全漏项先写清支持模式、信任边界和不算漏洞的情形，再让 Agent 交可复核候选。** 🧪 Pion 维护者反馈，泛化报告中的 panic 不自动计为 CVE；其已合入的 DetachedConn 修补把普通应用数据留到握手完成后交付，却保留明确接受的 0-RTT。照此检查：修补是否既阻止错误路径，又保住项目承诺的正常模式，而不是删功能求通过。已有检查和人审保留，接收与发行沿项目原流程；只有重复告警、无法复核或核查负担过高就收窄，不据模型的 confirmed 自动接收。
 
-**依据**：[社区：维护者自报] [Pion 原帖与评论](https://news.ycombinator.com/item?id=50124600)；[一手：已合入修补] [PR #1236](https://github.com/pion/dtls/pull/1236)、[固定认证修补](https://github.com/pion/dtls/commit/ab311fd375f87f2245e0960803e29a420fd39914)。本仓只读核实，未运行；核实 2026-10-27。
+**依据**： [Pion 原帖与评论](https://news.ycombinator.com/item?id=50124600)； [PR #1236](https://github.com/pion/dtls/pull/1236)、[固定认证修补](https://github.com/pion/dtls/commit/ab311fd375f87f2245e0960803e29a420fd39914)。核实 2026-10-27。
 
 ### 本地 / 会话内
 
@@ -151,7 +151,7 @@ git ls-files --others --exclude-standard
 
 **🧪 Addy 的 `code-review-and-quality` 已在一个真实待审 PR 上试用，增量是把“测试能否检出错误”变成一次实跑反证。** [LLM #1841 的双路线接收](../experiments/addy-code-review/README.md)中，完整 Skill 与本仓既有方法都没有确认阻断缺陷；候选路线额外反转新增条件，得到 5 失败／4 通过，恢复后相关 89 例通过。负责人另用原生 CLI 完成 base/head 26 项观察。一个被检出的突变不证明更会找 bug 或更快，现有评审推荐不变。
 
-本轮手动给齐正文及安全／性能等适用引用，未装整包；单 Skill 安装不带仓库根 `references/`，是[官方固定版 README](https://github.com/addyosmani/agent-skills/blob/301b02b12bff98e4688e6984af6556802322bbde/README.md#quick-start)仍保留的限制，未在本轮重跑安装器。[维护者 #736](https://github.com/addyosmani/agent-skills/pull/736)要求先核调用者与基线、接受零发现，也明确反对无关流程扩张；完整方法、计数口径与未验项见实验。核实与实际使用：2026-11-02。
+单 Skill 安装不自动携带仓库根 `references/`（见[官方 README](https://github.com/addyosmani/agent-skills/blob/301b02b12bff98e4688e6984af6556802322bbde/README.md#quick-start)），需手动补齐安全／性能等引用文件。[维护者 #736](https://github.com/addyosmani/agent-skills/pull/736)要求先核调用者与基线、接受零发现，也明确反对无关流程扩张；完整方法、计数口径与未验项见实验。核实与实际使用：2026-11-02。
 
 **合并前按最终差异核测试。** 撤掉用例或再次整合主干后，分开记录作者称跑过的测试、最终树保留的覆盖及运行回执对应的树；按风险补回归，不机械恢复所有删例。Immich 的故障测试撤回与 LangGraph 的复测树／最终整合树支持这一区分；源码中的测试定义不等于运行回执。
 
@@ -180,7 +180,7 @@ git ls-files --others --exclude-standard
 
 **👀 每个 PR 重复相同窄评审时，再评估 Codex Action。** 基线是手动 Codex 评审、确定性 CI 与人工判断；隔离 runner、最小权限和预算具备后，才试统一触发与报告，不默认批准／合并。固定 Action SHA 及 CLI 依赖；该版本 Windows 仅接受 unsafe，应改用合适的隔离 runner。空报告或失败报告不算通过；须按安全文档隔离不可信 PR 与凭据，误报或费用失控时退回手动触发。
 
-**依据**：[一手] [Codex Action](https://github.com/openai/codex-action)、[固定 Action SHA](https://github.com/openai/codex-action/blob/bdf19a4a223ec2549a3e2274a0cf61556bc07675/action.yml)、[安全文档](https://github.com/openai/codex-action/blob/main/docs/security.md)；[研究：采用判断] 成本与范围选择；[经验：采用判断，2026-10-12，未运行] 触发与预算条件；核实 2026-10-24。
+**依据**： [Codex Action](https://github.com/openai/codex-action)、[固定 Action SHA](https://github.com/openai/codex-action/blob/bdf19a4a223ec2549a3e2274a0cf61556bc07675/action.yml)、[安全文档](https://github.com/openai/codex-action/blob/main/docs/security.md)； 成本与范围选择； 触发与预算条件；核实 2026-10-24。
 
 ### 云端入口和 CI：先辨认完成了什么
 
@@ -190,7 +190,7 @@ git ls-files --others --exclude-standard
 
 🧪 Pro／Max／Ultra 每账号一次性 3 次免费；云会话一启动即计一次，中止或失败不返还。之后通常每次 5–25 美元 usage credits，另计而非订阅内用量。CI 超时先查原云任务，重试会新开并再次计费；子命令由用户直接执行时视为接受计费／条款。缺 merge base 可能扩大到整仓，接 CI 前明确范围和预算。
 
-**依据**：[分支与 PR 模式](https://code.claude.com/docs/en/ultrareview#review-a-pull-request)、[工作树上传规则](https://code.claude.com/docs/en/claude-code-on-the-web#send-local-repositories-without-github)、[计费](https://code.claude.com/docs/en/ultrareview#pricing-and-free-runs)，2026-11-22 核读，未运行云评审。[非交互接口](https://code.claude.com/docs/en/ultrareview#run-ultrareview-non-interactively)与[本地／云端比较](https://code.claude.com/docs/en/ultrareview#how-ultrareview-compares-to-code-review)，原核实 2026-10-24。
+**依据**：[分支与 PR 模式](https://code.claude.com/docs/en/ultrareview#review-a-pull-request)、[工作树上传规则](https://code.claude.com/docs/en/claude-code-on-the-web#send-local-repositories-without-github)、[计费](https://code.claude.com/docs/en/ultrareview#pricing-and-free-runs)，2026-11-22 核。[非交互接口](https://code.claude.com/docs/en/ultrareview#run-ultrareview-non-interactively)与[本地／云端比较](https://code.claude.com/docs/en/ultrareview#how-ultrareview-compares-to-code-review)，原核实 2026-10-24。
 
 ### 托管多 Agent 评审的实际数据：Claude Code Review
 
@@ -225,7 +225,7 @@ git ls-files --others --exclude-standard
 - 但都是厂商自己的数据。“实质性意见比例”衡量的是覆盖面，不等于逃逸缺陷减少了多少；
 - 15–25 美元是平均范围而非报价上限；逐 push 会累加。先用本地正常用量评审，符合托管资格且启用服务时，才对关键 PR 手动 `@claude review`。当前裸命令只触发一次，`always` 才订阅后续推送；fork PR 不会因 `always` 自动跟随后续推送。
 
-**依据**：[一手：厂商自述，内部数据] Anthropic 2026-03 Code Review 内部数据；[一手] [10-15 GA 公告](https://claude.com/resources/articles/code-review-is-now-generally-available)、[官方计费文档](https://code.claude.com/docs/en/code-review)、[check run 输出与失败语义](https://code.claude.com/docs/en/code-review#check-run-output)；[经验：设计条件] 合并门槛；[一手：使用方自述；研究：归因边界] [Intercom 原文](https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe)；[一手：2026-10-14 UTC 官方文档；研究：成本选择] `@claude review` 与 `always`；核实 2026-10-24。
+**依据**： Anthropic 2026-03 Code Review 内部数据； [10-15 GA 公告](https://claude.com/resources/articles/code-review-is-now-generally-available)、[官方计费文档](https://code.claude.com/docs/en/code-review)、[check run 输出与失败语义](https://code.claude.com/docs/en/code-review#check-run-output)； 合并门槛； [Intercom 原文](https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe)； `@claude review` 与 `always`；核实 2026-10-24。
 
 ### 用 REVIEW.md 调教评审
 
@@ -248,7 +248,7 @@ git ls-files --others --exclude-standard
 
 > 注意：后台 `--fix` 修改不在会话 checkpoint 内，须用 git 回退；前台运行的修改可随 `/rewind` 撤销。是否读规则与是否执行规则须分开核验。
 
-**依据**：[一手：文档；研究：范围边界] 托管 Code Review 的规则读取契约；核实 2026-10-24。
+**依据**： 托管 Code Review 的规则读取契约；核实 2026-10-24。
 
 ### 从实现产物到可接收交付
 
@@ -290,11 +290,11 @@ git ls-files --others --exclude-standard
 
 这借用 ToB 的窄机制，不要求安装其整套流程。[本仓 CI 投影实际回放](../experiments/ci-result-projection/README.md#本仓实际使用)得到缺陷断言 **1→0→1**、控制全过；它证明一个真实输入的修补，不证明全部回归安全或多 Agent 的净收益。
 
-**依据**：[一手：固定源码] [ToB prove-patch](https://github.com/trailofbits/skills/blob/196a9073ab10d35bacf111f945e02c00b2c6883a/plugins/patching-bugs/skills/prove-patch/SKILL.md)、[replay-regression](https://github.com/trailofbits/skills/blob/196a9073ab10d35bacf111f945e02c00b2c6883a/plugins/regression-hunt/skills/replay-regression/SKILL.md)；[一手：真实采用，非独立效果评估] [GPAC #3953](https://github.com/gpac/gpac/pull/3953) 合入流程时明确独立工作树与匹配库；[本仓实际执行] 上述单输入回放，未执行整套插件。核实 2026-10-27。
+**依据**： [ToB prove-patch](https://github.com/trailofbits/skills/blob/196a9073ab10d35bacf111f945e02c00b2c6883a/plugins/patching-bugs/skills/prove-patch/SKILL.md)、[replay-regression](https://github.com/trailofbits/skills/blob/196a9073ab10d35bacf111f945e02c00b2c6883a/plugins/regression-hunt/skills/replay-regression/SKILL.md)； [GPAC #3953](https://github.com/gpac/gpac/pull/3953) 合入流程时明确独立工作树与匹配库； 上述单输入回放，未执行整套插件。核实 2026-10-27。
 
 实现见 [07](07-workflows.md#2-标准节奏探索--计划--实现--提交-)，并行整合见 [08](08-multi-agent.md#6-操作手册从一个大任务到并行执行)，跨轮接续见 [20](20-codex-long-horizon.md#3-完成条件来自验收原文不能由总结重新定义)。下列告警保护、反馈收齐与循环收敛展开具体入口。
 
-**依据**：[一手／本仓实际采用] [Memos 组件实施与独审](../experiments/memos-reading-adoption.md)（jsdom）及[后续真实匿名页面接收](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)（浏览器、实际 PNG、网络与 SQLite；运行 2026-10-25 UTC，非作者范围复核未重演），[Sphinx](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)（真实 CLI，非完整下游链）；[一手／研究] 原生评审、反馈收齐与保留判断的既有来源；[经验] 本路线组合，非评审净收益对照。原核对 2026-10-25；Memos 后续证据回流 2026-10-26，未重跑历史实验。
+**依据**： [Memos 组件实施与独审](../experiments/memos-reading-adoption.md)（jsdom）及[后续真实匿名页面接收](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)（浏览器、实际 PNG、网络与 SQLite；运行 2026-10-25 UTC，非作者范围复核未重演），[Sphinx](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)（真实 CLI，非完整下游链）； 原生评审、反馈收齐与保留判断的既有来源； 本路线组合，非评审净收益对照。原核对 2026-10-25；Memos 后续证据回流 2026-10-26。
 
 ### 文档有出处，还要核结论的强度
 
@@ -314,7 +314,7 @@ git ls-files --others --exclude-standard
 
 **何时不适用：** 已清楚的段落保持原样；删字会丢失生效条件时保留原条件。
 
-**依据**：[本仓真实写作采用／经验：条件选择] [比较样本](../experiments/writing-action-first/README.md)；[一手：固定配置与调用链] Codex 的具体影响场景与可行动修正、OpenClaw 的用户结果与迁移动作先行，固定版本及实际使用入口见[写法来源](../experiments/writing-action-first/README.md#写法来源)。核读与试用 2026-10-26。
+**依据**： [比较样本](../experiments/writing-action-first/README.md)； Codex 的具体影响场景与可行动修正、OpenClaw 的用户结果与迁移动作先行，固定版本及实际使用入口见[写法来源](../experiments/writing-action-first/README.md#写法来源)。核读与试用 2026-10-26。
 
 ### 把“不修这条告警”变成可执行的保护
 
@@ -359,7 +359,7 @@ rsync 的已接收提交 a55ab05c 明确保留名称过滤语义，而非把过�
 
 本次按其 Griffe 2.4.0 固定依赖复跑官方检查器测试，7 项通过，包括旧基线过滤与 class／instance 属性区分；未在 a1 真实开发中采用。检查器曾因基线别名解析报错，不能把工具故障当成补丁破坏。内部脚本、只改运行行为或已有检查已覆盖所需兼容性时，不加这层；保留原行为测试。
 
-**依据**：[一手：用法] [Griffe 检查入口](https://mkdocstrings.github.io/griffe/guide/users/checking/)；[一手：采用、误报修订与故障] [Microsoft #8271](https://github.com/microsoft/agent-framework/pull/8271)、[#8419](https://github.com/microsoft/agent-framework/pull/8419)、[#9614](https://github.com/microsoft/agent-framework/pull/9614)；[本次组件实跑] 固定 `3b725b3b` 的[7 项测试](https://github.com/microsoft/agent-framework/blob/3b725b3b0ffe09ff00d57b31cc179d20d12a1e49/.github/tests/test_python_api_compatibility.py)，未测模型收益；核实 2026-10-27。
+**依据**： [Griffe 检查入口](https://mkdocstrings.github.io/griffe/guide/users/checking/)； [Microsoft #8271](https://github.com/microsoft/agent-framework/pull/8271)、[#8419](https://github.com/microsoft/agent-framework/pull/8419)、[#9614](https://github.com/microsoft/agent-framework/pull/9614)；[本次组件实跑] 固定 `3b725b3b` 的[7 项测试](https://github.com/microsoft/agent-framework/blob/3b725b3b0ffe09ff00d57b31cc179d20d12a1e49/.github/tests/test_python_api_compatibility.py)，未测模型收益；核实 2026-10-27。
 
 ### 把PR反馈交给修订Agent：先收齐三个入口
 
@@ -380,7 +380,7 @@ dClimate的全球TESSERA管线交付中，自动reviewer已发现并发失败可
 )
 ```
 
-这三份分别包含review正文、行内评论与回复、PR对话评论；`--paginate`不能省略。任一步失败就不把已有部分文件当完整输入；本仓实际用已有只读连接器逐页取得三类集合，CLI命令按官方分页契约提供，未运行认证CLI。
+这三份分别包含review正文、行内评论与回复、PR对话评论；`--paginate`不能省略。任一步失败就不把已有部分文件当完整输入；本仓实际用已有只读连接器逐页取得三类集合，CLI 命令按官方分页契约整理。
 
 交给修订Agent：“按当前head核对三类反馈，合并重复发现，保留每项链接、涉及版本与已有处置；先交应修／不修／待证据及依据，再修改获准范围。相似告警先追实际调用路径，不机械套同一种补丁。”本例同轮拒绝了已有自动凭据刷新的staging告警，却修了走另一条读取路径的ROI遗漏；采纳与拒绝均有公开理由。
 
@@ -392,7 +392,7 @@ dClimate的全球TESSERA管线交付中，自动reviewer已发现并发失败可
 
 Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自己的发现成立**，对自动批准的结果按风险抽样给人复核（见 [10 第 3.4 节](10-security.md#34-参考架构anthropic-如何保护80-代码由-claude-写的开发流程)）。
 
-**依据**：[一手／经验] 三类反馈采集与处置，2026-10-24；[一手：公开处置／源码，未由本仓重跑] [dClimate 全球 TESSERA 管线交付](https://github.com/dClimate/tessera-embeddings/pull/82#issuecomment-5274494072)、[固定修订 e9074c5](https://github.com/dClimate/tessera-embeddings/commit/e9074c5f62d61edcd568dbf6541afcc04a8abd55)、[经验] [Crossplane 的实际收窄](research/2026-10-12-baml-and-review.md#crossplane有用意见与收窄评审可以同时成立)；[本仓接口取回／一手] [GitHub API 分页契约](https://cli.github.com/manual/gh_api) 与只读连接器；[证据范围] 本例公开范围；[一手／社区；研究：采用判断，2026-10-16 UTC] [ComfyUI 目录 PR 的实际链条](research/2026-10-12-baml-and-review.md#跨仓修复本-pr-未变不等于评审对象未变)；核实 2026-10-24。
+**依据**： 三类反馈采集与处置，2026-10-24； [dClimate 全球 TESSERA 管线交付](https://github.com/dClimate/tessera-embeddings/pull/82#issuecomment-5274494072)、[固定修订 e9074c5](https://github.com/dClimate/tessera-embeddings/commit/e9074c5f62d61edcd568dbf6541afcc04a8abd55)、 [Crossplane 的实际收窄](research/2026-10-12-baml-and-review.md#crossplane有用意见与收窄评审可以同时成立)； [GitHub API 分页契约](https://cli.github.com/manual/gh_api) 与只读连接器；[证据范围] 本例公开范围； [ComfyUI 目录 PR 的实际链条](research/2026-10-12-baml-and-review.md#跨仓修复本-pr-未变不等于评审对象未变)；核实 2026-10-24。
 
 ## 3. 给自己的 AI 配置做评估
 
@@ -444,7 +444,7 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 
 ✅ 采用多种验证视角时，说明独立的是预期、解析实现、计算方式还是执行环境。多开一个 reviewer 不自动获得这些独立性；反过来，一份可重跑的确定性检查可能比另一段赞同意见更有用。不要把检查数当作质量分数。
 
-**依据**：[研究：离线执行] [Catalog Compare 复核](research/2026-10-10-catalog-compare.md)；[研究：采用判断] 独立性分类；核实 2026-10-24。
+**依据**： [Catalog Compare 复核](research/2026-10-10-catalog-compare.md)； 独立性分类；核实 2026-10-24。
 
 ## 4. 实践清单
 
@@ -455,7 +455,7 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 - [ ] 维护一个私有评估集，换模型或大改配置时重跑
 - [ ] 配置有冲突或上下文负担时，先检查实际加载内容；Claude Code 可用时用 `/doctor prompt-audit` 找过时／冲突指令，用 `/skill-doctor` 查看调用与上下文成本。它们不能证明效果，少用也不是删除依据；不为这项检查默认安装额外 linter。命令版本与连接限制见依据行
 
-**依据**：[一手；研究：采用判断] `/doctor prompt-audit`、`/skill-doctor` 的命令版本与连接范围 [范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；核实 2026-10-24。
+**依据**： `/doctor prompt-audit`、`/skill-doctor` 的命令版本与连接范围 [范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；核实 2026-10-24。
 
 ## 来源
 

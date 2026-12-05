@@ -43,7 +43,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **自托管的数据边界**：当前[运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)仅将 checkout 与工具执行放到自有硬件，agent loop 与推理仍在 Cursor 云端，不满足“全部数据不出域”要求。
 - **机器池运维成本**：My Machines 的在线与环境健康由使用者维护，Team Pools 另增镜像、容量与重置责任；托管环境够用时不自建机器池，仅在特殊硬件或内网资源不可达时采用。
 
-**依据**：[一手] Cursor 7-30 工程复盘、运行位置文档、Navan 案例与 Monzo Chip 复盘；[研究] 运行位置与运维取舍；核实 2026-10-22。
+**依据**： Cursor 7-30 工程复盘、运行位置文档、Navan 案例与 Monzo Chip 复盘； 运行位置与运维取舍；核实 2026-10-22。
 
 ## JetBrains（IntelliJ / Rider / PyCharm…）
 
@@ -53,7 +53,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **自动上下文与 `.aiignore`**：当前 [Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html) 与 Claude 集成默认只传当前文件与选区（非全部打开文件），且均不遵循 `.aiignore`；依赖 `.aiignore` 隔离敏感文件时勿直接迁入。
 - **运行时与引擎工程**：认证与命令边界见[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)；C#／Unity 项目沿用已能编译验证的 IDE，详见 [Unity 条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-10)。
 
-**依据**：[一手] JetBrains AI Assistant／ACP 官方文档；[研究] 路径与数据边界核查；核实 2026-10-22。
+**依据**： JetBrains AI Assistant／ACP 官方文档； 路径与数据边界核查；核实 2026-10-22。
 
 ## VS Code + GitHub Copilot（CLI / App / VS Code）
 
@@ -68,7 +68,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **资格与托管策略**：Free、BYOK、企业托管与 GitHub 能力资格不同（见[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围)），严格 MCP 准入另核 CLI 内建服务器例外；组织托管策略禁用 Claude／Codex harness 时，不换同名插件绕过。
 - **落盘与回退边界**：[Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下编辑已直接落盘，Local 的 pending／Keep 只是审阅标记，checkpoint 也不撤销部署或网络请求等外部副作用。
 
-**依据**：[一手] VS Code Agent Host、审批、会话管理与代码审阅文档；[研究] 并行隔离与治理边界；核实 2026-10-22。
+**依据**： VS Code Agent Host、审批、会话管理与代码审阅文档； 并行隔离与治理边界；核实 2026-10-22。
 
 ## Kiro（AWS）
 
@@ -79,7 +79,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **本地沙箱范围**：[10-14 工程说明](https://kiro.dev/blog/local-sandboxing/)与[沙箱契约](https://kiro.dev/docs/sandbox/)仅覆盖 shell 子进程（stdio MCP 需另启包装，内建文件工具与远程 MCP 不在列），状态显示 Unavailable 时无隔离。
 - **rewind 与 checkpoint**：[能力表](https://kiro.dev/docs/checkpoints/)中 IDE 提供 checkpoint（回文件与上下文，不跟踪 bash／MCP 改动且可能覆盖后续人工编辑），CLI 提供 rewind（仅分叉对话，checkpoint 为 v2 实验项），Web／Mobile 均不支持；异步任务另须预演故障恢复（参见[headless 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
 
-**依据**：[一手] Kiro 云会话、沙箱与 checkpoints 文档（10-21 更新）；[社区] 9 月 headless 实验；[研究] 门禁与回退边界；核实 2026-10-22。
+**依据**： Kiro 云会话、沙箱与 checkpoints 文档（10-21 更新）； 9 月 headless 实验； 门禁与回退边界；核实 2026-10-22。
 
 ## Zed
 
@@ -89,7 +89,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **ACP 协商与审批**：[ACP v1 会话规范](https://agentclientprotocol.com/protocol/v1/session-setup)中历史加载为可选能力，[权限调用](https://agentclientprotocol.com/protocol/v1/tool-calls)亦依赖客户端实现（如 [#62788](https://github.com/zed-industries/zed/issues/62788) 在 1.15.0／macOS 12.3 报告审批卡缺失仍 Open）；接入后须先在测试任务跑通审批、取消与继续。
 - **历史落盘分路**：native-agent 退出落盘与 Terminal Threads 的 CLI 历史互不互通，详见[采用与维护链](../research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)。
 
-**依据**：[一手] Zed 文档与 ACP v1 规范；[社区] Zed #62788；[研究] 整理层与协议边界；核实 2026-10-22。
+**依据**： Zed 文档与 ACP v1 规范； Zed #62788； 整理层与协议边界；核实 2026-10-22。
 
 ## 国内工具（面向中文开发者）
 

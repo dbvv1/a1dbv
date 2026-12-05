@@ -27,7 +27,7 @@
 
 ## 公开实践与比较边界
 
-**公开实践支持让强 Agent 完成整轮工作，再按缺失的依据补约束、样品或实际路径验证。** 6–10 月收录的参照包括 Addy Osmani／Anthropic 的 [Opus 5.5 实践（9-22）](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)、Cursor 的[探索委派删减（9-23）](https://cursor.com/blog/improved-token-efficiency)与 John Phamous／Vercel 的[产品设计方法（6-25）](https://vercel.com/blog/teaching-agents-product-design-at-vercel)。本仓选择这一层的条件做法；跨任务最佳流程仍未知。[一手：团队原文；研究：比较]
+**公开实践支持让强 Agent 完成整轮工作，再按缺失的依据补约束、样品或实际路径验证。** 6–10 月收录的参照包括 Addy Osmani／Anthropic 的 [Opus 5.5 实践（9-22）](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)、Cursor 的[探索委派删减（9-23）](https://cursor.com/blog/improved-token-efficiency)与 John Phamous／Vercel 的[产品设计方法（6-25）](https://vercel.com/blog/teaching-agents-product-design-at-vercel)。本仓选择这一层的条件做法；跨任务最佳流程仍未知。
 
 | 同一个选择 | 领先路线与本仓取舍 | 独立来源的支持与反例 |
 |---|---|---|
@@ -36,11 +36,11 @@
 | 有了设计配方／测试结果，能否接收 UI 二改 | 设计依据交代方向；新消费者和新状态另核关键交互，机械检查直接对应目标 | Equinor 的 [10月公开评审与修复](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)发现短对话框遗漏的长内容滚动关闭问题；旧短实例检查没有覆盖新消费者的关键手势 |
 | 把纠正沉淀为全局流程，还是局部依据 | 业务决定放任务／规格，行为回归放测试，真正通用的方法才固化 | 同一 Equinor 评审要求测试对照 ADR 的目标阈值，而非重算实现公式；基础层合入与后续页面可用也分开接收 |
 
-10 月收录的厂商基准仅覆盖单团队、单模型、50 张工单且未独立复现；原生、窄规格与完整框架仍缺同一真实维护任务的完整成本对照。**依据**：[研究：2026-10-25 UTC+8] 来源独立性、固定 SHA 和验证范围见[工作流比较与 UI 二改记录](research/2026-10-12-baml-and-review.md#p69工作流整页比较与ui二改)。
+10 月收录的厂商基准仅覆盖单团队、单模型、50 张工单且未独立复现；原生、窄规格与完整框架仍缺同一真实维护任务的完整成本对照。**依据**： 来源独立性、固定 SHA 和验证范围见[工作流比较与 UI 二改记录](research/2026-10-12-baml-and-review.md#p69工作流整页比较与ui二改)。
 
 **样品与完整可验收轮次都可自主实现、自验，人看结果再改目标。** [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)的过夜玩法修改与作者试玩支持这一选择；反馈不足或连续改不对时，再收紧范围，而非强制每步审批。GIF 优化器的[原任务与固定实现](research/2026-10-12-baml-and-review.md#工作流首选契约与可观察偏好)则显示作者保留参数选择空间，却在实施中补了源码与静态部署约束；Anthropic 的原型建议也区分“看过能选”和“尚不会评价”。
 
-**依据**：[社区：作者实践；研究：条件建议] Battle Drones；[一手／社区；经验：条件建议] GIF 优化器原任务与固定实现、Anthropic 原型建议。
+**依据**： Battle Drones； GIF 优化器原任务与固定实现、Anthropic 原型建议。
 
 ## 1. 核心：验证闭环 ✅
 
@@ -126,9 +126,9 @@ Plan 是规划工作流，需真正只读时另设工具与执行环境限制，
 
 Node24 下首版通过全量测试；焦点续改后复验受影响组件及类型／lint／构建。真实匿名页面已接收两条渲染路径的过滤与父上下文、开关键盘操作、刷新及前进／后退偏好，实际分享 PNG 仍含完整原文；网络与 SQLite 核对未见 memo 内容写入。此前键盘反馈的焦点丢失用真实组件中聚焦后触发 `detail:0 click`，模拟键盘激活路径核对两版，只在已交补丁上复现，分出这是新增刷新退化；读勾选与视图重绘源码后，按稳定 block id 只恢复仍显示任务的焦点，未另建焦点框架。
 
-可复制的接手起点是“固定产物→同输入区分既有行为与新增退化→只读窄源码→单一最小二改→失败→通过证据交回”；余下重点是 owner 登录／编辑、任务勾选写入后的焦点及 signed 分享路径；DOM 边界仍待维护者方向。匿名接收的[运行入口与范围](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)可直接复用，不把它扩成全流程验收或方法提效。
+可复制的接手起点是“固定产物→同输入区分既有行为与新增退化→只读窄源码→单一最小二改→失败→通过证据交回”；余下重点是 owner 登录／编辑、任务勾选写入后的焦点及 signed 分享路径；DOM 边界仍待维护者方向。匿名接收的[运行入口与范围](collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)可直接复用，仅覆盖匿名只读范围。
 
-**依据**：[一手] [Memos原始需求](https://github.com/usememos/memos/issues/6476)、固定上游与本仓实际模型实施／组件检查、同组件键盘激活路径模拟回归定位与修复；[经验] 采用选择。实际模型响应为 `deepseek-flash`，未进行正式方法对照；核实2026-10-25。
+**依据**： [Memos原始需求](https://github.com/usememos/memos/issues/6476)、固定上游与本仓实际模型实施／组件检查、同组件键盘激活路径模拟回归定位与修复； 采用选择。实际模型响应为 `deepseek-flash`，未进行正式方法对照；核实2026-10-25。
 
 | 可并行 | 必须串行 |
 |---|---|
@@ -140,7 +140,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **模式名不构成通用安全边界**：CodeBuddy CLI 官方契约中，`plan` 期间普通文件编辑与命令仍委托进入前的权限模式，另受规则与目标保护约束；不能照搬上例认定只读，更不等于沙箱。客户端范围见[入口核查](research/2026-10-12-community-source-records.md#codebuddy入口与计划权限)，环境隔离原则见[10 §3](10-security.md#3-防护原则)。
 
-**依据**：[一手] [Claude Code best practices](https://code.claude.com/docs/en/best-practices)、[Anthropic effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[Spec Kit existing-project](https://github.github.com/spec-kit/guides/existing-projects.html)、[Kiro Quick Spec](https://kiro.dev/docs/specs/quick-spec/)、[OpenSpec workflows](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)、[BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)；[社区：单例] [Marmelab 引用的日期显示例子](https://marmelab.com/blog/2025/11/12/spec-driven-development-waterfall-strikes-back.html)，不是该文作者的一次实跑；[一手：厂商自报；未独立复现] [Uvik 基准](https://uvik.net/blog/spec-driven-development-benchmark/)，50 单 brownfield Python、单团队／单模型，±10 个百分点噪声、规格阶段35.1% token，页面标注更新2026-10-08早于所称运行日2026-10-15且未链接原始CSV，本仓2026-10-22已决定不据其排名调评级；[经验] 本节条件选择复用本仓MDX采用记录及计划产物核查（2026-10-21）；核实2026-10-25。
+**依据**： [Claude Code best practices](https://code.claude.com/docs/en/best-practices)、[Anthropic effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[Spec Kit existing-project](https://github.github.com/spec-kit/guides/existing-projects.html)、[Kiro Quick Spec](https://kiro.dev/docs/specs/quick-spec/)、[OpenSpec workflows](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)、[BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)； [Marmelab 引用的日期显示例子](https://marmelab.com/blog/2025/11/12/spec-driven-development-waterfall-strikes-back.html)，不是该文作者的一次实跑； [Uvik 基准](https://uvik.net/blog/spec-driven-development-benchmark/)，50 单 brownfield Python、单团队／单模型，±10 个百分点噪声、规格阶段35.1% token，页面标注更新2026-10-08早于所称运行日2026-10-15且未链接原始CSV，本仓2026-10-22已决定不据其排名调评级； 本节条件选择复用本仓MDX采用记录及计划产物核查（2026-10-21）；核实2026-10-25。
 
 <a id="3-大功能访谈式-spec-"></a>
 
@@ -161,7 +161,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **连续升级先写预期行为与必须保留的约束，不默认写完整解法。** SWE-Chain 的同模型、同升级链对照支持先补这一层信息，更细规格并非始终更好。Agent 负责沿代码找歧义，人用真实需求和现有契约确认约束；只有具体歧义仍阻碍实现时再补 API 细节或验收例，无依据或过时的约束应撤回。这是参考差分辅助生成规格的单链证据，不是现实提示收益保证。
 
-**依据**：[经验：采用条件与判断] 本节写法与需求明确后继续实现；[一手] 自包含 Spec 的端到端验证；[一手／社区；[源码、反证与范围](research/2026-10-22-frontier-trials.md#grill-with-docs选择性记录不是完整交接)，2026-10-23] grill-with-docs；[一手／经验] 交接保留原因与暂定项；[一手；研究：2026-10-21] [同链证据与取舍](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)。
+**依据**： 本节写法与需求明确后继续实现； 自包含 Spec 的端到端验证；[一手／社区；[源码、反证与范围](research/2026-10-22-frontier-trials.md#grill-with-docs选择性记录不是完整交接)，2026-10-23] grill-with-docs； 交接保留原因与暂定项； [同链证据与取舍](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)。
 
 ## 3.4 大功能的前置设计与垂直切片 ✅
 
@@ -181,11 +181,11 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **🧪 选长期底座或准备扩大内容生产时，让同一切片经历一次真正的第二次需求修改。** 选择会触及原有边界的变化，如给异步任务加取消／重试、改变持久化字段后读取旧数据，或替换资源后保留原消费者；先写清哪些旧行为与身份必须保持，再用新旧数据和引用回归，记录返工、主动工时及重生成成本。游戏线的资产替换核查与玩法生命周期分析说明首次导入／运行成功仍不足以覆盖这些边界；沿用现有任务与测试，不给每个小修另造验收流程。
 
-**依据**：[社区：原文] HumanLayer《Why Software Factories Fail》；[社区：作者观察；经验：采用条件] 实施顺序观察；[社区：作者经验；经验：采用判断] 100–200 行评审参考；[社区：作者经验；经验：采用边界] 按未决问题选环节；[研究] [BAML 对照与原文审查](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)；[研究：本仓库分析；经验：试用建议] [资产替换核查](research/2026-10-14-game-wp9-engine-handoff.md#5-采用改造不用与最小验收)、[玩法生命周期分析](research/2026-10-14-game-wp11-gameplay-architecture.md#9-ai-第二次修改交付契约切片不强制再搭一层工具)。
+**依据**： HumanLayer《Why Software Factories Fail》； 实施顺序观察； 100–200 行评审参考； 按未决问题选环节； [BAML 对照与原文审查](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)； [资产替换核查](research/2026-10-14-game-wp9-engine-handoff.md#5-采用改造不用与最小验收)、[玩法生命周期分析](research/2026-10-14-game-wp11-gameplay-architecture.md#9-ai-第二次修改交付契约切片不强制再搭一层工具)。
 
 ### 流程也需要删减
 
-强 Agent 已稳定完成规划、实现和验证时，小任务不必再套完整规格、逐任务子 Agent 和多轮评审。出现具体能力缺口或有依据的质量目标时，按 [05](05-skills-and-plugins.md) 补最小必要资料或方法；目标清楚时保持自主推进。删流程要保留目标反馈：已知用户反例须改变下一动作，局部测试通过不能替代全部范围；“知道尚未完成却停工”的反例与源码核对见 [续接研究](research/2026-10-10-codex-continuity.md)。对 Superpowers、组合式 Skills 与轻量结对的实际比较见 [24 社区工作流](24-community-workflows.md)。**[经验：采用判断]**
+强 Agent 已稳定完成规划、实现和验证时，小任务不必再套完整规格、逐任务子 Agent 和多轮评审。出现具体能力缺口或有依据的质量目标时，按 [05](05-skills-and-plugins.md) 补最小必要资料或方法；目标清楚时保持自主推进。删流程要保留目标反馈：已知用户反例须改变下一动作，局部测试通过不能替代全部范围；“知道尚未完成却停工”的反例与源码核对见 [续接研究](research/2026-10-10-codex-continuity.md)。对 Superpowers、组合式 Skills 与轻量结对的实际比较见 [24 社区工作流](24-community-workflows.md)。
 
 <a id="35-fable-级模型时代的提示与收尾-"></a>
 
@@ -225,7 +225,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **本仓库的判断**：选择条件见 §2；这里只补采用边界。规格的价值是固定容易猜错或丢失的约束，不是先写齐文档。已有任务与测试足以表达时直接做；只有跨步骤决策需要保存时才选轻量 Spec 或增量工具。实现发现约束冲突时更新规格，不能为服从旧计划继续做错。Kiro 的显式修订与任务同步仍需人确认新约束、核对受影响任务与实现；不把同步或任务勾选当验收通过。额外文档没有补上真实缺口，就收窄或撤回规格流程。上面的历史成本反例仍成立。
 
-**依据**：[社区] Birgitta Böckeler、François Zaninotto 与 HN 讨论；Spec Kit 2026-10-10 源码，见 [21 的版本与原帖](21-agent-patterns.md)；[经验：条件采用] 本仓库判断；[研究] [原文与修订边界](research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界)、[契约与可观察偏好](research/2026-10-12-baml-and-review.md#工作流首选契约与可观察偏好)。
+**依据**： Birgitta Böckeler、François Zaninotto 与 HN 讨论；Spec Kit 2026-10-10 源码，见 [21 的版本与原帖](21-agent-patterns.md)； 本仓库判断； [原文与修订边界](research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界)、[契约与可观察偏好](research/2026-10-12-baml-and-review.md#工作流首选契约与可观察偏好)。
 
 ### OpenSpec：让下一位接手当前约定，而不只是旧计划
 
@@ -247,7 +247,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 🧪 有既存 MDX 用途、愿意维护补丁时再采用；普通用户不为此迁移。该补丁未获上游接收，只覆盖 MDX＋现有标记，不完成任意格式支持；实际接收覆盖模块执行与静态组件渲染，浏览器交互和视觉品质另验。
 
-**依据**：[经验：本仓实际实施；[补丁、重放与完整取舍](../experiments/openspec-mdx-adoption.md)]；[经验：本仓源码／CLI／模块执行，2026-10-25]；[经验：范围] 未获上游接收与浏览器交互未验。
+**依据**：[经验：本仓实际实施；[补丁、重放与完整取舍](../experiments/openspec-mdx-adoption.md)]； 未获上游接收与浏览器交互未验。
 
 ### 已有界面能跑，但还不像可交付的产品
 
@@ -261,7 +261,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **基础层合入不等于完整功能交付。** 同链基础 PR 已接收，Theme Builder 及其他页面仍未合入；Agent 应分别报告基础修复、行为检查和剩余交付。若关键手势还没有实际回执，就保留该项待验，而不是靠测试总数放行。此链只有参与者运行自报及本仓源码核对，新增 jsdom 结构断言不证明真实滚动手势已回归通过。
 
-**依据**：[一手：Vercel／独立Atlassian采用与反例；研究，见[环境分流](research/2026-10-12-baml-and-review.md#p81设计参照按实现是否可用分流)]；[一手／研究；[质量改进分流记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)]；[一手：历史作者实验；经验：采用边界] 四条路线与撤回；[一手：公开评审／源码] Equinor [具体评论](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)与[固定修补](https://github.com/equinor/design-system/commit/aad58d728969600be0f01f659cb40752668f79e9)；[研究：范围及链接见本轮研究] 基础层合入与 jsdom 断言边界。
+**依据**：[一手：Vercel／独立Atlassian采用与反例；研究，见[环境分流](research/2026-10-12-baml-and-review.md#p81设计参照按实现是否可用分流)]；[一手／研究；[质量改进分流记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)]； 四条路线与撤回； Equinor [具体评论](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)与[固定修补](https://github.com/equinor/design-system/commit/aad58d728969600be0f01f659cb40752668f79e9)；以及 基础层合入与 jsdom 断言边界。
 
 ## 6. Ralph 循环 🧪
 
@@ -284,7 +284,7 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 
 **撤回方式**：模型或任务变化后，一次移除一个可选环节，看原缺陷是否回来、是否仍产生有用的新反馈，再决定保留；目标质量提高但投入也增加时，明确这一取舍。
 
-**依据**：[经验：采用判断] 按失效原因补机制；[一手：作者实验报告] Anthropic 2025-11 与 2026-03 两篇历史工程报告；[一手；经验：采用与撤回建议] 撤回方式与范围限制，见[完整范围与不同作者案例](research/2026-10-12-long-task-evidence.md#循环采用核查续接重置与新增反馈)。
+**依据**： 按失效原因补机制； Anthropic 2025-11 与 2026-03 两篇历史工程报告； 撤回方式与范围限制，见[完整范围与不同作者案例](research/2026-10-12-long-task-evidence.md#循环采用核查续接重置与新增反馈)。
 
 ### 公网服务交付：验实际开放范围，不只验登录配置
 
@@ -301,7 +301,7 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 
 若公网应用仍能接触不应公开的数据，先按[10的隔离边界](10-security.md#公网产物把数据边界留在查询过滤之外)收窄其能力，而非持续堆叠默认过滤。这里没有部署、探测第三方目标或自动修改云权限的授权，也没有本仓实测收益。
 
-**依据**：[研究] [部署事实与匿名访问](research/2026-10-12-development-conditions.md#公网交付部署事实匿名访问与数据隔离)；[研究：接收设计] 第二次修改复验；[研究] 能力收窄与授权范围。
+**依据**： [部署事实与匿名访问](research/2026-10-12-development-conditions.md#公网交付部署事实匿名访问与数据隔离)； 第二次修改复验； 能力收窄与授权范围。
 
 ## 8. 把纠错沉淀下来（复利工程）
 
@@ -315,7 +315,7 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 | 有独立调查价值的某类审查 | 按风险与证据缺口选 Subagent |
 | 多仓库确需共同分发多个组件 | 再考虑插件；仅共享文档不需要插件 |
 
-不按犯错或粘贴次数自动增加配置；先确认缺的是资料、反馈还是执行边界。新增内容不再改变结果、已失效或维护成本超过价值时删减，具体采用条件由 [03](03-context-engineering.md)、[05](05-skills-and-plugins.md) 和 [06](06-hooks-and-guardrails.md) 维护。Every 的 [Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin) 是一种实现参考，不是流程越多收益越大的证据。**[经验：采用与撤回建议]**
+不按犯错或粘贴次数自动增加配置；先确认缺的是资料、反馈还是执行边界。新增内容不再改变结果、已失效或维护成本超过价值时删减，具体采用条件由 [03](03-context-engineering.md)、[05](05-skills-and-plugins.md) 和 [06](06-hooks-and-guardrails.md) 维护。Every 的 [Compound Engineering](https://github.com/EveryInc/compound-engineering-plugin) 是一种实现参考，不是流程越多收益越大的证据。
 
 ## 9. 常见失败模式（结合官方建议按原因处理）
 
@@ -337,9 +337,9 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 - **执行准则**：
   1. 开工前先从历史上下文抽取出稳定的**持久目标与核心质量底线**；
   2. 对用户中途提到的实现手段、开源库或参数举例，先做最小代价探针验证或架构比对——若该路线已被实测证伪、或明显劣于更彻底的同目标路线（且在既有授权与预算内可逆），应**主动改用或推荐真正能达成最高质量的正解**，并客观汇报取舍依据；
-  3. 仅当改动会改变外部成本承诺、推翻用户显式拍板项、或存在多种难以逆转的美术取向分歧时，才带着最小探针结果与明确推荐选项发起决策对齐，不做盲目硬做。**[经验：原则细化]**
+ 3. 仅当改动会改变外部成本承诺、推翻用户显式拍板项、或存在多种难以逆转的美术取向分歧时，才带着最小探针结果与明确推荐选项发起决策对齐，不做盲目硬做。
 
-以上采用条件与 [03 的会话选择](03-context-engineering.md#3-会话层面的上下文管理)一致；官方的纠正次数是实践建议，不是错误根因或清空收益的证明。**[一手：最佳实践；经验：诊断边界]**
+以上采用条件与 [03 的会话选择](03-context-engineering.md#3-会话层面的上下文管理)一致；官方的纠正次数是实践建议，不是错误根因或清空收益的证明。
 
 ## 来源
 

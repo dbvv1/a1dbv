@@ -23,7 +23,7 @@
 
 **⛔ 不先装整套流程，也不把内部全绿当作发布许可。** 质量缺口具体到缺哪种观察后，再补对应能力，见 [05](05-skills-and-plugins.md)。
 
-**依据**：[一手] [Codex 模型](https://learn.chatgpt.com/docs/models)、[单次 CLI 覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config)、[Codex 命令](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[Claude CLI](https://code.claude.com/docs/en/cli-reference)、[Codex Plan 模式固定源码](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/collaboration-mode-templates/templates/plan.md)；[研究] 任务与验收设计、风险与撤回条件；[经验] 采用边界；核实 2026-10-20。
+**依据**： [Codex 模型](https://learn.chatgpt.com/docs/models)、[单次 CLI 覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config)、[Codex 命令](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[Claude CLI](https://code.claude.com/docs/en/cli-reference)、[Codex Plan 模式固定源码](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/collaboration-mode-templates/templates/plan.md)； 任务与验收设计、风险与撤回条件； 采用边界；核实 2026-10-20。
 
 ## 当前最高水平与本页修订
 
@@ -44,7 +44,7 @@ Willison 的 Battle Drones（10-20）使用 Opus 5.5／Claude Code Web Ultracode
 
 同一实践者用 Astra 实现生产博客功能（10-9）仍人工修订、读 PR 后部署；Battle Drones 的音频不适也靠试玩暴露。因此推荐属于**比较前沿后的条件默认**：扩大自主实现，按真实后果接收；当前跨任务最优与商业发行质量仍未知。详细比较与年初反例见[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
 
-**依据**：[社区：作者实践] Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)、[Astra 生产博客功能（10-9）](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)；[一手：团队自报] [Claude Code 团队 10-15 的代码评审实践](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Monzo 的 Chip](https://monzo.com/blog/building-agent-chip)、[Shopify Quick](https://shopify.engineering/quick)；[研究] 迁移判断与[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)；核实 2026-10-22。
+**依据**： Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)、[Astra 生产博客功能（10-9）](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)； [Claude Code 团队 10-15 的代码评审实践](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Monzo 的 Chip](https://monzo.com/blog/building-agent-chip)、[Shopify Quick](https://shopify.engineering/quick)； 迁移判断与[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)；核实 2026-10-22。
 
 ---
 
@@ -82,7 +82,7 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 - SWE-Marathon 的复合奖励、Frontier Code 的变异测试与 diff 裁判尝试评估可维护性；长期收益仍须后续修改与独立复现支持，不能从奖励形式推出。
 - “分钟级”一档里，Agent 会钻空子（改测试、跳过测试）。所以**测试代码本身要当作需求来审**。
 
-**依据**：[社区：原文] [Lilian Weng 的自我改进循环](https://lilianweng.github.io/posts/2026-07-04-harness/)；[社区：作者判断] [Dex 的长期质量解释](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)；[社区：原文转述] SWE-Marathon 与 Frontier Code 公开材料；[一手] [Anthropic 编译器报告](https://www.anthropic.com/engineering/building-c-compiler)、[METR 维护者研究](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)；[研究] 验证覆盖与可维护性边界；核实 2026-10-23。
+**依据**： [Lilian Weng 的自我改进循环](https://lilianweng.github.io/posts/2026-07-04-harness/)； [Dex 的长期质量解释](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； SWE-Marathon 与 Frontier Code 公开材料； [Anthropic 编译器报告](https://www.anthropic.com/engineering/building-c-compiler)、[METR 维护者研究](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)； 验证覆盖与可维护性边界；核实 2026-10-23。
 
 ---
 
@@ -92,7 +92,7 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 
 ### 现象
 - 指定 Python 任务／模型研究中，LLM 生成指令文件未显著提高成功率，成本增加 20% 以上；这不证明所有概览无效 → [03](03-context-engineering.md#22-指令文件到底有没有用研究证据)。
-- Systima 2026-07 实测中，Claude Code 2.1.207／Sonnet 4.5 的长指令和子 Agent 增加了累计输入；这是含缓存输入量，不是费用倍数。同文多步任务及换模型后有反例，须比较整项任务；该文为作者实测，2026-10-15 复核原文，未重跑。
+- Systima 2026-07 实测中，Claude Code 2.1.207／Sonnet 4.5 的长指令和子 Agent 增加了累计输入；这是含缓存输入量，不是费用倍数。同文多步任务及换模型后有反例，须比较整项任务。
 - 本仓库 E3 历史报告中，长文件增费，短文件提高补测试比例；内容、长度与测试位置同时变化，不能隔离长度因果。精简轨迹已补交，模型运行未独立重现 → [19](19-experiments.md#4-e3指令文件长短)。
 - Epic 用 3 个元工具提供几百个 Unreal 工具的搜索入口，意在缩小上下文、保持缓存命中 → [game-dev/01](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)。
 - 《Agents don't need memory, they need documentation》作者担心记忆召回不可控；这是自身产品经验，非独立对照。
@@ -122,7 +122,7 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 ### 边界
 窗口、缓存或模型变化后重比质量、检索与总费用；长窗口不保证信息有效，强模型也不使项目知识自动失效，见 [03](03-context-engineering.md#22-指令文件到底有没有用研究证据)。
 
-**依据**：[社区：作者实测] [Systima 的 Claude Code／OpenCode 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)（2026-07；2026-10-15 复核原文，未重跑）；[社区：原文] [Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)；[一手：PR] [Codex PR #18982](https://github.com/openai/codex/pull/18982)（首次发布版本未核实）；[研究] 机制判断与本仓 E3 历史报告（[19](19-experiments.md#4-e3指令文件长短)）；[经验] 建议；核实 2026-10-15。
+**依据**： [Systima 的 Claude Code／OpenCode 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)（2026-07）； [Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)； [Codex PR #18982](https://github.com/openai/codex/pull/18982)（首次发布版本未核实）； 机制判断与本仓 E3 历史报告（[19](19-experiments.md#4-e3指令文件长短)）； 建议；核实 2026-10-15。
 
 ---
 
@@ -153,7 +153,7 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 - Agent 可以帮助发现需求、比较方案和解释代码；人的取舍可从已有目标与反馈中取得，只有关键决定缺失时才需询问，不能把每次前置访谈设为必要步骤。
 - 前置设计本身也可能变成“瀑布”（见 [07 对 SDD 的批评](07-workflows.md#5-spec-驱动开发sdd)）。区别在于：设计文档要短，要配合垂直切片尽快落地验证。
 
-**依据**：[社区：原文] [Scale X 的审批统计](https://scalex.dev/blog/ai-agent-permissions-stats/)、[Dex 的软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)；[一手：厂商观察资料] [Faros 的 Acceleration Whiplash](https://www.faros.ai/research/ai-acceleration-whiplash)；[研究：原文] [Godot 贡献政策与执行](research/2026-10-13-godot-contribution-policy.md)、[BAML 的实施反馈纠正](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)、[08 的多 Agent 对照](08-multi-agent.md#1-证据)、[11 的生产力证据](11-community-pulse.md#4-生产力证据来源范围见各行)；[经验] 接收能力判断；核实 2026-10-23。
+**依据**： [Scale X 的审批统计](https://scalex.dev/blog/ai-agent-permissions-stats/)、[Dex 的软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； [Faros 的 Acceleration Whiplash](https://www.faros.ai/research/ai-acceleration-whiplash)； [Godot 贡献政策与执行](research/2026-10-13-godot-contribution-policy.md)、[BAML 的实施反馈纠正](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)、[08 的多 Agent 对照](08-multi-agent.md#1-证据)、[11 的生产力证据](11-community-pulse.md#4-生产力证据来源范围见各行)； 接收能力判断；核实 2026-10-23。
 
 ---
 
@@ -180,7 +180,7 @@ LLM 与人工审批都是**概率性过滤器**，重试可能暴露遗漏，成
 ### 边界
 确定性边界会降低便利性（比如出网白名单会挡住正常的依赖安装）。实践中是“**默认严格，按需打开**”，并把打开的记录留存下来。
 
-**依据**：[一手] [Wikimedia 的 OpenAI Agent 活动报告](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)、Unreal 官方 Skill 要求（[game-dev/01](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)）；[社区：原文] auto mode 绕过案例（[10](10-security.md)）；[研究] 概率性过滤与爆炸半径判断；核实 2026-10-23。
+**依据**： [Wikimedia 的 OpenAI Agent 活动报告](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)、Unreal 官方 Skill 要求（[game-dev/01](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)）； auto mode 绕过案例（[10](10-security.md)）； 概率性过滤与爆炸半径判断；核实 2026-10-23。
 
 ---
 
@@ -214,7 +214,7 @@ Clef 模型卡的概率来自 logits 经 softmax，校准训练不证明目标�
 
 Copilot HydraFusion（2026-09 研究预览）让便宜模型先做，再按质量门升级或交另一模型家族只读评审。分层仍增加启动、上下文、交接和整合成本；独立任务多也不保证划算，采用比较见 [08](08-multi-agent.md)。
 
-**依据**：[一手] [Clef 模型卡](https://huggingface.co/Cloudflare/clef)、[官方延迟测量](https://blog.cloudflare.com/clef-decision-models/)、GitHub Copilot HydraFusion Changelog（2026-09 研究预览）；[社区：原文／转述] [Lilian Weng 的 harness 预测](https://lilianweng.github.io/posts/2026-07-04-harness/)、Dex 与 OpenAI 的分享；[研究] 迁移判断与价格边界（2026-10-15 复核）；[经验] 采用判断；核实 2026-10-15。
+**依据**： [Clef 模型卡](https://huggingface.co/Cloudflare/clef)、[官方延迟测量](https://blog.cloudflare.com/clef-decision-models/)、GitHub Copilot HydraFusion Changelog（2026-09 研究预览）； [Lilian Weng 的 harness 预测](https://lilianweng.github.io/posts/2026-07-04-harness/)、Dex 与 OpenAI 的分享； 迁移判断与价格边界（2026-10-15 复核）； 采用判断；核实 2026-10-15。
 
 ---
 
@@ -257,14 +257,14 @@ flowchart LR
 
 **撤回点是维护负担，不是“有没有用新架构”。** 简单状态更新沿用 `useState`，需要集中状态但没有副作用编排时先比原生 `useReducer`，这也是 React 官方比较保留的轻路线。上述迁移实际涉及11文件；后续复杂度盘点仍列出复杂reducer，没有净工时对照。事件协议／执行器的维护超过后续修改收益时保局部方案，不照搬全仓迁移或阈值。
 
-**依据**：[一手：固定源码] Pocock 课程工具的 [10-06 #1816](https://github.com/mattpocock/course-video-manager/pull/1816)、[10-07 #1837](https://github.com/mattpocock/course-video-manager/pull/1837)、[10-16 #2296](https://github.com/mattpocock/course-video-manager/pull/2296)、[固定测试](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/diagram-playground-reducer.test.ts)、[执行层](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/use-diagram-playground-reducer.ts)、[#2302 复杂度盘点](https://github.com/mattpocock/course-video-manager/pull/2302)、[React 官方 useState／useReducer 比较](https://react.dev/learn/extracting-state-logic-into-a-reducer#comparing-usestate-and-usereducer)；[社区] [V2EX 过度设计讨论](https://www.v2ex.com/t/1250482)；[研究] 作者运行回执与固定测试（2026-10-23，未复跑应用）；核实 2026-10-23。
+**依据**： Pocock 课程工具的 [10-06 #1816](https://github.com/mattpocock/course-video-manager/pull/1816)、[10-07 #1837](https://github.com/mattpocock/course-video-manager/pull/1837)、[10-16 #2296](https://github.com/mattpocock/course-video-manager/pull/2296)、[固定测试](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/diagram-playground-reducer.test.ts)、[执行层](https://github.com/mattpocock/course-video-manager/blob/f2d49f22b7006785635ccc149acb3674120471d6/apps/local/app/features/diagrams/use-diagram-playground-reducer.ts)、[#2302 复杂度盘点](https://github.com/mattpocock/course-video-manager/pull/2302)、[React 官方 useState／useReducer 比较](https://react.dev/learn/extracting-state-logic-into-a-reducer#comparing-usestate-and-usereducer)； [V2EX 过度设计讨论](https://www.v2ex.com/t/1250482)； 作者运行回执与固定测试（2026-10-23，未复跑应用）；核实 2026-10-23。
 
 ### 推论
 1. **先补交付缺口**：复用目标、测试、反馈与状态；够用就继续交付，不因个案整体迁移工具，见 [18](18-team-adoption.md#1-先看结论)。
 2. **衡量结果**：看交付周期、缺陷与事故，不看 PR 数、行数或 token（“tokenmaxxing”见 [13](13-frontier-radar.md#1-时间线2026-年发生了什么)）。
 3. **检查可靠也不自动需要外层循环**：会话能连续完成就沿用；目标与授权明确却反复提前收尾，才试受限续接。缺目标、反馈或权限时先补缺口，见 [07](07-workflows.md#6-ralph-循环-)。lethain 的 RFC 与指标是其场景实现，不是统一准入文件。
 
-**依据**：[社区：原研究] Steam 披露组观察（[game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度)）；[一手：厂商观察资料；研究：边界] Faros 与 GitClear 指标（[09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）；[社区：原文] [Will Larson 的软件工厂实验](https://lethain.com/software-factory-experiment/)；[研究] 维护负担的条件假设；核实 2026-10-23。
+**依据**： Steam 披露组观察（[game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度)）； Faros 与 GitClear 指标（[09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）； [Will Larson 的软件工厂实验](https://lethain.com/software-factory-experiment/)； 维护负担的条件假设；核实 2026-10-23。
 
 ---
 
@@ -283,7 +283,7 @@ flowchart LR
 
 **生命周期决定维护投入。** 作者接受一次性初始导入依赖未文档化 API，而不是先建设长期同步系统。若任务后来变成持续同步、关键依赖或面向更多用户，就撤回这个一次性取舍，重新核稳定接口、恢复与权限；无需把临时脚本一律升级成平台。公开测试源码的覆盖与未执行范围见[证据记录](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核)。
 
-**依据**：[社区：作者实践] [Willison 博客的合入后修改](https://github.com/simonw/simonwillisonblog/commit/3d9a3c83ae0831cc1bebbd919e10cc2a3484b12d)、[一次性初始导入依赖的取舍讨论](https://github.com/simonw/simonwillisonblog/pull/719#discussion_r4226310667)；[研究] [长期任务证据记录](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核)；核实 2026-10-22。
+**依据**： [Willison 博客的合入后修改](https://github.com/simonw/simonwillisonblog/commit/3d9a3c83ae0831cc1bebbd919e10cc2a3484b12d)、[一次性初始导入依赖的取舍讨论](https://github.com/simonw/simonwillisonblog/pull/719#discussion_r4226310667)； [长期任务证据记录](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核)；核实 2026-10-22。
 
 ### 7.2 这条规则该放在哪一层？
 先按规则的用途选择，再确认真实覆盖（见规律二的表）：
@@ -308,7 +308,7 @@ flowchart LR
 - 改动影响权限、持久数据、接口或后续维护：结合运行证据看相关代码与消费者；是否追加独立评审按漏审风险决定，见 [09](09-review-and-quality.md#按风险选择评审层不默认逐层叠加)
 - 目标与验收已充分：允许 Agent 连续执行，避免重复确认；没有证据支持“不读代码”是所有团队的终点
 
-**依据**：[经验] 规则分层、并行判断与注意力分配建议；核实 2026-10-22。
+**依据**： 规则分层、并行判断与注意力分配建议；核实 2026-10-22。
 
 ---
 
@@ -328,7 +328,7 @@ flowchart LR
 
 单 Agent、少量说明与可靠反馈可以长期足够；复杂场景按同目标下的质量、人工、等待与后续修改成本选择组合。
 
-**依据**：[研究] 本仓 2026-10-13 成熟度路线修订；[社区] HumanLayer 个案（[Dex 复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)）；[经验] 按缺口选择；核实 2026-10-13。
+**依据**： 本仓 2026-10-13 成熟度路线修订； HumanLayer 个案（[Dex 复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)）； 按缺口选择；核实 2026-10-13。
 
 ---
 

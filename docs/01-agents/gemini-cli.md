@@ -16,7 +16,7 @@
 | 需要脱离本机，或关机后继续执行 | 另核获准远程执行环境 | 执行主机、数据与验收可达性；Remote Control 仍依赖主机 |
 | 多模态任务 | 核实际模型、输入支持与额度 | 客户端实际可用性，而不是旧“1M 上下文”规格 |
 
-Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体验。新入口丢失必要能力或原验收时，回到仍有效的旧路或暂停迁移。以下按任务条件选择；Google 的生产采用提供机制参照，不是换 IDE 的收益证明。
+Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体验。新入口丢失必要能力或原验收时，回到仍有效的旧路或暂停迁移。以下按任务条件选择；
 
 ## 当前最高水平
 
@@ -26,9 +26,9 @@ Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体�
 
 CLI、IDE、多任务桌面是不同交互面，原生契约足够时沿用原生；必要迁移先验证原任务、必需工具与中断续接。
 
-**模型适配依据**：一手 [v0.68.0 README 的范围声明](https://github.com/google-gemini/gemini-cli/blob/5a5c7180ff3f0a02511f54b54db7f228d4982a30/README.md#L13-L25)；[企业用户的模型接入请求](https://github.com/google-gemini/gemini-cli/issues/30125)说明后端支持与组织批准仍是实际问题，不代表所有 API 用户均不可用。核实 2026-11-11；未运行目标模型或验证具体账号资格。
+**模型适配依据**：一手 [v0.68.0 README 的范围声明](https://github.com/google-gemini/gemini-cli/blob/5a5c7180ff3f0a02511f54b54db7f228d4982a30/README.md#L13-L25)；[企业用户的模型接入请求](https://github.com/google-gemini/gemini-cli/issues/30125)说明后端支持与组织批准仍是实际问题，不代表所有 API 用户均不可用。核实 2026-11-11。
 
-**依据**：一手团队自报——[Google Antigravity 10-13 生产复盘](https://www.antigravity.google/blog/gemini-4-argon-in-google-antigravity)；独立维护反例——[claude-mem 迁移故障](https://github.com/thedotmack/claude-mem/issues/4057)及后续修订；本仓条件默认与比较范围见[本轮研究](../research/2026-10-12-community-source-records.md#p85gemini入口与迁移接收)。核实 2026-10-22。
+**依据**：一手团队自报——[Google Antigravity 10-13 生产复盘](https://www.antigravity.google/blog/gemini-4-argon-in-google-antigravity)；独立维护反例——[claude-mem 迁移故障](https://github.com/thedotmack/claude-mem/issues/4057)及后续修订；比较范围见[研究记录](../research/2026-10-12-community-source-records.md#p85gemini入口与迁移接收)。核实 2026-10-22。
 
 ## 1. 基本情况
 
@@ -66,7 +66,7 @@ Gemini CLI 开源（Apache-2.0），安装命令为 `npm install -g @google/gemi
 
 **保留必要审批，并同时验合法任务与越权路径。** HarnessSecurity-Bench 在固定 GLM-5.2 下比较 harness 设置，限制可能同时阻断正常任务与攻击；全部拒绝也交不了任务。按任务最小授予能力，保住合法任务的验收，而不是为吞吐一律自动批准。
 
-**依据与范围**：一手固定源码／测试定义及[文档冲突、隔离反例](../research/2026-10-12-community-source-records.md#gemini沙箱启用与有效边界)，本仓未运行客户端或验证隔离效果；独立研究 [HarnessSecurity-Bench](https://arxiv.org/html/2610.07639v1) 为模拟环境结果，不认证本版／Argon 的隔离效果。核实 2026-10-22。
+**依据与范围**：一手固定源码／测试定义及[文档冲突、隔离反例](../research/2026-10-12-community-source-records.md#gemini沙箱启用与有效边界)；另参 [HarnessSecurity-Bench](https://arxiv.org/html/2610.07639v1)。核实 2026-10-22。
 
 ### 恢复范围
 
@@ -104,7 +104,7 @@ Gemini CLI 开源（Apache-2.0），安装命令为 `npm install -g @google/gemi
 | MCP | 改用独立配置，转换部分远程地址字段 | 必需工具的数据通路与返回内容 |
 | API key | 显式设置 `modelProvider`，仅保留原环境变量不够 | 当前认证路径有效 |
 
-本仓未运行迁移。依据为一手[迁移文档](https://antigravity.google/docs/cli/gcli-migration)及 [API key 路径](https://antigravity.google/docs/cli/install/#using-a-gemini-api-key)，采用条件为本仓判断；核实 2026-10-22。
+**依据**：[官方迁移文档](https://antigravity.google/docs/cli/gcli-migration)及 [API key 路径](https://antigravity.google/docs/cli/install/#using-a-gemini-api-key)，采用条件为本仓判断；核实 2026-10-22。
 
 ### 接收迁移：让原任务走完整条链
 

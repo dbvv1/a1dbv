@@ -14,7 +14,7 @@
 | 需要共同分发多个组件 | 🧪 才用插件，按实际工具、Hook、进程与权限核查 | 只需一份资料就不引入整包维护。 |
 | 想判断某个扩展是否值得保留 | ✅ 看实际任务结果，不按安装量 | 比较同题有／无补充的质量、必要行为、等待与人工处理；收益抵不过新增成本就撤回。当前跨模型净收益未知。 |
 
-**依据**：[经验] 本仓 2026-09／10 强模型代际复核（前两条为确认与修订，保留判断为确认）；插件一条为 2026-10 宿主工程默认，非模型效果结论；核实 2026-10-24。
+**依据**： 本仓 2026-09／10 强模型代际复核（前两条为确认与修订，保留判断为确认）；插件一条为 2026-10 宿主工程默认，非模型效果结论；核实 2026-10-24。
 
 ## 当前最高水平：补决策知识，还是给强模型多加流程？
 
@@ -34,7 +34,7 @@ Vercel John Phamous 的 6 月 25 日产品设计实践补代码里没有的产�
 
 Agent 负责按任务取资料并实现，人判断产品标准和实际使用结果；若错误来自运行能力缺失，先修环境，文字配方不能替代工具。详细比较见 §2.5 与[技能代际复核记录](research/2026-10-13-domain-skill-contract.md#p52技能代际复核)。
 
-**依据**：[一手] OpenAI 9 月 11 日 [Astra 复盘](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)、Vercel 6 月 25 日[产品设计实践](https://vercel.com/blog/teaching-agents-product-design-at-vercel)、Vercel 1 月 [Next.js 同题评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)；[研究] 迁移判断；[经验] 比较后的条件默认；核实 2026-10-21。
+**依据**： OpenAI 9 月 11 日 [Astra 复盘](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)、Vercel 6 月 25 日[产品设计实践](https://vercel.com/blog/teaching-agents-product-design-at-vercel)、Vercel 1 月 [Next.js 同题评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)； 迁移判断； 比较后的条件默认；核实 2026-10-21。
 
 ## 1. Agent Skills 规范要点
 
@@ -61,7 +61,7 @@ skill-name/            # 目录名必须与 name 字段一致
 
 **宿主扩展不是规范的可移植部分。** Claude Code 的手动触发、子 Agent、路径匹配、动态 shell 和 Hook 字段须按当前宿主文档核对，不把字段名复制到其他产品就当生效。安装前的重点是下一节的权限与执行阶段，不必预装整套扩展。
 
-**依据**：[一手] Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)；[经验] 选择重点；核实 2026-10-22。
+**依据**： Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)； 选择重点；核实 2026-10-22。
 
 ### 能加载，不等于权限语义可移植
 
@@ -72,9 +72,9 @@ skill-name/            # 目录名必须与 name 字段一致
 - **Codex 0.162.1 的反例**：固定提交 `092d3acd6bec3e3a14bdc7e7a2810ab628ab759d` 的 Skill 元数据解析器没有把 `allowed-tools` 转为工具授权；其 Unix zsh-fork 测试另明确，`agents/openai.yaml` 的文件写权限声明不扩大当前轮次的 workspace-write 沙箱。二者不是同一个字段，也不能外推所有执行后端；采用时核实际轮次权限，不照搬 Claude 的预授权写法。解析器、测试与边界见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)。
 - **OpenCode 的具体反例**：v1.19.0（提交 `733b2c627e5aec39cb33cc22373bdce33053ef2c`）CLI 的 Skill 加载器只把名称、描述、位置、正文存入 Skill 信息，没有把 `allowed-tools` 转为权限；Skill 工具另以技能名请求 `skill` 权限后返回内容。对应测试检查了加载请求和返回内容，不能据此宣称正文里的后续工具调用已获准或被限制。此处是发布版本源码／测试阅读，没有运行该客户端，也不外推到插件或其他版本。
 
-**最小核对：固定客户端版本，分别记录“能发现 / 能加载 / 调用者是谁 / 工具实际允许或拒绝什么”。** 离线检查可列出模板中的权限字段、Hook 和动态命令，并核对目标版本的解析与调用路径；这只证明检查了声明和源码。真正的允许／拒绝行为需另在获授权的隔离环境验证；本仓未运行该验证，也不新增模拟宿主来冒充兼容性测试。
+**最小核对：固定客户端版本，分别记录“能发现 / 能加载 / 调用者是谁 / 工具实际允许或拒绝什么”。** 离线检查可列出模板中的权限字段、Hook 和动态命令，并核对目标版本的解析与调用路径；实际允许／拒绝行为仍需在目标版本的隔离环境中复核。
 
-**依据**：[一手] [Agent Skills 规范 allowed-tools 字段](https://agentskills.io/specification#allowed-tools-field)、[Claude Code 预授权说明](https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill)与[注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、Codex 0.162.1 固定提交源码与测试、[OpenCode v1.19.0 加载器](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/src/skill/index.ts)、[Skill 工具](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/src/tool/skill.ts)与[对应测试](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/test/tool/skill.test.ts)；[经验] 设计建议、验证边界；核实 2026-10-22。
+**依据**： [Agent Skills 规范 allowed-tools 字段](https://agentskills.io/specification#allowed-tools-field)、[Claude Code 预授权说明](https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill)与[注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、Codex 0.162.1 固定提交源码与测试、[OpenCode v1.19.0 加载器](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/src/skill/index.ts)、[Skill 工具](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/src/tool/skill.ts)与[对应测试](https://github.com/anomalyco/opencode/blob/733b2c627e5aec39cb33cc22373bdce33053ef2c/packages/opencode/test/tool/skill.test.ts)； 设计建议、验证边界；核实 2026-10-22。
 
 ## 2. 写好 Skill：明确增量与触发边界
 
@@ -86,7 +86,7 @@ skill-name/            # 目录名必须与 name 字段一致
 
 **✅ 会替换现有依赖或配置时，把互斥前提放在操作入口，详细配方仍按需读取。** 在安装／迁移规则旁写清先检查什么、冲突时保留什么；多个入口可能相互替换时，两边都检查。YugabyteDB 的 YSQL／RAG Skill 修订把包冲突条件从按需参考移到正文，又补了反方向的故障排查入口，见[固定补丁与反证](research/2026-10-13-domain-skill-contract.md#互斥依赖短契约应放在哪个入口)。这不要求每项操作都停下求批准；已有授权与兼容路径明确时照常执行。
 
-**依据**：[一手] Agent Skills 仓库[创建与评估指南](https://github.com/agentskills/agentskills/tree/69ef37e9424c0a7ea9dd2293b559e43ec8176379/docs/skill-creation)、[Claude Code 触发契约](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)、YugabyteDB 固定修订（2026-10-17 UTC+8）；[经验] 采用建议、工程建议、采用判断；核实 2026-10-22。
+**依据**： Agent Skills 仓库[创建与评估指南](https://github.com/agentskills/agentskills/tree/69ef37e9424c0a7ea9dd2293b559e43ec8176379/docs/skill-creation)、[Claude Code 触发契约](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)、YugabyteDB 固定修订（2026-10-17 UTC+8）； 采用建议、工程建议、采用判断；核实 2026-10-22。
 
 ### 已有多个 Skill：在原组合里验新增收益
 
@@ -96,7 +96,7 @@ skill-name/            # 目录名必须与 name 字段一致
 
 [同装冲突研究与评估设计](research/2026-10-13-domain-skill-contract.md#同装-skill先保实际组合再验独有约束)提供反例与分组依据；相似度工具只用于筛选待查组合，原生工具或人工少量核对足够时不另装评测框架。
 
-**依据**：[研究／经验] 同装冲突研究与评估设计（2026-10-23）；核实 2026-10-23。
+**依据**： 同装冲突研究与评估设计（2026-10-23）；核实 2026-10-23。
 
 ### 先检查加载时执行，再决定是否自动触发
 
@@ -104,15 +104,15 @@ skill-name/            # 目录名必须与 name 字段一致
 
 Skill frontmatter 的 Hook 在调用时注册，后续匹配事件仍可能执行至会话结束；`once: true` 在首次成功后移除，不等于首次尝试后移除。Subagent Hook 的寿命则限该子 Agent。因而一次手动调用后，不能把下一轮当成没有扩展影响；试用退出时应移除对应配置并在干净会话核验。具体事件／匹配与沙箱边界沿用 [06](06-hooks-and-guardrails.md)，不是所有事件都会触发。
 
-**依据**：[一手] [Claude Code 注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、[Hook 生命周期](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents)；[经验] 选择建议、撤回建议；核实 2026-10-22。
+**依据**： [Claude Code 注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、[Hook 生命周期](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents)； 选择建议、撤回建议；核实 2026-10-22。
 
 ### 会话内改 Skill：刷新目录后，再调用新配方
 
 **先用原生刷新，不为每次改正文重启会话。** 非 bare 会话会监听启动时已存在的个人／项目／`--add-dir` 下 `.claude/skills/`，仅覆盖 `SKILL.md` 文本；若顶层 `.claude/skills/` 是会话启动后才建，执行 `/reload-skills`，之后该目录每次改动也再次执行。用 `/skills` 核目标，再在消息开头显式 `/技能名` 调用，并核新版关键步骤。
 
-**发现刷新不等于替换旧对话。** 已载入正文保留在上下文，不会每轮重读；不要仅凭“文件已改”就认为后续采用新版。若同一目录也是插件，改 hooks、MCP、agents 或 output-styles 要用 `/reload-plugins`，不是只刷新 Skill。具体安装反例与范围见[研究记录](research/2026-10-13-domain-skill-contract.md#会话内改-skill刷新与正文生命周期)；本仓未运行原生客户端。
+**发现刷新不等于替换旧对话。** 已载入正文保留在上下文，不会每轮重读；不要仅凭“文件已改”就认为后续采用新版。若同一目录也是插件，改 hooks、MCP、agents 或 output-styles 要用 `/reload-plugins`，不是只刷新 Skill。具体安装反例与范围见[研究记录](research/2026-10-13-domain-skill-contract.md#会话内改-skill刷新与正文生命周期)。
 
-**依据**：[一手] [Claude Code 会话内改 Skill](https://code.claude.com/docs/en/skills#edit-a-skill-during-a-session)、[Skill 正文生命周期](https://code.claude.com/docs/en/skills#skill-content-lifecycle)（2026-10-23）；[经验] 操作选择；核实 2026-10-23。
+**依据**： [Claude Code 会话内改 Skill](https://code.claude.com/docs/en/skills#edit-a-skill-during-a-session)、[Skill 正文生命周期](https://code.claude.com/docs/en/skills#skill-content-lifecycle)（2026-10-23）； 操作选择；核实 2026-10-23。
 
 ## 2.5 Codex：Skill 应补什么，又可能增加什么
 
@@ -135,7 +135,7 @@ Next.js 的公开三臂定义使用同一包与任务；关键迁移事实及基
 
 **“是否真的有用”还要检查运行环境。** 官方合作示例中，独立工具循环与 Codex 收到的 server instructions 不同，结果也不同；但其评分器又漏检答案数值和调用顺序。已重评记录并运行定向反例，见 [插件评估核对](research/2026-10-11-codex-cookbook.md#5-插件评估真实环境更有意义但评分器仍要核查)。✅ 验证实际安装与行为，不只拿 Skill 文本单独问模型打分。
 
-**依据**：[一手] OpenAI [skill-creator](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.system/skill-creator/SKILL.md)（固定提交，2026-10-10 读取）、[gh-fix-ci](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci/SKILL.md)、[using-superpowers](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/using-superpowers/SKILL.md)、Next.js 三臂定义与源码；[一手／社区] Superpowers 文档评审循环的撤回与按需保留；[研究] 配置分析（未测延迟）、证据边界；[经验] 累计采用判断（2026-10-14）、采用判断（2026-10-13）；核实 2026-10-22。
+**依据**： OpenAI [skill-creator](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.system/skill-creator/SKILL.md)（固定提交，2026-10-10 读取）、[gh-fix-ci](https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci/SKILL.md)、[using-superpowers](https://github.com/obra/superpowers/blob/bb92a77741419a4ab5f06e711a283343f1ada0c3/skills/using-superpowers/SKILL.md)、Next.js 三臂定义与源码； Superpowers 文档评审循环的撤回与按需保留； 配置分析（未测延迟）、证据边界； 累计采用判断（2026-10-14）、采用判断（2026-10-13）；核实 2026-10-22。
 
 ### 随依赖交付窄Skill：先定位，再验实际功能
 
@@ -143,7 +143,7 @@ Next.js 的公开三臂定义使用同一包与任务；关键迁移事实及基
 
 包里的`library_version`仍写1.171.15：随包交付能缩短定位路径，不能替代当前接口与行为核对。仅一次任务可直接读包内文件；已知官方资料足够就沿用，不为加载而加hooks。需要多包管理再用CLI，从实际消费者目录解析，并只采纳本题需要的来源。
 
-**依据**：[本仓实试] TanStack Intent 0.5.6、router-core 1.171.39（2026-10-23）；[一手／研究] [TanStack 官方维护边界](https://tanstack.com/blog/intent-0.5-skills-you-can-maintain)；核实 2026-10-23。
+**依据**： TanStack Intent 0.5.6、router-core 1.171.39（2026-10-23）； [TanStack 官方维护边界](https://tanstack.com/blog/intent-0.5-skills-you-can-maintain)；核实 2026-10-23。
 
 ### 缺执行顺序时，补程序知识而非概览
 
@@ -157,7 +157,7 @@ Agent提炼程序卡并核查来源，人判断目标行为及风险；按上面
 
 **从历史运行提炼Skill时，保留结果及其验收依据。** 让Agent区分已成立的步骤、失败尝试和待验证经验；失败轨迹可留下反例或恢复线索，其中的有效步骤也须按证据复用，不能把整段经历当成功配方。结果未知就先不升为默认。依据是[混合轨迹的旧代受控比较](research/2026-10-13-domain-skill-contract.md#p81运行经验提炼保留结果证据)，不是当前强模型自动维护Skill的收益证明。
 
-**依据**：[研究] [Code2Skill §5.4](https://arxiv.org/html/2609.05571v1#S5.S4)（计划／评审接入线索，非插入点纯消融，未测当前 Astra／5.5；[固定实现与采用限制](research/2026-10-13-domain-skill-contract.md#p72审计补强程序卡放在能用它的地方)）、混合轨迹的旧代受控比较；[经验] 条件默认、采用判断；核实 2026-10-22。
+**依据**： [Code2Skill §5.4](https://arxiv.org/html/2609.05571v1#S5.S4)（计划／评审接入线索，非插入点纯消融，未测当前 Astra／5.5；[固定实现与采用限制](research/2026-10-13-domain-skill-contract.md#p72审计补强程序卡放在能用它的地方)）、混合轨迹的旧代受控比较； 条件默认、采用判断；核实 2026-10-22。
 
 ### 领域增量：输入形状和状态寿命比“再检查一次”具体
 
@@ -169,7 +169,7 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 **✅ 比较依赖扫描结果前，先固定扫描器版本、数据库快照和验收口径。** SkillsBench 同题公开运行中，有 Skill 的命令显式跳过 DB 更新，无 Skill 的 `--offline-scan` 仍下载了新库；两者扫描器版本也不同。先尝试对应版本的精确参数或窄约束；它们满足任务时，不必据奖励差异增加整套 Skill。官方参数区分、运行产物与重复记录见[扫描运行复核](research/2026-10-13-domain-skill-contract.md#依赖扫描先锁外部数据和判定身份)。
 
-**依据**：[一手] Cloudflare 官方 Durable Objects Skill 与聊天室迁移源码、Seedkit 配方与生成产物、SkillsBench 公开运行与官方源码；[研究] 10 项零成本表达式实测、依赖扫描采用判断（2026-10-17 UTC+8）；[经验] 采用建议；核实 2026-10-22。
+**依据**： Cloudflare 官方 Durable Objects Skill 与聊天室迁移源码、Seedkit 配方与生成产物、SkillsBench 公开运行与官方源码； 10 项零成本表达式实测、依赖扫描采用判断（2026-10-17 UTC+8）； 采用建议；核实 2026-10-22。
 
 ### 框架反馈已经可执行时，先让知识进入改法
 
@@ -177,7 +177,7 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 这里增强的是Agent获得可执行领域反馈并正确取舍的能力，不是“多给资料”本身。该官方合成题尚未验证软导航、浏览器锁或模型增益；完整Skill是否有额外收益仍需真实缺口，不能从一次框架构建通过推断。
 
-**依据**：[一手／本仓实试] Next.js 官方 040 任务与 16.4.3 构建（2026-10-24，真实构建 1→0）；[研究] 选择与边界；核实 2026-10-24。
+**依据**： Next.js 官方 040 任务与 16.4.3 构建（2026-10-24，真实构建 1→0）； 选择与边界；核实 2026-10-24。
 
 ### 原生文件对象：补创建配方，不重复安装已有工具
 
@@ -185,7 +185,7 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 开发导出功能时，先找项目已有生成器或目标应用验证过的模板；没有时才🧪试用对应格式／版本的窄参考，并在目标客户端验收实际操作。文件结构往返不能代替目标客户端实测；若只需静态结果或原生 Agent 加资料链接即可稳定交付，就撤回额外 Skill。
 
-**依据**：[一手] SkillsBench 任务与源码；[研究] 原生对象程序实测；[经验] 本仓库采用判断；核实 2026-10-22。
+**依据**： SkillsBench 任务与源码； 原生对象程序实测； 本仓库采用判断；核实 2026-10-22。
 
 ## 3. 插件与市场
 
@@ -202,7 +202,7 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 完整方法论插件的入口控制与撤回证据由 [24](24-community-workflows.md#本仓库判断强-agent-的默认基线应更轻)维护；验证回执是否可复用见 [21](21-agent-patterns.md#验证回执能复用什么)。这里不再重复推荐名单，也不把单个机制可借鉴写成整包应安装。
 
-**依据**：[一手] [Claude Code 插件清单](https://code.claude.com/docs/en/plugins-reference)、[OpenAI 插件打包契约](https://developers.openai.com/plugins/build/plugins)、Claude Code 插件 LSP 机制；[经验] 采用判断；核实 2026-10-22。
+**依据**： [Claude Code 插件清单](https://code.claude.com/docs/en/plugins-reference)、[OpenAI 插件打包契约](https://developers.openai.com/plugins/build/plugins)、Claude Code 插件 LSP 机制； 采用判断；核实 2026-10-22。
 
 ### 安装前分清信任对象
 
@@ -210,7 +210,7 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中的非托管 Hook，须审查并信任当前定义；脚本还必须存在于执行环境，网页安装不等于部署脚本。**因此需要 Hook 才成立的工作流，不能只见安装成功就投入使用。**
 
-**依据**：[一手] [OpenAI Hook 信任与执行位置](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks)；[经验] 采用判断；核实 2026-10-22。
+**依据**： [OpenAI Hook 信任与执行位置](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks)； 采用判断；核实 2026-10-22。
 
 ## 3.5 跨平台复用：保留配方，重新核对执行契约
 
@@ -222,7 +222,7 @@ OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中�
 
 以上是工程选择。**关键局限**：迁移契约证明需要改造，不证明改造后的行为与原宿主等价；引擎专有 Skill 的执行能力另见[引擎接入](../domains/game-dev/01-engine-integration.md)。
 
-**依据**：[一手] OpenAI [Claude 插件迁移契约](https://developers.openai.com/plugins/guides/submit-claude-plugin)；[经验] 迁移选择（2026-10-15 UTC+8）；核实 2026-10-15。
+**依据**： OpenAI [Claude 插件迁移契约](https://developers.openai.com/plugins/guides/submit-claude-plugin)； 迁移选择（2026-10-15 UTC+8）；核实 2026-10-15。
 
 ## 4. Skill、MCP、Subagent、Hook、CLAUDE.md 怎么选
 
@@ -231,7 +231,7 @@ OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中�
 | 你遇到的情况 | 加什么 |
 |---|---|
 | 反复遗漏、且所有相关任务都适用的项目约定 | 先排除过期或错误资料，再在 CLAUDE.md / AGENTS.md 加一条并指向权威来源 |
-| 只是反复输入几条短提示 | 先复用普通提示；Codex CLI 0.164.0 可试[原生预设](01-agents/codex.md#少量重复提示先用原生预设)，不为粘贴便利创建 Skill（客户端未试用） |
+| 只是反复输入几条短提示 | 先复用普通提示；Codex CLI 0.164.0 可试[原生预设](01-agents/codex.md#少量重复提示先用原生预设)，不为粘贴便利创建 Skill |
 | 重复任务需要仓库没有的领域配方或经过验证的资源 | **窄 Skill**；已有文档、脚本或模板可直接复用时，只加入口 |
 | 总在从浏览器复制 Agent 看不到的数据 | **MCP**（或 CLI） |
 | 同名符号多，需要确认语义引用，现有搜索难以消歧 | 先用现有 **IDE／LSP**；缺少时再评估插件，并核对会话支持与项目解析 |
@@ -242,9 +242,9 @@ OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中�
 
 工具类别参考 Claude Code 官方文档《Extend Claude Code》；表中的选择条件是本仓库建议，尤其前两项按信息缺口与复用价值判断，不按固定出错或粘贴次数触发。
 
-**Claude Code 的自定义 style 不只是改格式**：在完整 system prompt 下，它默认移除内建软件工程指令这一节；仍要做编程任务时，设 `keep-coding-instructions: true` 并核对当前 prompt 模式，短 system prompt 下该字段无效。内置 Concise（v2.1.237+）保留工程指令，可避免只为简短回答而改变这一部分。Style 作用于主会话及继承全历史的 conversation fork，普通子 Agent 不继承；它不替代权限控制，也不保证遵从。无需为使用 style 一律切换完整 prompt；原文与边界见[研究记录](research/2026-10-10-audit.md#s2b--2026-10-16-output-style-的编程指令边界)，核实于 2026-10-16（UTC+8），未运行客户端。
+**Claude Code 的自定义 style 不只是改格式**：在完整 system prompt 下，它默认移除内建软件工程指令这一节；仍要做编程任务时，设 `keep-coding-instructions: true` 并核对当前 prompt 模式，短 system prompt 下该字段无效。内置 Concise（v2.1.237+）保留工程指令，可避免只为简短回答而改变这一部分。Style 作用于主会话及继承全历史的 conversation fork，普通子 Agent 不继承；它不替代权限控制，也不保证遵从。无需为使用 style 一律切换完整 prompt；原文与边界见[研究记录](research/2026-10-10-audit.md#s2b--2026-10-16-output-style-的编程指令边界)，核实于 2026-10-16（UTC+8）。
 
-**依据**：[一手] Claude Code《Extend Claude Code》与 Output style 官方契约（2026-10-16 UTC+8）；[经验] 选择建议、采用判断；核实 2026-10-16。
+**依据**： Claude Code《Extend Claude Code》与 Output style 官方契约（2026-10-16 UTC+8）； 选择建议、采用判断；核实 2026-10-16。
 
 ## 来源
 

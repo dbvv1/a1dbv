@@ -14,7 +14,7 @@
 
 **✅ 已知修改位置，先定点读原文；大批量事实定位才试摘要委派。** 摘要帮 Agent 缩小候选，不能独自承担并发约束判断或编辑依据；先确认委派成功且答案可回查，再比较节省。强制摘要路由暂不默认安装，见 [§2.6](#26-大文件先定点原文还是摘要委派)。
 
-**依据**：[一手] Claude Code／Codex 命令契约、近期团队实践；[经验] 采用判断、条件默认；核实 2026-10-24。
+**依据**： Claude Code／Codex 命令契约、近期团队实践； 采用判断、条件默认；核实 2026-10-24。
 
 ## 当前最高水平与比较范围
 
@@ -26,7 +26,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **大文件委派仍是候选优化，不是当前代际胜出方案。** 下文把近期原生按需读取与 Spotify 的摘要路由放在同一读者任务下比较；后者使用旧工作模型，公开复测还暴露宿主协议和路径解析维护成本。最优总投入未知，现有 gap1 保持条件范围，详见[固定证据链](research/2026-10-13-context-tool-choice.md#p73定点原文与摘要委派)。
 
-**依据**：[一手] Cursor 团队自报（[博文](https://cursor.com/blog/improved-token-efficiency)）、OpenAI 厂商实践（[博文](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)）；[研究] AGENTS.md v3 与代际比较、Spotify 公开实践及公开复测；核实 2026-10-21。
+**依据**： Cursor 团队自报（[博文](https://cursor.com/blog/improved-token-efficiency)）、OpenAI 厂商实践（[博文](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)）； AGENTS.md v3 与代际比较、Spotify 公开实践及公开复测；核实 2026-10-21。
 
 ## 1. 原理与使用边界
 
@@ -44,13 +44,13 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 | **结构化笔记** | 把进度和决策写到上下文之外的文件 | `PROGRESS.md`、feature 清单（JSON） |
 | **子 Agent** | 隔离专项工作的过程输出；是否继承历史取决于宿主与启动方式 | 有独立调查才拆，返回结论、依据和未解决项；不为节省上下文强制每次探索都委派 |
 
-**依据**：[一手] Anthropic《Effective context engineering》（[原文](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)）；[经验] 采用边界；核实 2026-10-24。
+**依据**： Anthropic《Effective context engineering》（[原文](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)）； 采用边界；核实 2026-10-24。
 
 ## 2. 指令文件：CLAUDE.md / AGENTS.md / 规则文件
 
-**保留能减少定位或集成错误的信息，不按“代码可推知”一刀切删除。** Cloudflare Workers SDK 用短表导航任务目录，将版本交回 `package.json`，跨工具功能需检查 Miniflare、Wrangler、Vite、Vitest，并先跑最小相关测试。可借鉴“定位入口 + 行为边界”，不复制目录树与配置值；[固定源码对照](collaboration/reviews/2026-10-13-331e093.md#新增来源怎样改变模板建议)只证明项目已采用，不证明模型收益。
+**保留能减少定位或集成错误的信息，不按“代码可推知”一刀切删除。** Cloudflare Workers SDK 用短表导航任务目录，将版本交回 `package.json`，跨工具功能需检查 Miniflare、Wrangler、Vite、Vitest，并先跑最小相关测试。可借鉴“定位入口 + 行为边界”，不复制目录树与配置值。
 
-**依据**：[一手] Cloudflare Workers SDK 源码与文档；[经验] 采用判断；核实 2026-10-13。
+**依据**： Cloudflare Workers SDK 源码与文档； 采用判断；核实 2026-10-13。
 
 ### 2.1 各工具的加载规则（[一手]）
 
@@ -72,7 +72,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)；多工具生成配置可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成后仍须在目标客户端核对加载。
 
-**依据**：[一手] [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README；[本仓已接收调查] [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25，复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果）；[经验] 建议；核实 2026-10-24。
+**依据**： [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README； [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25，复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果）； 建议；核实 2026-10-24。
 
 ### 2.2 指令文件到底有没有用？（研究证据）
 
@@ -97,7 +97,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **本仓历史实验支持保留项目测试命令与必要约束，不支持按长度裁剪指令。** E3 改变的是仓库 `CLAUDE.md` 的内容与长度，不是每次任务的说明写法。同一简单 bug 的 27 次日志均报告通过；无文件、短文件、长文件组新增测试分别为 2/9、9/9、8/9，不能把新增行为当作有效回归通过率。公开产物已补交，部分逐轮有效性证据仍缺；内容与长度同时变化，不能据此判断短任务说明优于结构化说明。统计、设置与证据范围见 [19 §4](19-experiments.md#4-e3指令文件长短)。
 
-**依据**：[研究：原文] [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828)、表内各研究的复查记录与公开数据；[经验：历史实测] 本仓历史实验；[经验] 建议；核实 2026-10-24。
+**依据**： [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828)、表内各研究的复查记录与公开数据； 本仓历史实验； 建议；核实 2026-10-24。
 
 ### 2.3 写什么、不写什么（官方最佳实践 [一手]）
 
@@ -138,7 +138,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 | **初始化化石** | `/init` 生成后从没改过 | 事实改变、评审发现缺失约束或出现可定位失败时修订；不以错误次数定门槛 |
 | **指令冲突** | 前后矛盾 | 定期通读，用 `/doctor prompt-audit` 或社区 linter（agnix、ctxlint）检查 |
 
-**依据**：[研究：原文] [arXiv 2606.15828](https://arxiv.org/abs/2606.15828)；核实 2026-10-24。
+**依据**： [arXiv 2606.15828](https://arxiv.org/abs/2606.15828)；核实 2026-10-24。
 
 ### 2.4 大仓库 / Monorepo（Claude Code 配置及检索选择）
 
@@ -174,7 +174,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **本次接收依据**：[本仓实试与原文消费](research/2026-10-22-frontier-trials.md#qmd-hybrid-intake)；核实 2026-10-25。
 
-**依据**：[一手] Claude Code 权限契约、Aider 固定测试与 clangd 读取来源；[社区] fullsend-ai 补丁与复测（2026-10-18 UTC+8）；[经验] 选型判断；本仓 QMD 2.8.3 实试（未测模型收益）；核实 2026-10-24。
+**依据**： Claude Code 权限契约、Aider 固定测试与 clangd 读取来源； fullsend-ai 补丁与复测（2026-10-18 UTC+8）； 选型判断；本仓 QMD 2.8.3 实试（未测模型收益）；核实 2026-10-24。
 
 ### 2.5 跨文件符号检索：何时补 Serena
 
@@ -188,7 +188,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **原生查询有、封装工具却漏掉时，先查过滤层。** 在相同文件状态和配置下对照调用点；原生 LSP 已找到时，核封装版本与过滤规则，临时沿用已核验的原生结果，不盲目扩上下文或重建索引。Serena 曾误过滤同名调用者，修复进入 v2.0.0。详见[Gleam 报告与回归机制](research/2026-10-13-context-tool-choice.md#serena原生引用存在但封装过滤漏掉)。
 
-**依据**：[一手] [Serena README](https://github.com/oraios/serena/blob/main/README.md) 与版本契约、gopls 引用查询范围（2026-10-17 UTC+8）；[社区] Serena C++ 反馈、Java 多模块报告、Gleam 回归；[本仓实试] Python/Jedi（2026-10-24）；[经验] 选择；核实 2026-10-24。
+**依据**： [Serena README](https://github.com/oraios/serena/blob/main/README.md) 与版本契约、gopls 引用查询范围（2026-10-17 UTC+8）； Serena C++ 反馈、Java 多模块报告、Gleam 回归； Python/Jedi（2026-10-24）； 选择；核实 2026-10-24。
 
 #### 用在真实修改：分清同名后端，再保原生路径
 
@@ -196,7 +196,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 真正改变选择的是：ujson 会静默变浮点数，而 msgspec 已能原生编码精确字符串。前者补字符串编码，后者只补结构化；动态注册最终选了哪个 hook，另用实际后端及 `get_dumps_hook` 验收。静态定位不是运行时调用图，也不证明比 rg 更快。
 
-**依据**：[本仓实试] cattrs-decimal 确定性示范（2026-10-23）；[一手] msgspec 源码；核实 2026-10-24。
+**依据**： cattrs-decimal 确定性示范（2026-10-23）； msgspec 源码；核实 2026-10-24。
 
 #### 从查符号到按符号编辑
 
@@ -210,7 +210,7 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 历史适配问题仍按后端核对：Windows 初始化反例不能靠关闭防护解决；main 能力与 v1.7/v2 许可不可混用，本地索引返回的代码仍进入模型上下文。
 
-**依据**：[本仓实试] Serena 2.1.0 Python/Jedi 符号编辑（2026-10-24）；[一手／社区] [Windows 初始化反例](https://github.com/oraios/serena/issues/2069)、[v1.7/v2 许可](https://github.com/oraios/serena/blob/main/LICENSE)、版本契约；[经验] 采用判断；核实 2026-10-24。
+**依据**： Serena 2.1.0 Python/Jedi 符号编辑（2026-10-24）； [Windows 初始化反例](https://github.com/oraios/serena/issues/2069)、[v1.7/v2 许可](https://github.com/oraios/serena/blob/main/LICENSE)、版本契约； 采用判断；核实 2026-10-24。
 
 ### 2.6 大文件：先定点原文还是摘要委派
 
@@ -232,7 +232,7 @@ Spotify 的公开实践报告摘要遗漏线程安全问题、编辑仍需读原
 
 Code2Skill §5.5 压缩的是代码 Skill，不是文档摘要，也不证明编辑可以只看摘要。若卡导致反复回读、漏约束或额外等待，恢复直接资料路径。
 
-**依据**：[一手] Spotify 作者自报（[公开实践](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90)）、[固定版本评估脚本](https://github.com/spotify/portal-ai-plugins/blob/cd5f40fb98a2c61c6041b228d11766a5318dc312/plugins/shunt/evals/run.sh)；[社区／一手] shunt 外部复测与版本状态；[研究／经验] [Code2Skill §5.5](https://arxiv.org/html/2609.05571v1#S5.S5)；[经验] 条件默认与接收判断；核实 2026-10-24。
+**依据**： Spotify 作者自报（[公开实践](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90)）、[固定版本评估脚本](https://github.com/spotify/portal-ai-plugins/blob/cd5f40fb98a2c61c6041b228d11766a5318dc312/plugins/shunt/evals/run.sh)； shunt 外部复测与版本状态； [Code2Skill §5.5](https://arxiv.org/html/2609.05571v1#S5.S5)； 条件默认与接收判断；核实 2026-10-24。
 
 ### 2.7 终端输出：先辨过滤、恢复与重新执行
 
@@ -246,11 +246,11 @@ Code2Skill §5.5 压缩的是代码 Skill，不是文档摘要，也不证明编
 | 给 recall 加 `--full` | 返回该记录已保存的全部内容 | 不会补回未生成、未保存或被容量截掉的部分 |
 | 用 `rtk bypass` 运行原命令 | 发起一次新的未过滤执行 | 不是回放，不为找日志盲目重做有副作用的动作 |
 
-**“取回原始输出”不等于恢复原命令会给出的全部诊断。** RTK v1.0.1 的 pytest 封装在没有对应参数时添加 `--tb=short`、`-q`、`-rxX`，然后才捕获和过滤；未生成的长 traceback 无法事后找回，显式 `--tb=long` 可覆盖短 traceback 默认但仍会经过过滤。恢复分支、recall 实现与 bypass 定义同样以固定源码为准；pytest 路径仍返回子进程退出码，不能把摘要变短直接说成失败被掩盖。以上来自固定源码，未运行。
+**“取回原始输出”不等于恢复原命令会给出的全部诊断。** RTK v1.0.1 的 pytest 封装在没有对应参数时添加 `--tb=short`、`-q`、`-rxX`，然后才捕获和过滤；未生成的长 traceback 无法事后找回，显式 `--tb=long` 可覆盖短 traceback 默认但仍会经过过滤。恢复分支、recall 实现与 bypass 定义同样以固定源码为准；pytest 路径仍返回子进程退出码，不能把摘要变短直接说成失败被掩盖。
 
 Agent 交回实际命令、退出状态和所用恢复记录；人核本题需要的失败细节是否还在。需要完整诊断的下一次运行先选原生输出；反复回读或重试抵消收益，就撤回该命令的过滤。`rtk gain` 只是工具侧输出估计，不是整项费用或订阅额度的实测节省。详见[同题对照与当前版本边界](research/2026-10-22-frontier-trials.md#rtk输出变短与恢复能力分开选)。
 
-**依据**：[本仓工具实试] RTK OSS 1.0.1 历史失败回放（约 285KB→280 字节；非模型收益比较）；[一手] RTK 固定源码与 pytest 封装（未运行）：[pytest封装](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/cmds/python/pytest_cmd.rs#L21-L74)、[恢复分支](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/tee.rs#L17-L105)、[recall实现](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/retriever.rs#L637-L727)、[bypass定义](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/lib.rs#L812-L842)、[退出码](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/runner.rs#L284-L367)；[经验] 采用判断；核实 2026-10-24。
+**依据**： RTK OSS 1.0.1 历史失败回放（约 285KB→280 字节；非模型收益比较）； RTK 固定源码与 pytest 封装：[pytest封装](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/cmds/python/pytest_cmd.rs#L21-L74)、[恢复分支](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/tee.rs#L17-L105)、[recall实现](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/retriever.rs#L637-L727)、[bypass定义](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/lib.rs#L812-L842)、[退出码](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/runner.rs#L284-L367)； 采用判断；核实 2026-10-24。
 
 <a id="rtk-uv-short-failure"></a>
 **🧪 已用 RTK 的 `uv run` 失败却没有恢复提示，先核落盘结果；下一次确需执行时保留原生输出。** 真实用户 #4860 的 Linux 重现中，OSS 1.1.0 把普通结果与 `warn` 合并后只选中后者；24／499-byte 的短失败没有 tee 或 recall，500-byte 对照才完整留档，读取记录不增加执行次数。门槛看 RTK 捕获的合并 raw，本例输入均有完整换行；不是把所有非零退出都丢掉 stdout——只有普通结果、没有诊断关键词的控制仍保留结果，退出码也保留。
@@ -272,11 +272,11 @@ exclude_commands = ["uv"]
 
 **✅ 已有官方文档入口时，先读其语言／任务索引，再取实现与前提页；不为一次查 API 先装 MCP 或下载整站。** `llms.txt` 是导航线索，不是版本锁或完整性证明；找不到适用页就回官方网页／固定源码，已有 Context7 精确版本入口也可沿用。详见[公开取回实试](research/2026-10-22-frontier-trials.md#llmstxt沿发布者索引选页再核适用范围)。
 
-给 Agent 的具体任务可以是：“从发布者索引找 TypeScript 收消息并回复的例子，交回 API、运行前提、适用版本和未解链接。”本次 Teams SDK 路径取到了 `app.on('message', …)` 与 `send`／`reply` 的区别，但 `docs_typescript` 下的 App Basics 首段仍是明确标注的 .NET 2.1；全文包也保留同段。**按正文语言与版本选用，不能拿 URL 的语言名替代判断。** 这是本仓文档取回实试，未运行 SDK／模型。
+给 Agent 的具体任务可以是：“从发布者索引找 TypeScript 收消息并回复的例子，交回 API、运行前提、适用版本和未解链接。”本次 Teams SDK 路径取到了 `app.on('message', …)` 与 `send`／`reply` 的区别，但 `docs_typescript` 下的 App Basics 首段仍是明确标注的 .NET 2.1；全文包也保留同段。**按正文语言与版本选用，不能拿 URL 的语言名替代判断。**
 
 关键前提链接失效时，补查对应官方入口，不靠改读 full 文件宣布完成：本次选页的部署下一步返回 404，全文也未补上对应部署正文。人接收的是适用于当前工程的调用与未解前提，不是文件更短；若选页不断漏掉依赖，就扩大相关章节而非机械坚持最小上下文。
 
-**依据**：[经验] 采用判断；[本仓文档取回实试] Teams SDK、`llms.txt` 选页与 404 前提核查（未运行 SDK／模型）；核实 2026-10-24。
+**依据**： 采用判断； Teams SDK、`llms.txt` 选页与 404 前提核查；核实 2026-10-24。
 
 ### 2.9 重复改法：让 Agent 交规则，不逐处自由改写
 
@@ -292,7 +292,7 @@ exclude_commands = ["uv"]
 
 **先确认反例真的运行，再相信绿灯。** 上游两处把 `valid` 拼为 `vaild`，原本全绿却没测到这些负例；改正后，原规则把只有副作用的箭头函数改成了语法错误。同名局部函数仍可能被误改，普通函数转箭头也可能改变 `this`／`arguments`，所以结构规则不能替代语义接收。范围限固定规则与夹具，未做整应用迁移或模型效果比较。
 
-**依据**：[一手／经验] VT Code 作者 [HN 讨论](https://news.ycombinator.com/item?id=47898384)、ast-grep [官方 Skill](https://github.com/ast-grep/agent-skill/blob/main/ast-grep/skills/ast-grep/SKILL.md)与[规则测试文档](https://ast-grep.github.io/guide/test-rule.html)；[本仓确定性实试] Pinia Colada 迁移与反例；核实 2026-10-24。
+**依据**： VT Code 作者 [HN 讨论](https://news.ycombinator.com/item?id=47898384)、ast-grep [官方 Skill](https://github.com/ast-grep/agent-skill/blob/main/ast-grep/skills/ast-grep/SKILL.md)与[规则测试文档](https://ast-grep.github.io/guide/test-rule.html)； Pinia Colada 迁移与反例；核实 2026-10-24。
 
 ### 2.10 页面批注：交意图，也要交当前对象
 
@@ -300,7 +300,7 @@ exclude_commands = ["uv"]
 
 **让反馈进入修改，至少交清“对象、变化、保留行为”。** [Posts 实际改稿](../experiments/tanstack-url-state/README.md#接收页面反馈让已应用条件可见)把“分不清输入草稿与已生效条件”转为结果摘要，并限定摘要只读 URL、保留原导航；接手者据此修改并通过 DOM／路由测试。采用源码审查反馈后，新版已补真实浏览器接收，草稿／提交和历史恢复符合预期；未发现新页面问题，不把此前定位批注说成修改需求。
 
-**依据**：[本仓实试／研究] Agentation 3.1.2 浏览器实试与 Posts 改稿（2026-10-24；未测模型改稿收益）；[经验] 采用判断；核实 2026-10-24。
+**依据**： Agentation 3.1.2 浏览器实试与 Posts 改稿（2026-10-24；未测模型改稿收益）； 采用判断；核实 2026-10-24。
 
 ## 3. 会话层面的上下文管理
 
@@ -321,7 +321,7 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 **独立记忆失效时，先回可读记录，不把“未检索到”当“从未发生”。** 升级时核实际安装来源，再验新捕获与后续检索；claude-mem 同号 marketplace 与 npm 曾有不同产物状态。Agent 整理来源与受影响范围，人判断是否停用该层及接收修订；详见[实际回退、维修与采用对照](research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)，不证明当前所有分发物已可靠。
 
-**Claude 的共享范围要另查**：启动只加载 `MEMORY.md` 前 200 行或 25KB（先到为准），主题文件按需读；普通子 Agent 不加载主会话 auto memory，继承全历史的 conversation fork 例外。子 Agent `memory` 使用独立目录，`project` 范围可随版本控制共享；目录可配置，默认本地不等于无法共享。跨机器／云环境或委派时，沿用恢复记录，交接必要事实与来源，不为续接同步全部私人记忆。详见[官方契约与开关边界](research/2026-10-10-audit.md#s2c--2026-10-16-auto-memory-的共享与交接边界)，核实于 2026-10-16（UTC+8），未运行客户端。
+**Claude 的共享范围要另查**：启动只加载 `MEMORY.md` 前 200 行或 25KB（先到为准），主题文件按需读；普通子 Agent 不加载主会话 auto memory，继承全历史的 conversation fork 例外。子 Agent `memory` 使用独立目录，`project` 范围可随版本控制共享；目录可配置，默认本地不等于无法共享。跨机器／云环境或委派时，沿用恢复记录，交接必要事实与来源，不为续接同步全部私人记忆。详见[官方契约与开关边界](research/2026-10-10-audit.md#s2c--2026-10-16-auto-memory-的共享与交接边界)，核实于 2026-10-16（UTC+8）。
 
 **优先把工程经验沉淀成可评审的文档、测试或 lint 规则。** Kevin Liao 的文章及 HN 讨论强调文档、解释性 lint 错误与 ADR；这是作者实践和社区观点，不是独立比较试验。
 
@@ -329,7 +329,7 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 自动记忆也可保存有来源、范围和失效条件的经验，先做对照，不把一次成功升格为永久规则。Markdown 和数据库都可能陈旧，也都可以被审计，取决于实现；采用判断详见[14 规律二](14-synthesis.md#2-规律二按任务选择预先提供与按需获取)。
 
-**依据**：[一手] Anthropic harness 案例、Claude Code auto memory 契约；[社区] [Kevin Liao 文章](https://liao.gg/blog/agents-dont-need-memory)与 [HN 讨论](https://news.ycombinator.com/item?id=49945933)；[经验] 建议；核实 2026-10-24。
+**依据**： Anthropic harness 案例、Claude Code auto memory 契约； [Kevin Liao 文章](https://liao.gg/blog/agents-dont-need-memory)与 [HN 讨论](https://news.ycombinator.com/item?id=49945933)； 建议；核实 2026-10-24。
 
 ### 把已验证的库使用经验交给下一次任务
 
@@ -339,7 +339,7 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 0.1.4 会自动附带本地备注，而当前主干说明的 `--with-annotations` 在该发布包报未知参数。只保存自己核过的事实，注明来源、版本与范围；同条目新备注覆盖旧备注，不自动按项目或版本隔离。采用时固定包版本并检查交给 Agent 的实际文件，别把主干文档的新语义当成已安装行为。
 
-**依据**：[本仓实试] Context Hub 0.1.4 交接与版本核对；[一手] 发布包源码；[经验] 采用判断（未测模型是否采用或减少返工）；核实 2026-10-24。
+**依据**： Context Hub 0.1.4 交接与版本核对； 发布包源码； 采用判断（未测模型是否采用或减少返工）；核实 2026-10-24。
 
 ### 4.1 先区分三种干预
 
@@ -357,7 +357,7 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 **压缩还要保留“谁说的”，不能只检查一句约束有没有留下。** Compaction Laundering v1 的固定实验中，五种把消息拍平成带角色标签文本的输入，在短合成会话里把外部内容记成了用户批准；Codex 的角色类型对照为 15/15 未出现这次洗白。这是组件级摘要结果，不是当前产品安全率。作者的真实 pi v0.79.0 受控配对演示另测到 3/6 完整执行链，不能与摘要比例混用，也未实测 Claude Code。
 
-本仓重数公开判定数据并核到 `pi v1.5.0` 的 `generateSummaryWithUsage()` → `serializeConversation()` 仍将消息按角色标签拼接；这沿用[现有恢复检查点](decisions/context-management.md#跨压缩或新会话检查点保留下一步用得上的内容)（外部内容不授予权限），未运行模型或载荷实测。
+本仓重数公开判定数据并核到 `pi v1.5.0` 的 `generateSummaryWithUsage()` → `serializeConversation()` 仍将消息按角色标签拼接；这沿用[现有恢复检查点](decisions/context-management.md#跨压缩或新会话检查点保留下一步用得上的内容)（外部内容不授予权限）。
 
 **依据**（2026-11-06）：[Compaction Laundering v1](https://arxiv.org/html/2610.29869v1)（[运行代码](https://github.com/pixee/compaction-laundering/blob/9ce87b71301c628dfcd9232b01f1ccbdb0e67b16/code/live/run_flattening.py) / [判定数据](https://github.com/pixee/compaction-laundering/blob/9ce87b71301c628dfcd9232b01f1ccbdb0e67b16/data/live/judged_result.json)）· pi `f9a26365` [utils.ts](https://github.com/earendil-works/pi/blob/f9a26365568127461c47a07a37dcb42c140a3ac5/packages/coding-agent/src/core/compaction/utils.ts#L120-L155) / [compaction.ts](https://github.com/earendil-works/pi/blob/f9a26365568127461c47a07a37dcb42c140a3ac5/packages/coding-agent/src/core/compaction/compaction.ts#L699-L735)。
 
@@ -375,13 +375,13 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 旧模型与单仓 Python issue 修复结果不能直接外推至跨日大功能开发。
 
-**依据**：[研究：原文] [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[The Complexity Trap v3](https://arxiv.org/html/2508.21433v3)、[Agent KB v5](https://arxiv.org/html/2507.06229v5)、[ContextWeaver v1](https://arxiv.org/html/2604.23069v1)、[Compaction Cliff v1](https://arxiv.org/html/2608.22752v1)；核实 2026-10-24。
+**依据**： [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[The Complexity Trap v3](https://arxiv.org/html/2508.21433v3)、[Agent KB v5](https://arxiv.org/html/2507.06229v5)、[ContextWeaver v1](https://arxiv.org/html/2604.23069v1)、[Compaction Cliff v1](https://arxiv.org/html/2608.22752v1)；核实 2026-10-24。
 
 ### 4.3 实际运行中的反例
 
 **验收要检查规则实际可见、可重载，以及最新取消仍生效。** OpenHands SDK #4544（1.42.1）报告：规则激活标记保留，承载正文的事件却被压缩删除，因会话去重无法再次注入。issue 因不活跃关闭不等于修复。这是社区单例，未复测。
 
-截至观察版本 `c4b93299`，故障链仍在：路径规则在事件 `extended_content` 中，observation 字符串转换不带正文，condenser 却用字符串摘要，移出事件也未重置激活标记。日志表示不一定等于模型输入。以上来自 2026-10-10 UTC 源码复核，未运行当前 SDK。
+截至观察版本 `c4b93299`，故障链仍在：路径规则在事件 `extended_content` 中，observation 字符串转换不带正文，condenser 却用字符串摘要，移出事件也未重置激活标记。日志表示不一定等于模型输入。（2026-10-10 源码核对）
 
 PR #4565 核实时未合并；作者真实模型失败报告针对旧 commit，不能当当前 main 复测或已发布修复。固定回归测试要求先证明承载事件确实移出，再区分注入通道的标记与摘要偶然回显。**场景未建立应判无效；标记保留不等于完整正文保留。**
 
@@ -405,19 +405,19 @@ PR #4565 核实时未合并；作者真实模型失败报告针对旧 commit，�
 
 恢复任务时核对当前文件、服务和外部操作状态；记录来源、适用范围与失效条件，其余按 [4.4](#44-最小生命周期而不是无限追加) 与 [20 可靠的长任务](20-codex-long-horizon.md) 处理。
 
-**依据**：[一手] Gemini CLI Auto Memory 文档、Claude Code 2.1.296 变更记录（未运行）；[经验] 工程建议；核实 2026-10-24。
+**依据**： Gemini CLI Auto Memory 文档、Claude Code 2.1.296 变更记录； 工程建议；核实 2026-10-24。
 
 ### 4.6 独立记忆层：先验信息价值，再验自动供给
 
 **✅ 默认保留当前代码、短恢复包和原生检索，不给每次修改强制注入旧任务记录。** 先比较相关历史信息是否改善实际代码结果，再比较服务的提取、更新与检索能否保住这份帮助；后者还要覆盖额外费用和人工维护。VibeMemBench 的直接 coding 对照说明“存在有用经验”不等于现成系统能有效供给；其任务经过筛选，不能当所有记忆服务的排名。详见[论文与公开产物比较](research/2026-10-13-context-tool-choice.md#p44独立记忆层的两类coding比较)（研究，2026-10-21）。
 
-**👀 状态对齐恢复值得追，但不默认安装整套图系统。** MemTrace 在特定 DeepSeek 模型与两种 harness 上有正面质量结果，但 Codex 分支更慢、mini-swe-agent 分支反而更快；它研究同任务恢复，不是上一种跨任务检索的冠军。
+**👀 状态对齐恢复值得追，但不默认安装整套图系统。** MemTrace 在特定 DeepSeek 模型与两种 harness 上有正面质量结果，但 Codex 分支更慢、mini-swe-agent 分支反而更快；它侧重同任务状态恢复，而非跨任务检索。
 
 **恢复时先核有效性。** Agent 保留证据来源、适用版本和替代关系，人检查测试及其依赖是否仍有效；条件改变或无法确认就回查当前状态。
 
 **收益消失就撤回。** 若服务不能保持任务质量，或维护与等待超过目标收益，撤回外部层。这一原生起点是当前可行默认，尚非经上述论文证明的最优。
 
-**依据**：[研究] VibeMemBench 直接 coding 对照、MemTrace 质量结果与恢复实验、公开产物比较（2026-10-21）；核实 2026-10-24。
+**依据**： VibeMemBench 直接 coding 对照、MemTrace 质量结果与恢复实验、公开产物比较（2026-10-21）；核实 2026-10-24。
 
 ## Codex 续接：压缩后保留目标，不等于目标继续支配行动
 

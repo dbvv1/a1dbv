@@ -16,7 +16,7 @@
 
 **跨宿主先记住：本仓路径 Hook 只是 Claude Code 编辑事件的辅助拦截，不原样搬到 Codex；同名事件／matcher 不代表输入与决定协议相同，证据见第 2 节。**
 
-**依据**：[一手／经验] 本仓路径 Hook 与跨宿主契约；[研究] 分阶段撤回与激活修订；[经验] 本页采用判断；核实 2026-10-21。
+**依据**： 本仓路径 Hook 与跨宿主契约； 分阶段撤回与激活修订； 本页采用判断；核实 2026-10-21。
 
 ## 当前最高水平：让纠偏收敛，让授权独立
 
@@ -24,7 +24,7 @@
 
 **比较后的默认：项目检查／CI 管可判定的产物要求，有限 Hook 补特定事件的认知反馈，原生权限／服务端鉴权管能做什么。** 可行起点仍是现有检查与有效权限；没有明确反馈收益就不加 Hook，质量或时效目标也可支持试用。与只加 Stop 检查或只写提示相比，这保留及时反馈，也不把安全寄托在模型服从上。授权主建议见 [10](10-security.md)。
 
-升级模型后重验反馈是否仍值得保留，不照抄固定重试次数。**依据**：[一手] [Ramp 9-09 OCA 复盘](https://builders.ramp.com/post/how-we-built-oca-our-ai-on-call-assistant)；[研究] [能力接入、纠偏与授权边界](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)；核实 2026-10-21。
+升级模型后重验反馈是否仍值得保留，不照抄固定重试次数。**依据**： [Ramp 9-09 OCA 复盘](https://builders.ramp.com/post/how-we-built-oca-our-ai-on-call-assistant)； [能力接入、纠偏与授权边界](research/2026-10-13-context-tool-choice.md#p55能力接入纠偏与授权边界)；核实 2026-10-21。
 
 ## 1. 为什么需要 Hooks
 
@@ -68,7 +68,7 @@
 - **`if` 过滤**：用权限规则的语法再加一层筛选，比如 `"if": "Bash(git push*)"`。
 - **按目的选事件**：执行前检查用 `PreToolUse`；执行后反馈用 `PostToolUse`；只有进入权限请求流程才用 `PermissionRequest`；完成前检查见下文 `Stop`。`FileChanged` 可观察包括外部写入在内的文件变化，但事后触发，不能阻止写入；不把事件名大全当作覆盖保证。完整事件以官方当前参考为准。
 
-**依据**：[一手] [Claude Code Hooks 参考](https://code.claude.com/docs/en/hooks)（机制核实 2026-10-08，2026-10-15 补核）；核实 2026-10-15（UTC+8）。
+**依据**： [Claude Code Hooks 参考](https://code.claude.com/docs/en/hooks)（机制核实 2026-10-08，2026-10-15 补核）；核实 2026-10-15（UTC+8）。
 
 ### 返回值
 | 退出码 | 含义 |
@@ -100,7 +100,7 @@ PreToolUse 的结构化决定：
 
 可从上游 `scripts/check_architecture.py` 与对应测试看这一条规则怎样报错。本次原生 verifier 检查当前树通过，独立检查器测试 302 项通过；未接 a1 的真实改动、宿主 Hook 或模型 judge。上游还修过把 SQLAlchemy `cast` 当成类型标注而漏报的情况，别把自写 AST 检查当成完整语义分析。
 
-**依据**：[一手：采用与修订] [执行 verifier 的 #1786](https://github.com/mozilla-ai/otari/pull/1786)、[真实漏检后收窄规则的 #2041](https://github.com/mozilla-ai/otari/pull/2041)；[本次组件实跑] 固定 `875c8980` 的[检查器](https://github.com/mozilla-ai/otari/blob/875c89803bb23619b51cf4e1558a081fd6bbd6fd/scripts/check_architecture.py)与[302 项测试](https://github.com/mozilla-ai/otari/blob/875c89803bb23619b51cf4e1558a081fd6bbd6fd/tests/unit/test_check_architecture.py)，非模型收益比较；核实 2026-10-27。
+**依据**： [执行 verifier 的 #1786](https://github.com/mozilla-ai/otari/pull/1786)、[真实漏检后收窄规则的 #2041](https://github.com/mozilla-ai/otari/pull/2041)；[本次组件实跑] 固定 `875c8980` 的[检查器](https://github.com/mozilla-ai/otari/blob/875c89803bb23619b51cf4e1558a081fd6bbd6fd/scripts/check_architecture.py)与[302 项测试](https://github.com/mozilla-ai/otari/blob/875c89803bb23619b51cf4e1558a081fd6bbd6fd/tests/unit/test_check_architecture.py)，非模型收益比较；核实 2026-10-27。
 
 ### 高价值的 Hook 场景
 | 场景 | 事件 | 说明 |
@@ -125,7 +125,7 @@ PreToolUse 的结构化决定：
 
 **把纠错变成 Hook**：官方插件 `hookify` 可分析对话并生成 Hook；生成后仍按上述三类区分目的，验证触发与失败路径，不把一次纠错自动升级为永久规则。
 
-**依据**：[一手] [CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README，官方插件 `hookify` 能力；[经验] 采用判断与边界，未安装或实测；核实 2026-10-15（UTC+8）。
+**依据**：[一手] [CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README，官方插件 `hookify` 能力；[经验] 采用判断与边界；核实 2026-10-15（UTC+8）。
 
 ### 同名事件不等于可直接迁移（Claude Code → Codex）
 
@@ -137,7 +137,7 @@ PreToolUse 的结构化决定：
 
 以上对照的证据与边界见[跨宿主迁移核对](research/2026-10-12-development-conditions.md#hook-跨宿主迁移匹配成功不等于协议适配)。
 
-**依据**：[一手] Codex 官方契约与固定发布源码 `rust-v0.162.1`、本仓合成 stdin 对照；[经验] 采用判断，未运行真实客户端、未新增路径保护实现；补核并核实 2026-10-15（UTC+8）。
+**依据**：[一手] Codex 官方契约与固定发布源码 `rust-v0.162.1`、本仓合成 stdin 对照；[经验] 采用判断；补核并核实 2026-10-15（UTC+8）。
 
 ## 3. 权限模式
 
@@ -158,7 +158,7 @@ PreToolUse 的结构化决定：
 - **规则求值**：权限规则可在 `.claude/settings.json` 等设置层配置，按 deny → ask → allow 求值；`Agent(model:opus)` 这类参数规则用于 deny／ask，不是任意参数 allow。具体设置先查官方当前文档。
 - **⚠️ v2.1.246 提醒**：`Bash(git * main)` 这类**通配符写在子命令前面**的 allow 规则，会把插在子命令前的选项也匹配进去，存在被绕过的风险。
 
-**依据**：[一手] [权限规则](https://code.claude.com/docs/en/permissions#permission-modes)、[模式说明](https://code.claude.com/docs/en/permission-modes)（Plan 段 2026-11-22 重核官方文档）、[按输入参数匹配](https://code.claude.com/docs/en/permissions#match-by-input-parameter)；核实 2026-10-15（UTC+8）。
+**依据**： [权限规则](https://code.claude.com/docs/en/permissions#permission-modes)、[模式说明](https://code.claude.com/docs/en/permission-modes)（Plan 段 2026-11-22 重核官方文档）、[按输入参数匹配](https://code.claude.com/docs/en/permissions#match-by-input-parameter)；核实 2026-10-15（UTC+8）。
 
 ## 4. Auto mode：实测数据
 
@@ -190,7 +190,7 @@ PreToolUse 的结构化决定：
 
 **Codex 的对应机制：Auto-review**：reviewer 选择与 CLI `--approve-for-me` 的完整组合配置不同；不自动扩大长期配置，不表示单次获批提权不能越过原沙箱。审批策略不等于交互界面，Computer Use App 级审批仍直接交给用户。当前默认策略在 `codex-rs/prompts/templates/guardian/policy.md`；本地 `policy`、`extra_policy` 与托管优先级须分别核对，统一详见 [Codex 专题](01-agents/codex.md#审批沙箱与-auto-review)。
 
-**依据**：[一手] Anthropic《Claude Code auto mode》（2026-03-25；2026-10-15 重读原文）、[auto mode 回退说明](https://code.claude.com/docs/en/permission-modes#when-auto-mode-falls-back)、Codex Auto-review 官方文档与固定源码（2026-10-11 补核；未运行真实审批服务）；[社区：原文] Embrace The Red 攻击链（2026-08-31）；[社区：模拟游戏] 限时审批模拟游戏（4 万局，非生产）；[经验] 采用判断；核实 2026-10-15（UTC+8）。
+**依据**： Anthropic《Claude Code auto mode》（2026-03-25；2026-10-15 重读原文）、[auto mode 回退说明](https://code.claude.com/docs/en/permission-modes#when-auto-mode-falls-back)、Codex Auto-review 官方文档与固定源码（2026-10-11 补核）； Embrace The Red 攻击链（2026-08-31）； 限时审批模拟游戏（4 万局，非生产）； 采用判断；核实 2026-10-15（UTC+8）。
 
 <a id="auto-review-unavailable"></a>
 ### 升级后 auto 无法审查：先恢复审批通路
@@ -210,7 +210,7 @@ PreToolUse 的结构化决定：
 
 社区中有 z.ai 用户自报 2.1.321 设置 `SERVER=0` 后恢复，但回复仅有机器人收件确认；官方也明确不支持经网关路由到非 Claude 模型。该个例可提示排查方向，不能作为 GLM 兼容性或审查质量保证。对真正的分类器拒绝、缺失权限或组织策略限制，保留原边界并交给有权批准的人处理。
 
-**依据**：[一手] [2.1.319 固定 changelog](https://github.com/anthropics/claude-code/blob/0ed94698aa0aeee471465fc9c867c2e8434c4d68/CHANGELOG.md#L3-L40)、[无审查结论的诊断](https://code.claude.com/docs/en/errors#the-server-returned-no-safety-verdict)、[分类器费用与网关协议](https://code.claude.com/docs/en/auto-mode-classifier-billing.md)、[分类器及权限模式](https://code.claude.com/docs/en/permission-modes#server-side-classifier-review)、[官方网关支持范围](https://code.claude.com/docs/en/llm-gateway)；[社区：作者自报] [z.ai #1453](https://github.com/zai-org/feedback/issues/1453)；[本次原生入口检查] 官方 npm 2.1.319／2.1.321 Linux x64 包，各自 version、help、auto-mode help 均退出 0，仅核启动与帮助，未运行模型、分类器或真实网关；核实 2026-11-11。
+**依据**： [2.1.319 固定 changelog](https://github.com/anthropics/claude-code/blob/0ed94698aa0aeee471465fc9c867c2e8434c4d68/CHANGELOG.md#L3-L40)、[无审查结论的诊断](https://code.claude.com/docs/en/errors#the-server-returned-no-safety-verdict)、[分类器费用与网关协议](https://code.claude.com/docs/en/auto-mode-classifier-billing.md)、[分类器及权限模式](https://code.claude.com/docs/en/permission-modes#server-side-classifier-review)、[官方网关支持范围](https://code.claude.com/docs/en/llm-gateway)； [z.ai #1453](https://github.com/zai-org/feedback/issues/1453)； 官方 npm 2.1.319／2.1.321 Linux x64 包，各自 version、help、auto-mode help 均退出 0，核实 2026-11-11。
 
 ## 5. 沙箱
 
@@ -230,7 +230,7 @@ Anthropic《How we contain Claude》（2026-05）的结论：
 3. **成熟工具胜过自研组件**：虚拟机管理程序和系统调用过滤很可靠，Anthropic 自研的代理反而出过漏洞；
 4. 历史漏洞：项目配置里的 hook 曾在信任提示出现**之前**执行，官方称已修复；不能据此推断当前入口行为，非交互脚本仍须按 [10 的配置来源边界](10-security.md#3-防护原则)处理。另有通过“已批准的域名”外泄数据的事件（上传到攻击者在合法服务上的账号）。
 
-**依据**：[一手] [Claude Code 沙箱文档](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[GitHub Copilot 本地沙箱公告](https://github.blog/changelog/2026-10-07-local-sandboxing-for-github-copilot-now-generally-available/)（2026-10-07）、[container-use](https://github.com/dagger/container-use)、[aicontainer](https://github.com/stefanoginella/aicontainer)、[brood-box](https://github.com/stacklok/brood-box)、Anthropic《How we contain Claude》（2026-05）；[经验] 选择判断；核实 2026-10-15（UTC+8）。
+**依据**： [Claude Code 沙箱文档](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[GitHub Copilot 本地沙箱公告](https://github.blog/changelog/2026-10-07-local-sandboxing-for-github-copilot-now-generally-available/)（2026-10-07）、[container-use](https://github.com/dagger/container-use)、[aicontainer](https://github.com/stefanoginella/aicontainer)、[brood-box](https://github.com/stacklok/brood-box)、Anthropic《How we contain Claude》（2026-05）； 选择判断；核实 2026-10-15（UTC+8）。
 
 ## 来源
 

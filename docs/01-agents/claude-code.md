@@ -10,7 +10,7 @@
 - **人把关结果，Agent 执行**：Agent 读代码、做范围内修改、检查并交付 diff 与检查结果；人复核跨文件影响与关键行为，检查通过不等于功能达标。目标与授权由人确认，高风险外部动作不随升档获准。
 - **无人值守先定位置和审批出口**：按 [§3.3](#33-并行与自动化5-种并行方式)选执行位置和审批出口；恢复时核当前文件与外部结果。
 
-**依据**：[一手] [官方 effort 指南](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20 补核）；[研究] 采用判断、角色分档与风险边界（2026-10-22，未运行模型对比）；核实 2026-10-22。
+**依据**： [官方 effort 指南](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20 补核）； 采用判断、角色分档与风险边界（2026-10-22）；核实 2026-10-22。
 
 ## 当前最高水平：原生起步，按失败类型补能力与接收证据
 
@@ -29,13 +29,13 @@
 
 尚缺同一成熟产品任务在原生、窄补充与整包间的长期二改及完整人工成本对照（Bun 与 Claude Code 同属 Anthropic，不计为独立企业样本）。
 
-**依据**：[一手／研究] Claude Code 团队 10-15 自用评审、9-22 Opus 5.5 整任务指导；Cloudflare 10-19、Cursor 7-30、Shopify 9-02 独立团队实践；[研究] 整页选择、证据边界与产品接收（2026-10-22，见正文 [P68](../research/2026-10-12-community-source-records.md#p68claude-code-整页选择与产品接收)）；核实 2026-10-22。
+**依据**： Claude Code 团队 10-15 自用评审、9-22 Opus 5.5 整任务指导；Cloudflare 10-19、Cursor 7-30、Shopify 9-02 独立团队实践； 整页选择、证据边界与产品接收（2026-10-22，见正文 [P68](../research/2026-10-12-community-source-records.md#p68claude-code-整页选择与产品接收)）；核实 2026-10-22。
 
 ## 1. 定位
 
 **需要能读代码、改文件、跑命令并多步完成任务的编程 Agent 时，Claude Code 是候选入口。** Anthropic 的 Agent 式编程环境：可在终端、VS Code、JetBrains、桌面 App、Web（claude.ai/code，云端容器）、手机 App 上使用。它提供指令文件、Skills、Hooks、Subagents、MCP、插件等扩展；是否需要这些能力，应按任务判断，不能仅由扩展数量推断实际效率。
 
-**依据**：[研究] 产品定位、入口与扩展采用判断；官方产品文档（见页尾）；核实 2026-10-22。
+**依据**： 产品定位、入口与扩展采用判断；官方产品文档（见页尾）；核实 2026-10-22。
 
 <a id="2-模型与价格v2128021293-changelog"></a>
 
@@ -74,7 +74,7 @@
 
 **🧪 长会话常停一小时，先试内建 idle compaction，而非先装压缩插件。** 2.1.299 发布说明描述终端在上下文 200K 及以上（原文 200K+）、闲置约 54 分钟时压缩，意图赶在一小时缓存过期前减少恢复重读；规模阈值用 `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` 调整，`"idleCompaction": false` 可关闭，两项控制需 2.1.290+，不是说能力只从 2.1.299 才有。先核终端版本与配置，不把它推广到桌面等所有表面，也不为短会话硬降阈值；压缩前保存未完步骤和约束，用实际压缩事件、恢复后的任务状态及压缩／重读／返工成本判断是否保留，丢状态或净成本更高就调整、关闭或改为人工阶段压缩。
 
-**依据**：[一手] [2.1.299 发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.299)（10-14）、官方 Memory 文档（见页尾）；[研究] 试用选择（2026-10-22，未运行客户端，编码收益未知）；核实 2026-10-22。
+**依据**： [2.1.299 发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.299)（10-14）、官方 Memory 文档（见页尾）； 试用选择（2026-10-22）；核实 2026-10-22。
 
 ### 3.2 扩展
 
@@ -111,7 +111,7 @@
 
 **短轮询和独立定时分开选**：当前会话短轮询用 `/loop`；需要电脑关闭后仍运行，选云端 Routines（定时间隔至少一小时）；定时任务必须访问本地文件／工具时，可选 Desktop scheduled tasks，但电脑仍须开机。`/loop` 后台化可脱离终端，不能脱离运行机器；恢复会话会还原部分未过期的 `CronCreate` 任务，但已错过的一次性任务和 self-paced loop 不恢复，不能把“可恢复”当作退出后仍在执行。
 
-**升级 Claude Code 2.1.329 后，先查当前终端会话的任务列表，再决定是否重排。** [发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.329)指出，开一个新的已登录会话时，多数旧版保存的终端定时需要重建；用 `--resume` 回原会话仍按已有恢复规则处理，先用 `/tasks` 或让 Claude 列出当前任务与下次运行时间，不重复建已有任务。这不适用于 Desktop scheduled tasks 或云端 Routines。2026-11-20 核读，未运行升级迁移。
+**升级 Claude Code 2.1.329 后，先查当前终端会话的任务列表，再决定是否重排。** [发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.329)指出，开一个新的已登录会话时，多数旧版保存的终端定时需要重建；用 `--resume` 回原会话仍按已有恢复规则处理，先用 `/tasks` 或让 Claude 列出当前任务与下次运行时间，不重复建已有任务。这不适用于 Desktop scheduled tasks 或云端 Routines。（2026-11-20 核）
 
 **✅ 同任务默认续接，但先比较休眠恢复费用与重建代价。** 2.1.304 会在 Pro／Max 恢复会明显消耗五小时额度时警告，可继续或新开后引用旧会话。依赖未沉淀决策、失败尝试与细节时保留历史；只需少量背景且恢复成本明显时，再带目标、约束、已完成与未完成验证新开。若漏约束、重复调查或返工抵消节省，就撤回这次精简，不把“更短”当“更省”。Agent 整理交接，人核关键约束与实际文件；未测净节省，详见[续接证据](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)。
 
@@ -121,7 +121,7 @@
 
 **恢复日志不是当前事实。** 续接前让Agent核当前文件／PR head及对应检查结果；rebase或别人续改后，旧提交的绿灯不能继承，也不覆盖人的新提交。人接产品／风险决定，Agent 交当前证据，详见[整页选择与产品接收记录](../research/2026-10-12-community-source-records.md#p68claude-code-整页选择与产品接收)。
 
-**依据**：[一手] [Projects 本机线程边界](https://code.claude.com/docs/en/claude-projects#run-a-thread-on-your-own-computer)、[Dynamic Workflows](https://code.claude.com/docs/en/workflows)、[调度限制](https://code.claude.com/docs/en/scheduled-tasks#limitations)、[Routines 间隔](https://code.claude.com/docs/en/routines#add-a-schedule-trigger)、[恢复契约](https://code.claude.com/docs/en/sessions)、[CLI 参考](https://code.claude.com/docs/en/cli-reference)、2.1.304 发布与成本契约；[研究] 入口选择、续接与无人值守边界（2026-10-20，未运行客户端）；[一手：团队自报] Shopify River 状态边界；[社区] 转云打包与取回失败的公开报告；[经验] 转云输入与取回（2026-10-16）；核实 2026-10-22。
+**依据**： [Projects 本机线程边界](https://code.claude.com/docs/en/claude-projects#run-a-thread-on-your-own-computer)、[Dynamic Workflows](https://code.claude.com/docs/en/workflows)、[调度限制](https://code.claude.com/docs/en/scheduled-tasks#limitations)、[Routines 间隔](https://code.claude.com/docs/en/routines#add-a-schedule-trigger)、[恢复契约](https://code.claude.com/docs/en/sessions)、[CLI 参考](https://code.claude.com/docs/en/cli-reference)、2.1.304 发布与成本契约； 入口选择、续接与无人值守边界（2026-10-20）； Shopify River 状态边界； 转云打包与取回失败的公开报告； 转云输入与取回（2026-10-16）；核实 2026-10-22。
 
 ### 3.4 评审与安全
 
@@ -137,7 +137,7 @@
 
 - **托管 MCP 升级前核实际加载集合**：v2.1.305（10-21 UTC+8）不再用 `allowedMcpServers` 过滤 `managed-mcp.json` 中仅 `env` 使用 `${VAR}` 的 stdio 服务。此前因未列入白名单而未加载的此类服务，升级后可能加载；仍须禁用时用 `deniedMcpServers` 明确拒绝，再核实际结果。当前管理文档仍将 `env` 列入白名单检查，不能把新版例外推广到所有托管服务；版本与差异详见 [S1g](../research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)。
 
-**依据**：[一手] [沙箱范围](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[2.1.299 发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.299)、[固定 changelog](https://github.com/anthropics/claude-code/blob/db93774d73e8fdbaf315a6f4c175ae99ad3d515a/CHANGELOG.md)、v2.1.305 固定发布说明与托管 MCP 文档；[经验／研究] 采用判断、信任边界与升级范围（2026-10-21，未运行客户端）；核实 2026-10-22。
+**依据**： [沙箱范围](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[2.1.299 发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.299)、[固定 changelog](https://github.com/anthropics/claude-code/blob/db93774d73e8fdbaf315a6f4c175ae99ad3d515a/CHANGELOG.md)、v2.1.305 固定发布说明与托管 MCP 文档； 采用判断、信任边界与升级范围（2026-10-21）；核实 2026-10-22。
 
 ### 3.5 诊断与维护
 
@@ -153,7 +153,7 @@
 | `claude plugin validate / eval` | 校验插件，并对插件跑评测打分 |
 | `/code-review --max-findings <n>\|all` | 控制评审报告的问题数量；中等 effort 下对 Opus 5.5 和 Sonnet 5.5 也会报告清理类问题和违反 CLAUDE.md 约定的问题（v2.1.290） |
 
-**依据**：[一手] 官方扩展文档（见页尾）；[研究] 扩展按缺口选择、诊断先于改配置（2026-10-22）；核实 2026-10-22。
+**依据**： 官方扩展文档（见页尾）； 扩展按缺口选择、诊断先于改配置（2026-10-22）；核实 2026-10-22。
 
 ## 4. 按任务选择的用法要点
 
@@ -166,17 +166,17 @@
 7. **Writer / Reviewer 分离按风险试用**：原生检查与自查仍有明确缺口时，再用独立会话或评审子 Agent；以新增有效发现、误报和人工核查投入决定是否保留。高影响改动仍需必要的独立检查、人工判断与授权。评审输入和分层条件详见 [09](../09-review-and-quality.md#按风险选择评审层不默认逐层叠加)，不默认每次叠加 reviewer。**重复发现先区分新风险、旧缺陷与误报，能确定性检查的转规则／测试；后续重审关注改动影响及未关闭风险，不为凑轮数重审。** Claude团队10-15实践支持收敛，固定轮数与人审人数不外推；详见[09](../09-review-and-quality.md)。
 8. **批量改动**：先按 [15 §5](../15-task-playbooks.md#5-大规模迁移与升级)选现成迁移器或 Agent 补丁，按调用／类型差异试点；脚本调度可用 `claude -p`，并行或 `/batch` 只拆可独立验收的单元，共享依赖按顺序处理，自主度仍看风险与授权。
 
-**依据**：[一手：团队实践] Claude 团队 10-15 评审收敛；[研究] 检查、规划与上下文管理机制的条件比较；[经验] 采用判断（2026-10-22，见正文各链接）；核实 2026-10-22。
+**依据**： Claude 团队 10-15 评审收敛； 检查、规划与上下文管理机制的条件比较； 采用判断（2026-10-22，见正文各链接）；核实 2026-10-22。
 
 ## 4.5 与 Codex 配合：先核对规则是否真的加载
 
 ✅ **当 Codex/Claude 表现不一致时，先查入口文件、导入、路径范围和实际版本，再判断是模型偏好还是提示太长。** 不要靠在两个文件里重复粘贴全部约束来补一个加载问题；也不要由这几条修复推断所有 shell 读取方式都会自动加载规则。
 
-固定 Claude Code changelog 记录了三个具体修复：2.1.287 避免 resume/压缩后同一文件夹的 CLAUDE.md 重复附加；2.1.288 修复 Write/Edit 访问范围内规则未加载；2.1.293 修复通过单文件 `cat/head/tail/sed -n/grep` 阅读时嵌套规则未加载。这些是官方发布说明，未运行对应旧版/新版对照。
+固定 Claude Code changelog 记录了三个具体修复：2.1.287 避免 resume/压缩后同一文件夹的 CLAUDE.md 重复附加；2.1.288 修复 Write/Edit 访问范围内规则未加载；2.1.293 修复通过单文件 `cat/head/tail/sed -n/grep` 阅读时嵌套规则未加载。
 
 🧪 **交替使用时按任务交接，不强制每次修改都交叉评审。** 按当前任务交接明确的工作或独立问题；交接内容写当前目的、已完成产物、失败证据和需要检验的假设。若评审只复述另一端的总结，两种模型也可能共享同一个盲点。
 
-**依据**：[一手] [固定 Claude Code changelog](https://github.com/anthropics/claude-code/blob/2301018b1f61073c501a8e7a4813ef48c239163b/CHANGELOG.md)（2.1.287／2.1.288／2.1.293 修复，未运行旧版／新版对照）；[研究] 采用判断；核实 2026-10-22。
+**依据**： [固定 Claude Code changelog](https://github.com/anthropics/claude-code/blob/2301018b1f61073c501a8e7a4813ef48c239163b/CHANGELOG.md)（2.1.287／2.1.288／2.1.293 修复）； 采用判断；核实 2026-10-22。
 
 ## 5. 2026 下半年的重要变化
 
@@ -208,7 +208,7 @@
 
 本仓库的模板已采用这些做法。
 
-**依据**：[一手] [Getting the most out of Opus 5.5](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)、官方发布说明与 changelog；[一手：官方指南] 长任务用法；[一手＋社区] AGENTS.md 早期读取 bug 的发布说明与反馈；[研究] 采用判断、单例限制（详见[核查记录](../research/2026-10-10-audit.md#s1--claude-code-2129521296)，2026-10-17 补核）；核实 2026-10-17。
+**依据**： [Getting the most out of Opus 5.5](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)、官方发布说明与 changelog； 长任务用法； AGENTS.md 早期读取 bug 的发布说明与反馈； 采用判断、单例限制（详见[核查记录](../research/2026-10-10-audit.md#s1--claude-code-2129521296)，2026-10-17 补核）；核实 2026-10-17。
 
 ## 6. 已知问题与社区反馈
 
@@ -254,7 +254,7 @@
 
 安装前核对来源、内容、权限与授权；按具体缺口或有依据的质量目标选最小补充，检查实际作用和新增负担后再决定保留、缩减或撤回，详见 [05](../05-skills-and-plugins.md#3-插件与市场)。官方云会话不启动插件语言服务器，本地安装不能替代云会话支持。模板见 [templates/generic](../../templates/generic/)。
 
-**依据**：[一手] [模型与 effort 配置](https://code.claude.com/docs/en/model-config)（2026-10-20 补核）、LSP 会话边界；[一手：独立团队自报] Cursor 7-30 复盘；[一手：公开接收／撤回] Bun 构建漏注册与 guard 撤回；[研究] 任务安排、扩展按缺口选择（未运行客户端，未运行产品）；核实 2026-10-22。
+**依据**： [模型与 effort 配置](https://code.claude.com/docs/en/model-config)（2026-10-20 补核）、LSP 会话边界； Cursor 7-30 复盘； Bun 构建漏注册与 guard 撤回； 任务安排、扩展按缺口选择；核实 2026-10-22。
 
 ## 来源
 

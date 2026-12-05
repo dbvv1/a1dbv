@@ -12,7 +12,7 @@
 
 `2026-07-28` 仍是当前最新正式规范（官方下一版本按固定节奏定于 `2027-03-30`），主要影响新接入而非强制存量服务重写：协议取消初始化握手和协议级会话，业务状态改用显式句柄；HTTP 用 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 头路由，服务端仍须校验与请求体一致，这些头不提供认证、权限或注入防护。[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)面向 HTTP；stdio 从环境取凭证；CIMD 推荐、DCR 兼容，按支持选择；切换前核实客户端支持，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)。
 
-**依据**：[一手] [Claude 插件清单](https://code.claude.com/docs/en/plugins-reference#mcpservers)、[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)；[经验：采用判断／边界] 插件组件评审、认证与注入头边界；[研究：采用判断] 动作与接入选择；核实 2026-10-21。
+**依据**： [Claude 插件清单](https://code.claude.com/docs/en/plugins-reference#mcpservers)、[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)； 插件组件评审、认证与注入头边界； 动作与接入选择；核实 2026-10-21。
 
 ## 当前最高水平：先比较能力面，再决定接口
 
@@ -20,7 +20,7 @@
 
 Microsoft／CMU 的 [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)支持在获准的开放任务中保留 shell；[9-17 消融](https://arxiv.org/html/2609.20804v1)显示删工具的结果随模型和任务反转。默认保留有效原生能力，按状态、权限与组合需求补接口。
 
-**依据**：[一手：团队自述] [8-25 Runme 复盘](https://developers.openai.com/blog/automating-repetitive-work-at-openai-with-codex)、[10-20 Laminar 系列](https://builders.ramp.com/post/building-laminar)；[研究：作者实验] [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)、[9-17 coding harness 消融](https://arxiv.org/html/2609.20804v1)；核实 2026-10-21。
+**依据**： [8-25 Runme 复盘](https://developers.openai.com/blog/automating-repetitive-work-at-openai-with-codex)、[10-20 Laminar 系列](https://builders.ramp.com/post/building-laminar)； [9-10 企业任务研究](https://arxiv.org/html/2609.11999v1)、[9-17 coding harness 消融](https://arxiv.org/html/2609.20804v1)；核实 2026-10-21。
 
 ## 2. MCP vs CLI：按任务与调用路径选择
 
@@ -76,7 +76,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 若工具只返回 `queued`，外层调用完成只证明入队；要能用返回身份查到最终结果，否则不承担无人值守承诺。旧版 Tasks 归类不同，SDK 辅助方法也不保证业务副作用完成；结果未知时沿用 [20 的对账与重试原则](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)。
 
-**依据**：[一手：团队自述] [Ramp Tools](https://builders.ramp.com/post/building-laminar/tools)、[Ramp Connectors](https://builders.ramp.com/post/building-laminar/connectors)；[一手] [Anthropic MCP 代码执行方案](https://www.anthropic.com/engineering/code-execution-with-mcp)、[官方沙箱范围](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[固定注册实现](https://github.com/runmedev/web/blob/4a74e79efa18d78d63930112818b560bb10a0bb3/app/src/components/WebMcp/WebMcpToolRegistrationHost.tsx)；[本仓实试／经验] MCPorter 一次性调用；[研究：只读复算] onlycodes 历史对照；[一手：固定规范、实现与测试] [异步工具任务终态与业务结果](research/2026-10-13-context-tool-choice.md#异步工具任务终态与业务结果)；[研究：采用与撤回] 浏览器侧接口与成本判断；核实 2026-10-21。
+**依据**： [Ramp Tools](https://builders.ramp.com/post/building-laminar/tools)、[Ramp Connectors](https://builders.ramp.com/post/building-laminar/connectors)； [Anthropic MCP 代码执行方案](https://www.anthropic.com/engineering/code-execution-with-mcp)、[官方沙箱范围](https://code.claude.com/docs/en/sandboxing#what-runs-outside-the-sandbox)、[固定注册实现](https://github.com/runmedev/web/blob/4a74e79efa18d78d63930112818b560bb10a0bb3/app/src/components/WebMcp/WebMcpToolRegistrationHost.tsx)； MCPorter 一次性调用； onlycodes 历史对照； [异步工具任务终态与业务结果](research/2026-10-13-context-tool-choice.md#异步工具任务终态与业务结果)； 浏览器侧接口与成本判断；核实 2026-10-21。
 
 ## 3. 按任务选择服务与权限
 
@@ -99,7 +99,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 **🧪 数据库诊断先用最窄查询；选 [Supabase MCP](https://supabase.com/docs/guides/ai-tools/mcp#security-risks) 时同时限定 `project_ref`、`read_only=true` 与所需 `features`。** 官方开发者 MCP 用开发者权限，不能当终端用户的逐用户数据接口；后者复用应用已有鉴权／RLS。改 schema 走开发环境与迁移／评审，不为诊断开生产写权限。只读仍可读取敏感数据；见[固定记录](research/2026-10-13-context-tool-choice.md#服务接入工具面凭证与外部内容)。
 
-**依据**：[一手] [Supabase 官方契约](https://supabase.com/docs/guides/ai-tools/mcp#security-risks)；[经验：采用判断／撤回判断] GitHub 三层限制与数据库只读；固定实现见正文记录；核实 2026-10-21。
+**依据**： [Supabase 官方契约](https://supabase.com/docs/guides/ai-tools/mcp#security-risks)； GitHub 三层限制与数据库只读；固定实现见正文记录；核实 2026-10-21。
 
 ### 日志与工单：读取可信服务不等于相信内容
 
@@ -123,7 +123,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 **工具返回成功后，回读真正要改变的业务状态。** 例如 PostHog 生成 schema 漏掉刷新周期，200 返回仍无修改，修复落在源 serializer。Agent 交参数、状态与复现，人核业务契约及回归；结果不符先暂停该路径，保留可靠原入口。见[实际维护链](research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)。
 
-**依据**：[一手] [Tenet 2026-06 原始研究](https://tenetsecurity.ai/blog/agentjacking-coding-agents-with-fake-sentry-errors/)、[Context7 README](https://github.com/upstash/context7/blob/master/README.md)、[Context7 官方 Skill](https://github.com/upstash/context7/blob/master/skills/find-docs/SKILL.md)、[Figma 官方契约](https://developers.figma.com/docs/figma-mcp-server/code-connect-integration/)、[固定实现与对照](research/2026-10-13-context-tool-choice.md#跨会话记忆追加观察与事实失效)、[实际维护链](research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)；[一手／研究] PostHog 业务状态回读；[经验：采用判断／撤回判断] 日志内容边界；设计映射撤回（2026-10-15，未接入或实测收益）；跨会话记忆（2026-10-15（UTC+8），未安装或实测）；Context7（2026-10-13，未安装）；核实 2026-10-21。
+**依据**： [Tenet 2026-06 原始研究](https://tenetsecurity.ai/blog/agentjacking-coding-agents-with-fake-sentry-errors/)、[Context7 README](https://github.com/upstash/context7/blob/master/README.md)、[Context7 官方 Skill](https://github.com/upstash/context7/blob/master/skills/find-docs/SKILL.md)、[Figma 官方契约](https://developers.figma.com/docs/figma-mcp-server/code-connect-integration/)、[固定实现与对照](research/2026-10-13-context-tool-choice.md#跨会话记忆追加观察与事实失效)、[实际维护链](research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)； PostHog 业务状态回读； 日志内容边界；设计映射撤回（2026-10-15）；跨会话记忆（2026-10-15）；Context7（2026-10-13）；核实 2026-10-21。
 
 ## 4. 写好给 Agent 用的工具
 
@@ -144,7 +144,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 新建服务前，先判断已有接口是否够用；够用就停在现有接口，不够再优先复用兼容 SDK，按目标协议处理显式业务句柄、结果与错误。HTTP 授权按双方支持选注册方式；异步沿用第 2 节判据，不把连接成功当成业务完成。
 
-**依据**：[一手] Anthropic《Writing effective tools for agents》（2025-09）、[Epic 官方插件](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin)、[引擎侧核实与局限](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)；[经验：采用判断] 新建服务的接入顺序；核实 2026-10-21。
+**依据**： Anthropic《Writing effective tools for agents》（2025-09）、[Epic 官方插件](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin)、[引擎侧核实与局限](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)； 新建服务的接入顺序；核实 2026-10-21。
 
 **组合服务还要实际跟随工具返回的资源链接。** [FastMCP 当前主干对照](../experiments/fastmcp-resource-receipt/README.md)中，两个 namespace 的资源目录可读，工具却返回旧 URI，客户端跟链均失败；本地整合候选才读回配置并完成两个真实代码消费。首版虽有 157 项相关测试通过，独审仍发现 raw 结果类型及子类字段丢失，补修后再验为 158 项通过并重新完成候选消费。范围是外层 stdio、内层 in-process mount；原 PR 仍 Draft、历史 CI 失败，本地候选没有托管 CI，不升级默认或读者状态。依据：[用户与维护者 #4154](https://github.com/PrefectHQ/fastmcp/issues/4154)、[既有 #4845](https://github.com/PrefectHQ/fastmcp/pull/4845)及上述实测；核实 2026-11-02。
 
@@ -186,7 +186,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 **撤回条件**：后续反复越权、结果不完整，或维护负担超过省下的查找，就在 `/mcp` 禁用连接，回到已有 CLI／资料。
 
-**依据**：[一手] [官方 MCP 配置](https://code.claude.com/docs/en/mcp)、[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)；[经验：采用顺序／撤回判断] 接入与撤回条件；核实 2026-10-21。
+**依据**： [官方 MCP 配置](https://code.claude.com/docs/en/mcp)、[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)； 接入与撤回条件；核实 2026-10-21。
 
 ### 裸 stdio 可用，客户端却拒绝参数
 
@@ -194,7 +194,7 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 用同一个低风险读任务，对照目标客户端的省略调用与显式 `null` 调用（仅对确实接受 `null` 的字段）。若与裸调用结果不同，回查实际发布的 schema 与参数解码，确认省略规则不一致后再修 schema 生成源，而不是清空 `required`、放宽类型、枚举或数值边界。anymd 8.5.3 是这项 schema 的历史修复点；实际升级按当前安全公告选版本，还须包含 8.5.5 的后续安全修复，再在目标客户端重新发现工具并验最小调用和返回内容。显式 `null` 只作定位线索；仍不兼容就停用这条连接，保留原有 CLI／资料入口。
 
-**依据**：[社区：用户修前单例] [anymd #881](https://github.com/SylphxAI/anymd/issues/881)；[一手] [8.5.3 发布](https://github.com/SylphxAI/anymd/releases/tag/v8.5.3)、[后续安全公告](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)、[MCP 工具契约](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool)、[JSON Schema required](https://json-schema.org/understanding-json-schema/reference/object#required-properties)；[固定源码与回归定义](research/2026-10-13-context-tool-choice.md#接入验收nullable与optional分开核对)，未运行上游或 OpenCode；核实 2026-10-26。
+**依据**： [anymd #881](https://github.com/SylphxAI/anymd/issues/881)； [8.5.3 发布](https://github.com/SylphxAI/anymd/releases/tag/v8.5.3)、[后续安全公告](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)、[MCP 工具契约](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool)、[JSON Schema required](https://json-schema.org/understanding-json-schema/reference/object#required-properties)；[固定源码与回归定义](research/2026-10-13-context-tool-choice.md#接入验收nullable与optional分开核对)；核实 2026-10-26。
 
 **参数转换还要保住原值。** [Continue 三版真实 stdio 对照](../experiments/continue-mcp-args/README.md)中，两个既有补丁都让字符串化数组／布尔参数完成文件修复、错误恢复与再次修改；较短方案却改变合法 `string | array` 输入并舍入大整数，较保守方案仍把数组内的 `9007199254740993` 变为 `9007199254740992`。这支持保留已有原生类型入口，而非把“报错消失”当作可采用通用转换器；也不能把顶层整数保护扩大为嵌套安全。范围是固定 core TypeScript → SDK stdio → 官方文件服务及自有 schema 服务，未验 IDE／模型生成，两个 PR 的托管检查仍有失败；现有默认与读者状态不变。依据：[用户 #13350](https://github.com/continuedev/continue/issues/13350)、[候选 #13416](https://github.com/continuedev/continue/pull/13416)、[对照 #13386](https://github.com/continuedev/continue/pull/13386)及上述实测；核实 2026-11-02。
 

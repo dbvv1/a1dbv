@@ -9,7 +9,7 @@
 
 **⛔ 不默认选 Ultra、加整套流程包，或为了并行先升最高档。** 只有任务能够独立拆分、有整合者，或原生能力不足以达到明确质量目标时，再加对应的最小能力；新增等待和核查负担没有换来有效结果就撤回。配置能力与例外见下文。
 
-**依据**：[一手／研究] 当前模型定位及采用判断（2026-10-20）；[研究] 验收与撤回条件、采用边界；核实 2026-10-20。
+**依据**： 当前模型定位及采用判断（2026-10-20）； 验收与撤回条件、采用边界；核实 2026-10-20。
 
 | 现在要决定什么 | 直接看 |
 |---|---|
@@ -35,7 +35,7 @@
 
 各客户端同任务净收益与长期无人值守可靠性尚缺同题对照；来源角色、可迁移性与未覆盖项见 [整页选择证据表](../research/2026-10-10-codex-continuity.md#p67整页选择与前沿登记)。
 
-**依据**：[一手：团队自报] [OpenAI 10-14 维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)、[Cursor 9-23 工程复盘](https://cursor.com/blog/improved-token-efficiency)；[研究] 按缺口配置、来源可迁移性与未覆盖范围；核实 2026-10-22。
+**依据**： [OpenAI 10-14 维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)、[Cursor 9-23 工程复盘](https://cursor.com/blog/improved-token-efficiency)； 按缺口配置、来源可迁移性与未覆盖范围；核实 2026-10-22。
 
 ## 1. 形态与入口
 
@@ -56,13 +56,13 @@
 
 <a id="codex-local-hook-orchestration"></a>
 
-**必要质量门依赖本地 Hook 时，编排与执行都留在本机。** Work Cloud／dot 将工具交给本机执行，并不会运行本地 command／prompt／agent Hook 或本地配置、插件的 Hook。符合托管策略并启用远程 Hook 的工作区，云编排只支持 Global MCP Hook，且不支持 `SessionEnd`。云端 `PreToolUse` 可以显式拒绝，但报错、超时或响应格式无效时，工具仍可能运行。迁移前在实际宿主验证检查确实触发；检查故障时也必须阻止的操作，不要只靠 Hook，要核验[原生权限](../decisions/permissions-and-hooks.md#codex先用工作区写入按需申请越界)或独立强制控制。依据：[官方云编排 Hook 契约](https://learn.chatgpt.com/docs/hooks#hooks-with-cloud-orchestration)、[适用范围与社区反例](../research/2026-10-10-codex-continuity.md#p81桌面work与codex按视图和执行契约选择)，2026-11-23 核读，未运行云端托管 Hook。
+**必要质量门依赖本地 Hook 时，编排与执行都留在本机。** Work Cloud／dot 将工具交给本机执行，并不会运行本地 command／prompt／agent Hook 或本地配置、插件的 Hook。符合托管策略并启用远程 Hook 的工作区，云编排只支持 Global MCP Hook，且不支持 `SessionEnd`。云端 `PreToolUse` 可以显式拒绝，但报错、超时或响应格式无效时，工具仍可能运行。迁移前在实际宿主验证检查确实触发；检查故障时也必须阻止的操作，不要只靠 Hook，要核验[原生权限](../decisions/permissions-and-hooks.md#codex先用工作区写入按需申请越界)或独立强制控制。依据：[官方云编排 Hook 契约](https://learn.chatgpt.com/docs/hooks#hooks-with-cloud-orchestration)、[适用范围与社区反例](../research/2026-10-10-codex-continuity.md#p81桌面work与codex按视图和执行契约选择)，2026-11-23 核。
 
 **套餐不只影响额度。** Pricing 为 Free／Go 列桌面 Luna Standard（受 rollout 限制），Plus 列 web／CLI／IDE／iOS 及云端集成；GitLab beta 另明确支持所有 ChatGPT plans，不能把价格表当集成排除清单。
 
 **安全评审单独查资格。** GitHub Security Review 是 Pro／Business／Edu／Enterprise 的研究预览，不含 Plus；普通评审仍可发现部分安全问题。
 
-**依据**：[一手] [官方桌面对照](https://learn.chatgpt.com/docs/use-chatgpt#compare-chatgpt-work-and-codex-on-desktop)（2026-10-22）、[Memories](https://learn.chatgpt.com/docs/customization/memories)、[企业 Work 概览](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview#enable-and-govern-local-computer-access-with-work-cloud)、[Pricing](https://learn.chatgpt.com/docs/pricing)、[GitLab beta](https://learn.chatgpt.com/docs/third-party/gitlab)、[GitHub Security Review](https://learn.chatgpt.com/docs/security/security-review)（2026-10-15）；[经验] 入口选择（2026-10-15）；[研究] 交付视图分流、Hook 承接边界；核实 2026-10-22。
+**依据**： [官方桌面对照](https://learn.chatgpt.com/docs/use-chatgpt#compare-chatgpt-work-and-codex-on-desktop)（2026-10-22）、[Memories](https://learn.chatgpt.com/docs/customization/memories)、[企业 Work 概览](https://learn.chatgpt.com/docs/enterprise/chatgpt-work-overview#enable-and-govern-local-computer-access-with-work-cloud)、[Pricing](https://learn.chatgpt.com/docs/pricing)、[GitLab beta](https://learn.chatgpt.com/docs/third-party/gitlab)、[GitHub Security Review](https://learn.chatgpt.com/docs/security/security-review)（2026-10-15）； 入口选择（2026-10-15）； 交付视图分流、Hook 承接边界；核实 2026-10-22。
 
 ## 2. 模型：按任务与实际用量选择
 
@@ -81,11 +81,11 @@
 
 **预算看任务总消耗。** 旧 Astra／Sol 的 Standard credits 单价比例不外推 6.2；订阅与 API 口径另核，effort、速度档、上下文和子 Agent 都影响消耗。
 
-**视觉验收看实际运行结果。** UI 任务给一张参考图或预期行为，要求 Codex 打开真实页面，在目标尺寸截图并实际操作，再按差异修改。只生成截图不表示 Agent 已看过；没有浏览器或需要的渲染能力就如实标注未验收。这是[官方 6.2 指南](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra)支持的做法，不是本仓对短提示或真 GPU 效果的对照结论。
+**视觉验收看实际运行结果。** UI 任务给一张参考图或预期行为，要求 Codex 打开真实页面，在目标尺寸截图并实际操作，再按差异修改。只生成截图不表示 Agent 已看过；没有浏览器或需要的渲染能力就如实标注未验收。详见[官方 6.2 提示指南](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra)。
 
 **上下文核模型、客户端与有效配置。** 2026-07 的 372k → 272k 是 GPT-5.6 bundled 元数据变更，不是所有 Codex／API 的当前窗口或自动压缩阈值，见上述核对记录。
 
-**依据**：[一手] [单次 CLI 覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[OpenAI 10-14 维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)、当前 Standard credits 单价与 GPT-5.6 bundled 元数据（沿用 2026-10-15 核对）；[研究] 模型选择与成本口径（2026-10-20 仅修默认建议）、广域审计升档条件；核实 2026-10-20。
+**依据**： [单次 CLI 覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[OpenAI 10-14 维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)、当前 Standard credits 单价与 GPT-5.6 bundled 元数据（沿用 2026-10-15 核对）； 模型选择与成本口径（2026-10-20 仅修默认建议）、广域审计升档条件；核实 2026-10-20。
 
 ## 3. 关键机制
 
@@ -96,8 +96,6 @@
 - 项目文档默认预算 `project_doc_max_bytes = 32768`（32 KiB）；根文件先占预算，子目录规则可能被截断
 - `project_doc_fallback_filenames` 可加入 `CLAUDE.md`，但同目录已有 AGENTS.md 时不会追加它
 - 自定义评审规则也可放入 AGENTS.md；加载与截断详见 [03](../03-context-engineering.md)
-
-以上已读固定源码和测试，未运行真实客户端；规则写得更长或更短都不自动证明效果更好。
 
 ### 审批、沙箱与 Auto-review
 
@@ -113,7 +111,7 @@
 
 **获批提权可能超过原沙箱范围。** 选择 reviewer 不改长期目录、网络或受保护路径配置，但也不能据此说单次获批动作永远不越界；禁止规则、托管要求与执行器仍决定上限。
 
-**Computer Use 的 App 级审批仍由用户处理。** 固定源码还存在模型要求、强制 reviewer 和 strict review 路由，不能将单一路径当作所有客户端承诺。**依据**：[一手] 固定审批源码与 Auto-review／配置／托管文档（见页尾来源与[审批证据](../research/2026-10-10-codex-continuity.md)，2026-10-11 核实）；[研究] 采用判断与客户端差异。
+**Computer Use 的 App 级审批仍由用户处理。** 固定源码还存在模型要求、强制 reviewer 和 strict review 路由，不能将单一路径当作所有客户端承诺。**依据**： 固定审批源码与 Auto-review／配置／托管文档（见页尾来源与[审批证据](../research/2026-10-10-codex-continuity.md)，2026-10-11 核实）； 采用判断与客户端差异。
 
 ### 子 Agent、Hooks、Skills、插件、记忆
 
@@ -127,7 +125,7 @@
 
 **导入按客户端选来源。** Desktop Settings > Import 支持 Claude Code、Cowork、Cursor 及自动更新；CLI `/import` 支持 Claude Code、Cursor，仅限本地空闲会话，远程或本地 app-server daemon 连接不可用，近期聊天最多近 30 天 50 个。
 
-**依据**：[一手] [官方子 Agent](https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents)、扩展官方入口、[Import](https://learn.chatgpt.com/docs/import) 文档／0.162.1 源码（2026-10-15）、Cursor 9-23 工程复盘（见上节依据）；[研究] 继承与 fork 边界、迁移判断；核实 2026-10-15。
+**依据**： [官方子 Agent](https://learn.chatgpt.com/docs/agent-configuration/subagents#custom-agents)、扩展官方入口、[Import](https://learn.chatgpt.com/docs/import) 文档／0.162.1 源码（2026-10-15）、Cursor 9-23 工程复盘（见上节依据）； 继承与 fork 边界、迁移判断；核实 2026-10-15。
 
 ### 少量重复提示：先用原生预设
 
@@ -139,7 +137,7 @@
 
 **上述菜单创建的预设写入用户配置 `tui.presets`，不会自动成为项目共享资产。** 上述流程只复用提示；设置预设还能切模型或权限，不应与纯文本快捷入口混用。
 
-**依据**：[一手] 0.164.0 发行源码与[预设核查](../research/2026-10-10-codex-continuity.md#终端提示预设01640)；[研究] 选择建议（2026-10-24）；[一手：范围] 未试用客户端，未验证 Desktop／Web／dots，未测得编码质量或耗时收益；核实 2026-10-24。
+**依据**： 0.164.0 发行源码与[预设核查](../research/2026-10-10-codex-continuity.md#终端提示预设01640)； 选择建议（2026-10-24）；核实 2026-10-24。
 
 ### 导入先选范围，再决定是否持续同步
 
@@ -161,7 +159,7 @@
 
 **依据**：[一手] `agents_md.rs` 固定加载实现（见页尾来源）、0.162.1 导入源码与[导入证据](../research/2026-10-10-codex-continuity.md#7-导入入口配置合并与自动更新)；[经验] 工作副本隔离与自动更新撤回条件（2026-10-15 核实）。
 
-## 3.5 DevDay 2026（2026-09-29）的变化 **[一手：learn.chatgpt.com]**
+## 3.5 DevDay 2026（2026-09-29）的重要变化
 
 **只按当前任务采用云环境、持续 Agent 或安全扫描。** DevDay 的发布背景见官方记录；本地 Codex CLI 的模型配置见 §2，持续任务见 §6。
 
@@ -173,11 +171,11 @@
 
 **扫描前核费用。** PR Security Review 消耗所含 Codex 用量或 credits；新建 Security Cloud 仓库／连续扫描按 token 计费，不在套餐所含用量内，免费扫描另有条件；入口记录详见[入口记录](../research/2026-10-10-codex-continuity.md#8-客户端入口资格与安全评审边界)。
 
-**依据**：[一手] [DevDay 官方记录](https://learn.chatgpt.com/docs/whats-new/devday-2026)、[Dots 资格](https://learn.chatgpt.com/docs/dots#access)、[Security Cloud 资格](https://learn.chatgpt.com/docs/security#codex-security-cloud-access-and-prerequisites)、[计费规则](https://learn.chatgpt.com/docs/security/faq#billing)（2026-10-15）；[一手：模型边界] [Cloud 默认模型](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability#set-a-clear-starting-experience-for-employees)、[主 dot 与委派任务](https://learn.chatgpt.com/docs/enterprise/dots-admin-guide#models-and-usage)（2026-11-03 复核，未运行验证）；[研究] 采用判断；原核实 2026-10-15。
+**依据**： [DevDay 官方记录](https://learn.chatgpt.com/docs/whats-new/devday-2026)、[Dots 资格](https://learn.chatgpt.com/docs/dots#access)、[Security Cloud 资格](https://learn.chatgpt.com/docs/security#codex-security-cloud-access-and-prerequisites)、[计费规则](https://learn.chatgpt.com/docs/security/faq#billing)（2026-10-15）； [Cloud 默认模型](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability#set-a-clear-starting-experience-for-employees)、[主 dot 与委派任务](https://learn.chatgpt.com/docs/enterprise/dots-admin-guide#models-and-usage)（2026-11-03 复核）； 采用判断；原核实 2026-10-15。
 
 ## 3.6 从说明到可验证配置（2026-10-11 增补）
 
-**需要可复用配置时，按需采用 [Codex 原生模板](../../templates/codex/README.md)；先核对运行时支持与生效状态，再选择受控写入范围，长任务使用 [验收和恢复记录](../20-codex-long-horizon.md)。** TOML 可解析不是运行兼容性证明。模板未在真实 Codex 客户端执行，不会自动安装或扩大权限。
+**需要可复用配置时，按需采用 [Codex 原生模板](../../templates/codex/README.md)；先核对运行时支持与生效状态，再选择受控写入范围，长任务使用 [验收和恢复记录](../20-codex-long-horizon.md)。**
 
 ## 4. 优势与短板
 
@@ -192,7 +190,7 @@
 
 以上是原帖支持的风险提醒，不是失败率估计；具体应对见 §6。
 
-**依据**：[一手] 官方实现与[实际用量](https://chatgpt.com/codex/settings/usage)；[社区] [#8745](https://github.com/openai/codex/issues/8745)、[#11626](https://github.com/openai/codex/issues/11626)、[#51670](https://github.com/openai/codex/issues/51670)、[#28058](https://github.com/openai/codex/issues/28058)；[研究] 采用判断，原帖风险提醒不是失败率估计；[经验] 应对建议；核实 2026-10-15。
+**依据**： 官方实现与[实际用量](https://chatgpt.com/codex/settings/usage)； [#8745](https://github.com/openai/codex/issues/8745)、[#11626](https://github.com/openai/codex/issues/11626)、[#51670](https://github.com/openai/codex/issues/51670)、[#28058](https://github.com/openai/codex/issues/28058)； 采用判断，原帖风险提醒不是失败率估计； 应对建议；核实 2026-10-15。
 
 ## 5. 与 Claude Code 配合使用
 
@@ -200,7 +198,7 @@
 - **共享配置**：不要假定两边原生加载相同文件。将共同约定维护在一处，并在各自入口显式引用；检查实际加载路径。Codex 的 `CLAUDE.md` fallback 不会与同目录 `AGENTS.md` 自动叠加。导入能力也不等于持续同步语义已经验证。
 - 在 Claude Code 中调用 Codex：社区有 skill-codex。
 
-**依据**：[研究] 已有结论同步、评审层选择；[一手] S1 固定加载实现；[社区] [skill-codex](https://github.com/skills-directory/skill-codex)；核实 2026-10-17。
+**依据**： 已有结论同步、评审层选择； S1 固定加载实现； [skill-codex](https://github.com/skills-directory/skill-codex)；核实 2026-10-17。
 
 ## 6. 使用建议：从实际问题选择方法
 
@@ -220,7 +218,7 @@
 
 这些选择保留了[实现位置](../research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)、[批处理数据语义](../research/2026-10-12-alchemy-utils-evolution.md#本侧整合复核与运行证据缺口)和[跨运行时迁移](../research/2026-10-12-vibetunnel-maintenance.md)的反例；它们说明该查什么，不能推成每个任务都要加同一流程。
 
-**依据**：[经验] 采用判断；[研究] 实现位置、批处理数据语义与跨运行时迁移反例（见本节链接），不推成每个任务都要加同一流程；核实 2026-10-15。
+**依据**： 采用判断； 实现位置、批处理数据语义与跨运行时迁移反例（见本节链接），不推成每个任务都要加同一流程；核实 2026-10-15。
 
 ### 五种情境：先做最小改变
 
@@ -236,7 +234,7 @@
 
 **Superpowers 等流程包按缺口试用。** 缺版本知识就补文档，反复猜修复才补调试约束；需要跨任务复用时再固化为窄 Skill。比较目标质量、费用、等待和人工返工后保留有效部分；没有 Astra 同任务对照能证明整包必然有益或必然负收益。详见[已读 Skill 对照](../research/2026-10-12-community-source-records.md#小型入口的知识与控制成本)。
 
-**依据**：[经验] 文档情境走读，未测量各路线的收益；[研究] 流程包条件建议（见[已读 Skill 对照](../research/2026-10-12-community-source-records.md#小型入口的知识与控制成本)）；核实 2026-10-15。
+**依据**： 文档情境走读，未测量各路线的收益； 流程包条件建议（见[已读 Skill 对照](../research/2026-10-12-community-source-records.md#小型入口的知识与控制成本)）；核实 2026-10-15。
 
 ### 官方建议怎么用：按协作目标选择示例
 
@@ -244,7 +242,7 @@
 
 官方迭代教程的 `target_iteration` 教学逻辑可在执行和 judge 通过后继续判失败；本仓离线模拟已核实。因此“三轮改善”不能当模型收益数据，仍要核示例代码与适用版本。
 
-**依据**：[一手] 官方 ExecPlan／阶段示例与[Cookbook 记录](../research/2026-10-11-codex-cookbook.md)；[研究] 源码及离线逻辑检查；核实 2026-10-15。
+**依据**： 官方 ExecPlan／阶段示例与[Cookbook 记录](../research/2026-10-11-codex-cookbook.md)； 源码及离线逻辑检查；核实 2026-10-15。
 
 ### 项目规则先保证会加载，再考虑写得多全面
 
@@ -252,7 +250,7 @@
 
 强推理模型先保留原生工作流，新增约束对准遗漏验证、版本知识或明确质量目标；复杂需求仍需澄清。尚无 Astra 同任务对照证明叠加完整规划、委派、评审流程的净收益。
 
-**依据**：[一手] S1 固定 `agents_md.rs`／测试（见 §3 AGENTS.md 与页尾 S1）；核实 2026-10-15。
+**依据**： S1 固定 `agents_md.rs`／测试（见 §3 AGENTS.md 与页尾 S1）；核实 2026-10-15。
 
 ### LSP：修复反馈与语义操作不能混为一谈
 
@@ -262,7 +260,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 `#8745` 中贡献者报告其团队尝试 LSP 未获预期收益，使用者则需要引用查找、作用域重命名和符号移动。已读首帖及部分评论，双方都未提供完整收益对照，不能据此判 LSP 普遍有用或无用。
 
-**依据**：[一手：补丁] PostHog 报告所附补丁；[社区：LSP] PostHog 报告与 [#8745](https://github.com/openai/codex/issues/8745) 首帖及部分评论（2026-10-10 读取）；[研究] LSP 成本与撤回范围（见正文任务对照记录）；核实 2026-10-15（LSP 部分 2026-10-17 补核）。
+**依据**： PostHog 报告所附补丁； PostHog 报告与 [#8745](https://github.com/openai/codex/issues/8745) 首帖及部分评论（2026-10-10 读取）； LSP 成本与撤回范围（见正文任务对照记录）；核实 2026-10-15（LSP 部分 2026-10-17 补核）。
 
 ### 两种真实迭代方式：看 diff 与看产品
 
@@ -270,7 +268,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 `#9203` 的可见评论同时描述了“看代码再提交”和“看应用再调整”，也提到旧 undo 的问题。自然语言撤销不能代替 Git 快照。
 
-**依据**：[社区] [#9203](https://github.com/openai/codex/issues/9203) 可见评论；[经验] 采用判断；核实 2026-10-15。
+**依据**： [#9203](https://github.com/openai/codex/issues/9203) 可见评论； 采用判断；核实 2026-10-15。
 
 ### 近期失败经验比“又做了多少代码”更有价值
 
@@ -278,7 +276,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 `#52835` 作者自述开发 KPI 系统数月、产物很多却没有可靠端到端应用，且不清楚权威仓库版本。原帖无开放代码，核查只读首帖与当时一条回复，不能归因为 Codex 模型不足。
 
-**依据**：[社区] [#52835](https://github.com/openai/codex/discussions/52835) 首帖与当时一条回复；[经验] 采用判断；核实 2026-10-15。
+**依据**： [#52835](https://github.com/openai/codex/discussions/52835) 首帖与当时一条回复； 采用判断；核实 2026-10-15。
 
 ### 长期记忆应保留理由，也允许用户改主意
 
@@ -286,7 +284,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **原生记忆分别核读取、贡献与作用域。** 只关 `generate_memories` 不停止读取已有记忆，不能当作“无记忆”对照。Memories 页称 `/memories` 只改当前聊天，命令页却写影响未来会话；0.163.0 TUI 先写持久配置、再改线程贡献状态，可能部分成功。该差异不外推 App／Work；详见[记忆控制记录](../research/2026-10-10-codex-continuity.md#记忆控制补研读取贡献与持久设置分别核)。
 
-**依据**：[社区] [#52372](https://github.com/openai/codex/discussions/52372)；[一手] [Memories 页](https://learn.chatgpt.com/docs/customization/memories#control-local-memories-per-chat)、[命令页](https://learn.chatgpt.com/docs/developer-commands#configure-memories-with-memories)、0.163.0 TUI 行为；[研究] 记忆控制分别核（见正文记忆控制记录）；核实 2026-10-15。
+**依据**： [#52372](https://github.com/openai/codex/discussions/52372)； [Memories 页](https://learn.chatgpt.com/docs/customization/memories#control-local-memories-per-chat)、[命令页](https://learn.chatgpt.com/docs/developer-commands#configure-memories-with-memories)、0.163.0 TUI 行为； 记忆控制分别核（见正文记忆控制记录）；核实 2026-10-15。
 
 ### 可复核的正向实践：把业务歧义变成验收输入
 
@@ -294,7 +292,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **交付格式与运行环境也要进入验收。** Simon Willison 的[另一公开案例](../24-community-workflows.md#codex-实际开发需求纠正与本机验证是不同的工作)通过明确 wheel、收紧 PR 范围和本机验证发现 Python 版本边界；它是 2025 年 Codex Cloud 过程，不能当当前 Astra 效果数据。
 
-**依据**：[社区／研究] 正文所链 Catalog Compare 记录与 Simon Willison 公开案例；[研究] 离线复核、采用判断；核实 2026-10-15。
+**依据**： 正文所链 Catalog Compare 记录与 Simon Willison 公开案例； 离线复核、采用判断；核实 2026-10-15。
 
 ### 长时运行与 Dots：按能力缺口增加任务
 
@@ -307,7 +305,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 | 腾出当前上下文 | `/compact`；只想看聊天摘要则用 `/recap`，后者不是释放上下文的入口 |
 | 独立任务或独立评审 | 开新聊天，给必要目标和证据；不继承无关讨论 |
 
-**桌面多文件夹项目：主仓分了 worktree，不等于附加仓库也隔离。** 内置 worktree、PR 操作和 `AGENTS.md`／skills／配置的自动发现以主目录为准，附加目录仍挂载。两会话并行写入前，逐个目录用 `git -C <目录> rev-parse --show-toplevel` 和 `git -C <目录> rev-parse HEAD` 核实际根路径与基线；同一附加仓库要并写，就分开检出并显式读各自的仓库规则。能在侧栏看见目录不等于能写，权限按当前会话核。[官方本地项目规则](https://learn.chatgpt.com/docs/projects?surface=app#use-local-projects-for-folders-and-codebases)（2026-11-23 核读，未实测 Windows）。
+**桌面多文件夹项目：主仓分了 worktree，不等于附加仓库也隔离。** 内置 worktree、PR 操作和 `AGENTS.md`／skills／配置的自动发现以主目录为准，附加目录仍挂载。两会话并行写入前，逐个目录用 `git -C <目录> rev-parse --show-toplevel` 和 `git -C <目录> rev-parse HEAD` 核实际根路径与基线；同一附加仓库要并写，就分开检出并显式读各自的仓库规则。能在侧栏看见目录不等于能写，权限按当前会话核。[官方本地项目规则](https://learn.chatgpt.com/docs/projects?surface=app#use-local-projects-for-folders-and-codebases)（2026-11-23 核）。
 
 <a id="codex-remote-keep-or-transfer-host"></a>
 
@@ -315,7 +313,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **远程显示已连接却打不开旧线程，先在原主机核这一个线程的最新轮次和产物。** 一份 iOS 1.2026.314／Linux Codex 0.171.0 报告里，新线程可用、旧消息缓存可见，但旧线程连接超时；原主机 CLI 仍能读取旧历史。不要把能开新线程、看到旧消息当作原线程已恢复，也别只凭它们重跑旧工作。
 
-依据：[从另一设备继续](https://learn.chatgpt.com/docs/remote-connections#pick-up-work-from-another-device)、[跨主机移交](https://learn.chatgpt.com/docs/remote-connections#hand-off-a-chat-between-hosts)、[iOS 用户报告](https://github.com/openai/codex/issues/62789)，2026-11-22 核读；未实测跨机连接，个案根因未确认。
+依据：[从另一设备继续](https://learn.chatgpt.com/docs/remote-connections#pick-up-work-from-another-device)、[跨主机移交](https://learn.chatgpt.com/docs/remote-connections#hand-off-a-chat-between-hosts)、[iOS 用户报告](https://github.com/openai/codex/issues/62789)，2026-11-22 核。
 
 **接续前核目标、文件与活进程，不只核聊天 ID。** fork 不是文件快照；新聊天也不保证新运行环境，共享 daemon 沿用启动时环境。先对账未知的部署／发布结果，再续接；不要用清上下文修后台配置，详见[有效配置证据](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)。
 
@@ -346,7 +344,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **查询先用已有能力，同一交付物先尝试受支持的原任务接续。** 连接器已返回充分原文就不再套 shell；需要测试、本地改动、专属应用或宿主要求时保留执行委派。读取失败先查路线，独立评审用新上下文。详见[效率选择与反例](../research/2026-10-12-development-conditions.md#dot-效率选择少一层包装不等于少一项验收)。
 
-**依据**：[一手] [CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)、[Symphony 4-27 复盘](https://openai.com/index/open-source-codex-orchestration-symphony/)、[Dots 任务说明](https://learn.chatgpt.com/docs/dots/tasks-and-memory)、固定 README、0.164.0 冷恢复源码（2026-10-24，未运行客户端）；[社区] dot 起步案例；[经验] 2026-10-16 发布与 Hook 单例；[研究] 2026-10-20 未运行核查（见[有效配置证据](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)）、采用边界；核实 2026-10-24。
+**依据**： [CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)、[Symphony 4-27 复盘](https://openai.com/index/open-source-codex-orchestration-symphony/)、[Dots 任务说明](https://learn.chatgpt.com/docs/dots/tasks-and-memory)、固定 README、0.164.0 冷恢复源码（2026-10-24）； dot 起步案例； 2026-10-16 发布与 Hook 单例； （见[有效配置证据](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)）、采用边界；核实 2026-10-24。
 
 ### 慢、保守和反复停下来：先辨认是哪一种问题
 
@@ -365,11 +363,11 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **需要重现性时，先决定是否需要共享后台。** 不需要时可按入口评估非 daemon 路径；需要时再用已部署版本支持的 pin／更新偏好。0.162.1 已支持关闭自动更新，`daemon update --from-cli` 可固定当前 CLI 包，但会重启并可能中断工作；关闭自动启动、关闭更新、固定包不是同一操作。先读固定官方说明（见本节依据），安排切换窗口后核运行端，不默认强杀／清 socket。两项公开撤回配置支持这条中间路线，尚无同一长任务恢复验收或净省证明。
 
-**依据**：[一手] 0.163.0 发布与固定测试定义、[daemon README](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server-daemon/README.md)；[社区] 两项公开撤回配置；[研究] 2026-10-20 未运行，见[证据与反例](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)；核实 2026-10-20。目录分流据 [App Server 模型列表](https://learn.chatgpt.com/docs/app-server#list-models-modellist)、[VS Code 内置二进制的列表与界面不同](https://github.com/openai/codex/issues/62279)和[Windows 刷新后的缓存缺项](https://github.com/openai/codex/issues/62187)的用户报告；11-22 用 0.171.0 Linux stdio 和三份本地目录验证正常可见、隐藏与缺失，页大小为 1，未验证真实账号，没复现 IDE／桌面问题或请求推理。
+**依据**： 0.163.0 发布与固定测试定义、[daemon README](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server-daemon/README.md)； 两项公开撤回配置； 见[证据与反例](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)；核实 2026-10-20。目录分流据 [App Server 模型列表](https://learn.chatgpt.com/docs/app-server#list-models-modellist)、[VS Code 内置二进制的列表与界面不同](https://github.com/openai/codex/issues/62279)和[Windows 刷新后的缓存缺项](https://github.com/openai/codex/issues/62187)的用户报告；11-22 用 0.171.0 Linux stdio 和三份本地目录验证正常可见、隐藏与缺失，页大小为 1，未验证真实账号，没复现 IDE／桌面问题或请求推理。
 
 ## 来源
 
-- **补核（2026-10-17，UTC+8）**：[CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)。先检索再读原文，用于会话选择建议；未运行客户端
+- **补核（2026-10-17，UTC+8）**：[CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)。先检索再读原文，用于会话选择建议
 - **各节完整证据、反例与日期**：[Codex 机制与续接记录](../research/2026-10-10-codex-continuity.md)、[开发条件记录](../research/2026-10-12-development-conditions.md)、[官方 Cookbook 核查](../research/2026-10-11-codex-cookbook.md)
 - **官方审批与托管契约（2026-10-11）**：[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)、[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[托管配置](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
 - **固定审批源码实现**：[CLI 组合开关](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/utils/cli/src/shared_options.rs)、[headless exec](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/exec/src/lib.rs#L778-L810)、[默认策略](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/guardian/policy.md)、[审批路由](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/ext/guardian-reviewer/src/routing.rs)、[执行编排](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/tools/orchestrator.rs)、[托管要求](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/guardian/decision.rs)

@@ -44,7 +44,7 @@
 | Claude Code Agent Teams 文档 | 建议起步 3–5 个队员，每人 5–6 个任务；“3 个专注的队员常常胜过 5 个分散的”；token 成本随队员数**线性增长**；新手先从**研究和评审**开始，不要一上来就并行写代码 |
 | 本仓早期实测（E2） | 同一道单文件定位反复跑，不是跨任务结论。直接做与拆给 2 个子 Agent 都找全；该题直接做更快、更便宜。见 [19 实测记录](19-experiments.md#5-e2子-agent-的成本) |
 
-**依据**：[一手] Anthropic [C 编译器项目](https://www.anthropic.com/engineering/building-c-compiler)、[多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、Claude Code Agent Teams 文档、Opus 5.5 指南；[研究：正文复核] [AI Agent PR 合并冲突论文 v2](https://arxiv.org/html/2607.04697v2)、[CodeCRDT 论文 v1](https://arxiv.org/html/2510.18893v1)、[Co-Coder 论文 v1](https://arxiv.org/html/2606.00953v1)、[Coding agent teams 论文 v1](https://arxiv.org/html/2610.17471v1)；[社区：原文] [Systima 历史报告](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)；[社区] HN 与 Lobsters 实践者；[一手：厂商实践报告] Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)；[经验：实测] E2；核实 2026-10-18。
+**依据**： Anthropic [C 编译器项目](https://www.anthropic.com/engineering/building-c-compiler)、[多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、Claude Code Agent Teams 文档、Opus 5.5 指南； [AI Agent PR 合并冲突论文 v2](https://arxiv.org/html/2607.04697v2)、[CodeCRDT 论文 v1](https://arxiv.org/html/2510.18893v1)、[Co-Coder 论文 v1](https://arxiv.org/html/2606.00953v1)、[Coding agent teams 论文 v1](https://arxiv.org/html/2610.17471v1)； [Systima 历史报告](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)； HN 与 Lobsters 实践者； Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)； E2；核实 2026-10-18。
 
 <a id="当前最高水平与默认的变化"></a>
 
@@ -60,9 +60,9 @@
 | 为质量加队员，还是为速度加队员 | 先找任务瓶颈；费用、质量、整合后等待分别验 | Cohere Labs 的 10-12 评测出现质量提高但更慢、更贵的团队；独立于被评厂商，但自身也是模型厂商，且所测为较早代模型 |
 | 让人转发每次交接，还是由 lead 汇总 | ✅ 由 lead 收集证据、处理矛盾；确需逐次人判断才试人工中转 | APM 作者的配对研究中控制感与客观结果并不同步；五月至六月的整框架比较不是当前原生团队的单因素实验 |
 
-权限、恢复与隔离仍按下文各客户端入口契约核实（评估口径见[多 Agent 审查标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c09--多-agent)与[原生协调 vs 人工中转比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)）。
+权限、恢复与隔离仍按下文各客户端入口契约核实（协调方式对照见[原生协调与人工中转](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)）。
 
-**依据**：[一手：厂商自报] Cursor 团队 [9-23 原文](https://cursor.com/blog/improved-token-efficiency)；[社区：作者实践] Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)；[研究] [Cohere Labs 的 10-12 评测](https://arxiv.org/html/2610.17471v1)、[APM 作者的配对研究](https://agentic-project-management.dev/research/)、[原生协调与人工中转的独立来源比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；核实 2026-10-22。
+**依据**： Cursor 团队 [9-23 原文](https://cursor.com/blog/improved-token-efficiency)； Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)； [Cohere Labs 的 10-12 评测](https://arxiv.org/html/2610.17471v1)、[APM 作者的配对研究](https://agentic-project-management.dev/research/)、[原生协调与人工中转的独立来源比较](research/2026-10-12-experiment-records.md#p70原生协调与人工中转)；核实 2026-10-22。
 
 ### 旧角色链要不要改成 Skill？
 
@@ -76,9 +76,9 @@
 
 Kim Olsen 的 10-23 报价 Agent 试验恰好说明归因问题：单循环每次加载全部 Skill，观察到的差异不能归给按需加载；多体组又只转发问题、不传原邮件且用自由文本交接。它支持检查交接丢失，不证明单循环普遍胜过良好分工。
 
-以上是官方指南、固定开源步骤、作者试验与 Reddit 原讨论的核查；中文检索仅找到转述，未作独立采用证据。本仓未安装迁移套件，未新增评估或审批流程。
+以上是官方指南、固定开源步骤、作者试验与 Reddit 原讨论的核查；中文检索仅找到转述，未作独立采用证据。
 
-**依据**：[一手] Anthropic [10-22 迁移指南](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)；[一手／研究] [固定迁移步骤](https://github.com/anthropics/single-agent-loop-kit/blob/c43796287b83bec847db923f07131d1cc8de750d/skill/steps/03-fold.md)源码；[社区：作者合成任务实测，非编码对照] [Kim Olsen 的 10-23 报价 Agent 试验](https://dev.to/kimolsen/ai-sales-agent-test-four-subagents-vs-one-loop-with-skills-58eg)；[社区] [Reddit 原讨论](https://www.reddit.com/r/ClaudeAI/comments/1xdwquj/anthropics_new_guide_oct_22_argues_most_agents/)；[经验] 采用范围；核实 2026-10-24。
+**依据**： Anthropic [10-22 迁移指南](https://claude.com/resources/articles/building-agents-when-to-fold-subagents-into-your-main-agent-loop)； [固定迁移步骤](https://github.com/anthropics/single-agent-loop-kit/blob/c43796287b83bec847db923f07131d1cc8de750d/skill/steps/03-fold.md)源码； [Kim Olsen 的 10-23 报价 Agent 试验](https://dev.to/kimolsen/ai-sales-agent-test-four-subagents-vs-one-loop-with-skills-58eg)； [Reddit 原讨论](https://www.reddit.com/r/ClaudeAI/comments/1xdwquj/anthropics_new_guide_oct_22_argues_most_agents/)； 采用范围；核实 2026-10-24。
 
 ### 两种立场怎么调和
 
@@ -100,13 +100,13 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 
 随后明确要求使用 `focused-reviewer`，给实际变更文件、验收条件及必须遵守的项目规则；在委派记录核对确实调用了它。该定义只在本次会话存在，不固定模型；实际选择还受调用参数与子 Agent 模型配置影响。这里只适合文件核对，不能运行测试或接收浏览器页面；这些验收仍交给具备对应工具的执行者，不用“只读评审”替代实际接收。
 
-`omitClaudeMd` 仅省略启动时的用户／项目／本地 CLAUDE.md 注入，不保证盲审；工作于子目录时仍会加载适用规则，也不适用于 `--agent` 主会话入口。依赖大量项目约定而无法完整交接时保留默认加载。结论来自官方子 Agent 入口与[源码／社区反例](research/2026-10-12-experiment-records.md#窄评审按任务缩小启动输入)，本仓尚未实跑此配置，不声称提升评审质量或降低总投入。
+`omitClaudeMd` 仅省略启动时的用户／项目／本地 CLAUDE.md 注入，不保证盲审；工作于子目录时仍会加载适用规则，也不适用于 `--agent` 主会话入口。依赖大量项目约定而无法完整交接时保留默认加载。结论来自官方子 Agent 入口与[源码／社区反例](research/2026-10-12-experiment-records.md#窄评审按任务缩小启动输入)。
 
 审计和评审中的独立调查较容易并行；迁移要分开看：调查可读并行，实际修改必须先对齐共享接口、数据契约和依赖顺序，再验证整合结果。**文件不同不代表语义独立**。这与 Anthropic 研究系统及 Agent Teams 对依赖与协调成本的限制一致。
 
 并行加速 11–52%、耦合任务慢 5.8% 两个数字没有可核查出处，不采用。
 
-**依据**：[一手] [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、[Agent Teams 对依赖与协调成本的限制](https://code.claude.com/docs/en/agent-teams#when-to-use-agent-teams)、[子 Agent 官方入口](https://code.claude.com/docs/en/sub-agents#what-loads-at-startup)；[一手：Cognition 角色差异；经验：采用判断] Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)；[经验] 选择与采用建议；核实 2026-10-18。
+**依据**： [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、[Agent Teams 对依赖与协调成本的限制](https://code.claude.com/docs/en/agent-teams#when-to-use-agent-teams)、[子 Agent 官方入口](https://code.claude.com/docs/en/sub-agents#what-loads-at-startup)； Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)； 选择与采用建议；核实 2026-10-18。
 
 ## 2. Claude Code 的 5 种并行方式（官方文档 [一手]）
 
@@ -128,7 +128,7 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 - 迁移先按 [15 §5](15-task-playbooks.md#5-大规模迁移与升级)选改法并试点，再选调度；迁移或审计确需可重放编排时试 **Dynamic Workflow**，脚本调度可用 `claude -p`，独立单元可选 `/batch`，不只按文件数量决定
 - 需要多个 Agent 持续协作讨论 → **Agent Teams**（实验功能，token 消耗大）
 
-**依据**：[一手] Claude Code 官方并行入口文档与版本条件（见文末来源）；核实 2026-10-08。
+**依据**： Claude Code 官方并行入口文档与版本条件（见文末来源）；核实 2026-10-08。
 
 ### 2.1 启动与撤回：后台不等于无人值守
 
@@ -136,9 +136,9 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 - **Agent Teams**：仍为实验；开启后，主会话给调用加 `name` 可将子 Agent 转成队员，frontmatter 的 worktree 隔离不能阻止转换。需隔离时让本次调用显式传 `isolation` 并核实际目录，或关闭 Teams。in-process 队员不能由 `/resume`／`/rewind` 恢复。需要可靠续接时先用单层委派；恢复后核实队员与产物再派发，不对旧名单继续发任务。
 - **Dynamic Workflow**：适合可重复的批量调查／迁移；需要阶段间人工签字就拆成多个 run。重启可能重跑失败 Agent 之后已完成的 Agent，涉及提交、上传等写入时先按 [20 的对账建议](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)核实际结果，再决定恢复。
 
-不同宿主的提示与结果投递仍有[公开失败报告](research/2026-10-12-experiment-records.md#子agent宿主契约并发权限与恢复)，本仓未运行客户端。
+不同宿主的提示与结果投递仍有[公开失败报告](research/2026-10-12-experiment-records.md#子agent宿主契约并发权限与恢复)。
 
-**依据**：[一手] [Subagents](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background)、[Teams 限制](https://code.claude.com/docs/en/agent-teams#limitations)、[Workflow 恢复](https://code.claude.com/docs/en/workflows#which-agents-run-again)；[经验] 选择；核实 2026-10-15（UTC+8）。
+**依据**： [Subagents](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background)、[Teams 限制](https://code.claude.com/docs/en/agent-teams#limitations)、[Workflow 恢复](https://code.claude.com/docs/en/workflows#which-agents-run-again)； 选择；核实 2026-10-15（UTC+8）。
 
 ## 3. 第三方编排工具
 
@@ -153,7 +153,7 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 | Vibe Kanban | 原公司与托管服务终止；官方称本地 workspaces 可继续用、项目转社区维护 | 👀 按维护承受能力选择本地版，暂缓依赖原托管协作；不据公告保证当前社区活跃 |
 | Cursor 3 Agents Window、Codex 指挥中心 | 厂商内置 | 🧪 |
 
-**依据**：[一手] [Claude Squad](https://github.com/smtg-ai/claude-squad)、[Conductor](https://www.conductor.build/)、[Cloud FAQ](https://www.conductor.build/docs/cloud/faq)、[container-use](https://github.com/dagger/container-use)、[Happy Coder](https://github.com/slopus/happy)、[Vibe Kanban](https://github.com/BloopAI/vibe-kanban)、[停运范围](https://www.vibekanban.com/blog/shutdown)；核实 2026-10-08。
+**依据**： [Claude Squad](https://github.com/smtg-ai/claude-squad)、[Conductor](https://www.conductor.build/)、[Cloud FAQ](https://www.conductor.build/docs/cloud/faq)、[container-use](https://github.com/dagger/container-use)、[Happy Coder](https://github.com/slopus/happy)、[Vibe Kanban](https://github.com/BloopAI/vibe-kanban)、[停运范围](https://www.vibekanban.com/blog/shutdown)；核实 2026-10-08。
 
 ### 服务状态：不要照旧停运新闻搬家
 
@@ -169,7 +169,7 @@ Google 10 月 29 日公告则明确：Jules 在 11 月 11 日后只读，12 月 
 
 **本仓 v0.81.0 实试跑通“两树准备后可测试，一树改坏依赖不影响另一树”。** 使用真实 semver 依赖与自编消费断言，实际是完整文件复制；不是生产应用、模型提效或复制速度评测。准备失败会阻断启动但保留已建树，修复后应显式运行 `wt hook pre-start` 再启动，而不是直接跳过 hook。使用者反馈见[结果与使用者反馈](../experiments/worktrunk-ready.md)。
 
-**依据**：[一手] [Worktrunk](https://github.com/max-sixty/worktrunk) 官方配置；[经验] 适用条件；[本仓实试／独立重放] v0.81.0 结果与使用者反馈；核实 2026-10-24。
+**依据**： [Worktrunk](https://github.com/max-sixty/worktrunk) 官方配置； 适用条件； v0.81.0 结果与使用者反馈；核实 2026-10-24。
 
 ### 有依赖的分支：更新父层，再接续消费者
 
@@ -183,7 +183,7 @@ Google 10 月 29 日公告则明确：Jules 在 11 月 11 日后只读，12 月 
 
 **先暂停受影响分支的写入者，再重排依赖。** 栈状态与恢复日志在同一 clone 共享；worktree 不是各自独立的栈管理器。若只是独立成果汇总或只有一次小合并，普通 Git 和明确交接通常足够；恢复目录不存在、状态不明时保留现场，不用自动 stash/reset 掩盖问题。
 
-**依据**：[一手] [gh-stack 固定版本命令与实现](https://github.com/github/gh-stack/tree/29a36d314be664583705f18e41cebdf2b61ad514)、[GitHub 工作树契约](https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands#worktree-support)；[研究] 依赖分支接续；[本仓实试／范围] [重放与记录](research/2026-10-22-frontier-trials.md#gh-stack依赖分支与跨目录恢复)；[经验] 采用与撤回；核实 2026-10-24。
+**依据**： [gh-stack 固定版本命令与实现](https://github.com/github/gh-stack/tree/29a36d314be664583705f18e41cebdf2b61ad514)、[GitHub 工作树契约](https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands#worktree-support)； 依赖分支接续； [重放与记录](research/2026-10-22-frontier-trials.md#gh-stack依赖分支与跨目录恢复)； 采用与撤回；核实 2026-10-24。
 
 ## 4. 实操建议
 
@@ -198,7 +198,7 @@ Google 10 月 29 日公告则明确：Jules 在 11 月 11 日后只读，12 月 
 3. **按实际状态决定隔离，不把 worktree 当独立运行环境**：Git 配置默认共享；端口、测试数据库与外置输出目录也不会因换分支自动分开。先核对这些资源的实际目标，再决定拆开运行、只串行相关验证，或复用已有隔离环境。`.worktreeinclude` 只复制匹配的忽略文件，复制配置仍可能指向同一服务；稀疏检出减少检出范围，不隔离服务。缓存能按工具契约共享就保留，别把共享编译缓存和可被另一任务替换的最终产物混为一谈。见[状态边界与反证](research/2026-10-12-experiment-records.md#worktree隔离到哪里配置缓存与被测产物)。
 4. **监控成本**：先用原生 `/usage`；需要历史诊断时再按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)试用 ccusage，区分日志估算与账户额度。
 
-**依据**：[一手：作者研究] [APM 研究](https://agentic-project-management.dev/research/thesis/evaluation-results/)；[研究] [并行结果按依赖接收](research/2026-10-12-experiment-records.md#p72审计补强并行结果按依赖接收)；[经验] 采用建议与收尾条件；核实 2026-10-14。
+**依据**： [APM 研究](https://agentic-project-management.dev/research/thesis/evaluation-results/)； [并行结果按依赖接收](research/2026-10-12-experiment-records.md#p72审计补强并行结果按依赖接收)； 采用建议与收尾条件；核实 2026-10-14。
 
 ### 接收已有产物：先核退出条件，再核目标结果
 
@@ -220,7 +220,7 @@ python3 scripts/check_moba_batch.py \
 
 [首轮接入、旧门槛与检查器证据（固定历史版）](https://github.com/dbvv1/a1dbv/blob/123b345b428b2d7c74f9ad08bac277c344c14219/templates/generic/fixed-delivery-review.md#对真实批量-json-加一个接收检查)。
 
-**依据**：[本仓独立接收／源码核对，2026-10-25] [固定 CLI 的退出条件](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tools/sim.ts#L537-L539)、[回放测试](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tests/replay.test.ts#L7-L28)及[需求目标](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/docs/brief.md#自动验收目标)；[生产者实际采用回传](collaboration/local-jobs/B-MOBA-SIMULATION-001.md#当前结果)确认补齐了版本匹配的异常证据；其批量运行与回放为生产者回传，不是首轮独立接收端运行，未测方法提效。 [一手需求变更，核实 2026-10-26] [8137894 仅改 brief](https://github.com/dbvv1/MOBA-Like/commit/81378940a56ea9e2e9a541b7eeac0a03efaf4377)、[当时的阶段合入与校准要求](https://github.com/dbvv1/MOBA-Like/blob/81378940a56ea9e2e9a541b7eeac0a03efaf4377/docs/brief.md#L37-L62)。
+**依据**： [固定 CLI 的退出条件](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tools/sim.ts#L537-L539)、[回放测试](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tests/replay.test.ts#L7-L28)及[需求目标](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/docs/brief.md#自动验收目标)；[生产者实际采用回传](collaboration/local-jobs/B-MOBA-SIMULATION-001.md#当前结果)确认补齐了版本匹配的异常证据；其批量运行与回放为生产者回传，不是首轮独立接收端运行，未测方法提效。 [一手需求变更，核实 2026-10-26] [8137894 仅改 brief](https://github.com/dbvv1/MOBA-Like/commit/81378940a56ea9e2e9a541b7eeac0a03efaf4377)、[当时的阶段合入与校准要求](https://github.com/dbvv1/MOBA-Like/blob/81378940a56ea9e2e9a541b7eeac0a03efaf4377/docs/brief.md#L37-L62)。
 
 ## 5. 其他厂商的并行与多 Agent 方式（2026-10）
 
@@ -233,7 +233,7 @@ python3 scripts/check_moba_batch.py \
 | OpenAI Responses **多 Agent beta**、Agents API 的多 Agent 编排 | API 层的多 Agent | developers.openai.com |
 | Claude **Managed Agents 多 Agent 会话** | 协调者 + 子 Agent 的“名册”；官方建议先只放 `self`（让 Agent 委派给自己的副本），再把读大量资料的子任务交给更便宜的 worker 模型（如 Haiku 5.5）；一个预算由所有线程共享 | Claude API 官方 Skill |
 
-**依据**：[一手] learn.chatgpt.com、developers.openai.com、Claude API 官方 Skill；核实 2026-10-08。
+**依据**： learn.chatgpt.com、developers.openai.com、Claude API 官方 Skill；核实 2026-10-08。
 
 ### 5.1 Codex 子 Agent：配置作用域先于人数
 
@@ -243,7 +243,7 @@ python3 scripts/check_moba_batch.py \
 
 各宿主配置与反证详见[固定实现／反证](research/2026-10-12-experiment-records.md#子agent宿主契约并发权限与恢复)。
 
-**依据**：[一手] [Codex 子 Agent 现行指南](https://learn.chatgpt.com/docs/agent-configuration/subagents#approvals-and-sandbox-controls)、Codex 0.162.1 固定源码；[经验] 建议；核实 2026-10-15（UTC+8）。
+**依据**： [Codex 子 Agent 现行指南](https://learn.chatgpt.com/docs/agent-configuration/subagents#approvals-and-sandbox-controls)、Codex 0.162.1 固定源码； 建议；核实 2026-10-15（UTC+8）。
 
 ## 6. 操作手册：从一个大任务到并行执行
 
@@ -335,7 +335,7 @@ Click 的旧 PromptBuilder 候选给出实际反例：主干已经拆分测试�
 - 改动很小；
 - 对延迟敏感（非 fork 的子 Agent 要从零收集上下文）。
 
-**依据**：[一手] Claude Code 子 Agent 官方文档（frontmatter、嵌套与并发上限，2026-10-15 UTC+8 复核）；[经验] 采用建议；核实 2026-10-15。
+**依据**： Claude Code 子 Agent 官方文档（frontmatter、嵌套与并发上限，2026-10-15 UTC+8 复核）； 采用建议；核实 2026-10-15。
 
 ## 8. 委派提示的写法
 
@@ -352,7 +352,7 @@ Click 的旧 PromptBuilder 候选给出实际反例：主干已经拆分测试�
 
 **汇总时**：要求子 Agent 交回**证据**（`file:line`、命令输出），主 Agent 逐条核对后再采纳；大段输出写进文件，只把路径交回来。完整的交回契约、独审复用与整合见 [§6](#6-操作手册从一个大任务到并行执行)。
 
-**依据**：[一手] [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、人数／调用套餐的原文范围；[经验] 采用判断；核实 2026-10-15。
+**依据**： [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、人数／调用套餐的原文范围； 采用判断；核实 2026-10-15。
 
 ## 9. 两个按需试用的并行模式
 
@@ -367,13 +367,13 @@ Click 的旧 PromptBuilder 候选给出实际反例：主干已经拆分测试�
 - `TaskCompleted` 以退出码 2 退出，可以阻止任务被标记完成，比如测试没过；
 - `TeammateIdle` 以退出码 2 退出，可以让队员继续工作。
 
-**依据**：[一手] [Agent Teams 的用例示例](https://code.claude.com/docs/en/agent-teams#use-case-examples)与 Hook 契约；[经验] 采用与撤回判断；核实 2026-10-08。
+**依据**： [Agent Teams 的用例示例](https://code.claude.com/docs/en/agent-teams#use-case-examples)与 Hook 契约； 采用与撤回判断；核实 2026-10-08。
 
 ## 10. 强 Agent 上何时不拆分
 
 **单个 Agent 已能保留必要上下文并完成任务时，不拆分；拆分可能只增加交接和审查成本。** 不要按模型角色名称预设多 Agent 更可靠；同一计划派生的实现与评审也可能共享盲点。Superpowers 的真实配置、使用者失败反馈及 Codex + GPT-6 Astra 下的条件判断见 [24](24-community-workflows.md)。
 
-**依据**：[经验] 采用判断；未做该组合对照；核实 2026-10-08。
+**依据**： 采用判断；未做该组合对照；核实 2026-10-08。
 
 ## 11. Python worktree：确认测试实际导入哪份代码
 
@@ -417,7 +417,7 @@ PATH="$PWD/.tox/typing/bin:$PATH" \
 
 **不要把常规分析的环境参数直接套给库完整度模式。** 实测 Pyright 1.1.408 的 `--verifytypes` 即使带相对或绝对 `--pythonpath`，仍检查默认环境；该版本有独立的包验证入口，不转入这一设置。上面的项目任务／本次调用 PATH 已定位到候选包。不同版本重核其报告，无法确认对象就保留未验；这里不改全局环境，也不把 `--ignoreexternal` 的结果扩成外部依赖或功能通过。
 
-**依据**：[官方类型完整度指南](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/docs/typed-libraries.md#verifying-type-completeness)、[1.1.408 独立验证入口](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/packages/pyright-internal/src/analyzer/packageTypeVerifier.ts#L80-L111)、[Click 的项目类型任务](https://github.com/pallets/click/blob/1077444068ebd88628128f7b4c0803296668ab79/pyproject.toml#L145-L199)；[真实用户的终端 PATH 差异及维护者回复](https://github.com/microsoft/pyright/issues/7555#issuecomment-2017449893)是 2024 年机制反馈，不是近期效果数据。[Click 本地补丁](../experiments/click-auto-envvar-error/README.md)的任务入口、工具报告与安装内容核对，2026-11-11 Linux/Python 3.12 实跑；未运行其他 Pyright 版本、操作系统或线上模型。
+**依据**：[官方类型完整度指南](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/docs/typed-libraries.md#verifying-type-completeness)、[1.1.408 独立验证入口](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/packages/pyright-internal/src/analyzer/packageTypeVerifier.ts#L80-L111)、[Click 的项目类型任务](https://github.com/pallets/click/blob/1077444068ebd88628128f7b4c0803296668ab79/pyproject.toml#L145-L199)；[真实用户的终端 PATH 差异及维护者回复](https://github.com/microsoft/pyright/issues/7555#issuecomment-2017449893)是 2024 年机制反馈，不是近期效果数据。[Click 本地补丁](../experiments/click-auto-envvar-error/README.md)的任务入口、工具报告与安装内容核对，2026-11-11 Linux/Python 3.12 实跑。
 
 ### uv 脚本：先选项目环境还是独立脚本环境
 

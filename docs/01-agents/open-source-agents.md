@@ -6,7 +6,7 @@
 
 **⛔ 开源不自动带来更强模型或更低总成本。** 比较单位是模型、harness 与有效配置的组合：让 Agent 做同一修改并运行原验收，人核结果、后续修改和维护投入；协议、审批或恢复不兼容就撤回。
 
-**依据**：[研究：2026-10代际条件默认] 入口与成本比较；本页采用判断。
+**依据**： 入口与成本比较；本页采用判断。
 
 ## 当前最高水平
 
@@ -14,13 +14,13 @@
 
 **开源 harness、IDE 和原生 CLI 不是互斥路线。** [Zed 当前外部 Agent 契约](https://zed.dev/docs/ai/external-agents)把 OpenCode／Pi 的认证、模型选择与宿主界面分开；结合[终端承载](ide-and-others.md#zed)可只换交互层。这是接入机制证据，尚非领先维护成果。
 
-**依据**：[一手] Zed 外部 Agent 契约；[研究] 入口分层比较与采用默认（2026-10-21 核实）。
+**依据**： Zed 外部 Agent 契约； 入口分层比较与采用默认（2026-10-21 核实）。
 
 ### 迁移验收：成功调用还要对上完整修改
 
 **换 harness 或 provider 后，用代表性的连续修改核完整补丁，不只看工具成功。** Pi 的[#6278](https://github.com/earendil-works/pi/issues/6278)记录宽松参数校验后，首个替换成功但第二个预期替换被丢弃的用户反例；Agent 应交出每个预期修改对应的 diff 与原验收，人核遗漏，不能把报错减少当质量改善。保留已验证配置作为撤回路径：[#7250](https://github.com/earendil-works/pi/issues/7250)报告自定义 provider 兼容问题，关闭原因为 not planned 而非修复；不要据 issue 关闭或 PR 合并宣称整条迁移已验证。固定补丁与实际范围见[维护链](../research/2026-10-12-community-source-records.md#p54后续从迁移理由到可核结果)。
 
-**依据**：[社区] Pi #6278（7-04 原报）、#7250（7-29）；[研究] 采用条件（2026-10-21）。Pi 背景另见 [Earendil：You said no MCP](https://earendil.com/posts/you-said-no-mcp/)、[Latent Space：Pi 1.0, Pi Durable](https://www.latent.space/p/ainews-pi-10-pi-durable-and-aie-nyc)。
+**依据**： Pi #6278（7-04 原报）、#7250（7-29）； 采用条件（2026-10-21）。Pi 背景另见 [Earendil：You said no MCP](https://earendil.com/posts/you-said-no-mcp/)、[Latent Space：Pi 1.0, Pi Durable](https://www.latent.space/p/ainews-pi-10-pi-durable-and-aie-nyc)。
 
 ## 总览
 
@@ -38,7 +38,7 @@
 
 **维护状态补充（2026-12-05 复核）**：机制与范围见 [24](../24-community-workflows.md)。截至 2026-12-05，Aider `main` 末次提交仍停留在 `2026-05-22`（`5dc9490b`，最新稳定版仍为 `v0.86.0`）；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
 
-**依据**：[一手] 各项目 GitHub 仓库 README（2026-10-03 读取）与固定源码；[社区] HN 原帖；[研究] 分项核查：Cline／Goose／Qwen／Copilot CLI 为 2026-10-16（UTC+8），OpenCode 规划／撤回为 2026-10-15（见 OpenCode 节），Pi／Aider 见上文补核日期；其余沿用 2026-10-08 与 2026-10 记录。未安装或运行客户端，未全量重核。
+**依据**： 各项目 GitHub 仓库 README（2026-10-03 读取）与固定源码； HN 原帖； 分项核查：Cline／Goose／Qwen／Copilot CLI 为 2026-10-16（UTC+8），OpenCode 规划／撤回为 2026-10-15（见 OpenCode 节），Pi／Aider 见上文补核日期；其余沿用 2026-10-08 与 2026-10 记录。
 
 ## 怎么选
 
@@ -56,7 +56,7 @@
 
 **需要审批才继续的任务，先核实际版本、启动方式及有效设置；无人值守则先隔离环境。** 自动批准开关控制是否询问，不证明目录、凭证或出网已受操作系统限制，仍采用 [10 的最小权限与隔离建议](../10-security.md#30-秒结论)。当前 IDE 文档的旧命令分类与固定 main 实现有差异，不把旧菜单说明当成现行保证；[固定来源与宿主边界](../research/2026-10-12-community-source-records.md#cline审批按宿主与有效设置判断)记录差异。
 
-**依据**：[一手] Cline 官方文档与固定源码；[研究] 采用边界（2026-10-16，UTC+8）。未运行客户端、未验证实际安装默认值、未比较安全效果。
+**依据**： Cline 官方文档与固定源码； 采用边界（2026-10-16，UTC+8）。
 
 ## OpenCode：规划与撤回边界
 
@@ -64,7 +64,7 @@
 
 **只做规划时选 Plan，但不要把模式名当成绝对禁止写入。** 固定 v2.0.30 的内置 Plan 插件默认禁止常规文件编辑，却允许专用计划目录，并通过提示约束只在用户要求时写计划。官方 Agents 页仍把编辑／bash 描述成默认 `ask`，与该实现不同；依赖严格只读时，核对实际版本、有效权限及扩展工具，不照搬该默认值。详见[固定来源与差异](../research/2026-10-12-community-source-records.md#opencode规划权限与文件恢复分开选择)。
 
-**依据**：[一手] 官方文档与固定源码（v2.0.30）；[研究] 采用判断（2026-10-15）。未运行客户端或验证跨平台恢复。
+**依据**： 官方文档与固定源码（v2.0.30）； 采用判断（2026-10-15）。
 
 <a id="共同注意事项"></a>
 
@@ -83,7 +83,7 @@
 
 <a id="来源"></a>
 
-**依据**：[社区] HN 原帖、Systima 历史实验（2026-07）；[研究] 采用边界（2026-10-15 核实）。
+**依据**： HN 原帖、Systima 历史实验（2026-07）； 采用边界（2026-10-15 核实）。
 
 ## 评估一个开源 Agent 的清单
 

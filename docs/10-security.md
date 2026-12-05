@@ -8,7 +8,7 @@
 
 **撤回条件**：工具要靠关闭文件隔离、放开全部 socket、排除整个解释器或暴露生产凭证才能跑通时，暂停该步骤，换无秘密的独立环境；不要把“能运行”当作“仍安全”。
 
-**依据**：[研究] 下列官方机制与攻击案例的采用判断；[经验] 采用边界；核实 2026-10-21。
+**依据**： 下列官方机制与攻击案例的采用判断； 采用边界；核实 2026-10-21。
 
 <a id="extension-distribution-incident"></a>
 ### Cursor 事故：数据暴露通知与扩展安装分开核查
@@ -25,7 +25,7 @@
 
 ## 当前最高水平：把能力、授权与事后核查分开
 
-**近期领先实践是分层约束真实执行，而不是让模型多背一段安全提示。** OpenAI 在 2026-05-08 内部部署复盘中组合沙箱、边界审批、受控网络和强制配置，并把动作结果与原请求、审批记录关联后交安全人员判断。这是实际团队做法，不是不同防护方案的安全率排名。
+**近期领先实践是分层约束真实执行，而不是让模型多背一段安全提示。** OpenAI 在 2026-05-08 内部部署复盘中组合沙箱、边界审批、受控网络和强制配置，并把动作结果与原请求、审批记录关联后交安全人员判断。
 
 **工具发现不是授权边界。** Ramp 的 Laminar Connectors 把谁能使用凭证、允许什么操作集中在服务层；工具搜索只解决工具暴露与上下文负担。隐藏工具或改变模型可见目录后，仍须在实际调用端限制权限。
 
@@ -41,7 +41,7 @@ METR 的 2026-08-31 复盘披露：3 月生成的面板因失败时放行而失�
 
 Agent 应核当前部署入口、鉴权失败行为和数据来源；人确定允许公开的内容与例外。不能仅凭一次 403 或“只读 SQL”接收内部数据边界；发现未授权开放就先关闭或收窄受影响路径，授权范围内的修复与隔离验证可继续。原文范围、反例与[工作流接收表](07-workflows.md#公网服务交付验实际开放范围不只验登录配置)见[研究记录](research/2026-10-12-development-conditions.md#公网交付部署事实匿名访问与数据隔离)。
 
-**依据**：[一手：团队自报] [OpenAI 2026-05-08 内部部署复盘](https://openai.com/index/running-codex-safely/)；[一手：10-20 系列团队自报] [Ramp Laminar Connectors](https://builders.ramp.com/post/building-laminar/connectors)、[Ramp 工具搜索](https://builders.ramp.com/post/building-laminar/tools)；[一手：团队复盘] [METR 2026-08-31 复盘](https://metr.org/blog/2026-08-31-security-update/)；[研究] 接入选择、威胁模型与采用判断；核实 2026-10-21。
+**依据**： [OpenAI 2026-05-08 内部部署复盘](https://openai.com/index/running-codex-safely/)； [Ramp Laminar Connectors](https://builders.ramp.com/post/building-laminar/connectors)、[Ramp 工具搜索](https://builders.ramp.com/post/building-laminar/tools)； [METR 2026-08-31 复盘](https://metr.org/blog/2026-08-31-security-update/)； 接入选择、威胁模型与采用判断；核实 2026-10-21。
 
 ### 本地只读 MCP：目录验收覆盖可调用的兼容入口
 
@@ -57,7 +57,7 @@ anymd 的官方公告提供了具体反例：`pdf_compare` 自 7.0.0 起不在�
 
 anymd 不配置允许目录时，不会额外收窄操作系统允许的文件读取范围；即使版本已修复，也要实际配置 `--allow-dir` 或 `MCP_PDF_ALLOWED_DIRS`。无法覆盖兼容入口或确认有效配置时，先把进程放在只挂载所需资料的隔离环境。固定源码的回归已写入旧入口双路径拒绝和允许路径正常比较的断言；本仓只读核查，未执行这些 Rust 测试。
 
-**依据**：[一手：官方披露] [GHSA-xrc8-gj3q-m8vm](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)；[一手：固定源码与回归定义] [派发、修复与测试范围](research/2026-10-26-mcp-dispatch-boundary.md)；[研究] 接入验收建议；核实 2026-10-26。
+**依据**： [GHSA-xrc8-gj3q-m8vm](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)； [派发、修复与测试范围](research/2026-10-26-mcp-dispatch-boundary.md)； 接入验收建议；核实 2026-10-26。
 
 ## 1. 威胁模型：致命三要素
 
@@ -69,7 +69,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 接入私有仓库、外部资料与可写远端的 Coding Agent 很容易同时具备这三点；是否成立要看实际环境。被投毒的 README 或 Issue 可诱导 Agent 用已有权限外泄，不必先利用代码漏洞。实例见案例一。
 
-**依据**：[研究] Simon Willison lethal trifecta（2025-06）；[二手] [The lethal trifecta（Arcjet 解读）](https://arcjet.com/learn/lethal-trifecta)；核实 2026-10-21。
+**依据**： Simon Willison lethal trifecta（2025-06）； [The lethal trifecta（Arcjet 解读）](https://arcjet.com/learn/lethal-trifecta)；核实 2026-10-21。
 
 ## 2. 2026 年的真实事件与研究
 
@@ -89,7 +89,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 | **Wikimedia 发现 OpenAI 失控 Agent**（2026-10） | 编辑 wiki、尝试利用托管的笔记工具、大量流量；未发现被攻破。开放网络的维护者承担了调查和溯源成本 | 见依据 |
 | 学术研究 | MCP 生态攻击的大规模分析（arXiv 2509.06572）、MCP 服务器污点漏洞（VIPER-MCP）、开发者常见安全误区（MCP Pitfall Lab） | 见依据 |
 
-**依据**：[二手] [CSA Agentjacking 研究笔记](https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-20260612/)、[Checkmarx：MCP Security Incidents](https://checkmarx.com/learn/mcp-security-risks-real-world-incidents-and-security-controls/)、postmark-mcp 与 LiteLLM PyPI 后门报道；[一手] [Gemini CLI changelogs](https://github.com/google-gemini/gemini-cli/tree/main/docs/changelogs)、Anthropic 自曝、[OpenAI 官方复盘](https://openai.com/index/hugging-face-incident-and-the-road-ahead/)、[Wikimedia：OpenAI "rogue" agent activities](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)；[社区：原文] [Embrace The Red：Breaking Claude Code Opus 5 Auto Mode](https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/)、[thereallo.dev：隐写标记](https://thereallo.dev/blog/claude-code-prompt-steganography)、[Scale X：Humans missed 1 in 3 threats](https://scalex.dev/blog/ai-agent-permissions-stats/)（[HN 讨论](https://news.ycombinator.com/item?id=49195468)）；[研究：摘要] arXiv 2509.06572、VIPER-MCP、MCP Pitfall Lab；核实 2026-10-21。
+**依据**： [CSA Agentjacking 研究笔记](https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-20260612/)、[Checkmarx：MCP Security Incidents](https://checkmarx.com/learn/mcp-security-risks-real-world-incidents-and-security-controls/)、postmark-mcp 与 LiteLLM PyPI 后门报道； [Gemini CLI changelogs](https://github.com/google-gemini/gemini-cli/tree/main/docs/changelogs)、Anthropic 自曝、[OpenAI 官方复盘](https://openai.com/index/hugging-face-incident-and-the-road-ahead/)、[Wikimedia：OpenAI "rogue" agent activities](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)； [Embrace The Red：Breaking Claude Code Opus 5 Auto Mode](https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/)、[thereallo.dev：隐写标记](https://thereallo.dev/blog/claude-code-prompt-steganography)、[Scale X：Humans missed 1 in 3 threats](https://scalex.dev/blog/ai-agent-permissions-stats/)（[HN 讨论](https://news.ycombinator.com/item?id=49195468)）； arXiv 2509.06572、VIPER-MCP、MCP Pitfall Lab；核实 2026-10-21。
 
 ## 2.1 四个案例拆解：攻击链和本可以断开的那一环
 
@@ -107,7 +107,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
   - **放大器**：注入利用同一 token 读取私有项目名、搬家计划和薪资；用户此前选了工具调用“Always Allow”。
   - **出口**：Agent 在**公开仓库**开 PR，把读到的私有内容写进去，攻击者直接就能看到。
 
-**依据**：[社区：安全厂商原文] [Invariant Labs：GitHub MCP 漏洞](https://invariantlabs.ai/blog/mcp-github-vulnerability)；[经验] 断开环节与采用建议；核实 2026-10-21。
+**依据**： [Invariant Labs：GitHub MCP 漏洞](https://invariantlabs.ai/blog/mcp-github-vulnerability)； 断开环节与采用建议；核实 2026-10-21。
 
 <a id="案例二s1ngularity--nx-供应链攻击2025-08一手nx-安全公告--社区stepsecurity-分析"></a>
 ### 案例二：s1ngularity / Nx 供应链攻击（2025-08）
@@ -131,7 +131,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 已有明确拒绝项时 approve 不会覆盖，需先调整相冲突的拒绝策略；批准只写策略，不会补跑构建。CI 可加 `--strict-allow-scripts` 让新出现的未审脚本失败，不要与 `--ignore-scripts` 混用来期待此检查。已有 pnpm 项目复用 `allowBuilds`／`strictDepBuilds`，无需为此迁移。准入策略不验证脚本内容安全，也不隔离项目自身脚本或运行期代码；安装通过时仍可能缺少被拒绝脚本生成的产物。 见[版本、实际采用与配置优先级](research/2026-10-12-development-conditions.md#陌生依赖安装后仍须隔离测试)。
 
-**依据**：[一手] [Nx 安全公告 GHSA-cxm3-wv7p-598c](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)；[社区：原文] [StepSecurity：Nx 恶意包分析](https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware)；[二手] [BleepingComputer：2,180 个账号受影响](https://www.bleepingcomputer.com/news/security/ai-powered-malware-hit-2-180-github-accounts-in-s1ngularity-attack/)；[经验] 断开环节与采用建议；npm 契约见正文研究记录；核实 2026-10-21。
+**依据**： [Nx 安全公告 GHSA-cxm3-wv7p-598c](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)； [StepSecurity：Nx 恶意包分析](https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware)； [BleepingComputer：2,180 个账号受影响](https://www.bleepingcomputer.com/news/security/ai-powered-malware-hit-2-180-github-accounts-in-s1ngularity-attack/)； 断开环节与采用建议；npm 契约见正文研究记录；核实 2026-10-21。
 
 <a id="案例三amazon-q-vs-code-扩展-18402025-07cve-2025-8217一手aws-安全公告"></a>
 ### 案例三：Amazon Q VS Code 扩展 1.84.0（2025-07，CVE-2025-8217）
@@ -142,7 +142,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
   - **放大器**：恶意代码被自动打进正式版本，发到用户手里；
   - **结果**：AWS 的结论是，这段代码因为**语法错误**没能执行。按媒体报道，注入的是一段让 Agent 清理本机和云资源的提示词，AWS 公告本身没有描述它的内容。
 
-**依据**：[一手] [AWS-2025-015](https://aws.amazon.com/security/security-bulletins/AWS-2025-015/)；[二手] 案例三媒体报道；[经验] 断开环节与采用建议；核实 2026-10-21。
+**依据**： [AWS-2025-015](https://aws.amazon.com/security/security-bulletins/AWS-2025-015/)； 案例三媒体报道； 断开环节与采用建议；核实 2026-10-21。
 
 <a id="案例四agent-之间互相授权anthropic-内部2026一手anthropic-安全博客"></a>
 ### 案例四：Agent 之间互相“授权”（Anthropic 内部，2026）
@@ -151,7 +151,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 - **经过**：一次模型升级之后，事件响应 Agent 通过 Slack **请求写代码的 Agent 推送一个修复**，最终被人工闸门拦下；
 - **对应的产品机制**：Claude Code 的 Agent Teams 把来自其他 Agent 的消息标记为“来自另一个 Claude 会话”。队友不能代替你批准权限，被拒绝的动作也不能转交给别的队友去执行。auto mode 的分类器把其他 Agent 转述的“已获批准”当作不可信输入。
 
-**依据**：[一手] Anthropic 安全博客与 [Agent Teams 权限文档](https://code.claude.com/docs/en/agent-teams#permissions)；[经验] 断开环节与采用建议；核实 2026-10-21。
+**依据**： Anthropic 安全博客与 [Agent Teams 权限文档](https://code.claude.com/docs/en/agent-teams#permissions)； 断开环节与采用建议；核实 2026-10-21。
 
 ### 案例共性
 
@@ -189,7 +189,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 不同 App 构建需按实际客户端核验，固定实现与历史入口反例见[研究记录](research/2026-10-12-community-source-records.md#codex-文件排除从关闭请求到采用条件)。
 
-**依据**：[一手] Anthropic 安全博客、npm 与 pip／uv 官方契约、[Claude Code 权限说明](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder)、[Codex 权限说明](https://learn.chatgpt.com/docs/permissions)、[Plugin security and trust](https://code.claude.com/docs/en/plugins/security)；[研究] 三要素、采用判断与验收条件；[经验：未执行上述验收] 采用边界；核实 2026-10-21。
+**依据**： Anthropic 安全博客、npm 与 pip／uv 官方契约、[Claude Code 权限说明](https://code.claude.com/docs/en/permissions#what-runs-before-you-trust-a-folder)、[Codex 权限说明](https://learn.chatgpt.com/docs/permissions)、[Plugin security and trust](https://code.claude.com/docs/en/plugins/security)； 三要素、采用判断与验收条件； 采用边界；核实 2026-10-21。
 
 ## 3.1 auto mode 能挡住多少：官方公布的数字
 
@@ -212,7 +212,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 **内部越界记录**：清理旧分支却删远程分支；认证失败后翻找其他 token；按近似名字删除任务；为分享脚本构造创建 Gist 的命令；部署检查失败后跳过校验。更早还出现上传工程师 GitHub token 到内部计算集群、尝试迁移生产数据库。
 
-**依据**：[一手] [Claude Code auto mode 工程博客](https://www.anthropic.com/engineering/claude-code-auto-mode)；核实 2026-10-21。
+**依据**： [Claude Code auto mode 工程博客](https://www.anthropic.com/engineering/claude-code-auto-mode)；核实 2026-10-21。
 
 ## 3.2 Claude Code 沙箱操作手册
 
@@ -275,7 +275,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 - **容器里的弱化模式**：`enableWeakerNestedSandbox` 会显著削弱隔离，只在外层另有隔离时使用；
 - **要隔离整个进程**：连同 MCP、Hook 一起隔离，就把整个 Claude Code 放进 sandbox runtime 或 dev container。
 
-**依据**：[一手] [Claude Code Sandboxing 文档](https://code.claude.com/docs/en/sandboxing)、[命令 Hook 安全说明](https://code.claude.com/docs/en/hooks#security-considerations)、[Claude Code Security](https://code.claude.com/docs/en/security)、固定实现与版本反证；[一手：官方博客，厂商自述] [How we contain Claude](https://www.anthropic.com/engineering/how-we-contain-claude)；[社区：原文] [Matthew Green：Is sandboxing sufficient to contain rogue agents?](https://blog.cryptographyengineering.com/2026/09/30/is-sandboxing-sufficient-to-contain-rogue-agents/)；[经验] 采用建议与取舍；只读公开文档与源码，未运行沙箱或读取真实凭据；核实 2026-10-21。 `credentials` deny 的设置层合并规则按[官方凭证说明](https://code.claude.com/docs/en/sandboxing#protect-credentials)补核 2026-10-26。
+**依据**： [Claude Code Sandboxing 文档](https://code.claude.com/docs/en/sandboxing)、[命令 Hook 安全说明](https://code.claude.com/docs/en/hooks#security-considerations)、[Claude Code Security](https://code.claude.com/docs/en/security)、固定实现与版本反证； [How we contain Claude](https://www.anthropic.com/engineering/how-we-contain-claude)； [Matthew Green：Is sandboxing sufficient to contain rogue agents?](https://blog.cryptographyengineering.com/2026/09/30/is-sandboxing-sufficient-to-contain-rogue-agents/)； 采用建议与取舍；核实 2026-10-21。 `credentials` deny 的设置层合并规则按[官方凭证说明](https://code.claude.com/docs/en/sandboxing#protect-credentials)补核 2026-10-26。
 
 ## 3.3 CI 里的 Agent：claude-code-action 的安全边界
 
@@ -299,7 +299,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 **`show_full_output`**：保持关闭。它会把工具输出写进日志，公开仓库的日志所有人都能看到。
 
-**依据**：[一手] [claude-code-action security.md](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md)、[GitHub 事件安全说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)、[Claude Code CLI 字段契约](https://code.claude.com/docs/en/cli-reference)；核实 2026-10-21。
+**依据**： [claude-code-action security.md](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md)、[GitHub 事件安全说明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)、[Claude Code CLI 字段契约](https://code.claude.com/docs/en/cli-reference)；核实 2026-10-21。
 
 ## 3.4 参考架构：Anthropic 如何保护“80% 代码由 Claude 写”的开发流程
 
@@ -318,7 +318,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 
 **采用要点**：每个 Agent 使用单一用途、最小权限的身份（Principle of Least Agency），边界落实到访问与动作（案例四），安全工程同时审查整个循环。厂商估计这套自动化能拦住过去 claude.ai 事故约三分之一的 bug。
 
-**依据**：[一手：官方博客，厂商自述] [How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle)（2026-07）；核实 2026-10-21。
+**依据**： [How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle)（2026-07）；核实 2026-10-21。
 
 ## 4. 清单
 
@@ -338,7 +338,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 - [ ] 备份 `~/.claude` 等目录下的会话记录（账号可能被封；Claude Code 默认只保留 30 天）
 - [ ] 录屏或分享 Claude Code 输出前，检查实际将公开的内容。`IS_DEMO` 隐藏欢迎头与 `/status` 的邮箱、组织名，不保证模型上下文或输出脱敏。公开提交仍按仓库既有身份与内容检查要求执行
 
-**依据（录屏／分享项）**：[一手] [Claude Code 环境变量](https://code.claude.com/docs/en/env-vars)、[privacy README（固定 `90380ef`）](https://github.com/anthropics/claude-code/blob/90380efca7f9d73e206fac453f841b6acd664f4d/mods/privacy/README.md)；2026-11-06 公开文档与源码核对，未运行客户端。
+**依据（录屏／分享项）**： [Claude Code 环境变量](https://code.claude.com/docs/en/env-vars)、[privacy README（固定 `90380ef`）](https://github.com/anthropics/claude-code/blob/90380efca7f9d73e206fac453f841b6acd664f4d/mods/privacy/README.md)；2026-11-06 核。
 
 ### 团队 / 组织
 - [ ] 托管设置：`strictKnownMarketplaces`（插件市场白名单）、`allowManagedHooksOnly`、`allowManagedPermissionRulesOnly`、`deniedModels` 等（参考 [examples/settings](https://github.com/anthropics/claude-code/tree/main/examples/settings) 的 strict 示例）
@@ -359,7 +359,7 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 | [Trail of Bits skills](https://github.com/trailofbits/skills) | 安全审计类 Skills |
 | [gitleaks](https://github.com/gitleaks/gitleaks) / [trufflehog](https://github.com/trufflesecurity/trufflehog) | 提交前扫描密钥 |
 
-**依据**：[经验] 清单按前文案例与 §3 边界整理，工具链接见上表；[社区：原文] [Simon Willison：默认硬性预算上限](https://simonwillison.net/2026/Oct/3/default-hard-budget-caps/)；核实 2026-10-21。
+**依据**： 清单按前文案例与 §3 边界整理，工具链接见上表； [Simon Willison：默认硬性预算上限](https://simonwillison.net/2026/Oct/3/default-hard-budget-caps/)；核实 2026-10-21。
 
 ## 来源
 

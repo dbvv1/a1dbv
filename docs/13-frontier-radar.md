@@ -33,7 +33,7 @@
 
 五项本仓均未试用；OpenCode 是开源路线补充，不是调查第五名。主专题与详细限制详见[成熟机制与反例](research/2026-10-22-frontier-trials.md#可借的成熟机制与反例)。
 
-**依据**：[一手] JetBrains 2026 年同题“工作中使用”自报多选、Stack Overflow“过去一年用过”作使用面参照（[题干、分母与局限](research/2026-10-22-frontier-trials.md#两个调查的题意不能混用)）；[社区：单例] [连续改稿复盘](https://simonwillison.net/2026/Oct/20/battledrones/)；[一手：同厂自报] [生产迁移](https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/)；[社区：八月个案] [作品纠错](https://simonwillison.net/2026/Aug/7/moonlight-mayhem/)；[一手：厂商自报] [环境复盘](https://cursor.com/blog/cloud-agent-environment)；[一手] [OpenCode 实现](https://github.com/anomalyco/opencode)、[V2 迁移](https://opencode.ai/v2/docs/migrate-v1/)；[研究] 使用面与阅读顺序；核实 2026-10-24。
+**依据**： JetBrains 2026 年同题“工作中使用”自报多选、Stack Overflow“过去一年用过”作使用面参照（[题干、分母与局限](research/2026-10-22-frontier-trials.md#两个调查的题意不能混用)）； [连续改稿复盘](https://simonwillison.net/2026/Oct/20/battledrones/)； [生产迁移](https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/)； [作品纠错](https://simonwillison.net/2026/Aug/7/moonlight-mayhem/)； [环境复盘](https://cursor.com/blog/cloud-agent-environment)； [OpenCode 实现](https://github.com/anomalyco/opencode)、[V2 迁移](https://opencode.ai/v2/docs/migrate-v1/)； 使用面与阅读顺序；核实 2026-10-24。
 
 ### 代表机制：按任务采用，不按热度装齐
 
@@ -131,9 +131,9 @@
 
 版本、耗时、许可及未验范围见[对应试用记录](research/2026-10-22-frontier-trials.md)。
 
-**新候选只补当前缺口：** Agent-Reach 的增量是逐动作核路由与真实正文，当前试验未补回新原文；测试保护反例的增量是识别合法规格更新和等待人的成本。两项均不支持替换本周 Top 5。Agent-Reach 原运行与来源核实为 2026-10-29；测试保护原实验为 10-13～14，本轮 10-29 核固定规则、任务、方法及记录并复算计数，未重跑模型。
+**新候选只补当前缺口：** Agent-Reach 的增量是逐动作核路由与真实正文，当前试验未补回新原文；测试保护反例的增量是识别合法规格更新和等待人的成本。两项均不支持替换本周 Top 5。Agent-Reach 原运行与来源核实为 2026-10-29；测试保护原实验为 10-13～14（2026-10-29 复算公开记录）。
 
-**候选里值得记住的两点**：Graphicle的可用导航与错误作用域边可以同时存在；Taste的安装不等于保留旧instructions的有效性。其余候选先保发现价值，未试用不写成推荐默认。用户新链接优先放[收件箱](collaboration/inbox.md)，每条处理结果回到本表，是否已试用以本表结果为准。
+**候选里值得记住的两点**：Graphicle的可用导航与错误作用域边可以同时存在；Taste的安装不等于保留旧instructions的有效性。其余候选先保发现价值，未试用不写成推荐默认。
 
 **只想让 Agent 查准官方 API？** 可以先用发布者的 `llms.txt` 选语言与任务页，不先装新工具；本次实试发现，语言目录仍可能含其他 SDK 的明确分段，full 文件也未补齐本次缺少的部署正文。真实截图详见[该记录](research/2026-10-22-frontier-trials.md#llmstxt沿发布者索引选页再核适用范围)。按[03 的最小委派](03-context-engineering.md#28-外部文档先沿索引选页不默认整站灌入)交回适用调用与未解项；这是文档取回实试，不增广用数量或声称模型收益。
 
@@ -145,7 +145,7 @@
 
 **愿意做小型 Lisp 实验的人，可以借 Jiti 的“当前对象可查可改”接口。** Jiti 把运行中的函数目录、源码和数据revision暴露出来；本仓已实际跑通功能组合、二改、新进程恢复后继续执行，但不据此迁移生产技术栈。托管状态回滚不等于撤销外部副作用，调用方检查也要重新加载；详见[实测与重放](research/2026-10-22-frontier-trials.md#jiti当前对象可查可改不只留聊天)。这是定向创新候选，不冒充上表热门项目或模型效果验证。
 
-**依据**：[一手／本仓实测] [Jiti](https://github.com/ghuntley/jiti)、[实测与重放](research/2026-10-22-frontier-trials.md#jiti当前对象可查可改不只留聊天)；核实 2026-10-24。
+**依据**： [Jiti](https://github.com/ghuntley/jiti)、[实测与重放](research/2026-10-22-frontier-trials.md#jiti当前对象可查可改不只留聊天)；核实 2026-10-24。
 
 <a id="本轮精选哪些变化会影响实际工作2026-10-15-补核"></a>
 ## 30 秒选择：这些变化值得你改什么？
@@ -167,11 +167,11 @@
 
 以上复用各专题的原文与独审结论，验证范围由主专题保留；本页不重新赋予模型／生产效果认证。
 
-**依据**：[研究] 采用入口、比较依据与入口压缩（2026-10-22，详见[15§7](15-task-playbooks.md#7-性能优化)、[07](07-workflows.md#已有界面能跑但还不像可交付的产品)、[18](18-team-adoption.md#pr-准入与协作约定)及各主专题）；核实 2026-10-24。
+**依据**： 采用入口、比较依据与入口压缩（2026-10-22，详见[15§7](15-task-playbooks.md#7-性能优化)、[07](07-workflows.md#已有界面能跑但还不像可交付的产品)、[18](18-team-adoption.md#pr-准入与协作约定)及各主专题）；核实 2026-10-24。
 
 ### 当前最高水平与本轮取舍
 
-**原生测量／小修仍是默认起点。** 质量机会与性能维护资料见[前沿雷达评估标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)、[质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)与[共享状态优化比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
+**原生测量／小修仍是默认起点。** 质量机会与性能维护分流见[质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)与[共享状态优化比较](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
 
 ### 已有配置何时需要复核
 
@@ -180,11 +180,11 @@
 | 你的问题 | 现在怎么选 | 主要依据与边界 |
 |---|---|---|
 | 配置没改，是否可以继续信任旧基线？ | ✅ 先核客户端／运行后端、实际模型、effort 与工具／历史回传契约，保留已验证的有效配置；已知退役／路由或后台版本变化后，重跑代表任务 | [02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)记录 DeepSeek／Gemini 的具体路由与兼容契约；[Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)区分安装包与运行端，不泛化所有别名 |
-| Claude 升级后网关失败，或托管 MCP 集合变了？ | ✅ 网关拒绝 tool search 先核包含2.1.305修复；`managed-mcp.json` 中仅 `env` 含变量的 stdio 服务升级后可能不再受白名单过滤，禁用须明确拒绝 | 2.1.305发布于10-21（UTC+8）；[Claude网关建议](01-agents/claude-code.md#6-已知问题与社区反馈)与[管理边界](01-agents/claude-code.md#34-评审与安全)为主专题，[固定来源与文档差异](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)；未运行客户端，不泛化全部托管服务 |
+| Claude 升级后网关失败，或托管 MCP 集合变了？ | ✅ 网关拒绝 tool search 先核包含2.1.305修复；`managed-mcp.json` 中仅 `env` 含变量的 stdio 服务升级后可能不再受白名单过滤，禁用须明确拒绝 | 2.1.305发布于10-21（UTC+8）；[Claude网关建议](01-agents/claude-code.md#6-已知问题与社区反馈)与[管理边界](01-agents/claude-code.md#34-评审与安全)为主专题，[固定来源与文档差异](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界) |
 | 任务没完，纠偏、重启还是新开？ | ✅ 目标纠偏先 steer；须停止动作再中断；后台配置问题才考虑重启。Claude 休眠恢复警告出现时，比恢复费用与新开返工 | [Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)与[Claude](01-agents/claude-code.md#33-并行与自动化5-种并行方式)：新会话不等于新进程，中断不回滚；没有端到端净省实测 |
 | 新模型或新 harness 值得换吗？ | 👀 Muse 先核地域、数据设置及普通／Full入口，再比任务收益；原生已够用不因榜单迁移 | [02资格边界](02-models-and-cost.md#1-原则按任务分档而不是追榜单)：先核大陆／港／澳地域限制与订阅默认数据用途 |
 
-**依据**：[研究] 前沿比较、选择与证据范围（2026-10-22，详见 [前沿雷达评估标准](collaboration/reviews/2026-10-21-quality-audit-sota-cards.md#c11--前沿雷达)、[质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)、[共享状态优化](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)）；[一手／研究] 路由、版本、恢复与迁移条件（2026-10-21 补核），详见[02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)、[Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)、[Claude](01-agents/claude-code.md#6-已知问题与社区反馈) 与[核查记录](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)；[一手／社区／研究] 中断、额度边界与换 harness 的采用判断；未运行客户端；核实 2026-10-24。
+**依据**： 前沿比较、选择与证据范围（2026-10-22，详见 [质量改进分流](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)、[共享状态优化](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)）； 路由、版本、恢复与迁移条件（2026-10-21 补核），详见[02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)、[Codex](01-agents/codex.md#慢保守和反复停下来先辨认是哪一种问题)、[Claude](01-agents/claude-code.md#6-已知问题与社区反馈) 与[核查记录](research/2026-10-10-audit.md#s1g--2026-10-21-claude-21305-升级边界)； 中断、额度边界与换 harness 的采用判断；核实 2026-10-24。
 
 ## 1. 时间线：2026 年发生了什么
 
@@ -204,7 +204,7 @@
 | 2026-09 下旬 | **决策模型**兴起：TypeSafe AI 发布 Jev（9-15），几周内出现 Cloudflare Clef、OpenAI Decisions API 和大量开源复现；OpenAI 发布 **Dots**（常驻 Agent，每个都有自己的云端工作区）；AMD 宣布以约 82 亿美元收购 World Labs（世界模型） | 厂商博客、HN |
 | 2026-10 第一周 | DeepSeek 开源 **DeepSeek Harness**（桌面版 + Web，“一切皆插件”）；**Mistral Large 4**（API 预览；当时公告计划月底发布权重，不等于已可本地部署，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；Wikimedia 确认发现 OpenAI 失控 Agent 的活动；**Claude Haiku 5.5**（价格随输入档位变化，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；GPT-6 向所有用户开放，并推出 Intelligent UI；GitHub Copilot 本地沙箱正式可用、推出 Dynamic workflows、computer use 和多模型编排 HydraFusion | 厂商页面、HN |
 
-**依据**：[社区：作者判断] [Willison 2026 in LLMs 演讲](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（10-17 补核）、HN 讨论；[一手] 厂商页面、MCP 博客；[二手] Reuters 摘要；[社区：历史记录] 10-08 基线；[研究] 历史覆盖与局部补核（详见[核查记录](research/2026-10-10-audit.md#页面日期与历史覆盖)）；核实 2026-10-24。
+**依据**： [Willison 2026 in LLMs 演讲](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（10-17 补核）、HN 讨论； 厂商页面、MCP 博客； Reuters 摘要； 10-08 基线； 历史覆盖与局部补核（详见[核查记录](research/2026-10-10-audit.md#页面日期与历史覆盖)）；核实 2026-10-24。
 
 ## 2. 九个最重要的变化
 
@@ -238,7 +238,7 @@ Willison 09-22 的价格文章分别比较了 Sol 跨代价格、Opus 普通输�
 
 **含义**：开放格式降低了指令和流程知识的迁移成本；工具名称、权限、Hook、会话状态、认证和运行环境仍需适配。Skill 格式兼容不等于执行行为相同。详见 [S2 规范与迁移边界](research/2026-10-10-audit.md)。
 
-**依据**：[一手] Claude Projects／Codex 并行／Codex 导入的官方入口与核查（沿用 [Claude Code](01-agents/claude-code.md#33-并行与自动化5-种并行方式) 与 [Codex](01-agents/codex.md#导入先选范围再决定是否持续同步) 页 2026-10-15 UTC 记录，未运行客户端）；[经验] 开放格式与迁移边界、工程判断；核实 2026-10-24。
+**依据**： Claude Projects／Codex 并行／Codex 导入的官方入口与核查（沿用 [Claude Code](01-agents/claude-code.md#33-并行与自动化5-种并行方式) 与 [Codex](01-agents/codex.md#导入先选范围再决定是否持续同步) 页 2026-10-15 UTC 记录）； 开放格式与迁移边界、工程判断；核实 2026-10-24。
 
 ### 2.5 安全：从“提示注入”升级到“失控 Agent”
 
@@ -260,7 +260,7 @@ Willison 09-22 的价格文章分别比较了 Sol 跨代价格、Opus 普通输�
 3. 对 harness 本身也要有信任评估（尤其是闭源二进制）；
 4. Simon Willison 呼吁所有按量计费的服务都要有**默认开启的硬性预算上限**。AWS 新体验项目和 GCP 合资格服务已推出相关控制，但不能推广为所有账户和服务通用的封顶承诺（边界详见 [18 第 5 节](18-team-adoption.md#5-成本治理)）。
 
-**依据**：[社区：原文] [Matthew Green](https://blog.cryptographyengineering.com/2026/09/30/is-sandboxing-sufficient-to-contain-rogue-agents/)、[Embrace The Red](https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/)、[thereallo.dev](https://thereallo.dev/blog/claude-code-prompt-steganography)、[ferstar 原报告及更新](https://blog.ferstar.org/en/posts/zcode-silent-workspace-snapshot-upload/)（2026-09-18 至 09-23，10-15 补核，未独立复测）；[二手] Reuters 摘要；[一手] [Wikimedia 博客](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)、[Gemini API changelog](https://ai.google.dev/gemini-api/docs/changelog)（10-15 补核）；[社区] Willison 预算上限呼吁；[一手] AWS、Google Cloud 预算控制（边界详见 [18 第 5 节](18-team-adoption.md#5-成本治理)）；核实 2026-10-24。
+**依据**： [Matthew Green](https://blog.cryptographyengineering.com/2026/09/30/is-sandboxing-sufficient-to-contain-rogue-agents/)、[Embrace The Red](https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/)、[thereallo.dev](https://thereallo.dev/blog/claude-code-prompt-steganography)、[ferstar 原报告及更新](https://blog.ferstar.org/en/posts/zcode-silent-workspace-snapshot-upload/)（2026-09-18 至 09-23，10-15 补核，未独立复测）； Reuters 摘要； [Wikimedia 博客](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)、[Gemini API changelog](https://ai.google.dev/gemini-api/docs/changelog)（10-15 补核）； Willison 预算上限呼吁； AWS、Google Cloud 预算控制（边界详见 [18 第 5 节](18-team-adoption.md#5-成本治理)）；核实 2026-10-24。
 
 ### 2.6 本地与开源权重模型：按硬件与完整任务选择
 
@@ -293,7 +293,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 
 **采用判断统一详见 [14：验证覆盖与自主权分开判断](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)**：先复用能检出目标缺陷的检查，只补覆盖缺口；按未定契约、实际风险和人的目标选择反馈。测试锐利或全绿不自动授权“熄灯”，也不能替代授权、兼容、维护与最终验收。
 
-**依据**：[社区：作者复盘／假设] [HumanLayer：Why Software Factories Fail](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)；[社区：原文] [Lilian Weng：Harness Engineering for Self-Improvement](https://lilianweng.github.io/posts/2026-07-04-harness/)、[Will Larson：Trying the Software Factory pattern](https://lethain.com/software-factory-experiment/)、HN 讨论；[研究] 范围与条件选择（详见 [14](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)）；[经验] 采用边界；核实 2026-10-24。
+**依据**： [HumanLayer：Why Software Factories Fail](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； [Lilian Weng：Harness Engineering for Self-Improvement](https://lilianweng.github.io/posts/2026-07-04-harness/)、[Will Larson：Trying the Software Factory pattern](https://lethain.com/software-factory-experiment/)、HN 讨论； 范围与条件选择（详见 [14](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)）； 采用边界；核实 2026-10-24。
 
 ### 2.9 模型按角色分层：决策模型与常驻 Agent
 
@@ -330,7 +330,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 | 问题明确、结果可检查的大量读取或模式化生成，可评估轻量模型分流；调试不因读写量大而降档，见 [02](02-models-and-cost.md#3-订阅额度与成本控制) | Spotify 原报告：约 90% 为主模型侧读取上下文节省自报，作者亦报告漏掉线程安全缺陷；不代表总成本或质量等价 | 👀 |
 | PR 要附**证据**（手工测试记录、截图），别把没审过的代码丢给同事 | Simon Willison 的反模式章节 | ✅ |
 
-**依据**：[一手：厂商建议] [Anthropic Opus 5.5 用法指南](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)（10-17 补核）；[社区：作者实践] [Simon Willison：Agentic manual testing](https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/)、[Linear walkthroughs](https://simonwillison.net/guides/agentic-engineering-patterns/linear-walkthroughs/)、[Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/)；[社区] [Lobsters：Reducing the cognitive load of AI changes](https://amoffat.github.io/blog/cognitive-load.html)；[一手：作者报告] [Spotify 原报告](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90)（约 90% 为主模型侧读取上下文节省自报，作者亦报告漏掉线程安全缺陷；不代表总成本或质量等价）；[研究] 采用判断（详见 [03 会话动作分流](03-context-engineering.md#3-会话层面的上下文管理)）；核实 2026-10-24。
+**依据**： [Anthropic Opus 5.5 用法指南](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)（10-17 补核）； [Simon Willison：Agentic manual testing](https://simonwillison.net/guides/agentic-engineering-patterns/agentic-manual-testing/)、[Linear walkthroughs](https://simonwillison.net/guides/agentic-engineering-patterns/linear-walkthroughs/)、[Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/)； [Lobsters：Reducing the cognitive load of AI changes](https://amoffat.github.io/blog/cognitive-load.html)； [Spotify 原报告](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90)（约 90% 为主模型侧读取上下文节省自报，作者亦报告漏掉线程安全缺陷；不代表总成本或质量等价）； 采用判断（详见 [03 会话动作分流](03-context-engineering.md#3-会话层面的上下文管理)）；核实 2026-10-24。
 
 ## 4. 争议与反思
 
@@ -349,7 +349,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 | **记忆还是文档** | 《Agents don't need memory, they need documentation》：记忆插件是“RAG 抽奖”，该沉淀的是仓库里的文档；评论补充“代码本身就是文档”、带解释信息的 lint 规则、ADR（详见 [03](03-context-engineering.md#4-跨会话记忆)） |
 | **订阅与账户事件** | V2EX 原帖自述 2026-10-05 被封，原因仍是作者猜测，评论有相反经历；不据单例推定中文用户普遍封号或按时区／用量归因，详见 [Claude 的核查范围](01-agents/claude-code.md#6-已知问题与社区反馈)。 |
 
-**依据**：[社区：原帖] [Lobsters：The Four Horsemen of Agentic Coding](https://distantprovince.substack.com/p/the-four-horsemen-of-agentic-coding)、[liao.gg：Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)、[V2EX 封号原帖](https://www.v2ex.com/t/1246477)（2026-10-15 补核）、[V2EX 失控讨论](https://www.v2ex.com/t/1246486)、[Scale X 审批数据](https://scalex.dev/blog/ai-agent-permissions-stats/)；[社区：作者报告] [Willison 游戏原型](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（2026-10-17 补核，未试玩）；[研究] 代表性边界；核实 2026-10-24。
+**依据**： [Lobsters：The Four Horsemen of Agentic Coding](https://distantprovince.substack.com/p/the-four-horsemen-of-agentic-coding)、[liao.gg：Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)、[V2EX 封号原帖](https://www.v2ex.com/t/1246477)（2026-10-15 补核）、[V2EX 失控讨论](https://www.v2ex.com/t/1246486)、[Scale X 审批数据](https://scalex.dev/blog/ai-agent-permissions-stats/)； [Willison 游戏原型](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（2026-10-17 补核，未试玩）； 代表性边界；核实 2026-10-24。
 
 ## 5. 下一个季度值得盯的
 
@@ -365,7 +365,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 - [ ] 针对可维护性的基准（SWE-Marathon、Frontier Code）能否成为主流评测，新模型在上面的表现
 - [ ] StrongDM 等“软件工厂”团队的长期数据（6 个月以上的缺陷率和交付周期）
 
-**依据**：[研究] 观察项与当前边界（[核查记录](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)，2026-10-15 补核）；核实 2026-10-24。
+**依据**： 观察项与当前边界（[核查记录](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)，2026-10-15 补核）；核实 2026-10-24。
 
 ## 来源
 
