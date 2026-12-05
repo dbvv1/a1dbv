@@ -264,7 +264,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **斜视地形微凹凸出现条纹，先按一个像素覆盖的地表范围淡出细节，不按相机距离一刀切。** 世界坐标 `p` 可用 `length(fwidth(p))` 估算覆盖尺度，再用 `smoothstep` 逐步降低微凹凸权重；在片元间可能分歧的分支之前求导，保留大形、颜色和坡面分区。封存雪面只在约 0.037–0.25 m 范围将权重从 1 降至 0.16；阈值随纹样尺度、机位和内部渲染分辨率调，不照搬。反例：同中心距离、正交样板每屏幕像素 2 cm，正视和倾斜 84° 的估计覆盖分别为 0.028 m、0.192 m，同一公式给权重 1.00、0.31；距离判断分不开。先固定内部像素和灯光，在同坡面比较近景、斜视及短移动段；若条纹不随分辨率和视角变化，再查重复图案或阴影。不要把淡出高频细节算作省采样或省帧时。
 
-依据：[封存雪面参数](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/visual.js#L96-L118) · [GLSL ES 3.00 §8.9](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf) · [本机单次消融](https://github.com/dbvv1/a1dbv/blob/0fdc83d18ea9e21a42b4f3fd9ae39a0bab9fcfe2/docs/collaboration/demo-trial-20261117.md#L236-L246)。[本端实测] 2026-11-26，正交样板数值对照，未重跑游戏或判读新截图。
+依据：[封存雪面参数](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/visual.js#L96-L118) · [GLSL ES 3.00 §8.9](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf) · [本机单次消融](https://github.com/dbvv1/a1dbv/blob/0fdc83d18ea9e21a42b4f3fd9ae39a0bab9fcfe2/docs/collaboration/demo-trial-20261117.md#L236-L246)。 2026-11-26，正交样板数值对照，未重跑游戏或判读新截图。
 
 ### 先核导入语义，再调美观
 
@@ -316,7 +316,9 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **🧪 同族材质已有可复用源时，先接入既有保护区域与消费者，不为接线重生成资源。** MOBA 的 quiet 旁置复用三张 WebP、六建筑受保护石材区与五个标准件，以 `materials=quiet-family-v1` 选择；旧 `stylized-diffuse` 公开入口退休，普通页提示后恢复默认，固定出图入口直接报错。替换的是材质候选，不限制同一候选内增加摆放实例；默认仍保原 forest 渲染。
 
-**新增建筑从已准备的模板克隆，不给实例再绑一次 shader。** 固定消费者的顺序是 `loadBattleAssets` → `loadQuietFamily` → `applyQuietBuildings` → `createBattlefield`。前三步由 world 准备一次；最后的 `sync` 用 `SkeletonUtils.clone(model.scene)` 增加摆放，沿用模板已处理的几何与材质。`prepareQuietStone`／`bindQuietStone` 是模板安装的内部步骤，不是每次摆放都调用的公开入口。对已经 quiet 化的副本重做这两步，会二次串接 `onBeforeCompile`，重复 GLSL 声明和 `quiet-stone-v1` cache key。入口见固定 [world](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/world.ts)、[模板绑定](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/quiet-buildings.ts)、[实例消费者](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/battlefield.ts)。
+**新增建筑从已准备的模板克隆，严禁给每个实例再绑一次 shader：**
+- **一次性模板准备**：固定顺序为 `loadBattleAssets` → `loadQuietFamily` → `applyQuietBuildings` → `createBattlefield`；前三步由 world 初始化一次，后续 `sync` 仅用 `SkeletonUtils.clone(model.scene)` 派生摆放实例。
+- **重复绑定故障**：`prepareQuietStone`／`bindQuietStone` 属模板内部步骤，对已处理副本二次调用会重复串接 `onBeforeCompile`，导致 GLSL 重复声明与 cache key 污染（源码见 [world.ts](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/world.ts) · [quiet-buildings.ts](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/quiet-buildings.ts) · [battlefield.ts](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/battlefield.ts)）。
 
 **释放按所有者，不按楼的数量。** 两个同模板摆放应共享同一 `material`、`geometry`、原图集 `material.map` 和 `quietWall` 对象；重新解析同一 GLB 得到的新 Texture 不能算共享。单个实例移除只停／解绑自己的 mixer、释放克隆骨架并移出场景，不 dispose 共享几何、材质或纹理。world 退出时先移除全部消费者，再由 `applyQuietBuildings.dispose()` 恢复模板、释放其克隆几何／材质，`loadQuietFamily.dispose()` 释放三张 quiet 纹理，`assets.dispose()` 释放原 GLB 资源；上述三类资源所有者及 world 清理入口幂等，不能在单楼退出时调用 world 的释放入口。
 
@@ -612,13 +614,15 @@ Unity six-way lighting 将六方向光照图在运行时按场景灯光混合，
 
 ## 中距离衣料折叠、霜蚀与近壁域扭曲消纹
 
-**第三人称中距离（约 2–6 m）不能只靠微米级织纹贴图，近景崖壁也不能只靠直线岩层采样。** 当毫米级织布法线贴图随距离衰减与 mipmap 缩小时，肩部与风衣易退化成塑料纯色块。可直接在着色器内把粗粒度（约 4–15 cm）布料褶皱、斜纹三角波与下摆污渍锁在**绑定姿势局部坐标**（`position`，移动时不漂移），把迎雪面微霜锁在**蒙皮后世界法线**（`objectNormal`）向上分量，并将布料基础粗糙度抬到 `≥ 0.81`（经噪声与霜蚀调制后钳位在 `0.70–0.96`）、限制 `sheen ≤ 0.22` 以避免背光塑料亮边，从而把哑光防寒织物与头盔/卡扣等低粗糙度缎面和金属拉开材质阶层（见 [第八批实测](../../../docs/collaboration/demo-trial-20261117.md#第八批11-26性能回正与材质质感验证构建本机-rtx-5070-实测)）。同理，大尺度斜坡与崖壁若直接用线性坐标切出沉积层理与积雪线，近距离直射光下易出现平行条带；在层理坐标与雪线阈值叠加一组中频（约 15–20 m 周期）3D 域扭曲即可自然打断近壁条纹，不需为远景重烤高分辨率贴图。需要注意：单靠片段噪声会带来 3D 视距内帧耗代价，真正的大场景合批减面仍要配合几何与纹理复用一起做。[本端实测，2026-11-26]
+**第三人称中距离（2–6 m）防塑料纯色化与近景崖壁去条带做法：**
+- **角色布料中观锚定**：毫米级织纹法线随距离与 mipmap 衰减后易退化成塑料色块；在着色器内将 `4–15 cm` 粗褶皱、斜纹与下摆污渍锁在**绑定姿势局部坐标**（`position`，跑动不漂移），迎雪微霜锁在**蒙皮后世界法线**（`objectNormal`）朝上分量，并将基础粗糙度抬至 `≥ 0.81`（钳位 `0.70–0.96`）、`sheen ≤ 0.22`，拉开哑光防寒服与头盔／金属卡扣的材质层级（见[第八批实测](../../../docs/collaboration/demo-trial-20261117.md#第八批11-26性能回正与材质质感验证构建本机-rtx-5070-实测)）。
+- **崖壁层理域扭曲**：大斜坡与岩壁直接按线性坐标切层理易在直射光下产生平行条带；在层理坐标与雪线阈值叠加 `15–20 m` 周期的中频 3D 域扭曲即可打断条纹（注意控制全屏片段噪声开销，配合几何与贴图复用控帧耗）。
 
 <a id="n8ao-csm-agx-stack"></a>
 
 ## HDR＋半分辨率 N8AO＋3 级联 CSM＋AgX 后处理栈与发灰负优化反例（本机 RTX 5070 实测）
 
-**`100.2 FPS` 只证明 WebGL2 在该管线下留有帧耗余量，绝不代表画面升级；第 9 批切到 `AgXToneMapping`＋过高环境补光后出现了明显的“全屏灰白雾纱”视觉负优化。**[本端实测，2026-11-26]
+**`100.2 FPS` 只证明 WebGL2 在该管线下留有帧耗余量，绝不代表画面升级；第 9 批切到 `AgXToneMapping`＋过高环境补光后出现了明显的“全屏灰白雾纱”视觉负优化。**
 
 | 渲染阶段 | 实测配置要点 | 避坑、退步实证与校准要求 |
 |---|---|---|

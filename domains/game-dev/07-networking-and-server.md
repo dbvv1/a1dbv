@@ -110,7 +110,7 @@ flowchart LR
 | Node 玩法＋小队实时房间 | Colyseus `Room` 管权威状态，SDK `create`／`joinById`／`joinOrCreate`，用原生 Schema 同步 | 自托管进程、TLS、监控和生命周期；只做单进程房间可先不用 DB，持久化与跨进程扩容另接 |
 | 还要账号／云存档／社交／排行 | Nakama 后端＋authoritative match handler | PostgreSQL 协议兼容数据库、迁移和运维；其 TypeScript 是沙箱 VM，不是 Node，不能直接搬依赖 `fs`／`crypto` 的模拟。Relay 只转发，不替你校验玩法 |
 
-**先跑“建房→好友加入→全员准备→开局→恢复或结束→清理”，再加复杂匹配。** [Colyseus 可运行链](../../experiments/colyseus-room-chain/README.md)锁定官方 core `0.18.23`、SDK `0.18.6`，真实服务与独立客户端经 WebSocket 通信。匿名合成玩家共同完成三次激活，只演示权威会话接缝，不另造游戏模拟或接入生产账号。在该目录 `npm ci` 后 `npm run demo -- normal`，即可看到少一人 ready 不开始、双方共同结束和空房销毁；`restart` 演示新进程回原局，`timeout` 明确过期结束，`trio` 将需求改为三人齐备而保双人房不变。
+**先跑“建房→好友加入→全员准备→开局→恢复或结束→清理”，再加复杂匹配。** [Colyseus 可运行链](../../experiments/colyseus-room-chain/README.md)锁定官方 core `0.18.23`、`@colyseus/sdk` `0.18.6`（截至 2026-12 上游 `@colyseus/sdk` 已演进至 `0.18.10`、Nakama 达 `v3.42.0`），真实服务与独立客户端经 WebSocket 通信。匿名合成玩家共同完成三次激活，只演示权威会话接缝，不另造游戏模拟或接入生产账号。在该目录 `npm ci` 后 `npm run demo -- normal`，即可看到少一人 ready 不开始、双方共同结束和空房销毁；`restart` 演示新进程回原局，`timeout` 明确过期结束，`trio` 将需求改为三人齐备而保双人房不变。
 
 | 阶段 | 应用自己决定什么 | 交给现成框架什么 |
 |---|---|---|
@@ -352,7 +352,7 @@ PYTHON
 
 依据：[固定源类型](https://github.com/dbvv1/MOBA-Like/blob/7e1986f1ca2f05f07124d34fa9fdcbd3f33bfe64/src/sim/types.ts)、[消费与经济实现](https://github.com/dbvv1/MOBA-Like/blob/7e1986f1ca2f05f07124d34fa9fdcbd3f33bfe64/src/sim/simulation.ts)与[读者原始报告](https://github.com/dbvv1/a1dbv/blob/a5501970d0ad492e42be64f3e70b8521a77178e4/docs/collaboration/local-jobs/artifacts/B-CORE-STABLE-SEATS-ADOPTION-20261106/result.md)，2026-11-06 接收；[负责人接收勘误](../../docs/collaboration/local-jobs/artifacts/B-CORE-STABLE-SEATS-ADOPTION-20261106/result.md#负责人接收勘误)保留读者未做项。2026-11-08 新读者用 Node 24.22.1 在独立固定源按页复跑通过，除 source 元数据外与原输出逐字段一致，原证据未改。9,081 tick 仍为 running；网络／浏览器／跨设备／完整终局未验，CPU 一致性不是品质提升。
 
-此前 `npm run sim` 的完整局与回放哈希一致，原 `formatVersion: 1/2` 存档可恢复并续演；新回放标记 `stable-seats-v1`，旧无标记回放仍按原输入顺序重演（2026-10-29 [源码／离线实跑]）。这份历史完整局不是上述六席序列的终局证明。
+此前 `npm run sim` 的完整局与回放哈希一致，原 `formatVersion: 1/2` 存档可恢复并续演；新回放标记 `stable-seats-v1`，旧无标记回放仍按原输入顺序重演（2026-10-29）。这份历史完整局不是上述六席序列的终局证明。
 
 **要复用本地席位封套，从现在的根入口取例，不要从旧版搬。** 产品 main 与线上 v22 的记录源都从 `index.html` 进入 `src/client.ts`，由 `LocalMatch.step` 合并玩家与机器人命令、包成 `commandFrame` 再交给模拟；`legacy-v10.html` 的冻结 `default-src` 仍传裸数组。依据：[产品 main 输入桥](https://github.com/dbvv1/MOBA-Like/blob/79bdb57439d2ca3e49c6560271d4a598999f5ac5/src/save/match.ts#L91-L102)、[v22 记录源入口](https://github.com/dbvv1/MOBA-Like/blob/002ae06b67ec1196d773738e039bf0660fc25cf6/index.html)、[v22 记录源输入桥](https://github.com/dbvv1/MOBA-Like/blob/002ae06b67ec1196d773738e039bf0660fc25cf6/src/save/match.ts#L91-L102)；2026-11-16 核源码，未核线上实际包或运行浏览器、联机。
 

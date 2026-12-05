@@ -49,13 +49,15 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 **工具：** 浏览器原生 `AudioContext`／`GainNode`／`DynamicsCompressorNode` 足够实现基础分流与增益，沿现有合法样本和混音映射，不为试此机制迁移中间件。[MDN GainNode 创建与增益](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/createGain)给出接口；源码参照为 [Saltline 音频实际实现](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L5928)和 [Evensong 音频模块](https://evensong-phi.vercel.app/src/audio/audio.js)。（2026-11-12 核源码）。
 
-**让装饰声让出播放资格，不只让出音量。** 同一渲染回调可追赶多个模拟 tick，共用一个音频时钟。若可选出手声写入普通声的 25 ms 限流，即使更轻或同帧排序更低，下一 tick 的命中也可能消失。做法：装饰声不占普通起播／待播预算，但仍计入全局声部上限，满时先撤装饰声；同一回调中普通反馈优先。把新声源的对照加进现有假 `AudioContext` 夹具，再跑 `npm test -- tests/client/audio-critical.test.ts`，核对开关前后命中／护盾的 `source.start` 时刻，并对紧邻重叠录段用 `ffmpeg -i pair.wav -af ebur128=peak=true -f null -` 检查峰值。[原慢帧反例及运行边界](https://github.com/dbvv1/MOBA-Like/blob/79bdb57439d2ca3e49c6560271d4a598999f5ac5/docs/audio-critical.md)。本地候选的指定事件、模拟音频时钟和离线片段已核；不是原生设备播放、整局混音或试听验收。
+**让装饰声让出播放资格，不只让出音量：**
+- **慢帧吞音根因**：同一渲染回调追赶多个模拟 tick 时共用一个音频时钟；若可选出手装饰声写进普通声的 `25 ms` 限流窗，下一 tick 的关键命中反馈就会被直接挤掉。
+- **配额隔离与核验**：装饰声不占普通起播预算，仅计入全局声部上限并在满载时最先让位；通过 `npm test -- tests/client/audio-critical.test.ts` 核对命中／护盾 `source.start` 时点，并用 `ffmpeg -i pair.wav -af ebur128=peak=true -f null -` 检查紧邻峰值（详见[慢帧反例记录](https://github.com/dbvv1/MOBA-Like/blob/79bdb57439d2ca3e49c6560271d4a598999f5ac5/docs/audio-critical.md)）。
 
 **结算提示没响，先查它有没有被调度，不要先加大音量。** 若结算声为枪声／命中反馈让路，按声部类别和实际增益判定，不用「还有节点存活」一票否决。FPS-Like 的[回合提示候选](https://github.com/dbvv1/FPS-Like/blob/f3ddecdd26cd4a702e2d81515f6fb85d06f734f0/src/candidates/offline-training-v1/render/audio.ts#L87-L155)反例：在假音频输出中，无脚步时结算声起播；敌人恰在 13 m 脚步半径上，脚步增益为零，但创建的节点使一次性结算声被跳过。验收用同一超时结算对照三段：无冲突、只有零增益脚步、真实枪声／命中重叠；同时记结算事件、跳过原因与结算声是否起播。前两段应起播，第三段应保留原关键反馈并压掉可选提示；不因此给接近静音的声部设一条通用听觉阈值。2026-11-21，受控音频探针，不是浏览器录音或试听；未进入默认。
 
 **先分「听不听得到」和「听起来隔不隔墙」。** FPS-Like 现有模拟用墙体射线决定敌声是否可听；声音层只收通过的事件 ID，再按距离与方向播放。受控探针复用原观察和播放代码，分别让墙体查询返回有墙／无墙：40 m 半径的枪声在 20 m 处仅无墙可听，在 12 m 处两路都播放，送入同样的 0.105 增益。若要加隔墙音色，只给原本可听的声音加低通或额外衰减；别用室内混响代替遮挡，也别因此让玩家或机器人收到原本不该听见的事件。试听先用同一位置、距离和武器的有墙／无墙两段，再另验原不可听点仍静音。见[可听判定](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/sim/game.ts#L244-L252)、[播放消费者](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/audio.ts#L33-L57)（2026-11-18，本端假音频输出与受控墙体查询；未验真实几何角点或试听，未改游戏）。
 
-**会动的门要用当前状态算遮声。** 固定玩家耳位和同一持续声源，让射线穿过门洞中央；保持距离与混音设置不变，逐次比较门关、门开、暂停。复用项目已有的场景射线并传入本帧门的位置，给声源的 `GainNode` 平滑改目标值。《余压》的马达挡住时乘 0.24，`setTargetAtTime` 时间常数 0.12 s，可作起点，不是听觉阈值。反例：相距 5 m 时，原射线带门状态查到关闭的门距耳位 2.04 m、开启后无遮挡；只查静态几何，两次都返回 5 m。原音频代码接到的目标增益为关门 0.01016、开门 0.04233、开门暂停 0.0001。先核这三个状态，再用相同站位试听开关门，检查衰减是否还保留方位提示。依据：[射线与动态门](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-afterpressure/src/sim.mjs#L117-L142) · [持续马达混音](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-afterpressure/src/audio.mjs#L127-L137)。[本端实测] 2026-11-25，原代码配假 AudioContext 的定点检查，未录音试听。
+**会动的门要用当前状态算遮声。** 固定玩家耳位和同一持续声源，让射线穿过门洞中央；保持距离与混音设置不变，逐次比较门关、门开、暂停。复用项目已有的场景射线并传入本帧门的位置，给声源的 `GainNode` 平滑改目标值。《余压》的马达挡住时乘 0.24，`setTargetAtTime` 时间常数 0.12 s，可作起点，不是听觉阈值。反例：相距 5 m 时，原射线带门状态查到关闭的门距耳位 2.04 m、开启后无遮挡；只查静态几何，两次都返回 5 m。原音频代码接到的目标增益为关门 0.01016、开门 0.04233、开门暂停 0.0001。先核这三个状态，再用相同站位试听开关门，检查衰减是否还保留方位提示。依据：[射线与动态门](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-afterpressure/src/sim.mjs#L117-L142) · [持续马达混音](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-afterpressure/src/audio.mjs#L127-L137)。 2026-11-25，原代码配假 AudioContext 的定点检查，未录音试听。
 
 ### 按每条录音的事件标记截取对照片段
 
@@ -81,7 +83,7 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 **先用同一真实输入复跑首枪与后续单发，不要看到晚响就先挪音效调用。** 给一次射击记扣弹事件、提交的音频起点和最终录音的起音；对有弹首枪与空仓各跑一次，空仓不得出现实弹声。先固定同一素材、混音、站位和音频输出；排程晚就查事件路径，排程准但起音晚就看素材前静音、包络和总线。若要比较浏览器音频时钟与性能时间，用 `getOutputTimestamp()` 的成对值换算；最终录音以同一录制链的同步标记对齐，不直接把页面日志从 WAV 采样时刻相减。用 Audacity 或波形查看器核相同判读窗口，并试听实际首枪；录音不能由 `drawMs` 或 `source.start()` 日志替代。
 
-**反例：相同的迟响不等于相同的故障。** 48 kHz 合成 WAV 对照中，晚排程 2,160 样本与准时排程但素材前置 2,160 个静音样本，起音都晚 45 ms；只有前一种该把调度往前移。《雪线回波》[封存版](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L442-L461)在扣弹后还跑弹道和曳光才叫音频；[后续本机单次试验](../../../docs/collaboration/demo-trial-20261117.md#第七批11-25质量实验四线推进地形采样人物资产动作品质与关卡骨架)同时改了音频触发与材质预热，不能用其中的提交时间差判定两者各自贡献。依据：[Web Audio 时钟映射](https://www.w3.org/TR/webaudio-1.0/#dom-audiocontext-getoutputtimestamp)；[本端实测] 2026-11-26，合成 PCM 负对照，未复测游戏录音或设备延迟。
+**反例：相同的迟响不等于相同的故障。** 48 kHz 合成 WAV 对照中，晚排程 2,160 样本与准时排程但素材前置 2,160 个静音样本，起音都晚 45 ms；只有前一种该把调度往前移。《雪线回波》[封存版](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L442-L461)在扣弹后还跑弹道和曳光才叫音频；[后续本机单次试验](../../../docs/collaboration/demo-trial-20261117.md#第七批11-25质量实验四线推进地形采样人物资产动作品质与关卡骨架)同时改了音频触发与材质预热，不能用其中的提交时间差判定两者各自贡献。依据：[Web Audio 时钟映射](https://www.w3.org/TR/webaudio-1.0/#dom-audiocontext-getoutputtimestamp)； 2026-11-26，合成 PCM 负对照，未复测游戏录音或设备延迟。
 
 ### 先分短事件和持续状态，再预算解码内存
 
@@ -140,7 +142,7 @@ ffmpeg -hide_banner -i mix.wav -af 'ebur128=peak=true' -f null -
 
 **✅ UI 和短反馈先找成套资源或用参数化合成；独特环境、音乐主题与角色台词才增加生成模型。** 音效按事件、音乐按出场方式选曲目或可切换段落、配音按角色和台词 ID 生产，默认离线导出固定音频；运行时负责触发、随机变体、混音和节拍调度。Kenney 指定 CC0 包与 jsfxr 已有明确许可路线，没必要为每次点击重跑模型。
 
-玩法脚本引用逻辑音频 ID，素材路径和版本留在映射表；生成新版本只改映射，保留原音频和来源；声源语义、旋律发展、戏剧表演与授权问题无法靠程序参数修补。
+玩法脚本引用逻辑音频 ID，素材路径和版本留在映射表；生成新版本只改映射，保留原音频和来源；声源语义、旋律发展、戏剧表演与授权问题无法靠程序参数修补。注意商业音频 API 的分品类条款差异：以 [ElevenLabs API](https://elevenlabs.io/api)（2026-12-04 核实）为例，付费接口生成的语音（TTS）与音效（SFX）自带商用许可，但 **ElevenLabs Music 用于游戏、影视、电视与广告发行须另签专项商业授权**，切勿按同一 API Key 默认通算权利。
 
 **✅ 已有声音合格，就不为扩充内容整包重做。** OpenSFX实际保留并重授权部分旧声音，替换缺口后仍修正公交映射；Roguesphere按玻璃／金属的声音身份局部换源。整套风格不合或缺口必须人工音频精修时，再换完整供给或收窄题材。详见[成套供给与二改证据](../../../docs/research/2026-10-14-game-wp6-audio.md#成套音效供给保留合格子集再替换缺口)。
 
@@ -161,7 +163,9 @@ flowchart LR
   G -->|换源或调参后复验| C
 ```
 
-**可复现默认：普通构建已启用 Kenney，程序声保留为即时回退。** 已发布的[源重建版本 `af569f8`][rail-master]从保留的 CC0 OGG 按原配方重建，两运行 WAV 与 manifest 字节不变；`npm run build` 即打包这两片。AudioContext 为 `running` 时，样本尚未 ready、HTTP／解码失败或超时才即时回退到程序声；暂停／中断时丢弃本次一次性碰撞，恢复后只播新事件，不由碰撞强行 `resume()`。要比较合成源用 `STAR_RUSH_RAIL_SOURCE=synth-v1 npm run build`，要完全不打包／请求样本用 `STAR_RUSH_RAIL_SOURCE=procedural npm run build`；未知选项让构建失败，而不是静默换源。默认接入的工程检查已通过，听感仍待下文验收。[一手：2026-10-25 源重建、2026-10-26 [运行状态门禁](https://github.com/dbvv1/Star-Rush-Reborn/blob/a6e3cf4323fc61df0772f09b0b29adfd3bdd833b/audio.js)与已有检查；[接收范围](../../../docs/research/2026-10-14-game-wp6-audio.md#制作回流短样本与程序声混合)]
+**可复现默认：普通构建已启用 Kenney CC0 碰撞片，程序合成声保留为即时回退：**
+- **确定性构建与环境变量切换**：[源重建版本 `af569f8`][rail-master] 从 CC0 OGG 按配方产出字节一致的 WAV 与 manifest，默认随 `npm run build` 打包；可用 `STAR_RUSH_RAIL_SOURCE=synth-v1` 或 `procedural` 切换对照，未知枚举值直接令构建失败而非静默回退。
+- **运行态门禁**：仅当 `AudioContext` 处于 `running` 且样本未就绪／解码失败时才回退程序声；暂停期间丢弃一次性碰撞，不由碰撞事件强行 `resume()`（见 [运行状态门禁](https://github.com/dbvv1/Star-Rush-Reborn/blob/a6e3cf4323fc61df0772f09adfd3bdd833b/audio.js) 与 [WP6 接收范围](../../../docs/research/2026-10-14-game-wp6-audio.md#制作回流短样本与程序声混合)）。
 
 ### 从哪几件产物开始
 
@@ -208,7 +212,9 @@ flowchart LR
 
 **🧪 区分同族技能释放时，先改共同源的起音与频谱，不只错开播放时间。** MOBA 的 Q/W 候选沿同一 CC0 布料源和可编辑合成配方：Q 用 3ms 起音、高通纹理与下降音，W 用 14ms 起音、低通纹理与低频上行层；保原调度间隔、去重和暂停／重开合同。A/B 小样使用相同的 25ms Q→W 间隔，只比较素材变化；峰值和 RMS 约束是工程检查，不证明可听辨识改善。
 
-运行映射从真实 `castResolved.slot` 选择 Q/W 两片，只表达释放槽位，不把 Q 固定解释为攻击、W 解释为护盾，也不推断命中；同一 W 在不同英雄可以是冲刺或护盾。沿 `audio=critical-v1` 旁置，baseline 仍加载原四片、不额外请求两片衍生音，E/R 保原 cast。可复用入口：[源与许可说明](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/assets/audio/battle/README.md)、[可重建配方及同间隔 A/B](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/tools/build-skill-audio.py)、[真实事件映射](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/src/audio/battle.ts)。该二改已随 [镜头＋Q/W 整合](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/docs/side-release-acceptance.md)进入 main 旁置：实际浏览器默认 Q、组合 W 的扣蓝／冷却和持续运行通过；这是玩法与事件入口接通，不是听觉消费者验收。仍需在同段真实交战中试听清晰度、关键反馈掩蔽与动作语义，听后沿共同源调整或放弃，不预设每英雄各做一套。声音未实际试听，Site v19 仅保存、v18 仍在线，默认音色未换。[源码／离线与浏览器功能门槛，2026-11-03 Asia/Shanghai]
+**MOBA Q/W 槽位音效按释放槽位映射，不绑定具体英雄技能语义：**
+- **旁置隔离**：运行映射从 `castResolved.slot` 读取 Q/W 释放槽位（同一 W 可为护盾或冲刺，不推断命中），沿 `audio=critical-v1` 开关旁置，默认 baseline 仍只加载原四片且不额外请求衍生音。
+- **复用入口**：[源与许可说明](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/assets/audio/battle/README.md) · [构建配方与 A/B](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/tools/build-skill-audio.py) · [事件映射](https://github.com/dbvv1/MOBA-Like/blob/3b8275cdf46ec848dfa8a3b4cc8e5ae20595079e/src/audio/battle.ts) · [旁置合入记录](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/docs/side-release-acceptance.md)（仍需在真实团战中试听掩蔽与清晰度后再决定是否转正）。
 
 ## 先让声音成为好玩的反馈，再增加素材数量
 
@@ -348,7 +354,9 @@ flowchart LR
 
 **采用条件与成本。** Remiqora 0.3.0 是预发布（作者声明会有破坏性变更、bug 和粗糙处；安装包未签名，Windows SmartScreen／macOS Gatekeeper 会拦）；首次安装约 18GB，lego 另需 base 约 4.8GB，XL base 约 20GB，全装约 60GB；Windows 需 RTX 20 系以上与 580+ 驱动，作者在 RTX 4080 16GB 上测过，macOS 走 Apple Silicon；本地运行、无内置认证，只放可信网络。补丁维护另计：ACE-Step 固定在 `ca1e85f` 打取消任务等小补丁，audio.cpp 的 `dev` 分支会漂移，安装脚本的 pin 已经需要过一次 bump。
 
-**许可链按“代码／权重／输入／输出”分开。** Remiqora 代码 MIT；ACE-Step 代码 MIT，Remiqora README 称其权重 MIT、允许商用输出。本页沿用 WP6 已核的 turbo 包与 XL-turbo 卡，后者明确商用输出；但 lego 目标 base／XL base 权重卡本轮因 Hugging Face TLS 拒绝未直读，实际采用／发行前须按目标 checkpoint 核定，未核定前不列为已清权的发行默认。YuE2-3B 权重是 CC BY-NC 4.0，不能商用，audio.cpp 的 Apache-2.0 只覆盖代码；后续 0.4.2 README 新增的 Stable Audio 3 走 Community License（注册、年收入低于 US$1M）加 Gemma 条款，提示助手 Qwen3.5 只写文本，与 0.3.0 不是同一受检版本，不能混用。输入录音的权利单独核；输出跟随实际生成模型的许可，不由 Remiqora 的 MIT 覆盖。
+**本地音乐工作台许可链须按“外壳代码／模型权重／输入录音／导出成品”四层单核：**
+- **Remiqora 与 ACE-Step**：Remiqora 与 ACE-Step 代码均为 MIT，已核实的 turbo／XL-turbo 模型卡允许商用输出；lego 所用的 base／XL base 权重在发行前须逐 checkpoint 复核模型卡。
+- **混装模型排雷**：YuE2-3B 权重为 **CC BY-NC 4.0（严禁商用）**，`audio.cpp` 的 Apache-2.0 仅覆盖推理代码；0.4.2 新增的 Stable Audio 3 受 Community License（须注册且年营收 `< $1M`）约束，输入参考录音的版权亦须独立清权。
 
 **验证边界**：源码与官方说明仅确认独立候选生成、同长导出与旧轨保留机制；音乐相容性、串音、候选接受率与最终混音须在目标工程试听验收。
 

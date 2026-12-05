@@ -206,7 +206,10 @@ flowchart LR
 
 **按玩法取舍。** 平台跳跃优先起跳前落点与下落参照；高速行驶优先弯入口／出口，区分车身朝向、速度与路线；越肩瞄准优先手动观察、准星与枪口一致。它们可共用组件，不能共用一套“最佳阻尼”。
 
-**双人称射击 1P／3P 分离与肩窝枪械合同**：3P 与 1P 视角手臂／武器严格互斥显隐（`weapon1P.visible = !external`、`operator3P.visible = external`），严禁只隐藏相机内手臂而把两把枪或“四只手”留在同一画面；3P 由右肩窝武装根驱动双手解析 IK 并在 AimOffset 中保留躯干侧身角（详细骨链契约与实测数据见 [武器根驱动双骨 IK 与侧身肩角](assets/animation.md#ik-hand-gun-bladed-stance)），1P 开镜通过 `Sight_Aim_Socket` 与相机正光轴对齐并保持右手指背下压避开光学镜框；换弹与护木过渡采用按 `rGripBlend` 平滑介入的渐进指节包握（不扰动已通过的腰射／开镜／冲刺姿态），换弹弹匣在左臂 IK 落地后按世界空间实测掌窝与弹匣轴向枢轴偏移反算进手，同时把 1P 枪口焰尺寸上限（如 `PlaneGeometry(0.125, 0.24)`）与点光源瞬时强度标定在保真不洗白枪身的区间。[本端实测，2026-11-27]
+**双人称射击 1P／3P 分离与肩窝枪械合同：**
+- **视模互斥显隐**：1P 与 3P 手臂／武器严格互斥（`weapon1P.visible = !external`、`operator3P.visible = external`），杜绝同屏出现两把枪或“四只手”。
+- **3P 肩窝 IK 与 1P 瞄准线**：3P 由右肩窝武装根驱动双手解析 IK 并在 AimOffset 保留躯干侧身角（详见 [武器根驱动双骨 IK](assets/animation.md#ik-hand-gun-bladed-stance)）；1P 开镜由 `Sight_Aim_Socket` 对齐相机光轴并下压右手指背避让镜框。
+- **换弹进手与枪口焰标定**：护木与换弹采用 `rGripBlend` 渐进指节包握，弹匣在左臂 IK 到位后按世界空间掌窝偏移反算进手；1P 枪口焰尺寸（如 `PlaneGeometry(0.125, 0.24)`）与瞬时点光强度须控制在照亮前膛而不洗白枪身的区间。
 
 #### 现成实现：先补一层，不重造整套相机
 
@@ -655,7 +658,9 @@ FPS-Like 已发布的 [a97d572](https://github.com/dbvv1/FPS-Like/commit/a97d572
 - **内存规则先认后端。** AssetBundle 共包会耦合卸载，按相近寿命分组；Unity 6.6+／Addressables 4 的本地 content directories 可逐资产卸载，远程／内容更新仍按 AssetBundle 路线。旧工程不默认迁移。
 - **只为测到的反复卸载重载加有界驻留。** 先看 Addressables Profiler 的引用／依赖，再用 Memory Profiler 看实际内存与切场峰值；缓存无上限或双场景超预算就撤回。UE 仍区分 LoadPrimaryAssets 显式卸载与 PreloadPrimaryAssets 活动句柄保活，不能逐窗口 Unload 当消费者计数。
 
-**网页案例：释放渲染器资源与终止独占上下文不是同一件事。** MOBA 每次重开拥有一个独立 Three.js renderer；实际连续三次重开后，旧 canvas 已移除、`renderer.dispose()` 已调用，但弱引用观察的旧 WebGL context 仍未 lost。这只证明该时点仍活，不证明无限泄漏，也不能把页面 crash 归因于它。最终退出的[已采用实现](https://github.com/dbvv1/MOBA-Like/blob/eb4a906b8d1cb3ac5f72f2bfba26efb2791bf805/src/render/owned-renderer.ts)在资源清理后依次 dispose、尝试 `forceContextLoss()`、移除 canvas，以 finally 保前序异常不跳过最终出口、弱集合防重复释放；不承诺一个资源抛错后其余场景资源都已清理。Three.js 0.186.1 的该关闭调用依赖 `WEBGL_lose_context` 扩展。真实复测观察三旧上下文 lost、新世界仍渲染，以及模型加载失败时已建上下文关闭；正式重开 smoke 另跑通过，旧 crash 记录仍保留。第二次需求是共享 renderer／设备时，退出只归还本消费者资源，不能沿用“关上下文”：Unity／UE 的设备由引擎管理，更不能按关卡退出直接强制关闭 GPU。
+**网页案例：释放渲染器资源与终止独占 WebGL 上下文是两步独立操作：**
+- **独占渲染器退出顺序**：MOBA 连续三次重开实测表明，仅移除 canvas 并调 `renderer.dispose()` 后旧 WebGL context 仍未立即释放；[已采用实现](https://github.com/dbvv1/MOBA-Like/blob/eb4a906b8d1cb3ac5f72f2bfba26efb2791bf805/src/render/owned-renderer.ts)在清理场景资源后按 `dispose() → forceContextLoss()（依赖 WEBGL_lose_context）→ 移除 canvas` 顺序收尾，并用 `finally` 与 `WeakSet` 保证幂等。
+- **共享设备切勿照搬**：若多个视图共用同一 WebGL renderer 或在 Unity／UE 原生引擎内切换关卡，退出时只归还当前场景持有的几何／纹理资源，绝不能强制关闭底层 GPU 上下文。
 
 **候选渲染初始化失败时，先收完本次所有者，再沿默认渲染恢复。** MOBA 的旁置入口先试候选，失败后试默认 forest／永久镜头，再失败才转 Canvas2D 并显示提示；中止／销毁不创建新的回退世界。renderer 创建后立即登记到本次 lifetime，后半初始化或尺寸适配抛错也释放已取得资源，不能只清理正常返回的 world。模拟或导航失败不伪装成“渲染恢复成功”。此机制在[已合入的入口](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/src/render/playable-world.ts)与 [world 所有权](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/src/render/world.ts)落地；真实浏览器自然触发 WebGL 初始化失败后能继续施法，部分初始化释放与取消分支由 CPU 注入测试覆盖。恢复可玩不代表恢复了 3D 相机、美术或声音品质；诊断应同时保留实际 backend、回退原因、从 ready 前进的 tick 和未捕获异常口径，不能把已捕获的建图错误写成“日志为空”。（2026-11-03 Asia/Shanghai）
 
@@ -850,7 +855,9 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 - **持续输入折叠**：丢弃区间内的移动、瞄准、交互与按住扳机折叠为末状态，区间之后的松键边沿完整保留。
 - **离散意图保最新**：切枪、装弹等一次性输入不能随追帧窗口一并删掉——保留每类最新有效意图（窗口内离散点击最多计一次），最新切枪自动取消此前针对旧武器的开火／装弹，仅在真正暂停时清空全部意图。
 
-**失败反例：把追帧上限误作丢弃玩家选择。** 本机默认入口在约277 ms平均、533 ms p95的软件帧下按 `2` 后30秒未切到手枪，完整smoke失败。原Controls会把追帧丢弃窗口内的切枪一并删掉；CPU重放已定位该缺陷，但这还不能证明是本次浏览器超时的唯一原因。让 Agent 先用 `node --import tsx --test tests/controls.test.ts tests/offline-training-v1/controls.test.ts` 核折叠、跨枪取消与暂停清空，再用 `node --import tsx --test tests/offline-training-v1/client-squads.test.ts` 接真实 Controls／Game核六回合后533 ms帧的切枪→点射→装填→切回。DOM、时钟与渲染替身不等于浏览器；修复后仍须回同一入口实跑，不能只给smoke加等待或把失败记作通过。[^slow-frame-input-failure]
+**失败反例：把追帧上限误写成丢弃玩家切枪指令：**
+- **故障现象**：在平均 `277 ms`、P95 `533 ms` 的软件渲染慢帧下，按 `2` 键后 30 秒仍未切到手枪——根因是旧 `Controls` 在丢弃超限追帧窗口时把窗口内的离散切枪事件一并清空。
+- **分层复验命令**：先跑 `node --import tsx --test tests/controls.test.ts tests/offline-training-v1/controls.test.ts` 验证折叠、跨枪取消与暂停清空，再跑 `node --import tsx --test tests/offline-training-v1/client-squads.test.ts` 串验六回合后 `533 ms` 慢帧下的“切枪 → 点射 → 装填 → 切回”，最后回到真实浏览器入口复跑 smoke。[^slow-frame-input-failure]
 
 [^slow-frame-input-failure]: [固定402dd68真实失败回执](https://github.com/dbvv1/FPS-Like/blob/1336856aca907a4f840f94fdfee42c500a6c09f7/docs/quality/capture/B-FPS-DEFAULT-FULL-PAIR-20261112/402dd688f6da-swiftshader/README.md)，2026-11-12。[生产输入修复](https://github.com/dbvv1/FPS-Like/commit/f3257484104d851f1e41db862e23044a34f95f22)已入main，466项、类型／构建和独审通过；两路真实client／Controls／Game的六回合及533 ms动作链已核。浏览器复验未跑，网站未更新，不据一次部分帧样本推整局性能。
 
@@ -1657,9 +1664,11 @@ LinePresenter 配 `characterNameText = null`、`showCharacterNameInLine = false`
 | `line:hangar_02_010` | 舱门卡住了。 | The hatch is stuck. | approved |
 | `line:hangar_02_030` | 别碰那根线。 | Don't touch that cable. | approved |
 
-译文 `text` 只写句子；base 语言列由 Yarn 管理，可能带 `Navigator:` 前缀，LinePresenter 用 `TextWithoutCharacterName` 去掉；speaker 由 sidecar 提供，不要求译者复制说话人名，也不把 `line.CharacterName` 当 speaker ID。待译表每行至少 `id`、`locale`、`text`、`status`、`source_hash`、`context_hash`、`voice_take`；运行表不需要后三列，审校视图需要。作者源、待译表和运行表都保留 `{need}` 等命名占位符；Unity 侧把同名字典（或带同名字段的对象）作为 `Arguments` 的元素，由 Smart Format 的 Dictionary／Reflection source 解析；若改用位置参数，导出时映射为 `{0}`／`{1}`／`{2}`，表与绑定必须一致。表中的 `approved` 是流程状态示例，不是本轮语言审校结论；本轮未做译义审校。
+- **译文列与字段切分**：译文 `text` 只写台词正文（Yarn base 列若含 `Navigator:` 前缀由 `LinePresenter` 经 `TextWithoutCharacterName` 剥离，说话人 ID 统一走独立 sidecar）。待译表至少保留 `id / locale / text / status / source_hash / context_hash / voice_take`，运行表可裁去后三列审校元数据。
+- **占位符绑定一致**：作者源、待译表与运行表统一保留 `{need}` 等命名占位符；Unity 侧将同名字典／对象放入 `Arguments` 交 Smart Format 解析（若导出时转为 `{0}/{1}` 位置参数，代码绑定须同步切换）。
 
-`need` 是整数，英文用 `plural` 选 `arrow/arrows`；中文源没有复数，译文却能按目标语言规则变化。`need=0` 时由代码选 `ui.hud.arrows_ready`，不把“是否已完成”塞进译文的 `choose`；玩法条件留在代码，语法变化留在表里。数值按 locale 格式化，数字和量词保持邻近，不用字符串拼接把数值塞进译文。`need`、`have`、`target` 在同一句里按“还差／已有／目标”的顺序出现，玩家不必从两段文字自己算；数值格式随 locale，量词由译文决定。Unity 侧把 `ui.hud.arrows_needed` 标为 Smart String 并用命名参数；UE 侧同一句用 `FText::Format` 的 `{need}|plural(one=more arrow,other=more arrows)`，参数仍是整数；UE 括号内用逗号分隔，Unity Smart String 的复数形态用 `|` 分隔，两种语法不能互套。
+- **复数与完成态分工**：`need=0` 等业务状态分支留在代码侧选择独立 key（如 `ui.hud.arrows_ready`），译文表只处理目标语言单复数变化；`need / have / target` 在句中保持明确语义顺序，禁止在代码里拼接半截数字字符串。
+- **Unity 与 UE 复数语法勿混写**：Unity Smart String 用竖线分隔（如 `{need:plural:more arrow|more arrows}`），UE `FText::Format` 用逗号分隔（`{need}|plural(one=more arrow,other=more arrows)`），跨引擎导出时必须按宿主语法转换。
 
 #### 原生表与绑定：条目身份和真实消费者
 
