@@ -3,7 +3,7 @@
 > **一句话：用能访问工程的原生入口给完整目标，先跑出一个有验收的交付，再按缺口加模型 effort、上下文与评审。**
 > 评级：✅ **采用**（日常开发或交叉评审）；内容成熟度 L3
 
-**已有可靠配置就保留。没有稳定配置的新任务，若账号可用，用 `codex --model gpt-6.2-sol`，保留客户端选定的 effort，先用 Standard 完成一项有验收的交付。** CLI 需 0.166.0+；`--model` 不重置已保存速度，开始前按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认 Standard。给目标、必须保留的行为与检查方式，让 Codex 调查、修改和验证。入口依据见[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)。
+**已有可靠配置就保留。没有稳定配置的新任务，若账号可用，用 `codex --model gpt-6.2-sol`，保留客户端选定的 effort，先用 Standard 完成一项有验收的交付。** CLI 建议升级至 `0.174.0+`（最低 `0.166.0+`）；`--model` 不重置已保存速度，开始前按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认速度档（ChatGPT Pro `$200/月` 现已在 GPT-6.2 Sol 上包含最高 4.5 倍速的 Ultrafast）。在 CI 或全新未信任目录运行非交互 `codex exec`／`codex review` 且依赖仓库 `.codex/config.toml`、项目 MCP 或 `AGENTS.md` 时，**自 `0.169.0`（2026-11-13）起必须显式传入 `--trust`**，否则仅打印警告并跳过项目配置与规则。入口依据见[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)与 [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)（2026-12-05 核）。
 
 **何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
 
@@ -165,7 +165,7 @@
 
 **只按当前任务采用云环境、持续 Agent 或安全扫描。** DevDay 的发布背景见官方记录；本地 Codex CLI 的模型配置见 §2，持续任务见 §6。
 
-- **云环境**：发布后，新任务在其文件系统的隔离工作区启动，适合不依赖本机在线的仓库工作
+- **云环境与终端直连（0.174.0）**：新任务在云端隔离工作区启动，终端可直接用 `codex --cloud`（配合 `--env <ENV_ID>`）发起或用 `codex resume --cloud` 恢复云端会话；`/rc` 开启本机终端远程控制；Python 自动化可通过官方 SDK `pip install openai-codex`（`0.174.0`）复用本地登录态驱动线程
 - **Dots**：有云端电脑、浏览器，也可连接本地电脑；先核套餐、地区、年龄和工作区资格，符合资格仍可能等待 rollout
 - **安全扫描**：先区分 PR Security Review 与 Security Cloud。后者另需扫描资格、GitHub 仓库及兼容云环境
 

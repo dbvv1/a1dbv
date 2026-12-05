@@ -86,7 +86,7 @@ Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接
 
 ## 渠道红线：Veo 预览到期，Kling／Seedance 只补对照
 
-**⛔ 新生产不再接 Gemini API 的 Veo 3.1 Preview。** 专页公告三个预览 ID 拟于 **2026-10-22** 关闭，停用总表说明所列为最早可能日期；当天未验证端点已关闭；已有管线先保存合法母版，再比较 Omni 或另渠道 GA，不能只换 model ID。另渠道 Gemini Enterprise Agent Platform 的 Generate／Fast `001` 是 GA，Lite `001` 仍为 Preview；准入、费用和效果须另核。
+**⛔ 新生产不再接 Gemini API 的 Veo 3.1 Preview。** 专页公告三个预览 ID 拟于 **2026-10-22** 关闭，停用总表说明所列为最早可能日期；当天未验证端点已关闭；已有管线先保存合法母版，再比较 Omni 或另渠道 GA，不能只换 model ID。Google Gemini API 视频生成与有声编辑现已迭代至 **`gemini-omni-1.2-flash`**（支持最长 15 秒带原生音频生成与编辑，标准档输入 `$1.50/M`、视频输出 `$12.00/M`，720p 折合约 `$0.07/秒`；自 **2026-12-03** 起，旧 `gemini-omni-1.1-flash` 请求自动路由至 `1.2` 并按新费率计费，见 [Gemini 官方定价](https://ai.google.dev/gemini-api/docs/pricing#gemini-omni-1.2-flash)）。另渠道 Gemini Enterprise Agent Platform 的 Generate／Fast `001` 为 GA，Lite `001` 仍为 Preview。
 
 **👀 Kling 和 Seedance 加入同镜头修改对照，不替换引擎镜头／静态图默认。** Kling 3.0 Pro 在 Runway API 提供 1080p、3–15 秒生成，O3 Pro 增加视频输入编辑；Seedance 2.5 提供最长 30 秒、多参考与视频编辑。它们只作为外观固定的插入镜头候选，不能据官方演示认定游戏装备、空间关系或多语对白能稳定改对。
 

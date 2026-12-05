@@ -1,4 +1,4 @@
-# 00 · AI Coding 现状总览（2026-10）
+# 00 · AI Coding 现状总览（2026-12）
 
 > 评级见 [docs/README](README.md#评级与证据体系)，最近 3 个月的事件、价格与新做法见 [13 前沿雷达](13-frontier-radar.md)。
 
@@ -12,7 +12,7 @@
 | 要不要显式拆多个 Agent | 沿用原生按需委派 | 能扩大证据覆盖、减少主上下文或缩短关键路径时，再并行独立支线 |
 | 人在哪一步介入 | 处理价值判断、关键契约、风险与真实结果 | 验收规则本身有争议时接管这个判断，解决后恢复自动实现 |
 
-本文及 [07](07-workflows.md)／[08](08-multi-agent.md)／[14](14-synthesis.md)／[20](20-codex-long-horizon.md) 的“10 月修订／保留”表示建议状态；完整交付与按需并行属于 10 月修订，按反馈收紧范围属于跨代保留。“跨代保留”指仍有理由保留的工程约束，既不是本仓运行新模型的认证，也不是全部产品契约或实测认证。
+完整交付与按需并行是 2026 下半年的关键转向；当运行反馈不足或边界不清时收紧单次范围，则是跨模型代际始终成立的工程约束。
 
 **依据**：官方文档、团队复盘、公开研究、社区原文与本仓比较，逐节列于节末。以上为研究支持的条件默认，反例与采用条件见下表、14 和 08；核实 2026-10-08（代际复核 2026-10-21）。
 
@@ -28,7 +28,7 @@
 | 自主时长 | OpenAI 2-11 自报单任务常达六小时以上；Cursor 1-14 的周级项目是多 Agent、多循环 | Willison 8-7 报项目用时 52 分钟，另记人工纠错提示，无人介入连续段未知；10-20 报告玩法改进、Three.js 迁移各过夜一轮 | 允许完整可验收轮次自主执行；记录时分清单次 run、无人介入段和项目日历跨度，不能概括为“小时跃升为周” |
 | 并行方式 | Cursor 1-14 已有 planner／worker／judge 与数百并发，按角色选模 | Cursor 9-23 撤掉强鼓励探索子 Agent 的提示；Battle Drones 使用 Claude Code Web Ultracode 动态多 Agent | 沿用当前原生编排，显式拆分要有收益依据；固定角色数不是先进程度 |
 | 瓶颈位置 | Cursor 1 月已遇协调与漂移；OpenAI 2 月已把可运行环境、UI 与日志反馈放在核心 | Claude Code 10-15 把验证、风险评审、分阶段发布与回滚连起来；Anthropic 10-16 指出人类注意力瓶颈 | 让 Agent 取得实际反馈，人处理决定与结果取舍，单催生成速度解决不了交付瓶颈 |
-| 模型与工具 | Cursor 1 月比较 GPT-5.2／GPT-5.1-Codex／Opus 4.5；Anthropic 2-5 用 Opus 4.6 与 Claude Code | 公开实践用 GPT-5.6 Sol Ultra／Codex Desktop（8-7）、GPT-6 Astra High（10-9）、Opus 5.5／Claude Code Web（10-20） | 按 [02](02-models-and-cost.md) 选起点；表中为来源实际使用的代际（含非公开内部模型） |
+| 模型与工具 | Cursor 1 月比较 GPT-5.2／GPT-5.1-Codex／Opus 4.5；Anthropic 2-5 用 Opus 4.6 与 Claude Code | 下半年演进至 GPT-6.2 Sol／Astra、Claude Opus 5.5／Fable 5.2、Gemini 4 Carbon／Neon／Hydrogen，以及 Codex 0.174／Claude Code 2.1.337 | 按 [02](02-models-and-cost.md) 选当前起点；表中列各公开实践当时的实际代际 |
 
 领先参照是个人完整游戏的跨轮改进与团队按风险自动验收发布；Battle Drones 仍由作者试玩修订，音频联机引发不适后加警告并改走网络联机。年初材料作为时间线基线，五页复核与撤回理由见[研究记录](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
 
@@ -116,7 +116,7 @@ Shopify 的 Shop 原生迁移展示了同一原则的生产采用：运行比较
 
 ## 来源
 
-- Claude Code changelog（v2.1.0–2.1.288）与官方文档 [code.claude.com/docs](https://code.claude.com/docs)
+- Claude Code [官方更新日志（至 v2.1.337，2026-12-04）](https://code.claude.com/docs/en/changelog)与官方文档 [code.claude.com/docs](https://code.claude.com/docs)
 - Anthropic Engineering：[Claude Code auto mode](https://www.anthropic.com/engineering/claude-code-auto-mode)、[How we contain Claude](https://www.anthropic.com/engineering/how-we-contain-claude)、[Building a C compiler](https://www.anthropic.com/engineering/building-c-compiler)、[Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
 - [MCP 2026-07-28 规范发布说明](https://blog.modelcontextprotocol.io/posts/2026-07-28/)、[agentskills.io](https://agentskills.io)、[agents.md](https://agents.md)
 - [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official)

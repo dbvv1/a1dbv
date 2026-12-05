@@ -26,17 +26,17 @@
 
 | 项目 | 形态 | 亮点 | 最近提交 | 评级 |
 |---|---|---|---|---|
-| [OpenCode](https://github.com/anomalyco/opencode)（原 sst/opencode） | TUI + 桌面 App（Beta） | 模型无关；内置 `build`（全权限）和 `plan`（规划，权限边界见下）两个 Agent，Tab 切换；`@general` 子 Agent；安装渠道多 | 2026-10 | 🧪 试用 |
-| [Cline](https://github.com/cline/cline) | VS Code / JetBrains / CLI / 桌面 App | IDE 可按工具类别配置审批；CLI 支持无头模式，但审批默认值须单独核对，见下；桌面版能定时运行 | 2026-10 | 🧪 试用 |
+| [OpenCode](https://github.com/anomalyco/opencode)（原 sst/opencode） | TUI + 桌面 App（Beta） | 模型无关；内置 `build`（全权限）和 `plan`（规划，权限边界见下）两个 Agent，Tab 切换；`@general` 子 Agent；已跟进修复 GPT-6.2 缓存前缀 | 2026-12（v2.4.5） | 🧪 试用 |
+| [Cline](https://github.com/cline/cline) | VS Code / JetBrains / CLI / 桌面 App | IDE 可按工具类别配置审批；CLI 支持无头模式，但审批默认值须单独核对，见下；桌面版能定时运行 | 2026-12（v4.1.28） | 🧪 试用 |
 | [Kilo Code](https://github.com/Kilo-Org/kilocode) | VS Code / JetBrains / CLI | 开源，多种安装方式 | 2026-10 | 👀 评估 |
-| [Goose](https://github.com/aaif-goose/goose) | 桌面 / CLI / API（Rust） | 通用 Agent；Claude／Codex ACP 先核适配器、认证及资格；Gemini 旧订阅入口已弃用，改核 API key／Vertex AI（[接入条件](../research/2026-10-12-community-source-records.md#goose订阅接入先核适配器身份与资格)）；已加入 AAIF | 2026-10 | 🧪 试用 |
+| [Goose](https://github.com/aaif-goose/goose) | 桌面 / CLI / API（Rust） | 通用 Agent；Claude／Codex ACP 先核适配器、认证及资格；Gemini 旧订阅入口已弃用，改核 API key／Vertex AI（[接入条件](../research/2026-10-12-community-source-records.md#goose订阅接入先核适配器身份与资格)）；已加入 AAIF | 2026-12（v1.62.0） | 🧪 试用 |
 | [Qwen Code](https://github.com/QwenLM/qwen-code) | 终端 / IDE / 桌面 / Web / 聊天软件 | 内置 auto memory、子 Agent；auto skills 与实验性 Agent Teams 需启用；聊天渠道需配置机器人／账号（[采用前提](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）；支持多模型协议与本地模型 | 2026-10 | 🧪 试用（国内团队友好） |
 | [GitHub Copilot CLI](https://github.com/github/copilot-cli) | 终端 | Copilot Free 也含 CLI；本地 BYOK 可免 GitHub 登录，未登录时缺 GitHub MCP／云端委派等能力，受管设备另核组织限制，见[接入与治理边界](ide-and-others.md#copilot接入与治理边界)与[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围) | 2026-10-16 定点核查 | 🧪 试用（重度 GitHub 用户先核所需认证与能力） |
 | [Pi](https://pi.dev)（Earendil Works） | 终端 / SDK / RPC | 默认启用 4 个工具，可扩展 MCP／codemode；不内置子 Agent/plan mode；按进程权限运行，工具少不证明净成本低 | 2026-10-15 读取固定 main | 🧪 适合愿意定制并维护隔离的人；见 [固定来源与边界](../research/2026-10-12-community-source-records.md#2026-10-15-选型补核默认工具不是成本或隔离边界) |
 | [DeepSeek Harness](https://www.deepseek.com/en/harness/) | 桌面 App（macOS、Windows）+ Web UI | 2026-10-02 公开预览并开源；基于 Cordis 的“一切皆插件”架构，可以在“Creator 模式”里让它自己写插件；实验性功能包括 Agent Teams、自动审批评审、定时任务 | 2026-10 | 👀 评估：**桌面版默认开启遥测**（[HN 用户给出了关闭方法](https://news.ycombinator.com/item?id=49929489)），数据合规需要自行评估 |
 | [Aider](https://github.com/Aider-AI/aider) | 终端 | 老牌、git 友好、repo map | **2026-05-22** | ⛔ 依赖持续模型／接口适配的新项目暂缓；已有稳定工作流不据此迁移 |
 
-**维护状态补充（2026-10-15 核实）**：机制与范围见 [24](../24-community-workflows.md)。Aider main 末次提交仍为 2026-05-22；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
+**维护状态补充（2026-12-05 复核）**：机制与范围见 [24](../24-community-workflows.md)。截至 2026-12-05，Aider `main` 末次提交仍停留在 `2026-05-22`（`5dc9490b`，最新稳定版仍为 `v0.86.0`）；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
 
 **依据**：[一手] 各项目 GitHub 仓库 README（2026-10-03 读取）与固定源码；[社区] HN 原帖；[研究] 分项核查：Cline／Goose／Qwen／Copilot CLI 为 2026-10-16（UTC+8），OpenCode 规划／撤回为 2026-10-15（见 OpenCode 节），Pi／Aider 见上文补核日期；其余沿用 2026-10-08 与 2026-10 记录。未安装或运行客户端，未全量重核。
 

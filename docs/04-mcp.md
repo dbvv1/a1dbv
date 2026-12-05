@@ -10,7 +10,7 @@
 
 起步：先看文件／CLI／有效 typed 工具是否够用；要接入 MCP 时先在 `/mcp` 查已有连接，接入与撤回见 §5。MCP／CLI 四层选择见 §2。
 
-2026-07-28 规范影响新接入，不是升级理由：协议取消初始化握手和协议级会话，业务状态改用显式句柄；HTTP 用 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 路由，服务端仍须校验与请求体一致，这些头不提供认证、权限或注入防护。[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)面向 HTTP；stdio 从环境取凭证；CIMD 推荐、DCR 兼容，按支持选择；切换前核实客户端支持，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)。
+`2026-07-28` 仍是当前最新正式规范（官方下一版本按固定节奏定于 `2027-03-30`），主要影响新接入而非强制存量服务重写：协议取消初始化握手和协议级会话，业务状态改用显式句柄；HTTP 用 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 头路由，服务端仍须校验与请求体一致，这些头不提供认证、权限或注入防护。[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)面向 HTTP；stdio 从环境取凭证；CIMD 推荐、DCR 兼容，按支持选择；切换前核实客户端支持，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)。
 
 **依据**：[一手] [Claude 插件清单](https://code.claude.com/docs/en/plugins-reference#mcpservers)、[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)；[经验：采用判断／边界] 插件组件评审、认证与注入头边界；[研究：采用判断] 动作与接入选择；核实 2026-10-21。
 

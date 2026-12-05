@@ -27,7 +27,7 @@ Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的�
 
 | 引擎 / 工具 | 官方 Agent 接入 | 形态 | 关键能力 | 成熟度 | 评级 |
 |---|---|---|---|---|---|
-| **Unity 6+** | Unity CLI + 官方插件；`unity mcp` | CLI／MCP 共用项目 Pipeline，按客户端能力选择入口 | 驱动打开的编辑器、`unity test` / `build`、Play 模式帧数检查 | CLI 实验性／1.0 beta；缺入口时评估 | 🧪 |
+| **Unity 6+** | [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) + 官方插件；`unity mcp` | CLI／MCP 共用项目 Pipeline（1.0 已正式发布），按客户端能力选择入口 | 驱动打开的编辑器、识别／响应阻塞弹窗、`unity test` / `build`、Play 帧数检查 | **1.0 GA**（2026-11-17 结束 Beta，承诺 1.x 兼容） | ✅（缺实时入口时采用） |
 | **Unreal 5.8** | 引擎内置的 **ModelContextProtocol** 插件 + Epic 的 Claude Code 插件 | 编辑器内的 HTTP MCP 服务器（默认 `127.0.0.1:8000/mcp`）+ 工具搜索 | 30 多个工具集、数百个工具：Actor、蓝图、材质、Niagara、Sequencer、Control Rig、GAS、自动化测试、Live Coding 编译 | 插件位于 `Engine/Plugins/Experimental`，**实验性** | 🧪 |
 | **Roblox Studio** | **内置**在 Studio 中的 MCP 服务器 | stdio；一键连接 Claude Code、Codex CLI、Cursor、Gemini CLI、Antigravity、VS Code | 脚本读写、执行 Luau、**AI 生成网格和材质**、**内置的 explore / playtest 子 Agent**、**模拟玩家键鼠输入**、截图 | 正式功能，持续更新 | ✅ |
 | **Godot 4** | 无官方 Agent 接入 | 社区 MCP，分“文件级”和“连接运行中编辑器”两类 | 场景树、脚本、运行项目 | 社区项目质量参差不齐 | 👀 |

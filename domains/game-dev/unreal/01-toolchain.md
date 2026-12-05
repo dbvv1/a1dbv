@@ -61,7 +61,7 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 - 只支持 HTTP 和 SSE，**不支持 stdio 和 WebSocket**；
 - 默认只接受本机连接，拒绝非回环的 Origin，**没有认证层**；
 - 内置工具集没有提供 MCP 的 Resources 和 Prompts；
-- 5.8.1 修复了 `tools/call` 响应分帧的问题，并在工具脚本执行期间禁用事务。**请用 5.8.1 及以上。**
+- 5.8.1 修复了 `tools/call` 响应分帧并在工具脚本执行期禁用事务；此后官方陆续发布至 **5.8.4 Hotfix（2026-11-03）**（修复状态机深层嵌套分配、Sequencer 崩溃与本地化序列化问题，见[官方 Hotfix 列表](https://forums.unrealengine.com/tag/hotfix/11407)）。Epic 同时明确 UE 5.8 是转向 UE6 前最后一个计划内的 UE5 大版本，**新接入请直接锁定 5.8.4 及后续维护补丁。**
 
 ### 1.6 调试
 - Output Log 里的 `LogModelContextProtocol`（`Log LogModelContextProtocol Verbose` 提高详细程度）；

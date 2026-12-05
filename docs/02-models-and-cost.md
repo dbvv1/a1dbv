@@ -62,7 +62,7 @@
 
 **保留的是有效配置，不只是旧名称。** 先核客户端与运行后端、实际模型、effort、工具和历史回传契约，再判断质量缺口。DeepSeek 旧 `deepseek-v4-flash`／`deepseek-v4-flash-vision-exp` 已退役但请求仍接受，转由 V4.1-Flash-1017 服务；Gemini 10-08 将旧 3.7／3.5 Flash 请求路由至 3.8／3.6。已知路由变化后重新核代表任务，不能凭配置文件没改或模型自报身份认定未迁移；可得时记录响应模型版本。缺上下文先补输入，检查不足再升 effort，充分尝试仍失败再换更强模型。模型身份与采用资格详见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)。
 
-**Gemini 4 Argon：从等待开放改为按任务试用。** `gemini-4-argon` 于 2026-10-13 在 Gemini API／AI Studio 正式可用；Free tier 和 Google AI Pro 计划不包含它。已有 Gemini API 工作流迁移时，先移除显式缓存调用，核对 thinking 与输出共享的 token 上限；不要只换模型 ID。🧪 适合需要比较复杂编码或长输出的任务，现有模型已满足要求则不必迁移；是否保留取决于本项目质量、延迟和总费用，GA 不证明收益。
+**Gemini 4 系列换代：Argon 已标记弃用，新接入直接选 Hydrogen／Neon／Carbon。** [Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)明确 `gemini-4-argon` 已标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`（按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承）。当前三档分工清晰：日常编码与高性价比 Agent 选 **`gemini-4-hydrogen`**（`$1.50 / $7.50`，含免费档），兼顾端到端速度与前沿质量选 **`gemini-4-neon`**（`$3 / $15`），极限多步推理与深度排障选 **`gemini-4-carbon`**（`$4 / $20`）；三者均为 1M 上下文、仅支持隐式缓存（95% 折扣），迁移时需移除显式 `cachedContents` 调用并计入 thinking 输出 token。
 
 **依据**：[社区：作者实验] 轻量模型与反馈组合（2026-10-22）；[经验：本仓工具实跑] 同题契约工具试用；[一手] [Codex 官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20）、[Claude API effort 说明](https://platform.claude.com/docs/en/build-with-claude/effort#recommended-effort-levels-for-claude-sonnet-5-5)（2026-10-15 核实）；[一手：官方路由与响应契约] 模型身份与采用资格（2026-10-20，见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)）；[一手] [Gemini 发布记录](https://ai.google.dev/gemini-api/docs/changelog)、[迁移指南](https://ai.google.dev/gemini-api/docs/latest-model)（2026-10-15，未实测）；核实 2026-10-22。
 
@@ -163,10 +163,13 @@ claude --model claude-fable-5-2 --effort medium
 | GPT-6.1 Sol（`gpt-6.1-sol`，Standard ≤272K） | $2 | $0.10 | $10 | 2026-10-11（UTC+8） |
 | Grok 4.7（基础档 ≤200K） | $2 | $0.50 | $6 | 2026-10-15 |
 | **Claude Sonnet 5.5** | $2 | $0.10（2026-10 减半） | $10 | 2026-10-15 |
-| **Claude Opus 5.5** | $4 | $0.20 | $20 | 2026-10-15 |
-| Gemini 4 Argon（Standard，截至 2026-11-30） | $2（12-01 起 $4） | $0.10（12-01 起 $0.20） | $10（12-01 起 $20，含 thinking） | 2026-10-15 |
-| **Claude Fable 5.2**（Standard） | $8 | $0.20 | $40 | 2026-11-12 |
-| GPT-6 Astra（Standard ≤272K） | $10 | $1 | $50 | 2026-10-15 |
+| [Gemini 4 Hydrogen](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen)（`gemini-4-hydrogen`，1M） | $1.50 | $0.075（隐式） | $7.50（含 thinking） | 2026-12-05 |
+| [Gemini 4 Neon](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-neon)（`gemini-4-neon`，1M） | $3 | $0.15（隐式） | $15（含 thinking） | 2026-12-05 |
+| **Claude Opus 5.5** | $4 | $0.20 | $20 | 2026-12-05 |
+| [Gemini 4 Carbon](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon)（`gemini-4-carbon`；Argon 12-15 起并入） | $4 | $0.20（隐式） | $20（含 thinking） | 2026-12-05 |
+| **Claude Fable 5.2**（`claude-fable-5-2`，Standard） | $8 | $0.20 | $40 | 2026-12-05 |
+| [**GPT-6.2 Astra**](https://developers.openai.com/api/docs/pricing#latest-models)（`gpt-6.2-astra`，Standard ≤272K） | $8 | $0.40 | $40 | 2026-12-05 |
+| GPT-6 Astra（`gpt-6-astra`，Standard ≤272K） | $10 | $1 | $50 | 2026-12-05 |
 
 ### 表中未展开的计费维度
 
@@ -177,7 +180,7 @@ claude --model claude-fable-5-2 --effort medium
 - **Luna／Astra 与 Grok**：Luna／Astra 的基础 **30m** 缓存写入分别为 $0.125／$12.50；总输入 >272K 时同样对整次请求收取输入／缓存 2 倍、输出 1.5 倍。Grok 4.7 在 >200K 时另计，长上下文预算须查对应地区的价表，不能沿用基础行。
 - **OpenAI 缓存 TTL**：先保留默认 `30m`；稳定前缀需隔数小时复用时，才试 `12h`；复用不足以抵消写入成本就退回 30m。GPT-5.6 及以后模型在 Responses API 用 `prompt_cache_options.ttl` 选择；写入分别按普通输入价的 **1.25／2.5 倍**计，替代而非叠加普通输入价，读取单价不变。Standard ≤272K 的 12h 写入：6.1 Sol $5、Luna $0.25、Astra $25／百万 token。最低寿命保障的是缓存读计价资格，**不是每次复用 KV 或更低延迟的保证**；也不外推订阅内 Codex／Work。核对见 [补核](research/2026-10-10-audit.md#s1h--2026-10-21-api-缓存寿命与写入预算)。
 - **Haiku 5.5 门槛**：100K 门槛包含缓存读取与写入，逐请求判断，不是整段会话累计值；缓存写入还区分 TTL。完整规则见本节依据。
-- **Gemini 4 Argon**：仅支持隐式缓存，命中后按输入价的 **5%** 计费（优惠 95%，不是“九五折”）；显式 `cachedContents`／`caches.create` 不支持。上表为 Standard，Batch／Flex／Priority 另计，搜索等工具费不在 token 单价内。长期预算按 2026-12-01 起的费率估算。
+- **Gemini 4（Carbon／Neon／Hydrogen／Argon）**：全系仅支持隐式缓存，命中按输入价的 **5%** 计费（优惠 95%），不支持显式 `cachedContents`／`caches.create`；`gemini-4-argon` 促销期已于 11-30 结束，12-01 起按 `$4 / $20` 计费并于 12-15 自动路由至 `gemini-4-carbon`。Batch 半价，Google Search Grounding 超出每月共享免费额度（5,000 次）后按 `$14 / 1,000` 次另计。
 
 ### 价格变化怎么读
 

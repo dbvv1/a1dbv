@@ -37,16 +37,18 @@
 
 **依据**：[研究] 产品定位、入口与扩展采用判断；官方产品文档（见页尾）；核实 2026-10-22。
 
-## 2. 模型与价格（v2.1.280–2.1.293 changelog）
+<a id="2-模型与价格v2128021293-changelog"></a>
 
-**日常从 Sonnet 5.5／medium 起步；需要更强模型或更高 reasoning effort 时按任务更换，成本按 API 标准价核算。** 下表是 Claude API Standard 基础价，非订阅内额度；2026-10-17 复核，长上下文、缓存写入及其他条件详见 [02 统一价表](../02-models-and-cost.md#2-价格快照api-美元百万-token)。
+## 2. 模型与价格
 
-| 模型 | ID | 上下文 | 价格（输入/输出，每百万 token） | 缓存读取 |
+**日常从 Sonnet 5.5／medium 或 Opus 5.5 起步；开放式复杂架构与长程难题再按需评估 Fable 5.2。** 下表为 Claude API Standard 基础价（2026-12-05 核实；长上下文、5m/1h 缓存写入与 Fast 模式详见 [02 统一价表](../02-models-and-cost.md#2-价格快照api-美元百万-token)）：
+
+| 模型 | ID | 上下文 / 最大输出 | 价格（输入/输出，每百万 token） | 缓存读取 |
 |---|---|---|---|---|
-| Fable 5.1 | `claude-fable-5-1` | 1M | $10 / $50 | $0.25 |
-| Opus 5.5（默认 Opus） | `claude-opus-5-5` | 1M | $4 / $20 | $0.20 |
-| Sonnet 5.5（默认 Sonnet） | `claude-sonnet-5-5` | 1M | $2 / $10 | $0.10（2026-10 减半） |
-| **Haiku 5.5**（默认 Haiku，v2.1.293） | `claude-haiku-5-5` | 1M | $0.10 / $0.50（超过 10 万 token 的请求为 $0.50 / $2.50） | $0.01（总输入 >100K：$0.05） |
+| **Fable 5.2**（默认 `fable`，v2.1.321+） | `claude-fable-5-2` | 1M / 128K | $8 / $40（较 5.1 的 $10/$50 下调 20%） | $0.20 |
+| **Opus 5.5**（默认 `opus`） | `claude-opus-5-5` | 1M / 128K | $4 / $20 | $0.20 |
+| **Sonnet 5.5**（默认 `sonnet`） | `claude-sonnet-5-5` | 1M / 64K | $2 / $10 | $0.10 |
+| **Haiku 5.5**（默认 `haiku`） | `claude-haiku-5-5` | 1M / 64K | $0.10 / $0.50（请求总输入 >100K：$0.50 / $2.50） | $0.01（>100K：$0.05） |
 
 - `/model` 切换模型，`/effort` 调推理强度（low → max），`maxEffortLevel` 可设上限。
 - Pro／Max 有 5 小时与周额度；**Ultra（原 Max 20x）的已验证账户无 5 小时限制，仍有周限制**。按实际任务与账户用量判断是否够用，验证方式和档位比较见 [02](../02-models-and-cost.md#3-订阅额度与成本控制)。
@@ -54,7 +56,7 @@
 - **子 Agent 可以单独指定 effort**（v2.1.292，Agent 工具的 `effort` 参数）：目标清楚、结果可检查且有成本或等待缺口时，可试轻量模型；不因任务叫“检索”就固定低 effort。模型与 effort 按[02 的任务选择](../02-models-and-cost.md#1-原则按任务分档而不是追榜单)调整，跨文件代码质量审查可直接比较high；协调、实现与其他审查角色分别选档，复杂调查、漏约束或验证不足时保留较强配置。
 - Max／Ultra／Team 附带的 API 额度须领取并按运行入口核资格，不抵交互 Code 的订阅额度；金额与超额规则见 [18 成本治理](../18-team-adoption.md#5-成本治理)。
 
-**依据**：[一手] [官方价格](https://platform.claude.com/docs/en/about-claude/pricing)、[费用与缓存文档](https://code.claude.com/docs/en/costs#prompt-cache-statistics)、官方 changelog（v2.1.280–2.1.293、v2.1.292 子 Agent effort）、[订阅与 API 赠额核对](../02-models-and-cost.md#3-订阅额度与成本控制)；[研究] 分档与采用边界；模型 API 价表核实 2026-10-17，订阅规则补核 2026-10-31。
+**依据**：[官方价格](https://platform.claude.com/docs/en/about-claude/pricing)、[费用与缓存文档](https://code.claude.com/docs/en/costs#prompt-cache-statistics)、[官方更新日志（至 v2.1.337）](https://code.claude.com/docs/en/changelog)、[订阅与 API 赠额核对](../02-models-and-cost.md#3-订阅额度与成本控制)（模型价表复核 2026-12-05）。
 
 ## 3. 能力全景
 
@@ -192,6 +194,7 @@
 | auto mode 的长会话处理（v2.1.289） | 会话太长、客户端安全分类器审不过来时，会先压缩而不是逐次弹出确认或失败 | — |
 | 自然语言写的 Hook 更可靠（v2.1.294） | 修复了写成指令（如“Block commands that…”）的 `prompt` / `agent` Hook 放行了本该拦截的操作；Stop Hook 写成“构建失败就继续”时，Claude 更少提前停下 | — |
 | 原生读取 AGENTS.md（v2.1.277） | 早期版本曾出现“只在开启遥测时才读 AGENTS.md”的 bug，已修复 | 早期 bug 已修复 |
+| **11–12 月关键安全与自动化更新**（v2.1.321–2.1.337） | `claude -p` 与 SDK 在 auto mode 无法审查某动作时默认报错退出 `1`（`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` 可豁免）；终端支持 `/plugin install <git地址或owner/repo>`；新增实验性 **Code Mode**（单脚本批处理，**运行在 Claude Code 沙箱外**）与 **MCP 自带 Skills（beta）**；`/loop` 定时上限延至 30 天 | 接入不可信 MCP 时须用 Hook 拦截 Skill shell 命令；Code Mode 仅在隔离环境试用 |
 
 **Opus 5.5 的官方用法建议**：
 - 一条消息给出完整任务、完成标准和停下来的条件；

@@ -1,14 +1,14 @@
 # Unity AI 工具链
 
-> 依据（核实截至 2026-10-14）：克隆并阅读 [Unity-Technologies/unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin) 源码（33 个 Skill，约 7400 行 SKILL.md）；读了 [Unity CLI 更新日志](https://docs.unity.com/en-us/unity-cli/release-notes)和 [Unity MCP 官方博客](https://unity.com/blog/unity-ai-mcp-how-to-get-started)。
+> 依据（2026-12-05 复核）：[Unity CLI 1.0 正式版公告](https://unity.com/the-unity-cli-1.0-is-here)（2026-11-17）、[Unity CLI 更新日志](https://docs.unity.com/en-us/unity-cli/release-notes)及 [Unity-Technologies/unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin) 仓库源码。
 
 ## 1. 官方方案
 
-### 1.1 Unity CLI 🧪（缺连接时的官方候选）
+<a id="11-unity-cli-缺连接时的官方候选"></a>
 
-**✅ 先沿用已有编译／测试与 Editor API，不为使用 Agent 安装整栈。** 官方 CLI 当前仍标实验性；运行中 Editor 控制要求 Unity 6.0+ 与项目 Pipeline，Skill 安装成功并不证明这条连接存在。先检查现有入口和目标实例，需要新增时再批准安装／配置，运行前回读命令 schema。（见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)）
+### 1.1 Unity CLI ✅（1.0 正式版，Unity 6+ 实时控制与自动化首选）
 
-2026-06-30 发布 1.0.0-beta.1，**截至 2026-10-07 最新版本为 1.0.0-beta.13**；Unity Hub 会自动安装。官方插件中的 `unity-cli` Skill 给出了详细用法：
+**✅ 已有编译／测试与 Editor 脚本够用就继续用；需要外部 Agent 驱动运行中的 Unity 6.0+ 编辑器或统一构建自动化时，优先采用官方 Unity CLI 1.0＋Pipeline 1.0。** 2026-11-17，Unity CLI 与 `com.unity.pipeline` 正式结束 Beta 进入 **1.0 GA**，承诺 `1.x` 命令、短参数与统一 JSON 输出结构向后兼容（由最新 Unity Hub 自动安装，亦支持 Homebrew／winget／APT 与 `unity self-update` 保留最近三版回滚；接入前提仍见 [WP9 §11](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#11-接入采用门槛版本安装与权限分别确认)）。核心能力与 1.0 关键改进：
 
 **驱动正在运行的编辑器**（需要 Unity 6.0 及以上，项目中安装 Pipeline 包 `com.unity.pipeline`：`unity pipeline install`）：
 ```bash
@@ -20,11 +20,10 @@ unity recompile                    # 让运行中的编辑器重新编译并报�
 unity command editor_play --project-path /path/to/Proj   # 打开了多个编辑器时要指定项目
 ```
 - 编辑器常驻时，命令约 **200–600ms** 返回，不需要重新编译或 domain reload。
-- **beta.12 新增**：
-  - `unity projects create --with-pipeline`：新建项目时就装好 Pipeline 包，编辑器一打开 Agent 就能驱动它；
-  - `unity status --format json` 在 Play 模式下、且已安装 Pipeline 提供字段时返回 **`frameCount` 和 `playerLoopTicking`**；字段缺失不等于停帧，改用已有进度观测或标明未验证（[官方字段契约](https://github.com/Unity-Technologies/unity-agent-plugin/blob/cf6b2da24e424b0a60d560a57f39f676cb6f79f3/skills/unity-cli/references/integration-advanced.md#status)，2026-10-15 补核）；
-  - `unity command <name> --result-only` 只输出结果；
-  - `unity projects exec -- <命令>` 对所有项目批量执行；`unity projects clean` 清理缓存。
+- **1.0 正式版关键工作流能力**：
+  - **一键配置 Agent 与跨端同步 Skill**：`unity setup` 为 Claude Code、Codex、Grok Build、Antigravity 安装官方插件；`unity skill install --all` 与 `unity skill sync` 将官方 Skill 同步到 VS Code、Copilot、Qwen Code、OpenCode 等任意本机 Agent；
+  - **模态弹窗可见与应答（消除无人值守挂死）**：1.0 可检测并响应阻塞编辑器的隐藏弹窗，且提供明确退出码区分编辑器繁忙、弹窗阻塞与网络异常，CI 下永不交互挂起；
+  - **就绪等待、帧推进与审查工具**：`unity projects create` 默认写入 Pipeline 包，`unity open --until-ready` 等待编辑器就绪后再接命令；Play 模式下 `unity status --format json` 返回 **`frameCount` 与 `playerLoopTicking`**（[官方字段契约](https://github.com/Unity-Technologies/unity-agent-plugin/blob/cf6b2da24e424b0a60d560a57f39f676cb6f79f3/skills/unity-cli/references/integration-advanced.md#status)）；`unity vcs` 将场景／Prefab 变更解析为可读资产名；`unity projects audit` 运行 Project Auditor 输出健康报告；`unity docs cache add` 缓存离线文档；Build Server 许可证现已正式覆盖无头／容器化 Agent 自动化。
 - 可以用 `[CliCommand]` 和 `[CliArg]` 特性**自定义**暴露给 Agent 的命令。
 
 **无头运行、测试、构建**：

@@ -32,7 +32,7 @@ CLI、IDE、多任务桌面是不同交互面，原生契约足够时沿用原�
 
 ## 1. 基本情况
 
-Gemini CLI 开源（Apache-2.0），安装命令为 `npm install -g @google/gemini-cli`。下文沙箱与恢复机制固定核对的是 **v0.65.0（2026-10-20 UTC 发布）**，不是当前稳定版声明。项目基本每周一个版本；用法见 [geminicli.com/docs](https://geminicli.com/docs/)。
+Gemini CLI 开源（Apache-2.0），安装命令为 `npm install -g @google/gemini-cli`。截至 2026-12-05，GitHub 最新版本已推进至 **`v0.72.0`（稳定轨 `v0.71.1`）**：`v0.70`–`v0.72` 补齐了 `re2js` 线性时间策略正则匹配、跳过权限不安全的系统 MCP 服务、`a2a-server` Bearer Token 强制鉴权、恢复最近活跃会话（`#30389`）以及 Windows PowerShell 异步语法解析（消除终端微调器卡死，`#30334`）；下文沙箱与恢复源码细节基于 `v0.65.0` 固定核对，用法与更新日志见 [geminicli.com/docs](https://geminicli.com/docs/changelogs/)。
 
 **先确认自己走哪条认证路径，再决定保留或迁移。**
 
