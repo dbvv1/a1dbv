@@ -10,9 +10,9 @@
 
 ## 真实问题，先找已有方案
 
-维护者在 [#713](https://github.com/theskumar/python-dotenv/issues/713) 指出：`set_key`／`unset_key` 写临时文件后直接替换目标，没有强制同步内容。[PR #717](https://github.com/theskumar/python-dotenv/pull/717) 作者 Imkkey 已给出两行实现和回归，本例直接复验其方案，不新建重复上游 PR。查询时 PR 仍 open、未合并，未见 review/comment；作者自报通过不代替本轮验证。[一手]
+维护者在 [#713](https://github.com/theskumar/python-dotenv/issues/713) 指出：`set_key`／`unset_key` 写临时文件后直接替换目标，没有强制同步内容。[PR #717](https://github.com/theskumar/python-dotenv/pull/717) 作者 Imkkey 已给出两行实现和回归，本例直接复验其方案，不新建重复上游 PR。查询时 PR 仍 open、未合并，未见 review/comment；作者自报通过不代替本轮验证。
 
-固定基线 `0b2880591780a426b0551436f47a17e7a76d954f`；补丁 `15bb04fd15f91b48e81c2683fcab802165a889f3`。上游采用 BSD-3-Clause；分发补丁或源码须保留随附 [BSD 许可](../../experiments/dotenv-upstream-LICENSE.txt)，不把现成实现署名为本例原创；[固定上游补丁](../../experiments/dotenv-upstream-717.patch)一并保留。[一手]
+固定基线 `0b2880591780a426b0551436f47a17e7a76d954f`；补丁 `15bb04fd15f91b48e81c2683fcab802165a889f3`。上游采用 BSD-3-Clause；分发补丁或源码须保留随附 [BSD 许可](../../experiments/dotenv-upstream-LICENSE.txt)，不把现成实现署名为本例原创；[固定上游补丁](../../experiments/dotenv-upstream-717.patch)一并保留。
 
 ## 这次接收了什么
 
@@ -31,8 +31,8 @@
 
 正常路径的测试会调用真实 fsync，再核替换顺序；故障路径模拟 fsync 抛错，要求替换不执行、旧文件不变、同一个异常继续向外传播。即使清理临时文件也失败，原异常仍保留，但会留下临时文件并发出警告，不能写“所有错误都无残留”。[本轮实测／源码]
 
-当前源码将临时文件建在目标同目录并调用 `os.replace`，不是 `shutil.move` 的跨文件系统复制回退。本例注入 EXDEV 验证拒绝替换后保旧文件，没有实际跨盘试验。[源码／本轮实测]
+当前源码将临时文件建在目标同目录并调用 `os.replace`，不是 `shutil.move` 的跨文件系统复制回退。本例注入 EXDEV 验证拒绝替换后保旧文件，没有实际跨盘试验。
 
-**已证实的是调用契约、失败保护和 CLI 行为，不是断电不丢数据。** [Python 文档](https://docs.python.org/3/library/os.html#os.fsync)区分 flush 和 fsync；[Linux fsync 手册](https://man7.org/linux/man-pages/man2/fsync.2.html)明确文件同步不保证目录项已落盘。此 PR 没有目录 fsync，权限复制也在文件 fsync 之后，不能声称整个 rename／元数据事务耐久；并发写、多文件系统、真实断电、原生 Windows 和上游接收均未验。[一手／范围]
+**已证实的是调用契约、失败保护和 CLI 行为，不是断电不丢数据。** [Python 文档](https://docs.python.org/3/library/os.html#os.fsync)区分 flush 和 fsync；[Linux fsync 手册](https://man7.org/linux/man-pages/man2/fsync.2.html)明确文件同步不保证目录项已落盘。此 PR 没有目录 fsync，权限复制也在文件 fsync 之后，不能声称整个 rename／元数据事务耐久；并发写、多文件系统、真实断电、原生 Windows 和上游接收均未验。
 
-迁移到自己的 Agent 任务时，保留这个次序：**先核维护者意图和已有补丁，再让反例在旧代码失败，最后验证真实入口与异常边界。** 它证明这次补丁接收可重放，不证明某个模型、代码图或 Skill 普遍提升效率。[研究]
+迁移到自己的 Agent 任务时，保留这个次序：**先核维护者意图和已有补丁，再让反例在旧代码失败，最后验证真实入口与异常边界。** 它证明这次补丁接收可重放，不证明某个模型、代码图或 Skill 普遍提升效率。

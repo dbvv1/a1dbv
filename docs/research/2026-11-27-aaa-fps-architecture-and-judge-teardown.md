@@ -1,12 +1,12 @@
 # 商业 3A FPS 与前沿 Web 3D 架构拆解、资产供给与防自欺双裁判规范
 
-> 创建：2026-11-27（UTC+8）。本文结合本端重构实玩翻车实证、真实商业 3A FPS 公开架构（Infinity Ward / EA DICE / UE5 Lyra & Game Animation Sample）、2026 前沿高口碑浏览器 FPS 一手源码（`Operation Blackout`、`Dust Corridor`、`DeadFace`、`cktang88/3d-fps`），以及 2026 VLM 视觉裁判失效研究论文，建立可直接验收的工程与品质标尺。[一手源码／文档＋一手论文＋本端失败实证]
+> 创建：2026-11-27（UTC+8）。本文结合本端重构实玩翻车实证、真实商业 3A FPS 公开架构（Infinity Ward / EA DICE / UE5 Lyra & Game Animation Sample）、2026 前沿高口碑浏览器 FPS 一手源码（`Operation Blackout`、`Dust Corridor`、`DeadFace`、`cktang88/3d-fps`），以及 2026 VLM 视觉裁判失效研究论文，建立可直接验收的工程与品质标尺。
 
 ---
 
 ## 1. 研究背景与本端退步实证
 
-在《雪线回波》[第十四批清零重构记录](../collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)中，程序化测试与隔离代码静态盲评曾给出全维度 `7–8/10`、`0 / 8` 严重缺陷的通过结论，但真人键鼠试玩立即暴露该版本实质仍停留在“损坏的劣质玩具 Demo”水平，且相较旧基线全面退步：[本端失败实证，2026-11-27]
+在《雪线回波》[第十四批清零重构记录](../collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)中，程序化测试与隔离代码静态盲评曾给出全维度 `7–8/10`、`0 / 8` 严重缺陷的通过结论，但真人键鼠试玩立即暴露该版本实质仍停留在“损坏的劣质玩具 Demo”水平，且相较旧基线全面退步：
 
 1. **基础 3C 逻辑断裂**：第三人称模型绕 Y 轴旋转 `Math.PI` 后，垂直俯仰角直接对脊柱与头部骨骼调用 `rotateX(+clampedPitch)`，导致玩家鼠标抬头看天时角色向地面低头弯腰、鼠标低头时反而将枪口抬向天空；同时第一人称开火剪辑与基础站立/行走剪辑同权抢骨，后坐力位移直接沿 Z 轴把枪托推向近裁面。
 2. **第一人称资产与绑定崩坏**：强行裁切全身旧模型的网格作 1P 手臂，导致风衣胸腔网格在换弹与大视角动作中浮入镜头下方；主手枪械退化为在 Python 中用几十个基础立方体硬拼的单网格物体，弹匣无法分离、手指虚抓空气。
@@ -17,7 +17,7 @@
 
 ## 2. 商业 3A 与 2026 顶尖浏览器 FPS 渲染及材质底层对比
 
-对比 EA DICE（Frostbite HDR 调色与预计算 GI GDC 演讲）、Infinity Ward 以及 2026 年社区 4 个最具代表性的高精度 Three.js 开源 FPS（[`Operation Blackout`](https://github.com/taozhuo/operation-blackout)、[`Dust Corridor`](https://github.com/Leonxlnx/claude-of-duty)、[`DeadFace`](https://github.com/penguin-grenade/DeadFace)、[`cktang88/3d-fps`](https://github.com/cktang88/3d-fps)），顶尖画面并非靠提高几个参数实现，而是依赖完整协同的**光影层次＋表面微观法线＋高密度资产构图**：[一手源码／文档]
+对比 EA DICE（Frostbite HDR 调色与预计算 GI GDC 演讲）、Infinity Ward 以及 2026 年社区 4 个最具代表性的高精度 Three.js 开源 FPS（[`Operation Blackout`](https://github.com/taozhuo/operation-blackout)、[`Dust Corridor`](https://github.com/Leonxlnx/claude-of-duty)、[`DeadFace`](https://github.com/penguin-grenade/DeadFace)、[`cktang88/3d-fps`](https://github.com/cktang88/3d-fps)），顶尖画面并非靠提高几个参数实现，而是依赖完整协同的**光影层次＋表面微观法线＋高密度资产构图**：
 
 | 维度 | 本端当前退步切片 | 2026 前沿开源标杆实作（一手源码） | 商业 3A（MW / Frostbite / UE5） |
 |---|---|---|---|
@@ -26,13 +26,13 @@
 | **天空与远景大气** | 无云纯色渐变球＋正弦光滑雪包 | `Dust Corridor` **半分辨率光线步进体积云＋投影为 SH9 环境探针＋云影掠过地面**；`Operation Blackout` 瑞利/米氏散射 LUT 转 PMREM IBL | 物理体积云＋天空大气散射LUT＋高精度扫描地形 |
 | **色调与后处理定型** | 未配 LUT、无 TAA 时域稳定与微锐化，近景硬边多 | `Operation Blackout` 走 **Halton(2,3) TAA（YCoCg 方差裁切）→ Karis 双重降采 Bloom → AgX＋ASC-CDL＋32³ LUT → 边缘色散/CAS 锐化** | TAAU/TSR ＋ 物理曝光自动测光 ＋ Filmic LUT ＋ 胶片颗粒与暗角 |
 | **材质细节与表面层** | 低频三角波调色，缺高密度法线起伏与表面旧化层次 | `Operation Blackout` 启动时在 GPU 光栅化 **29 种材质打包进 3 张图（albedo+height / roughness+metalness / normal+AO+curvature）**，着色器叠加 **三平面＋POM 视差遮蔽＋随机平铺＋12m 宏观变化＋双层细节法线＋曲率边缘磨损＋重力水渍流痕＋避雨干燥区**；`Dust Corridor` 明确指出**墙面法线做到砂砾级颗粒，否则阳光斜射一秒变成刷漆纸盒** | 多层扫描材质（Base＋Detail Normal＋Vertex Paint 磨损/水渍＋Decal 贴花系统） |
-| **1P 武器专用补光契约** | `vmScene` 与主场景光照割裂但未建背影防死黑补偿，材质仍发灰 | `Dust Corridor` **特意为 1P 枪械配置“太阳保底＋肩后软补光（随天空Probe动态缩放）”**，防止进暗室时深色机匣物理上彻底全黑看不清结构（真实人眼有局部自适应）[一手源码] | 独立 Viewmodel Light Rig / Eye Adaptation 局部曝光保护 |
+| **1P 武器专用补光契约** | `vmScene` 与主场景光照割裂但未建背影防死黑补偿，材质仍发灰 | `Dust Corridor` **特意为 1P 枪械配置“太阳保底＋肩后软补光（随天空Probe动态缩放）”**，防止进暗室时深色机匣物理上彻底全黑看不清结构（真实人眼有局部自适应） | 独立 Viewmodel Light Rig / Eye Adaptation 局部曝光保护 |
 
 ---
 
 ## 3. 1P 武器、手臂绑定、视口构图与动画管线
 
-拆解 Infinity Ward（*Modern Warfare* Mark Grigsby 武器动画体系）、Bungie（*Destiny* GDC 1P 动画体系）、`DeadFace` 及 [`cktang88/3d-fps`](https://github.com/cktang88/3d-fps) 实操规范 [`FP_FRAMING.md`](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md)，整理成近景制作和验收的五个检查点：[一手源码／文档]
+拆解 Infinity Ward（*Modern Warfare* Mark Grigsby 武器动画体系）、Bungie（*Destiny* GDC 1P 动画体系）、`DeadFace` 及 [`cktang88/3d-fps`](https://github.com/cktang88/3d-fps) 实操规范 [`FP_FRAMING.md`](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md)，整理成近景制作和验收的五个检查点：
 
 1. **禁止“基础几何体拼主角武器”，禁止“裁切全身低模充 1P 手臂”**：
    - 必须使用专为近景制作的高精分件武器（机匣/枪机/拉机柄/弹匣/瞄具独立子骨骼或节点，具倒角、高模烘焙法线/AO/曲率边缘磨损贴图，贴图密度 10–20 px/cm）配专用手套袖口 FPS 手臂网格（例如通过 Blender 无头管线装配的合规 CC-BY 4.0 专用手套手臂与高精枪械）。
@@ -46,13 +46,13 @@
    - 严禁在镜片中间摆一个静态 3D 红球充当红点。真实红点着色器（如 `Dust Corridor` 与商业 HLSL 实现）必须在片元着色器中用**视线向量与瞄具光轴夹角偏移采样 reticle UV**，使眼睛偏转时红点始终锁在无穷远准直方向并在超出镜圈边框时被边缘裁切，同时叠加镜片镀膜 Fresnel 反射。
 5. **静态 BVH 找穿模，连续动作判可见缺陷。**
    - 用 Blender 在实际比例下量手指、手掌和前臂对枪体及附件的最大穿入深度，分别记录基础握姿和每种会使用的握把变体。若本项目需要硬门槛，按自己的尺寸和镜头定值，由验收脚本逐姿态显式判断。导出成功不算通过；用同一次真实输入录像回看走动开火、弹匣交接与重新握持，标出最明显的穿插，回 DCC 复查对应姿态。
-   - **反例：** 参考项目的 <2 mm 是作者给这套绑定定的目标，不是导出条件。作者报告的一组基础握姿为 0.10 mm，竖握把变体为 4.64 mm。导出的 GLB 字段 `maxPenetrationMm` 只写基础握姿值，变体另记在工作 JSON 中。只读 GLB 字段会漏过变体。依据：[作者的测量表与游戏内检查](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md#L166-L194)、[导出代码](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/tools/blender/build_rig.py#L764-L778)。[一手源码和作者测量，2026-11-29 核实；本端未运行 Blender 或新版《雪线回波》]
+ - **反例：** 参考项目的 <2 mm 是作者给这套绑定定的目标，不是导出条件。作者报告的一组基础握姿为 0.10 mm，竖握把变体为 4.64 mm。导出的 GLB 字段 `maxPenetrationMm` 只写基础握姿值，变体另记在工作 JSON 中。只读 GLB 字段会漏过变体。依据：[作者的测量表与游戏内检查](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/FP_FRAMING.md#L166-L194)、[导出代码](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/tools/blender/build_rig.py#L764-L778)。
 
 ---
 
 ## 4. 3P 3C 与全身动作架构（UE5 Lyra 与 Game Animation Sample）
 
-现代商业第三人称射击游戏（参考 Epic Games [**Lyra Starter Game**](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) 与 **Game Animation Sample Project** 官方文档）彻底淘汰了“直接拿 4 条互不衔接的循环剪辑硬混＋骨骼硬写 `rotateX`”的做法：[一手文档]
+现代商业第三人称射击游戏（参考 Epic Games [**Lyra Starter Game**](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine) 与 **Game Animation Sample Project** 官方文档）彻底淘汰了“直接拿 4 条互不衔接的循环剪辑硬混＋骨骼硬写 `rotateX`”的做法：
 
 1. **模块化层与连续运动解算**：
    - 通过 **Animation Layers** 解耦基础移动层、上半身持枪层、Aiming 瞄准层与 Left-Hand IK 覆盖层。
@@ -82,13 +82,13 @@
 
 ## 6. 防自欺双裁判验证体系（基于 2026 VLM 裁判一手研究）
 
-**先查候选能否正常玩，再分别判断有无退步、离目标多远。** [第 14 批真人试玩](../collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)推翻了静态高分：三人称抬头时角色反向低头，第一人称移动和换弹出错。能看见阴影、瞄具和完整轮廓的静止图，答不了这两个动作问题。[本端失败实证]
+**先查候选能否正常玩，再分别判断有无退步、离目标多远。** [第 14 批真人试玩](../collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)推翻了静态高分：三人称抬头时角色反向低头，第一人称移动和换弹出错。能看见阴影、瞄具和完整轮廓的静止图，答不了这两个动作问题。
 
 《雪线回波》恢复迭代时，按下列顺序复核：
 
 - **Stage A（程序化 3C 与结构检查）**：自动扫查第三人称上抬、平视、下压的世界朝向变化，以及第一人称站立、移动、开镜、开火和换弹。检查骨骼混播、意外网格、弹匣交接和近景穿模；不得以脚本摆拍代替[真实玩家操作](../../domains/game-dev/02-verification-and-playtesting.md#commercial-ref-10axis-blind-gate)。对实际选用的渲染路径检查是否生效，不把某种阴影或间接光算法本身当成通关条件。
 - **Stage B（连续动作与目标画质）**：保留真实的第三人称俯仰、横移和冲刺，以及第一人称走动开火与换弹。复用从室外进大厅的路线，同一实际渲染尺寸、两套 FOV 和曝光策略，比武器立体感、手和弹匣的可读性、准星是否被遮挡；单独记帧耗。若现有方案未达标，只切换一项（如视模独立阴影），不要同时换资产或曝光。
-  - **反例与取舍：** [`3d-fps` 固定版](https://github.com/cktang88/3d-fps/commit/130ac2a5c856401ec36e7d35afcfefe40c5801f4)在 Apple GPU 自动档停用视模探针和独立阴影，改用半球光、轮廓光和局部灯；[作者性能记录](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/PERF.md#L53-L84)中，原 32 像素探针仍重绘整关，限制绘制范围并降低更新频率才减轻开销。保留《雪线回波》的桌面画质目标；仅对实际支持的设备档比较替代路线，不能从参考推定哪种在本作更快或更好看。[一手源码与作者测量；本作未试]
+ - **反例与取舍：** [`3d-fps` 固定版](https://github.com/cktang88/3d-fps/commit/130ac2a5c856401ec36e7d35afcfefe40c5801f4)在 Apple GPU 自动档停用视模探针和独立阴影，改用半球光、轮廓光和局部灯；[作者性能记录](https://github.com/cktang88/3d-fps/blob/130ac2a5c856401ec36e7d35afcfefe40c5801f4/docs/PERF.md#L53-L84)中，原 32 像素探针仍重绘整关，限制绘制范围并降低更新频率才减轻开销。保留《雪线回波》的桌面画质目标；仅对实际支持的设备档比较替代路线，不能从参考推定哪种在本作更快或更好看。
 - **Stage C（把校准、退步和目标分开问）**：沿用 [02 的验收步骤](../../domains/game-dev/02-verification-and-playtesting.md#commercial-ref-10axis-blind-gate)，不把三种材料塞给同一个裁判求总分。
   1. **校准。** 先看同一动作下的保留版和已知坏版，问一个能复现的缺陷，例如「抬鼠时，角色枪口是否和相机一起上抬？」坏版没被抓到，就改观察位置、取证或提问；没有对应坏版证据就标未校准，不拿通用灰盒替代。
   2. **判有无退步。** 比保留的可玩构建与候选。动作和操控沿用 Stage B 的真实输入录像，标出时间点，例如「换弹时弹匣是否确实离枪、装回，走动时有没有被袖口或衣服挡住？」失败单列，不由截图或画质分抵消。

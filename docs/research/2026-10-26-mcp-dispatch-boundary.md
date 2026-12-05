@@ -17,7 +17,7 @@
 
 披露的输出是 `added_terms`、`removed_terms` 各至多 200 个排序后的唯一词项，以及 `before_pages`、`after_pages`、`changed_pages`、`before_chars`、`after_chars`；错误可泄露路径是否存在及是否为可读 PDF。它是部分信息泄露，不能写成任意文件全文读取。官方确认的是 8.5.4；本记录没有复现旧版。
 
-**依据**：[一手：官方公告] [GHSA-xrc8-gj3q-m8vm](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)；核实 2026-10-26。
+**依据**： [GHSA-xrc8-gj3q-m8vm](https://github.com/SylphxAI/anymd/security/advisories/GHSA-xrc8-gj3q-m8vm)；核实 2026-10-26。
 
 ## 固定源码：发现列表之外仍有派发路径
 
@@ -33,7 +33,7 @@
 
 因此，列表缩减不意味着兼容入口被移除；修复必须落到仍可调用的读取链上。这里不把源码检查当成所有客户端、传输和路径行为的安全认证。
 
-**依据**：[一手：固定源码] [`lib.rs` 列表与派发](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L542-L619)、[比较入口](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L307-L323)、[目录策略](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/source_access.rs)、[比较输出](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd-core/src/compare_pdf.rs)、[8.5.5 changelog](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/CHANGELOG.md#855)；核实 2026-10-26。
+**依据**： [`lib.rs` 列表与派发](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L542-L619)、[比较入口](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L307-L323)、[目录策略](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/source_access.rs)、[比较输出](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd-core/src/compare_pdf.rs)、[8.5.5 changelog](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/CHANGELOG.md#855)；核实 2026-10-26。
 
 ## 回归定义：看实际断言，不只看测试名称
 
@@ -42,6 +42,6 @@
 - 同一测试把公开 PDF 夹具复制到允许目录，在旧比较入口验证一对允许文件可返回且无 `error` 字段，避免把“一律拒绝”误当修好。
 - 这些是进程内回归定义：legacy 走 `call_legacy`，当前比较直接调 `inspect`，没有在该测试中走完整 MCP 传输。接入方仍应使用自己的有效启动配置，核实际入口与允许目录内的正常结果。
 
-**依据**：[一手：固定测试定义] [原三入口测试](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L1240-L1288)、[扩展派发与正向回归](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L1308-L1408)；核实 2026-10-26。
+**依据**： [原三入口测试](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L1240-L1288)、[扩展派发与正向回归](https://github.com/SylphxAI/anymd/blob/71fb95b521588241af5a23fa2de701207ac93430/crates/anymd/src/lib.rs#L1308-L1408)；核实 2026-10-26。
 
 本次环境无 `cargo`／`rustc`，未运行上游测试，不采用公告中的测试通过数字作为本仓回执。探索回执：本项是已有 MCP 接入研究的安全缺口续核，只读官方公告、固定实现、变更记录和回归定义；未扫描第三方服务、私人文件或真实账号。

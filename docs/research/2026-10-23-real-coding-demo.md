@@ -8,9 +8,9 @@
 
 ## 这次到底做了什么
 
-目标是 [Oil UI](https://github.com/oil-oil/oil-ui) 实际使用的 `scripts/build_explorer.py`，不是另造一个简化打包器。固定提交 [7002e1a3](https://github.com/oil-oil/oil-ui/tree/7002e1a3b3e3bc19d4159e2a37917456dafd5ad4)，Skill v0.23.9；10-23 07:06 UTC 用 GitHub API 查询 main，仍返回该 SHA。不是上游已确认的 issue，补丁尚未提交上游。[一手／本轮实测]
+目标是 [Oil UI](https://github.com/oil-oil/oil-ui) 实际使用的 `scripts/build_explorer.py`，不是另造一个简化打包器。固定提交 [7002e1a3](https://github.com/oil-oil/oil-ui/tree/7002e1a3b3e3bc19d4159e2a37917456dafd5ad4)，Skill v0.23.9；10-23 07:06 UTC 用 GitHub API 查询 main，仍返回该 SHA。不是上游已确认的 issue，补丁尚未提交上游。
 
-已有[Oil UI 试用](2026-10-22-frontier-trials.md#oil-ui先复用比较器别把免费版当组件库)完成了安装／打包检查，这次继续修改它的真实实现。使用既有 Graphicle 0.1.4 与 Python／Git／Node，不再安装候选、接入模型或启动浏览器。HTML、CSS 和单像素图片是验收输入夹具，不冒充真实用户项目或模型生成设计。[研究／本轮实测]
+已有[Oil UI 试用](2026-10-22-frontier-trials.md#oil-ui先复用比较器别把免费版当组件库)完成了安装／打包检查，这次继续修改它的真实实现。使用既有 Graphicle 0.1.4 与 Python／Git／Node，不再安装候选、接入模型或启动浏览器。HTML、CSS 和单像素图片是验收输入夹具，不冒充真实用户项目或模型生成设计。
 
 | 读者操作 | 本次实际结果 |
 |---|---|
@@ -44,11 +44,11 @@ flowchart LR
   F --> G[真实 CLI 产物与失败保护]
 ```
 
-没有设置“只有 rg”的对照组，不能声称这次图提高了速度、成功率或降低 token。该项目也可以用原生检索完成；本次可借用的是从共享 helper 回到不同调用语义的操作，而不是必须安装图工具。[研究]
+没有设置“只有 rg”的对照组，不能声称这次图提高了速度、成功率或降低 token。该项目也可以用原生检索完成；本次可借用的是从共享 helper 回到不同调用语义的操作，而不是必须安装图工具。
 
 ## 补丁为什么不能只是一次 replace
 
-CSS Syntax [字符串消费](https://www.w3.org/TR/css-syntax-3/#consume-string-token)允许反斜杠接换行作为续行；[裸 URL 消费](https://www.w3.org/TR/css-syntax-3/#consume-url-token)不是同一规则。CRLF／CR／FF 与 LF 的关系见[输入预处理](https://www.w3.org/TR/css-syntax-3/#input-preprocessing)。这些规则是行为依据，不根据本次实现反推答案。[一手]
+CSS Syntax [字符串消费](https://www.w3.org/TR/css-syntax-3/#consume-string-token)允许反斜杠接换行作为续行；[裸 URL 消费](https://www.w3.org/TR/css-syntax-3/#consume-url-token)不是同一规则。CRLF／CR／FF 与 LF 的关系见[输入预处理](https://www.w3.org/TR/css-syntax-3/#input-preprocessing)。这些规则是行为依据，不根据本次实现反推答案。
 
 实施选择：[本轮实测]
 
@@ -70,7 +70,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 脚本从输入 checkout 新建隔离副本，检出固定 SHA，不改原件；按顺序执行基线 CLI、只加测试的失败回归、实现补丁、58 个非浏览器测试、正常／重复／缺输入／缺资源 CLI 接收。输出位置会打印出来，保留 `case/style-explorer.html`、输入与 `evidence/summary.json`，供自己打开检查；每次运行用新目录。[本轮实测]
 
-直接可用的文件：[研究]
+直接可用的文件：
 
 - [实现补丁](../../experiments/oil-ui-css-continuation.patch)：两个局部修改点。
 - [回归补丁](../../experiments/oil-ui-css-continuation-tests.patch)：3 个行为测试方法，加 1 个新选项／转义边界测试方法及 1 个非法裸值续行拒绝测试；其中转义边界测试会因旧 API 不支持 `string` 参数失败，不能单靠它证明原 bug；裸值拒绝测试在基线也通过。

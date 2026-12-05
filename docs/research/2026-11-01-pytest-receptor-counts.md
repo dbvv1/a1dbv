@@ -38,4 +38,4 @@
 
 本次是实际用户问题导出的公开受控复现及上游回归，**没有运行分子计算消费者的业务任务**；未验其他 Python／pytest 版本、OS、xdist 或 `--continue-on-collection-errors`。插件本身没有广泛采用证据，用户反馈集中同一组织；不据此评价整个工具，也不报告 token、费用、速度或 Agent 返工收益。原复现入口沿用 #46，已修路径沿用 #39，不另造安装指南或重复上游问题。
 
-**依据**：[一手：真实消费者] [#46](https://github.com/uibcdf/pytest-receptor/issues/46)、[#39](https://github.com/uibcdf/pytest-receptor/issues/39)；[一手：发布与固定源码] [1.2.2 release](https://github.com/uibcdf/pytest-receptor/releases/tag/1.2.2)、[计数实现](https://github.com/uibcdf/pytest-receptor/blob/acd8897f593fd11ec676c2b960fe53b9e699f5e6/pytest_receptor/model.py#L110-L168)；[本仓实际试用／非作者只读验收] 本文与字段摘录。核实 2026-11-01。
+**依据**： [#46](https://github.com/uibcdf/pytest-receptor/issues/46)、[#39](https://github.com/uibcdf/pytest-receptor/issues/39)； [1.2.2 release](https://github.com/uibcdf/pytest-receptor/releases/tag/1.2.2)、[计数实现](https://github.com/uibcdf/pytest-receptor/blob/acd8897f593fd11ec676c2b960fe53b9e699f5e6/pytest_receptor/model.py#L110-L168)；[本仓实际试用／非作者只读验收] 本文与字段摘录。核实 2026-11-01。

@@ -18,14 +18,14 @@
 
 [Fortnite v19.30官方说明](https://www.fortnite.com/news/gyro-aiming-and-flick-stick-come-to-fortnite-in-v19-30-more-controller-options)（2022-02-15，与Jibb Smart合作）建议新手先用摇杆粗转、仅瞄准时陀螺精调，先不开flick stick；持续启用时需要禁用入口以重新摆正手柄。Flick stick失去摇杆上下瞄准，必须由陀螺承担。该作陀螺活跃时关闭辅助，只是其规则；历史设备名单不当作当前全平台兼容表。
 
-先沿游戏已有传感器输入／融合。缺能力时可比较MIT的[GamepadMotionHelpers固定版本](https://github.com/JibbSmart/GamepadMotionHelpers/tree/f1a76007ec058122a4bb6f19c816c6c0c7b7f12a)：它接外部输入，单位为°/s、g和秒，Y-up；[ProcessMotion](https://github.com/JibbSmart/GamepadMotionHelpers/blob/f1a76007ec058122a4bb6f19c816c6c0c7b7f12a/GamepadMotion.hpp#L1080-L1132)处理校准／融合，调用者另接游戏视角。仅陀螺＋加速度不能消除绕重力轴的绝对朝向漂移；作者也提醒静止检测可能吞慢跟踪。它是C++组件，Unity绑定、设备读取、平台构建和生命周期仍有成本；JoyShockMapper外部映射程序不是引擎插件。已有上游处理不重复叠加，丢失的信息也不能靠后级恢复。[源码／研究]
+先沿游戏已有传感器输入／融合。缺能力时可比较MIT的[GamepadMotionHelpers固定版本](https://github.com/JibbSmart/GamepadMotionHelpers/tree/f1a76007ec058122a4bb6f19c816c6c0c7b7f12a)：它接外部输入，单位为°/s、g和秒，Y-up；[ProcessMotion](https://github.com/JibbSmart/GamepadMotionHelpers/blob/f1a76007ec058122a4bb6f19c816c6c0c7b7f12a/GamepadMotion.hpp#L1080-L1132)处理校准／融合，调用者另接游戏视角。仅陀螺＋加速度不能消除绕重力轴的绝对朝向漂移；作者也提醒静止检测可能吞慢跟踪。它是C++组件，Unity绑定、设备读取、平台构建和生命周期仍有成本；JoyShockMapper外部映射程序不是引擎插件。已有上游处理不重复叠加，丢失的信息也不能靠后级恢复。
 
 反例与维护边界：
 - [THE FINALS 2.6.0](https://www.reachthefinals.com/patchnotes/260)（2024-05-02，Controller Gyro Aiming）承认新设置序列化导致初始默认值错误；因此升级旧配置与全新配置须分别验。这是历史已知问题公告，不据此确认修复或当前仍坏。
-- [玩家慢跟踪原帖](https://www.reddit.com/r/thefinals/comments/1us0ha8/native_gyro_input_is_still_broken_in_s11/)报告S11低速跟踪阻滞，并归因自动校准。公开体验与其转述回复不是本仓复现或根因确认；精确发布日期未核，不据搜索索引定日。[社区]
+- [玩家慢跟踪原帖](https://www.reddit.com/r/thefinals/comments/1us0ha8/native_gyro_input_is_still_broken_in_s11/)报告S11低速跟踪阻滞，并归因自动校准。公开体验与其转述回复不是本仓复现或根因确认；精确发布日期未核，不据搜索索引定日。
 - 同一[11.6.0](https://www.reachthefinals.com/patchnotes/11-60)的Anti-Cheat通知承认规则误标陀螺玩家、调整规则并自动撤销封禁。未公开具体输入路径／映射器；仅已有反作弊的项目须纳入兼容回归，不给普通单机新加反作弊。
 
-**中文实际采用与维护反例。** LINUX DO同一作者在[2025-08-10跟帖](https://linux.do/t/topic/827948/8)自述让AI写陀螺观测小程序以逐轴定位，后来用既有Dolphin输入视图对照；这是先补观察而非猜融合参数的例子。[2026-02-21后续](https://linux.do/t/topic/1633659)又报告模拟器更新使原硬编码失效，合并上游后出现回归，最终自述二分定位并修复。只采这段个人适配经验，不照搬驱动方案；模型版本、原始对话、驱动正确性与收益未核。对游戏Agent的启示是先核采样轴／方向与已有输入链，再接融合；平台维护不可由“AI写出了代码”免除。[社区／研究推导]
+**中文实际采用与维护反例。** LINUX DO同一作者在[2025-08-10跟帖](https://linux.do/t/topic/827948/8)自述让AI写陀螺观测小程序以逐轴定位，后来用既有Dolphin输入视图对照；这是先补观察而非猜融合参数的例子。[2026-02-21后续](https://linux.do/t/topic/1633659)又报告模拟器更新使原硬编码失效，合并上游后出现回归，最终自述二分定位并修复。只采这段个人适配经验，不照搬驱动方案；模型版本、原始对话、驱动正确性与收益未核。对游戏Agent的启示是先核采样轴／方向与已有输入链，再接融合；平台维护不可由“AI写出了代码”免除。
 
 ## 库级离线检查：同一输入不告诉你真相
 

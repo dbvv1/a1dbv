@@ -17,7 +17,7 @@
 
 **评论要单独验收：核原站回复总数、返回条数及所引用的楼层正文。** V2EX适配器只请求回复 `page=1`，不能只凭请求成功判断完整；小红书 `comments` 明标 `loaded_comments`／`exhaustive=false`，只覆盖已加载评论。视频描述、字幕与观众反馈是三种不同材料。
 
-源码依据：[Web后端](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/web.py#L153-L230)、[转写外发](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/transcribe.py#L355-L443)、[渠道注册](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/__init__.py)、[V2EX](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/v2ex.py#L168-L238)、[B站](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/bilibili.py#L157-L238)、[YouTube](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/youtube.py#L92-L221)、[小红书评论](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/xiaohongshu.py#L116-L129)、[会话复用](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/skill/references/sessions.md)；[一手：1.6.0固定源码，未新增适配器运行]，核实2026-10-30。
+源码依据：[Web后端](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/web.py#L153-L230)、[转写外发](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/transcribe.py#L355-L443)、[渠道注册](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/__init__.py)、[V2EX](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/v2ex.py#L168-L238)、[B站](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/bilibili.py#L157-L238)、[YouTube](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/youtube.py#L92-L221)、[小红书评论](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/xiaohongshu.py#L116-L129)、[会话复用](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/skill/references/sessions.md)；，核实2026-10-30。
 
 **先用真实资料验证缺口。** 例如要核[这篇V2EX讨论](https://www.v2ex.com/t/1227194)的小任务成本、大任务边界及归因质疑，在新的临时目录执行下列命令，再让Agent核 `topic.json` 首项的 `replies` 与 `replies.json` 数组长度，定位第7／18／22／28楼原句：
 
@@ -26,11 +26,11 @@ curl -q --silent --show-error --max-time 30 'https://www.v2ex.com/api/topics/sho
 curl -q --silent --show-error --max-time 30 'https://www.v2ex.com/api/replies/show.json?topic_id=1227194&page=1' -o replies.json -w 'HTTP %{http_code}\n'
 ```
 
-本次两次HTTP200，正文声明40回复，实际返回40条且ID唯一，四个关键楼层正文均在；本帖未观察到分页漏取。这里运行的是原站curl，没有运行Agent-Reach或比较性能。读者换成自己的目标帖后，先核HTTP与正文，再核数量／楼层；失败、空正文或缺回复就保留缺口，明确访问拒绝则停止该入口。来源：[原站正文API](https://www.v2ex.com/api/topics/show.json?id=1227194)、[回复API](https://www.v2ex.com/api/replies/show.json?topic_id=1227194&page=1)；[本仓实测]，2026-10-30。
+本次两次HTTP200，正文声明40回复，实际返回40条且ID唯一，四个关键楼层正文均在；本帖未观察到分页漏取。这里运行的是原站curl，没有运行Agent-Reach或比较性能。读者换成自己的目标帖后，先核HTTP与正文，再核数量／楼层；失败、空正文或缺回复就保留缺口，明确访问拒绝则停止该入口。来源：[原站正文API](https://www.v2ex.com/api/topics/show.json?id=1227194)、[回复API](https://www.v2ex.com/api/replies/show.json?topic_id=1227194&page=1)；，2026-10-30。
 
 确需试Agent-Reach时，固定官方版本、独立环境，先核动作依赖，不导入已有账号。检查 `ok`、`items`、`meta.attempts`、`error` 及返回的覆盖标记；需要登录、Key或付费时先确认该路径的授权。
 
-**从官方 GitHub 安装，不安装 PyPI 的同名 `agent-reach` 包。** 项目本体是 MIT；配套浏览器二进制另有许可证。公开读取成功也不授权访问私人内容或绕过平台限制。来源：[官方说明](https://github.com/Panniantong/Agent-Reach)、[固定浏览器说明](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/docs/cloakbrowser.md)；[一手／经验：采用条件]，核实2026-10-29。
+**从官方 GitHub 安装，不安装 PyPI 的同名 `agent-reach` 包。** 项目本体是 MIT；配套浏览器二进制另有许可证。公开读取成功也不授权访问私人内容或绕过平台限制。来源：[官方说明](https://github.com/Panniantong/Agent-Reach)、[固定浏览器说明](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/docs/cloakbrowser.md)；，核实2026-10-29。
 
 ## 10-29 Agent-Reach实际运行：1项成功、1项失败，新增决定性原文为0
 
@@ -47,7 +47,7 @@ curl -q --silent --show-error --max-time 30 'https://www.v2ex.com/api/replies/sh
 
 准备阶段遇到默认缓存只读和首次沙箱挂载位置不可建，均在授权临时目录内修正；这些不是产品失败。实际查询时外层工具另报网络批准被取消；事后读取结果文件并检查进程，确认两命令都已结束，拒绝项没有重试。无法由代理403推断 GitHub平台本身封禁、限流或产品实现失效。
 
-完整命令、stdout／stderr、退出码、耗时、依赖版本及 archive SHA256 见[机器可读结果](../../experiments/agent-reach-public-trial/results.json)。这是2026-10-29保留的原始运行输出，不是后来补跑；公开副本未包含环境变量值或本机路径。[本仓实测]
+完整命令、stdout／stderr、退出码、耗时、依赖版本及 archive SHA256 见[机器可读结果](../../experiments/agent-reach-public-trial/results.json)。这是2026-10-29保留的原始运行输出，不是后来补跑；公开副本未包含环境变量值或本机路径。
 
 ## 有价值的机制：逐动作路由、逐动作验收
 
@@ -55,7 +55,7 @@ curl -q --silent --show-error --max-time 30 'https://www.v2ex.com/api/replies/sh
 
 Reddit 是具体反例：其 `search`／`read` 声明公开网页路线和 OpenCLI 路线，但调度器在渠道已添加时默认跳过公开网页预尝试；该渠道原生后端列表只有 OpenCLI。因此不能从“支持备选”推成“OpenCLI失败必定自动回退Exa”。公开网页未必要求登录，站内路径与整个网站的访问条件要分开。
 
-来源：[固定CLI](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/runtime/cli.py)、[调度器](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/runtime/dispatch.py)、[Reddit渠道](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/reddit.py)；[一手：源码已读，Reddit未运行]，核实2026-10-29。
+来源：[固定CLI](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/runtime/cli.py)、[调度器](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/runtime/dispatch.py)、[Reddit渠道](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/channels/reddit.py)；，核实2026-10-29。
 
 ## 社区反馈改变哪些选择
 
@@ -67,7 +67,7 @@ Reddit 是具体反例：其 `search`／`read` 声明公开网页路线和 OpenC
 | [LINUX DO，6-16第11楼](https://linux.do/t/topic/2415670?tl=en)：用户自报封装成Skill做多平台检索，需配置 | 有真实使用入口，适合把访问缺口列入候选；未提供受控提效结果 |
 | [#802，10-12](https://github.com/Panniantong/Agent-Reach/issues/802)：用户贴严重安全扫描告警 | 逐项人工审计，不直接宣称恶意软件或无风险；当前URL辅助代码确实包含阻止metadata／私网字面地址的检查，字符串命中不能独自证明攻击路径 |
 
-官方1.6.0发布说明自报40项动作仅28项发布前实测通过，其余部分未登录、缺Key、限流或测试网络受阻。这个边界比“全网可用”的宣传更适合作为试用起点。来源：[发布说明](https://github.com/Panniantong/Agent-Reach/releases/tag/v1.6.0)、[URL防护源码](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/utils/url.py)；[社区单例／一手自报及静态核查]，核实2026-10-29。
+官方1.6.0发布说明自报40项动作仅28项发布前实测通过，其余部分未登录、缺Key、限流或测试网络受阻。这个边界比“全网可用”的宣传更适合作为试用起点。来源：[发布说明](https://github.com/Panniantong/Agent-Reach/releases/tag/v1.6.0)、[URL防护源码](https://github.com/Panniantong/Agent-Reach/blob/14c213405669414492bda0f8d52cc6531d062c45/agent_reach/utils/url.py)；，核实2026-10-29。
 
 ## 漏项归因：窗口漏掉旧项目，目录也不保证收录
 
@@ -84,7 +84,7 @@ Reddit 是具体反例：其 `search`／`read` 声明公开网页路线和 OpenC
 
 GitHub topics 当时只看更新时间第一页，weekly拿到过期缓存；没有保存完整历史成员，不能还原本项目是否出现。也没有原始日志证明“已读未转化”。因此修正是补头部存量与不同术语的覆盖，不把未经证实的个人操作写成原因。旧6/25、HN十项和目录十三项分母均不变。
 
-来源：[固定M6回执](https://github.com/dbvv1/a1dbv/blob/a0191795567fddf93e3f9829aee9e02a9b9b5098/docs/research/2026-10-15-exploration-evidence.md#2026-10-26固定来源覆盖)、[HN时间API](https://hn.algolia.com/api/v1/items/49207806)、[PR关闭理由](https://github.com/hesreallyhim/awesome-claude-code/pull/841#issuecomment-3956557182)；[研究：记录与时间窗对照]，核实2026-10-29。
+来源：[固定M6回执](https://github.com/dbvv1/a1dbv/blob/a0191795567fddf93e3f9829aee9e02a9b9b5098/docs/research/2026-10-15-exploration-evidence.md#2026-10-26固定来源覆盖)、[HN时间API](https://hn.algolia.com/api/v1/items/49207806)、[PR关闭理由](https://github.com/hesreallyhim/awesome-claude-code/pull/841#issuecomment-3956557182)；，核实2026-10-29。
 
 ## 10-29覆盖与未完成范围
 
@@ -98,4 +98,4 @@ GitHub topics 当时只看更新时间第一页，weekly拿到过期缓存；没
 | 真实用户问题 | #868原文、#802告警原文及空评论结果 | 其余issue标题只作线索，不计独立实测 |
 | 未点名新品 | 沿传播链取得候选背景 | 本条没有交付另一新品；广扫仍属后续独立工作，不能把本项目重记自主发现 |
 
-GitHub releases API本次返回403后停止；发行事实来自此前成功读取的官方网页。浏览器会话、私人内容、付费服务均未触及。下一次只有自然出现且当前工具无法取得的公开平台材料，才值得比较目标动作的新增原文；访问拒绝未解除时不重跑同一入口。[研究／本仓实测，截止2026-10-29]
+发行事实核自官方网页。浏览器会话、私人内容、付费服务均未触及。下一次只有自然出现且当前工具无法取得的公开平台材料，才值得比较目标动作的新增原文；访问拒绝未解除时不重跑同一入口。
