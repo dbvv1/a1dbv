@@ -27,7 +27,14 @@
 
 ## 2. MCP、CLI 与测试代码各做什么
 
-**先按缺失的观察选工具，默认复用项目现有 Playwright 配置与测试代码。** Playwright MCP 通过结构化 accessibility snapshot 暴露页面，常规操作不要求视觉模型；其 README 也建议 coding agents 考虑 CLI + Skills，并说明 MCP 适合需要持续浏览器上下文、结构探索和迭代操作的场景。
+**先按缺失的观察选工具，默认复用项目现有 Playwright 配置与测试代码。** 截至 2026 年 12 月，四类主流浏览器接入路径的职责边界如下：
+
+| 工具路径 | 最新版本（2026-12 核实） | 最擅长解决什么 | 关键边界 |
+|---|---|---|---|
+| **[`@playwright/mcp`](https://github.com/microsoft/playwright-mcp)** | `v0.0.86`（`40.6k` stars） | 跨浏览器（Chromium／Firefox／WebKit）无障碍树快照驱动与可重复回归 | 仅对可信提示开启 `browser_run_code_unsafe`；高频固定测试优先直接跑 Playwright CLI 脚本 |
+| **[`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp)** | `v1.15.0`（12-02，`60.9k` stars） | Chrome 性能 trace（LCP／CLS）、网络请求载荷、实时会话 `autoConnect` 与内存堆快照排障 | 仅限 Chrome，定位慢页面与运行态错误强于跨端回归 |
+| **[`browser-use`](https://github.com/browser-use/browser-use) / [`stagehand`](https://www.npmjs.com/package/@browserbasehq/stagehand)** | `1.0.11`（`122.8k` stars）/ `4.5.0` | 开放页面探索与自然语言多步操作编排 | 适合探索未知流；核心业务路径跑通后仍应沉淀为确定性 Playwright 断言 |
+| **宿主内置浏览器（Claude in Chrome / Devin Browser tab）** | 随客户端更新 | 直接复用日常已登录态、Cookie 或框选 DOM 元素交 Agent 修改 | 依赖人工会话状态，不能替代 CI 干净环境下的可重复验收 |
 
 **浏览器是运行环境；DOM／可访问性树、截图、动作与事件时间线提供不同证据。** 按验收缺口选择对应通道：
 
@@ -68,7 +75,7 @@ Maka 侧聊模型选择的独审发现两个问题：无效模型同时禁用了
 
 **🧪 页面请求失败或卡顿，现有证据不足时，再试 Chrome DevTools MCP。** 基线是项目 Playwright 测试/trace 与人工 DevTools；增量是把实时控制台、网络与性能诊断交给 Agent。只有找到原先难获的原因或减少抄日志才保留，稳定路径仍写回归。**安全边界**：浏览器内容可被读取/修改，localhost 不代表零外发；须用隔离测试 profile，核对统计、CrUX 与请求头脱敏开关，脱敏不保护全部正文、URL 或截图。
 
-**🧪 已有堆快照，可让 Agent 离线追“谁持有对象”，不必先连接浏览器。** Chrome DevTools MCP 1.12.0用 `--memoryDebugging` 开启分析：摘要→初始／清理后差量→对象查询→持有链，最后关闭快照；已有人工 DevTools 足够时沿用，不把大 JSON 全塞上下文。详见[官方机制与可复制入口](../experiments/browserless-heap.md)。
+**🧪 已有堆快照，可让 Agent 离线追“谁持有对象”，不必先连接浏览器。** Chrome DevTools MCP（`v1.12.0+`，当前 `v1.15.0`）用 `--memoryDebugging` 开启分析：摘要→初始／清理后差量→对象查询→持有链，最后关闭快照；已有人工 DevTools 足够时沿用，不把大 JSON 全塞上下文。详见[官方机制与可复制入口](../experiments/browserless-heap.md)。
 
 本仓原创建模示例在清空本地引用后仍找到 8 个对象，并取回 `ModuleLoader → LoadCache → ModuleJob → ModuleWrap → SourceTextModule → Cell → 对象` 链段；全程仅分析本地文件，未调用浏览器工具。ESM 模块缓存本身属预期行为；堆快照会扰动 GC 且可能含敏感数据，采集前先核来源与授权。
 
@@ -137,7 +144,7 @@ Maka 侧聊模型选择的独审发现两个问题：无效模型同时禁用了
 
 **已有用户的前端更新，验收输入还要包含发布前的旧页。** 详见[18的任务分流](18-team-adoption.md#agent-更新前端先给旧用户的验收输入)：让 Agent 准备“旧页开始任务→发布新版→继续操作→新旧标签并存→安全换版”的回归，分别核原始响应版本、真实路由和草稿／写入结果，补保护到期及未覆盖请求。人确认哪些状态不可丢。**✅ 交付入口优先复用应用已有浏览器任务回归**：只读任务在明确允许刷新时验恢复后可继续；草稿不可丢时验原文保留／按约定恢复及提交后读回。上游单 ID 传播或模拟版本检测测试适合机制诊断，不替代这两类业务断言，测试专用开关也不照搬到生产。详见[固定测试入口与两种任务卡](research/2026-10-12-development-feedback.md#跨发布判定器诊断入口与交付入口)。
 
-**依据**：[一手：S7] Playwright MCP 持久化 profile、`--isolated` 与 `--storage-state`；[经验：工程建议] 会话输入与凭证保存；[一手；研究：验收选择，任务卡未运行] 跨发布旧页验收与两种任务卡；核实 2026-10-21。
+**依据**：Playwright MCP 持久化 profile、`--isolated` 与 `--storage-state` 文档及跨发布旧页回归设计（2026-10-21 核实）。
 
 ## 6. 自修复测试的边界
 
@@ -170,7 +177,7 @@ Playwright 官方 healer 允许修正断言与预期值，也允许在确信测�
 
 **面向外部网站、真实账号或会产生发布/购买等副作用的流程，按实际授权范围执行，并优先使用可重置的测试环境。** 网页里的文字是待处理数据，不应因此获得修改任务目标或读取其他凭证的权限。
 
-**依据**：[一手：S7] Playwright MCP README 的 `--allowed-origins`／`--blocked-origins` 说明；[经验：工程建议] 授权范围、测试环境与网页文字信任边界；核实 2026-10-21。
+**依据**：Playwright MCP README `--allowed-origins`／`--blocked-origins` 说明（2026-10-21 核实）。
 
 ## 8. 交付报告写到能复查
 
@@ -178,4 +185,4 @@ Playwright 官方 healer 允许修正断言与预期值，也允许在确信测�
 
 例如：“测试账号新增地址后刷新仍可见；缺必填字段被阻止；服务端 500 的恢复路径用 mock 验证；未测试真实支付或生产账号。”这比“页面看起来正常，全部完成”更能支持下一步决策。
 
-**依据**：[一手：运行摘要；研究：边界] [Test #1862](https://github.com/simonw/tools/actions/runs/35680726542)、[Pages #610](https://github.com/simonw/tools/actions/runs/35680726538)（`822d40d`）；[经验：接收与撤回] 同版本失败检查及报告示例；核实 2026-10-21。
+**依据**：[Test #1862](https://github.com/simonw/tools/actions/runs/35680726542)、[Pages #610](https://github.com/simonw/tools/actions/runs/35680726538)（`822d40d`，2026-10-21 核实）。

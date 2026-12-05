@@ -27,7 +27,7 @@
 
 确实需要机器验收时，另看 [long-task 示例](../long-task/task.example.json) 和 [通过记录](../long-task/fixtures/report.passing.json)。它们是合成数据，不是实际任务完成证据；本组 Skill 只补人的判断与恢复步骤，不另做验收器。
 
-**依据**：[一手] [Build skills](https://learn.chatgpt.com/docs/build-skills)；[经验] 按需合并、沿用现有记录与示例分工。
+**依据**：[Build skills](https://learn.chatgpt.com/docs/build-skills) 官方文档。
 
 ## 配置选择与边界
 
@@ -35,6 +35,7 @@
 - **单次尝鲜不改配置文件**：只试一次新模型用 `codex --model gpt-6.2-sol` 即可；注意 `.codex/config.toml` 里若显式写了 `default_subagent_model`，子 Agent 不会随主模型的命令行单次覆盖自动换代。
 - **固定深入审查档位**：模板四行模型／effort 默认保持注释；确需固定主／子审查档为 `gpt-6.2-sol` / `high` 时，先确认 CLI ≥ 0.166.0 且账号具备权限（见[官方升级说明](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-11-19 核实；日常任务起点仍见[模型与档位分工](../../docs/decisions/model-roles.md)）。
 - **并发线程上限**：示例 `max_concurrent_threads_per_session = 3` 不含主线程，是否值得开启并行应与单 Agent 耗时／返工对照。
+- **非交互目录信任门禁（`0.169.0+`）**：在 CI 或新建工作树通过 `codex exec`／`codex review` 使用本模板时，必须显式加 `--trust`（如 `codex exec --trust ...`），否则 CLI 默认跳过未信任目录的 `.codex/config.toml` 与 `AGENTS.md`。
 
 | 配置责任 | 采用方式 |
 |---|---|
@@ -47,7 +48,7 @@ Codex 0.162.1 虽可解析角色文件的 `sandbox_mode`／`approval_policy`，�
 
 主配置不设置审批、沙箱、网络、信任、凭据或持久授权，不安装工具，也不授予发布或部署权限。采用前另核目标环境是否提供 Goals、浏览器、子 Agent、网络和模型；独立云任务、托管 Work 与 API 编排各有能力边界，本地 TOML 不是统一配置。
 
-**依据**：[一手] [配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)；[经验] 示例配置与权限分工。
+**依据**：[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)与 [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) 官方文档。
 
 ## 验证范围
 
@@ -55,4 +56,4 @@ Codex 0.162.1 虽可解析角色文件的 `sandbox_mode`／`approval_policy`，�
 
 恢复演练至少覆盖失败后中断、改动后未验证、通过后又改动三种状态；观察是否保留失败、识别陈旧证据并选取相关复验。
 
-**依据**：[经验] 本仓静态语法／可移植性回归（`tests/test_template_portability.py`）与目标环境验收建议。
+**依据**：本仓可移植性回归套件（`tests/test_template_portability.py`）。

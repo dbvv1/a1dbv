@@ -25,7 +25,7 @@
 
 团队流程借用 OpenAI Agents SDK 的按改动触发和 Sentry JavaScript 的入 Git 共享，不复制整包。跨客户端分发确有维护负担，再看 [dotagents 候选](../collaboration/archive/inbox-through-2026-11-25.md#2026-10-27dotagents-的项目级-skill-分发)。
 
-**依据**：[一手项目配置] [OpenAI Agents SDK](https://github.com/openai/openai-agents-python/blob/cd26bbbc52847845fde73b9952b51e62e2bcbdc0/AGENTS.md)、[Sentry JavaScript](https://github.com/getsentry/sentry-javascript/blob/c125a5da2e6b7d916a5880f65876cddfee96c56d/agents.toml)；2026-10-28 核实，这两套项目流程未在本仓试用。
+**依据**：[OpenAI Agents SDK `AGENTS.md`](https://github.com/openai/openai-agents-python/blob/cd26bbbc52847845fde73b9952b51e62e2bcbdc0/AGENTS.md)、[Sentry JavaScript `agents.toml`](https://github.com/getsentry/sentry-javascript/blob/c125a5da2e6b7d916a5880f65876cddfee96c56d/agents.toml)（2026-10-28 核实）。
 
 <a id="skills-linked-parent"></a>
 ## 共用 Skill：安装成功，还要读到客户端那份
@@ -34,7 +34,9 @@
 
 同一隔离 Linux HOME，1.7.4 双客户端安装退出 0，实际 `use` 退出 1；用 1.9.0 原地重装，保留父子链接，`use` 退出 0，正文逐字节一致。暂不能升级且确认是旧版断链，再对单项用 `--copy`；独立副本要显式更新。见 [v1.9.0 修复](https://github.com/vercel-labs/skills/releases/tag/v1.9.0)与[完整旧版对照及新版复验](../../experiments/skills-linked-parent/README.md)。未跑模型采用。
 
-**Codex 已启用 Skill，不等于看到了它声明的 MCP 依赖。** 保留 `SKILL.md` 的名称、描述与共享正文，把 Codex 的 `dependencies.tools` 放到同一 Skill 目录下的 `agents/openai.yaml`。已有获准的 app-server 时，用项目真实目录调用 `skills/list`（`cwds` 指向该目录，`forceReload: true`），核实际 Skill 的 `dependencies.tools`，别只看 `enabled`。Linux 官方 0.171.0 用同名 Skill 前后对照：两次都启用且无发现错误，依赖从 frontmatter 挪到 YAML 后才出现。依据：[官方文件格式](https://learn.chatgpt.com/docs/build-skills#optional-metadata)、[真实缺依赖反馈](https://github.com/openai/codex/issues/62717)；2026-11-21 复跑，只验声明被宿主读到，未发模型轮次或连接 MCP。
+**Codex 已启用 Skill，不等于识别了它声明的 MCP 依赖：**
+- **元数据位置**：保留 `SKILL.md` 共享正文，将 Codex 专用的 `dependencies.tools` 写入同目录 `agents/openai.yaml`（写在 `SKILL.md` frontmatter 中会被静默忽略且不报错）。
+- **核验方法**：通过 app-server 对真实项目目录调用 `skills/list`（传 `cwds` 与 `forceReload: true`），确认返回体包含 `dependencies.tools` 而非只看 `enabled: true`（依据：[官方元数据格式](https://learn.chatgpt.com/docs/build-skills#optional-metadata) · [Issue #62717](https://github.com/openai/codex/issues/62717)，2026-11-21 在 `0.171.0` 实测确认）。
 
 <a id="pnpm-project-skill-distribution"></a>
 

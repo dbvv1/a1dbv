@@ -108,7 +108,12 @@ OpenAI 的对应划分（developers.openai.com）：
 
 **应用仍负责自己执行的业务动作。** Agents API Functions 不会因挂载了 environment 就自动在其中执行函数。保留授权与执行结果，断线先查 pending actions、复用原调用结果；动作结果未知先对账，细节归[20 §9](20-codex-long-horizon.md#9-超时后动作究竟发生了吗)。
 
-**复用 SDK 时，先固定运行契约，不急着重写循环（2026-10-15）**：
+**主流 Agent SDK 与协议包版本基线（2026-12-05 核实）**：
+- **Claude Agent SDK**：TypeScript [`@anthropic-ai/claude-agent-sdk`](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk) **`0.3.337`**、Python [`claude-agent-sdk`](https://pypi.org/project/claude-agent-sdk/) **`0.2.190`**（2026-12-04 同步跟进 CLI `v2.1.337`；注意 `auto` 模式下遇未完成安全分类审查的动作默认以 `is_error: true` 退出 `1`）。
+- **OpenAI Agents / Codex SDK**：TypeScript [`@openai/agents`](https://www.npmjs.com/package/@openai/agents) **`0.23.1`**、Python [`openai-agents`](https://pypi.org/project/openai-agents/) **`0.26.2`**（2026-12-01）；本地驱动包 [`openai-codex`](https://pypi.org/project/openai-codex/) **`0.174.0`**（2026-12-04；未信任目录运行需显式传 `--trust` 才会加载仓库配置与 `AGENTS.md`）。
+- **通用图编排与 MCP 协议 SDK**：Python [`langgraph`](https://pypi.org/project/langgraph/) **`1.2.25`**（GitHub `45.9k` stars）；MCP 官方 SDK TypeScript [`@modelcontextprotocol/sdk`](https://www.npmjs.com/package/@modelcontextprotocol/sdk) **`1.32.2`**、Python [`mcp`](https://pypi.org/project/mcp/) **`2.3.0`**。
+
+**复用 SDK 时，先固定运行契约，不急着重写循环**：
 - Claude Python SDK 优先使用捆绑 CLI；显式 `cli_path` 会改用另一套运行时。当前文档和固定源码支持省略 `setting_sources` 时继承文件配置，`[]` 关闭 user／project／local 来源；产品或 CI 应显式选择来源与 `cwd`，但空列表不关闭 managed policy、全局配置及独立的自动记忆。
 - Codex Python SDK 的发行包带固定 CLI runtime，通过本地 app-server 通信；需要自定义客户端的认证、审批和事件交互时选 app-server，普通自动编码仍用 CLI／SDK。
 - CLI／SDK 更新会带来默认模型和环境行为变化。Anthropic 自己的 issue-triage 因默认模型改变而失败，维护者用显式模型修正；这支持锁定可用的模型与运行时组合，不支持为了防升级就自建 harness。
@@ -120,7 +125,9 @@ OpenAI 的对应划分（developers.openai.com）：
 
 **依据**： [OpenAI SandboxAgent](https://developers.openai.com/api/docs/guides/agents/sandboxes)、[Agents API Functions](https://developers.openai.com/api/docs/guides/agents-api/tools/functions)、[app-server 当前契约](https://learn.chatgpt.com/docs/app-server)、Claude／Codex SDK 固定文档、Claude Agent SDK 安装文档； [S6a 选型补核](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)；核实 2026-10-22。
 
-**用 Codex TypeScript SDK 交截图时，把要检查的问题和图片放在同一轮。** 给 `thread.run` 同时传非空 `{ type: "text", text: "检查窄屏提交按钮是否被遮挡" }` 和 `{ type: "local_image", path: imagePath }`。Linux 上用官方 SDK／CLI 0.171.0 复测：仅传有效 PNG 会报 `No prompt provided via stdin`，模拟端点未收到请求；加文字越过该检查，本次环境未能启动会话。较早的 Windows [使用者对照](https://github.com/openai/codex/issues/60996)已在模拟端点收到带文字的同一图片。接入时另用实际入口核图片随请求到达、有针对图片内容的观察，再判断是否完成视觉验收。依据：[固定 SDK 的文本拼接](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/sdk/typescript/src/thread.ts#L145-L158)、[CLI 的空提示处理](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/codex-rs/exec/src/lib.rs#L2554-L2559)（2026-11-21 核）。
+**用 Codex TypeScript SDK 交截图时，必须把问题文本与图片放在同一轮：**
+- **调用写法**：向 `thread.run` 同时传入非空 `{ type: "text", text: "检查窄屏提交按钮是否被遮挡" }` 与 `{ type: "local_image", path: imagePath }`。
+- **单传图片必败原因**：CLI 空提示检查在无文本时会直接报 `No prompt provided via stdin` 而不发请求（见 [SDK 文本拼接源码](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/sdk/typescript/src/thread.ts#L145-L158) · [CLI 空提示检查](https://github.com/openai/codex/blob/295eca93394bb83a6ec8e0841033f3997f97fcbd/codex-rs/exec/src/lib.rs#L2554-L2559) · [Issue #60996](https://github.com/openai/codex/issues/60996)，2026-11-21 核实）。
 
 ### 工具外派时，分别验证框架回传与服务端关联
 

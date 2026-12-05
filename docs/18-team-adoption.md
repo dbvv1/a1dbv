@@ -119,7 +119,7 @@ Ruler `b905f192`／0.3.46 的读者回执在 Windows Codex 0.166.0 中报告：�
 
 TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净时，全仓 `lint:fix` 淹没了任务差异；`gh pr edit` 返回 0 却未更新 PR，让按失败退出码触发的备用路径失效。Meta Forum 的页面定位反复出错，则改为让 Agent 行动前查询实时 UI 层级。前者提醒核实际结果，后者说明缺少状态查询能力时，补规则不如补工具。
 
-**上述候选依据**：[一手团队自报] [TeamRetro（2026-09-23）](https://www.teamretro.com/blog/claude-md-for-teams/)、[Meta Forum（2026-10-15）](https://engineering.fb.com/2026/10/15/ml-applications/how-meta-built-forum-ai-native-engineering/)；核实 2026-10-27。
+**上述候选依据**：[TeamRetro（2026-09-23）](https://www.teamretro.com/blog/claude-md-for-teams/)、[Meta Forum（2026-10-15）](https://engineering.fb.com/2026/10/15/ml-applications/how-meta-built-forum-ai-native-engineering/)；核实 2026-10-27。
 
 **托管下发不等于安全边界（2026-10-15，UTC+8 核对）**：Claude 的 server-managed settings 按实际认证的 Team／Enterprise 组织分发，Console API key CI 不继承 claude.ai 策略；强制约束须核入口并落实到受管端点、沙箱和网络（见 [10](10-security.md)）。服务端分发仍属客户端控制，未受管设备可绕过；第三方入口须另核策略交付方式。
 

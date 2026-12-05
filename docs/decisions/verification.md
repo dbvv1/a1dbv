@@ -116,7 +116,9 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 **验「刷新后保留筛选」，分开看选择和实际数据。** 选两值 → 切到缺一值的数据（仍选中，但没有对应行）→ 切回（等表格稳定，对应行恢复）。再走一轮明确清除，确认回来也不会复活旧选择。这个顺序在 [AG Grid 36.3 的官方示例](https://www.ag-grid.com/examples/filter-set-data-updates/preserve-previous-values/typescript/)实跑：2008 选 Algeria 和 Argentina，2004 只剩 Argentina 的行，Algeria 仍选中；切回 2008 两国的行回来，重复并清除 Algeria 后只回来 Argentina。2026-11-23 云端 Chrome 实跑。该行为是[可选功能](https://www.ag-grid.com/javascript-data-grid/filter-set-data-updates/#preserving-previous-values)，不开不算旧版缺陷。
 
-**要验「用户还没操作就不应触发」，把这条断言单独放在无 trace 的新浏览器上下文。** 保持默认浏览器策略，在现有测试中对此文件用 `test.use({ trace: 'off' })`；首次断言前不点击、不用 `page.evaluate()` 读取激活状态。先从应用自己的事件或结果读回「未触发」，再另跑真实点击后的正例；需要 trace 时另跑排查，不替代首次断言。Playwright 1.65.1 的 [Chromium 使用者公开复现](https://github.com/microsoft/playwright/issues/44119)中，唯一改开关是含 snapshots 的 tracing：未点击却从「未激活」变成「已激活」；[固定版本求值代码](https://github.com/microsoft/playwright/blob/v1.65.1/packages/playwright-core/src/server/chromium/crExecutionContext.ts#L59-L71)解释了为何普通求值也会改变观察对象。2026-11-22 核公开对照与源码，未独立复跑浏览器。
+**验证“用户尚未操作前不应触发（如 User Activation）”时，必须放在关闭 trace 的全新浏览器上下文：**
+- **隔离写法**：对该测试文件单设 `test.use({ trace: 'off' })`，首次断言前不点击、不调用 `page.evaluate()`，直接从应用自身事件或外部回执断言“未触发”，随后再测点击正例。
+- **观察者干扰根因**：Playwright 1.65.1 [Issue #44119](https://github.com/microsoft/playwright/issues/44119) 与[求值源码](https://github.com/microsoft/playwright/blob/v1.65.1/packages/playwright-core/src/server/chromium/crExecutionContext.ts#L59-L71)证实，开启含 snapshot 的 tracing 或普通脚本求值本身就会把页面激活态置为已激活（2026-11-22 核实）。
 
 **确认实际构建，再分一次验收与持续回归。** VS Code 验未合入修改须选含改动的 `--dev` 检出，准备匹配 Electron／开发构建；默认已安装 Insiders（缺失才 Stable）不是该修改的证据。Next.js 仅改测试也以前置构建最新为条件，源码改动或切分支使产物过时就先重建。借的是入口核对方法，不照搬其他项目命令。
 
@@ -154,7 +156,9 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 <a id="incremental-fresh-buildinfo"></a>
 
-**增量类型检查疑似漏报，不必先删共享缓存。** 对使用 `tsc -p` 的目标，以同一编译器、源码和配置比对原检查，再用新状态路径复跑（如 Bash 下先 `fresh=$(mktemp -d)`，再 `tsc -p . --tsBuildInfoFile "$fresh/check.tsbuildinfo"`）。不关规则。只有新状态报错时，先确定是增量状态差异，再处理诊断，不把原绿灯当验收。按 [TypeScript #65616](https://github.com/microsoft/TypeScript/issues/65616) 的公开复现，两版沿用状态都退出 0；换独立状态后 5.9.3 报 TS6133／退出 2，7.0.2 报 TS6196／退出 1。2026-11-22 Linux／Node 24.22.3 实跑，原缓存与三份输入的哈希不变；只验该 `tsc -p` 夹具，不直接套到 `tsc -b`。[官方状态文件选项](https://www.typescriptlang.org/tsconfig/tsBuildInfoFile.html)。
+**怀疑 `tsc` 增量缓存漏报错时，无需先删共享缓存，直接换独立 `tsBuildInfoFile` 对比：**
+- **无损对照命令**：保持源码与编译选项不变，执行 `fresh=$(mktemp -d) && tsc -p . --tsBuildInfoFile "$fresh/check.tsbuildinfo"`（参考[官方选项说明](https://www.typescriptlang.org/tsconfig/tsBuildInfoFile.html)，注意仅适用 `tsc -p` 而非 `tsc -b`）。
+- **实测反例**：复现 [TypeScript #65616](https://github.com/microsoft/TypeScript/issues/65616) 时，沿用旧增量缓存两版均静默退出 `0`；改指空白状态路径后，TS `5.9.3` 立即检出 `TS6133`（退出 `2`）、`7.0.2` 检出 `TS6196`（退出 `1`）（2026-11-22 实测）。
 
 ### 自动清理导入／导出：报告归零后再跑原消费者
 

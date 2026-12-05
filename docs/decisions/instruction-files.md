@@ -215,4 +215,4 @@ issue #92178 的使用者报告，几处字符串替换被写成 50 多行 Pytho
 
 **维护一份当前正文，并审初始化或清理产生的 diff。** 确认原有的项目特有规则仍在，命令和路径仍可用；已有稳定文件不用加生成器或同步器。自己维护这类工具时，以已有自定义规则为回归输入，分别运行更新与重建路径，检查条件和例外仍被保留。V2EX 的重新初始化反馈与 Reddit 的陈旧规则讨论支持审查实际改动，而非反复生成整份指令。
 
-**依据**：[社区原帖] [V2EX：混用规则与初始化](https://v2ex.com/t/1221900)、[Reddit：陈旧说明与清理](https://www.reddit.com/r/ClaudeAI/comments/1us9hfz/asked_claude_what_in_my_docs_was_hurting_its/)，重核 2026-10-26；[既有语义清理反例](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24；[官方导入与权限区别](https://code.claude.com/docs/en/memory#import-additional-files)，核实 2026-10-26。
+**依据**：[V2EX：混用规则与初始化](https://v2ex.com/t/1221900)、[Reddit：陈旧说明与清理](https://www.reddit.com/r/ClaudeAI/comments/1us9hfz/asked_claude_what_in_my_docs_was_hurting_its/)，重核 2026-10-26；[既有语义清理反例](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24；[官方导入与权限区别](https://code.claude.com/docs/en/memory#import-additional-files)，核实 2026-10-26。

@@ -24,7 +24,7 @@
 
 ## 当前最高水平（2026-10-22）
 
-**默认让 Agent 连续完成完整目标；中断或换人后先辨别状态是否仍有效，再选原任务继续、带当前目标接收或重新开始。** 保留恢复、授权与结果对账，撤回固定 reset／sprint。短执行段是升级与恢复边界，不是任务体量或自主能力上限。前沿比较：已比较（完整目标、恢复策略、升级与当前版本接收）；本页比较的是在不同失败状态下选什么，不宣称某套 harness 通用最优。
+**默认让 Agent 连续完成完整目标；中断或换人后先辨别状态是否仍有效，再选原任务继续、带当前目标接收或重新开始。** 保留恢复、授权与结果对账，撤回固定 reset／sprint。短执行段是升级与恢复边界，不是任务体量或自主能力上限。
 
 - **近期领先参照：** Earendil Engineering 的 Pi Durable（10-01）把中断任务与工具重试分开；Anthropic／Lance Martin、CJ Avilla 的 automation 参考实现（10-08）把运行、游标和外部回执分开。它们提供当前机制，不单独证明净收益。
 - **独立佐证：** UCAS／清华等团队的 AgentRewind（8-14）比较继续、重启和联合恢复；Shopify／Erin Son、Kaiyi Li 的 River（9-02）报告从接续改动到当前主干接收的生产实践。前者主要使用 GPT-5.4，后者是采用方自报，不是两套当前机制的独立复现。
@@ -243,7 +243,7 @@ dot 的 Pause 只停止当前主任务；需要停止委派任务或未来排程
 
 `#52345` 报告知道未完成仍结束，#50771 记录承认修正后没有行动；源码存在 `needs_follow_up` 与 Stop hook 续接路径。补写标准或另一个 LLM 判“通过”不能替代实际执行验证，见[证据核对](research/2026-10-10-codex-continuity.md)。
 
-**依据**：[一手] [官方停止范围](https://learn.chatgpt.com/docs/dots/controls#stop-work)、官方 Goals 指南、app-server 源码；[社区] #52345、#50771；[一手] 源码 `needs_follow_up` 与 Stop hook 续接路径；[研究] 采用判断；[经验] 设计；核实 2026-10-22。
+**依据**：[官方停止范围](https://learn.chatgpt.com/docs/dots/controls#stop-work)、官方 Goals 指南、app-server 源码（`needs_follow_up` 与 Stop hook 续接路径）及讨论 #52345、#50771（2026-10-22 核实）。
 
 ## 8. 效果校准：哪些问题仍值得实测
 

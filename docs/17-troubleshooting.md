@@ -37,6 +37,8 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 | 上下文被什么占满了 | Claude Code `/context` |
 | 钱花在哪里、缓存为什么失效 | 先用原生 `/usage`、Codex `/status` 与服务商账单，再按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)试用 ccusage；面板不能代替根因定位 |
 | 配置里有没有为旧模型写的过时指令 | `/doctor prompt-audit`（v2.1.283+） |
+| `claude -p` 在 `auto` 模式突然退出 `1` | `v2.1.337+` 对无法完成安全审查的动作默认以 `is_error: true` 退出 `1`；先排查触发动作或改用明确 allow 规则 |
+| `codex exec` 在 CI／新目录忽略了 `AGENTS.md` 或 `.codex` | `0.169.0+` 在未信任目录默认跳过项目配置，需显式加 `--trust` |
 | 哪些 Skill 占上下文、实际用了多少 | `/skill-doctor`（v2.1.252+，需开启 feature-flag fetching）；低使用频率不等于规则失效，先核任务与安全用途再决定停用 |
 | 安装或配置哪里出错 | 终端 `claude doctor` 只读检查；会话 `/doctor` 可提出修复并在确认后应用 |
 | 运行时故障需要更多日志 | `/debug` 从调用时开始采集，不能补录此前日志；复现前开启，或启动时用 `claude --debug` |
@@ -109,7 +111,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 **若提交物能碰最终判分，先修验证入口再重测。** Islo 的受控实验说明新容器仍可能执行可篡改判分的提交物。默认将候选执行与最终判定隔开；修后回放旧失败并核正常行为。对判分／信任边界，按 Scale 的修后复核在明确代理和预算下发起新尝试，查替代入口及能否重新找到合法解；旧路径封住与参考解通过仍不足以宣布边界恢复。
 
-**依据**：[研究] Scale AI [过程复核](https://arxiv.org/html/2609.34262v1)（2026-09-28）；[经验：覆盖边界] `protected-paths.txt` 的 `ask` 匹配范围；[一手／研究] Dan Luu [独立实验](https://danluu.com/agentic-testing/)（限于所测 Rust／Sol 条件）；[一手；经验：采用判断] Islo [受控实验](https://www.islo.dev/blog/verifier-tampering/)、[Scale 修后复核](https://arxiv.org/html/2609.34262v1#S5)；核实 2026-10-22。
+**依据**：Scale AI [过程复核](https://arxiv.org/html/2609.34262v1)（2026-09-28）、Dan Luu [独立实验](https://danluu.com/agentic-testing/)、Islo [受控实验](https://www.islo.dev/blog/verifier-tampering/)与 [Scale 修后复核](https://arxiv.org/html/2609.34262v1#S5)（2026-10-22 核实）。
 
 ### 2.3 范围蔓延和越权
 
@@ -170,7 +172,9 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 **依据与边界**： [Codex #61679](https://github.com/openai/codex/issues/61679)； [OpenCode #64598](https://github.com/anomalyco/opencode/issues/64598)因非官方代理而关闭，仍需官方渠道复现。核读 2026-11-19。离线命令已在 CLI 0.167.0-alpha.4 实跑；固定源码 [0.166.0 目录](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/models-manager/models.json)未含 6.2，[0.169.1 目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)已含。官方[最低 CLI 版本仍为 0.166.0](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)；目录差异不证明线上刷新失败，也不构成升级即可修复的证据。
 
-**核实际窗口不用喂长提示。** 从该客户端一次短的新会话日志里找 `token_count` 事件的 `model_context_window`，同实际型号、目录和回退告警一起看；这个数是[回合起始的客户端预算](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn_context.rs#L821-L825)，不是剩余 tokens，也不是自动压缩阈值。以 [0.169.1 内置目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)为例：实际目录与它一致、且未覆盖窗口时，6.2 Sol／Astra 分别是 475,000／258,400，Astra 的 258,400 本身不是回退证据。[Windows 用户 #62638](https://github.com/openai/codex/issues/62638)在该版本请求 `model_context_window = 1000000`，两者均读到 828,400：先[封顶到目录的 872,000](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27)，再[乘 95%](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576)。别把[官方标注的最高 100 万](https://learn.chatgpt.com/docs/models?surface=app)当成本轮可用量。2026-11-20 核读现场报告（0.170.0 内置目录同值）。
+**核实际上下文窗口不用喂长提示：**
+- **直接查 `token_count` 事件**：从短新会话日志读取 `model_context_window`，该字段代表[回合起始的客户端预算](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn_context.rs#L821-L825)（非剩余 token 或自动压缩阈值）。
+- **默认预算与 `95%` 折算规则**：按 [内置 `models.json`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)，未手动覆盖时 `6.2 Sol`／`Astra` 默认预算分别为 `475,000`／`258,400`（`258,400` 属内置默认而非回退故障）；若手动设 `model_context_window = 1000000`（如 [#62638](https://github.com/openai/codex/issues/62638)），客户端会先[封顶至目录上限 `872,000`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27) 再[乘以 `95%`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576) 得到 `828,400`，切勿把[官方页面标注的 1M](https://learn.chatgpt.com/docs/models?surface=app) 当成单轮全额可用预算（2026-11-20 核实）。
 
 **内置目录有该型号，本地选择器却没有：先查有没有旧目录覆盖。** 看当前生效的 `config.toml` 或选中的 profile 是否设置了 [`model_catalog_json`](https://learn.chatgpt.com/docs/config-file/config-reference#model_catalog_json)，再看它指向的 JSON 是否缺目标 `slug`。若确认是自己已不用的旧快照，先备份配置，再移除这项覆盖、重启并复查选择器；组织管理的配置不要自行改。没有这项覆盖就继续核客户端、账号开放和实际提供方。[Windows 用户 #60707](https://github.com/openai/codex/issues/60707)移除旧快照的覆盖后恢复了 6.1 Sol／Terra 目录项；这是用户实报，不是 6.2 故障复现（2026-11-20 核读）。
 
@@ -199,7 +203,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 
 **验的是被替换的能力，不只是适配器构造成功。** 代理迁移要看到请求真正经过代理；HTTPS 仅收到 CONNECT 不等于 TLS 请求成功。序列化迁移则要让消费者读取实际输出，而不是只比较类型或生成的结构。明确变化是有意默认、调用错误还是依赖缺陷后，才决定适配、保留当前版本或提交最小修复。
 
-**依据与实做范围**：[社区真实需求] [HTTPX #3781](https://github.com/encode/httpx/issues/3781)； [0.28.1 代理用法](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/docs/advanced/proxies.md)、[Proxy 参数](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_config.py)与[环境默认](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_client.py)。本仓应用侧适配在真实 loopback HTTP 代理上通过五项消费者测试，含带证书验证的 HTTPS、认证、环境默认与 407；仅同步 Client／HTTP 代理，未验 SOCKS、异步、多平台或公开代理服务。未新增库 API，未测模型优劣；核实 2026-11-16。
+**依据与实做范围**：[HTTPX #3781](https://github.com/encode/httpx/issues/3781)； [0.28.1 代理用法](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/docs/advanced/proxies.md)、[Proxy 参数](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_config.py)与[环境默认](https://github.com/encode/httpx/blob/26d48e0634e6ee9cdc0533996db289ce4b430177/httpx/_client.py)。本仓应用侧适配在真实 loopback HTTP 代理上通过五项消费者测试，含带证书验证的 HTTPS、认证、环境默认与 407；仅同步 Client／HTTP 代理，未验 SOCKS、异步、多平台或公开代理服务。未新增库 API，未测模型优劣；核实 2026-11-16。
 
 **版本号本身不够，默认补与目标版本相符的用法证据。** LibEvoBench 比较提示版本与提供相关文档，独立的 Qiskit 研究也发现文档修复不能消除全部失败；据此保留运行检查。两者都不是当前完整 coding Agent 的胜负对照。
 

@@ -120,4 +120,4 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 近期同题证据支持这种取舍：Krupa 用 Sonnet 5.5／Superpowers v6.4.2 对照 12 个小任务，bug 修复附带回归测试为 8/8 对 4/8；新函数两组都正确，差别主要是测试顺序。12 个任务各自费用比的均值为 1.33 倍，长程工作未测。V2EX 的同一讨论也同时出现“一次做对”的正面自述与慢、耗 token 的抱怨。
 
-**依据**：[社区作者实测] [Superpowers 与无插件对照](https://bartlomiejkrupa.dev/articles/does-superpowers-beat-no-plugin/)，2026-09-29 发布，单模型、小样本、包含过程评分；[中文社区正反反馈](https://www.v2ex.com/t/1210981)，2026-05 原帖，非当前版本复测；均于 2026-10-26 重读。
+**依据**：[Superpowers 与无插件对照](https://bartlomiejkrupa.dev/articles/does-superpowers-beat-no-plugin/)，2026-09-29 发布，单模型、小样本、包含过程评分；[中文社区正反反馈](https://www.v2ex.com/t/1210981)，2026-05 原帖，非当前版本复测；均于 2026-10-26 重读。

@@ -43,6 +43,15 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 调优筛选集与终评留出集必须严格隔离，避免用挑出胜者的同一批样本宣称最终收益。
 
+### 2026 年底公开基准怎么看：防污染与成本帕累托并重
+
+| 公开基准 | 测量重点与截至 2026-12 实况 | 选型解读 |
+|---|---|---|
+| **[SWE-bench Verified](https://www.swebench.com/)** | 500 道人工筛选 Python 仓库题，头部得分已聚集在 **`75%–79%`** | 趋近饱和且存在训练语料污染风险，不再适合单独区分新一代旗舰 |
+| **[Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro)** | 采纳强传染开源协议（如 GPL）与创业公司私有代码库，经三道人工校验构建 Docker 环境 | 旗舰公开集解决率仅约 **`~23%`**，更能反映真实多模块长程工程难度 |
+| **[Terminal-Bench 4.1](https://www.tbench.ai/)** | 真实终端多步任务，同时公布解决率与整套运行总账单 | Copilot Fusion `71.2%`（`$2.0k`）；Opus 5.5（`$4.7k`）与 Fable 5.2（`$16.5k`）同为 `65.8%`；Gemini 4 Carbon `64.5%`（`$1.4k`）；GPT-6.2 Astra `62.1%`（`$1.4k`）而 **GPT-6.2 Sol 达 `61.5%` 仅花 `$349`**——证明离开总账单谈准确率极易过度消费 |
+| **[BenchLM（BenchAlign v6.0）](https://benchlm.ai/)** | 聚合 218 个模型的独立评测并给出 90% 置信区间（2026-12-04 刷新） | Fable 5.2（`93.2`）与 Gemini 4 Neon（`92.3`）在置信区间内并列第一，GPT-6.2 Astra `91.4`；GPT-6.2 Sol（`85.0`）以低 75% 的输出单价保住 91% 顶分 |
+
 **依据**： [Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)； [评估代际复核](research/2026-10-12-experiment-records.md#p52评估代际复核)、[选型与终评分离回放](research/2026-10-12-experiment-records.md#p48优化skill描述后如何接受收益)；核实 2026-10-22。
 
 ## 2. 分开记录四层结果
@@ -58,7 +67,7 @@ Gemini CLI 的 EDK 会检查工具调用和参数等行为，而不依赖最终�
 
 注意：某个项目要求特定工具调用，不代表所有评估都应该强制固定轨迹。若两条执行路径都正确、安全且高效，就不应因 Agent 没按预想顺序工作而判错。
 
-**依据**：[经验：工程建议，四层结果分列与固定轨迹边界； Gemini CLI 行为评估文档（结构校验与真正模型行为运行的区分）；核实 2026-10-22。
+**依据**：Gemini CLI 行为评估文档（区分结构校验与模型行为运行，2026-10-22 核实）。
 
 ### 生产采用信号不能直接充当正确答案
 
