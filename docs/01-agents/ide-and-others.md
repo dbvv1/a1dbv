@@ -51,7 +51,7 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 
 - **接入路径差异**：[Claude Agent](https://www.jetbrains.com/help/ai-assistant/claude-agent.html) 与独立 Claude Code Beta 插件分属不同路径；[ACP 文档](https://www.jetbrains.com/help/ai-assistant/acp.html)仍列 WSL 不支持，其他入口按各自契约核对。
 - **自动上下文与 `.aiignore`**：当前 [Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html) 与 Claude 集成默认只传当前文件与选区（非全部打开文件），且均不遵循 `.aiignore`；依赖 `.aiignore` 隔离敏感文件时勿直接迁入。
-- **运行时与引擎工程**：认证与命令边界见[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)；C#／Unity 项目沿用已能编译验证的 IDE，详见 [Unity 条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-10)。
+- **运行时与引擎工程**：认证与命令边界见[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)；C#／Unity 项目沿用已能编译验证的 IDE，详见 [Unity 条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-12)。
 
 **依据**： JetBrains AI Assistant／ACP 官方文档； 路径与数据边界核查；核实 2026-10-22。
 
