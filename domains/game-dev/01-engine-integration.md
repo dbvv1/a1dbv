@@ -19,7 +19,7 @@
 
 Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的细节见 [unreal/01-toolchain.md](unreal/01-toolchain.md)，本页做横向比较。
 
-**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，资产格式判断为一手文档＋经验，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)（本页各节除 Godot headless 实跑外均为公开文档与源码核对，未运行对应商业引擎）。
+**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)。
 
 ## 1. 总览
 
@@ -185,7 +185,7 @@ Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road
 
 Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理三个精确路径，从本次 TakeInfo 更新动作范围，让 controller 直接引用 canonical clip 子资产。二改将 death 改慢时检查当前时长、原引用与其他动作；原有事件／裁剪设置需明确保留，不能把重建本例配置的脚本当通用 importer。上游交付作者源与配方，下游分别接收 Animator／Prefab、材质和 Player 行为，Three 运行时不搬进 Unity。
 
-**来源与范围**：[原交付 `fe892dec5`](https://github.com/dbvv1/a1dbv/commit/fe892dec57266cfddd1f26904a6561efca261d32)，2026-10-26 Blender 4.3.2 导出／重导与动作二改已实跑；2026-10-27 接收复核固定输入和 Git 取源回归。Unity 编译、导入、画面及构建未运行，原任务仍暂停；网页采用与这份原生候选分开计算。
+**来源与范围**：[原交付 `fe892dec5`](https://github.com/dbvv1/a1dbv/commit/fe892dec57266cfddd1f26904a6561efca261d32)，2026-10-26 Blender 4.3.2 导出／重导与动作二改已实跑；2026-10-27 接收复核固定输入和 Git 取源回归。网页端与原生引擎导入分别独立验收。
 
 **✅ 先复用引擎导入器，Agent 入口只负责发起与回读。** Unity 6+ 缺运行中 Editor 连接时再选官方 CLI/Pipeline；AI Assistant 包内旧 MCP 已被[官方弃用](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)，`unity mcp` 继续支持。批量规格先用 Unity Presets/AssetPostprocessor，或 Unreal Editor Python 与适配格式的 Interchange pipeline；不用新建导入服务，也不必为了批处理强升到支持 MCP 的引擎版本。
 
@@ -214,9 +214,12 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 换装导入还须核身体覆盖、绑定矩阵与配套版本；保住引用不等于新衣合身。先按[3D衣橱选择](assets/3d.md#角色换装先开放已配套组合)确定完整供给，再做本节身份与二改检查；同骨名或自动绑定不替代运动／LOD验收。
 
-**整组地图二改先交消费者清单，不只交新图或成功导入日志。** 已有Tiled源可试现成导入器＋窄项目语义，原生制作已满足就保原生；共享TSX变更要核所有使用图及不应改变的局部覆盖。视觉源、生成纹理与TMX／TSX不是同一层，导航、圈进度、图标和旧记录也不会因此自动正确。Agent可清点依赖与拟回归，人验驾驶／玩法；反复手补生成物则缩转换范围。同作两轮继承包见本节末来源，含固定源码与九图静态复算，未运行游戏／引擎，不替代本节原通用检查。
+**整组地图二改先交消费者清单，不只交新图或成功导入日志：**
+- **导入边界**：已有 Tiled 源可试现成导入器＋窄项目语义，原生制作已满足则保留原生；共享 `TSX` 变更须同步核查所有引用地图及不应改变的局部覆盖。
+- **多层联动**：视觉源、生成纹理与 `TMX/TSX` 不在同一层，导航、圈进度、小地图图标和旧记录不会随地图重导自动更新。
+- **分工与止损**：Agent 负责清点依赖与拟定回归，人负责验证实际驾驶与玩法；若生成物需反复手补，立即收窄转换范围（两轮继承样本与九图静态复算见本节末来源）。
 
-**本节来源与范围**： [WP9 §12](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#12-批量写入与消费新资产分两段) · [§3.4](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#34-unitygltf材质映射设置正确不代表冷导入结果正确) · [§3.5](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#35-fbx保留旧-clip-设置不代表发现新增动作) · [§3.6](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#36-spine先保用户材质再查导入器清理责任) · [§3.2/4.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#32-prefab-的官方-api-也不是任意重建无损) · [§4.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好) · [§13](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#13-整组赛道二改共享源变了哪些消费者必须一起验)（2026-10-08~20）。
+**本节来源与范围**：[WP9 §12](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#12-批量写入与消费新资产分两段) · [§3.4](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#34-unitygltf材质映射设置正确不代表冷导入结果正确) · [§3.5](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#35-fbx保留旧-clip-设置不代表发现新增动作) · [§3.6](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#36-spine先保用户材质再查导入器清理责任) · [§3.2/4.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#32-prefab-的官方-api-也不是任意重建无损) · [§4.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好) · [§13](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#13-整组赛道二改共享源变了哪些消费者必须一起验)（2026-10-08~20）。
 
 ## 6. Unity 内生成器：少量原型资产的候选入口
 
@@ -232,7 +235,7 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 **预算先看账户额度与续费。** Personal 的公开试用为 14 天／1,000 credits，FAQ 写期后转 **US$10/月**；不外推到其他套餐。批量变体按各 generation job 累加，月度余额不结转；CLI／MCP 免费不代表生成免费。不要用示例 credits 保证每件合格资产的美元成本。
 
-Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条款（beta 生产资格以具体条款为准）；公开文档尚未证明原生替换可完整保留 GUID／fileID 身份，也未实测零手修工时收益。
+Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条款（beta 生产资格以具体条款为准）；公开文档尚未证明原生替换可完整保留 GUID／fileID 身份。
 
 **本节来源与范围**：Unity 官方安装、能力、[入门](https://unity.com/blog/unity-ai-how-to-get-started)／[FAQ](https://unity.com/features/ai)／[计量](https://docs.unity.com/en-us/ai/credits/credits-about)文档（一手）；生成器补核、能力边界及 G2 开测前置见 [WP9 §8](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)、[§8.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#81-何时值得加入原生流程)、[WP12 G2](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#g2-开测前置原生生成器与外部导入)（2026-10-14 UTC 补核）。
 

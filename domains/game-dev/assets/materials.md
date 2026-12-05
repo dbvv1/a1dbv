@@ -57,7 +57,7 @@ blender --background --factory-startup --threads 2 --python-exit-code 1 \
 
 **逆光过遮挡：把眩光和曝光分开。** 目标是驶入桥底或树荫时，装饰性太阳光晕随遮挡消退，出遮挡时连续恢复，期间路缘仍可辨。Saltline 在同一历史纹理分别记录屏幕加权亮度与太阳圆盘可见比例：圆盘取 12 个深度样本，亮度和可见度分别平滑，色调阶段才用可见度调眩光。若现有管线已提供场景深度，可沿用它控制装饰光晕；没有深度的回退档关闭这层效果，不为此另建管线。不要把参考的样本数与阈值当通用参数。
 
-**失败反例与验证：** 仅按太阳投影叠光晕，桥面挡住太阳时仍会穿透；只用布尔开关则可能在边缘闪烁。先用 `rg -n -o 'uSunUv|uVisRate|tDepth|slExposure' index.html` 定位参考源码，再在自己的同一条固定回放中比较无遮挡 → 遮挡 → 重新露出，保连续帧与回退状态，另核重开后不沿用旧相机的遮挡历史。三张静帧不能验过渡。依据：[深度与亮度独立取样](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L4551-L4576)、[眩光与曝光的合成](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L4670-L4677)。2026-11-13 核源码，未实跑或在案例采用。
+**失败反例与验证：** 仅按太阳投影叠光晕，桥面挡住太阳时仍会穿透；只用布尔开关则可能在边缘闪烁。先用 `rg -n -o 'uSunUv|uVisRate|tDepth|slExposure' index.html` 定位参考源码，再在自己的同一条固定回放中比较无遮挡 → 遮挡 → 重新露出，保连续帧与回退状态，另核重开后不沿用旧相机的遮挡历史。三张静帧不能验过渡。依据：[深度与亮度独立取样](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L4551-L4576)、[眩光与曝光的合成](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L4670-L4677)。（2026-11-13 核源码）。
 
 **来源**：[Saltline 地表语义](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L5507-L5599)、[状态暗角与最终清晰度](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L4692-L4733)。核实 2026-11-12，已读 shader 及实际 uniform 更新；以上是独立实现建议，未声称已在案例采用或经过视听验收。
 
@@ -73,11 +73,13 @@ blender --background --factory-startup --threads 2 --python-exit-code 1 \
 
 **先做明暗与地面分区，反射最后加。** 保持现有通路和掩体轮廓；用一处暖主光、偏冷的阴影和低亮度的墙面引导视线。地面先给通行带和湿区稳定的世界尺度，再让湿区粗糙度变化。若反射有收益，多片积水可共用同一平面反射，不为每片单独渲一遍；先看关闭反射后路线和目标是否仍好读，拿实际帧耗决定留不留。
 
-**不要把换颜色图误诊成缺粗糙度。** FPS-Like 的庭院已把通行带、训练区、墙根服务带写进同一张非重复粗糙度图，通过 `uv1` 挂到地表 `roughnessMap`；AI 材质后来只替换 `map`，不会撤掉该粗糙度图、浅凹凸或磨损叠层。二改先保颜色图、几何、灯光和相机，用同一正常持枪视角先比较原分区与同尺寸、同 UV 的均匀粗糙度，单独看这张图有没有贡献；不要关掉整个庭院布景，因为它还改灯光。看脚下通行带是否更早可辨、掩体轮廓是否被高光抢走、远端是否还看得清；只在顶视图或放大图里变明显，不算玩家收益。无需先加反射。此例只核到源码绑定，不代表画面更好。[地表绑定](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/scene.ts#L112-L140) · [分区配方](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/ground.ts#L233-L263) · [颜色替换](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/ai-materials.ts#L110-L116)。
+**不要把换颜色图误诊成缺粗糙度：**
+- **先查既有通道绑定**：FPS-Like 庭院已将通行带、训练区与墙根服务带写进非重复 `roughnessMap`（走 `uv1`），AI 材质仅替换 `map`，不会覆盖原有的粗糙度、浅凹凸或磨损叠层。
+- **单变量持枪视角对照**：二改保持颜色图、几何、灯光和相机不变（不要关掉同时改灯光的整套庭院开关），在正常持枪视角对比“原分区粗糙度”与“同尺寸均匀粗糙度”，只认脚下通行带更易辨、掩体轮廓不被高光抢走、远端仍清晰；仅在顶视图或局部放大可见不算有效收益（源码见 [地表绑定](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/scene.ts#L112-L140) · [分区配方](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/ground.ts#L233-L263) · [颜色替换](https://github.com/dbvv1/FPS-Like/blob/445b93b119c5780fae7faae1515f0a06ca43b73c/src/candidates/offline-training-v1/render/ai-materials.ts#L110-L116)）。
 
 **反例与采图。** 不用无枪全景决定战斗画面：庭院试验的全景近处有强反光，正常持枪图才看得到武器、准星、靶与地面亮点的同屏关系。要在已有项目验证，用同构建设置、镜头、状态取 normal / aim / fire 三帧；正常入口另查 HUD，不把隐藏界面的拍摄帧当作真实持枪。若湿地高光、雾或暗角压低目标剪影，先减该效果，不靠改碰撞、移动对象或调相机去“修”对照。
 
-**依据与边界：** [本端庭院试验的两张 sol 图和技法记录](../../../docs/collaboration/demo-trial-20261117.md#结果)，2026-11-17；看过原图，反射、阴影与合批的具体实现是试验记录转述，源代码未公开。下一次采用点是 FPS-Like 的现有中央通路，不是另造庭院。还没做同机位项目对照，不以此宣称接入或更清楚。
+**依据与边界：** [本端庭院试验的两张 sol 图和技法记录](../../../docs/collaboration/demo-trial-20261117.md#结果)，2026-11-17；看过原图，反射、阴影与合批的具体实现是试验记录转述，源代码未公开。下一次采用点是 FPS-Like 的现有中央通路，不是另造庭院。
 
 ### 同尺寸参照先核内部预算，再决定画质档
 
@@ -113,7 +115,7 @@ PY
 
 **失败反例：** 只把全局时间倍率设为零，身体和火花一起定格，力度被做成静止贴纸；反向把所有效果绑定墙钟，又会让菜单暂停时技能环继续消失。先按效果的玩法责任分配时钟，再看连续交战片段，静帧不能判此取舍成功。
 
-**可用命令：** 在已保存的原始源码目录运行 `grep -n -E 'const WEIGHT|_strike\(|this\.pt|reset\(' src/gfx/vfx.js`，并读 `src/core/loop.js` 的 `freeze` 分支，追到真实调用，不能只读注释。本节命令定位已跑，未运行该作品或采用其实现；借机制独立实现，源码可下载不代表有复制许可。
+**可用命令：** 在已保存的原始源码目录运行 `grep -n -E 'const WEIGHT|_strike\(|this\.pt|reset\(' src/gfx/vfx.js`，并读 `src/core/loop.js` 的 `freeze` 分支，追到真实调用，不能只读注释。借机制独立实现，源码可下载不代表具备复制许可。
 
 依据：Evensong [特效模块](https://evensong-phi.vercel.app/src/gfx/vfx.js)与[固定步循环](https://evensong-phi.vercel.app/src/core/loop.js)，2026-11-12 读取，特效响应 SHA256 `d1761429a73cc78007edce9d8207edd7f3165b0a67bda2cd1aef1c3460fefe0a`。仅源码证据，不证明动态观感、帧耗或三案采用。
 
@@ -219,7 +221,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **交给 AI 的任务按两次交付组织。** 首版交一个同源材质族与两面墙的槽绑定、源／配方和真实目标画面；二版只改指定墙，返回改动参数、受影响导出、未改对象对照及同一观察条件的结果。AI 可核文件、通道和引用，人验重新打光、结构与风格；要逐像素补图才能合格时换源，不把手修成本藏进“自动完成”。
 
-来源：[一手／研究] 选源、同通道结构、参数复用、图转材质限制及涂层比较沿 [WP5 PBR 与二改](../../../docs/research/2026-10-14-game-wp5-material-effects.md#二pbr一致性失败判别与程序能补多少)及其各节原核实日期；[本仓运行] P124 固定 2026-10-23 UTC 的 CPU 证据复用，没有重新下载或重跑；原创 Blender 4.3.2 作者例于 2026-10-25 UTC 跑通源／导出，10-26 补源与 PNG 同条件比较并修默认，8 项真实回归通过；成因与范围见 [WP5](../../../docs/research/2026-10-14-game-wp5-material-effects.md#material-maker-18与本仓作者源试运行)。六步仍是综合制作建议；这组规则砖墙不代表通用材质品质、游戏引擎或玩家视觉通过。
+来源：选源、同通道结构、参数复用、图转材质限制及涂层比较沿 [WP5 PBR 与二改](../../../docs/research/2026-10-14-game-wp5-material-effects.md#二pbr一致性失败判别与程序能补多少)及其各节原核实日期；固定 2026-10-23 UTC 的 CPU 证据复用，没有重新下载或重跑；原创 Blender 4.3.2 作者例于 2026-10-25 UTC 跑通源／导出，10-26 补源与 PNG 同条件比较并修默认，8 项真实回归通过；成因与范围见 [WP5](../../../docs/research/2026-10-14-game-wp5-material-effects.md#material-maker-18与本仓作者源试运行)。
 
 ### 同资产换色或受损：先分共享预设与对象参数
 
@@ -278,7 +280,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **🧪 多贴图驻留再比较KTX2，不用下载体积代替显存。** 本例512²＋完整mip，normal用ETC1S为43,014B，UASTC为313,701B；RGBA8 CPU解码角误差均值由9.74°降到2.37°，但文件约7.29倍。ARM也以更大文件换较小数值误差。先按normal／数据与颜色槽分别比较，目标画面看不出收益或下载预算不容纳，就保较小路线；单模型传输优先仍比较WebP／PNG。数字只是此源的诊断，不是视觉阈值或GPU测量。[本仓运行／研究；[WP5取舍](../../../docs/research/2026-10-14-game-wp5-material-effects.md#纹理交付实试颜色标签之外还要验实际数据)]
 
-**二改保配方和非目标引用。** 本例先clone目标纹理对象，再同步全部槽的repeat；第二轮只改roughness乘法因子，保第一次采样与原图。KTX 4.4.2的`--normal-mode`会将XYZ改为X存RGB／Y存alpha，默认RGB法线消费者不能盲开。五份文件已真实编码、CPU转码及材质对象检查，**浏览器加载、GPU、平铺观感、引擎和生成质量均未验**；未核消费者能力时保原格式，不强制全换。[本仓运行／一手]
+**二改保配方和非目标引用。** 本例先clone目标纹理对象，再同步全部槽的repeat；第二轮只改roughness乘法因子，保第一次采样与原图。KTX 4.4.2的`--normal-mode`会将XYZ改为X存RGB／Y存alpha，默认RGB法线消费者不能盲开。五份文件已完成真实编码、CPU 转码及材质对象检查；未确认目标端转码能力前保留原格式。
 
 ### AI 地表与墙面小样：先在游戏机位判收益，再扩量
 
@@ -314,7 +316,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **🧪 同族材质已有可复用源时，先接入既有保护区域与消费者，不为接线重生成资源。** MOBA 的 quiet 旁置复用三张 WebP、六建筑受保护石材区与五个标准件，以 `materials=quiet-family-v1` 选择；旧 `stylized-diffuse` 公开入口退休，普通页提示后恢复默认，固定出图入口直接报错。替换的是材质候选，不限制同一候选内增加摆放实例；默认仍保原 forest 渲染。
 
-**新增建筑从已准备的模板克隆，不给实例再绑一次 shader。** 固定消费者的顺序是 `loadBattleAssets` → `loadQuietFamily` → `applyQuietBuildings` → `createBattlefield`。前三步由 world 准备一次；最后的 `sync` 用 `SkeletonUtils.clone(model.scene)` 增加摆放，沿用模板已处理的几何与材质。`prepareQuietStone`／`bindQuietStone` 是模板安装的内部步骤，不是每次摆放都调用的公开入口。对已经 quiet 化的副本重做这两步，会二次串接 `onBeforeCompile`，重复 GLSL 声明和 `quiet-stone-v1` cache key。入口见固定 [world](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/world.ts)、[模板绑定](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/quiet-buildings.ts)、[实例消费者](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/battlefield.ts)。[固定源码／CPU 反例，2026-11-06]
+**新增建筑从已准备的模板克隆，不给实例再绑一次 shader。** 固定消费者的顺序是 `loadBattleAssets` → `loadQuietFamily` → `applyQuietBuildings` → `createBattlefield`。前三步由 world 准备一次；最后的 `sync` 用 `SkeletonUtils.clone(model.scene)` 增加摆放，沿用模板已处理的几何与材质。`prepareQuietStone`／`bindQuietStone` 是模板安装的内部步骤，不是每次摆放都调用的公开入口。对已经 quiet 化的副本重做这两步，会二次串接 `onBeforeCompile`，重复 GLSL 声明和 `quiet-stone-v1` cache key。入口见固定 [world](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/world.ts)、[模板绑定](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/quiet-buildings.ts)、[实例消费者](https://github.com/dbvv1/MOBA-Like/blob/b489ed38592dc184fffe2ab9b3b186441c7dc9bb/src/render/battlefield.ts)。
 
 **释放按所有者，不按楼的数量。** 两个同模板摆放应共享同一 `material`、`geometry`、原图集 `material.map` 和 `quietWall` 对象；重新解析同一 GLB 得到的新 Texture 不能算共享。单个实例移除只停／解绑自己的 mixer、释放克隆骨架并移出场景，不 dispose 共享几何、材质或纹理。world 退出时先移除全部消费者，再由 `applyQuietBuildings.dispose()` 恢复模板、释放其克隆几何／材质，`loadQuietFamily.dispose()` 释放三张 quiet 纹理，`assets.dispose()` 释放原 GLB 资源；上述三类资源所有者及 world 清理入口幂等，不能在单楼退出时调用 world 的释放入口。
 
@@ -324,7 +326,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **接线证据与画面分开接收。** 原 `0811894` 记录的 550 项测试、构建、关闭开关的同输入回放通过；浏览器默认／quiet 从零推进 653／470 tick，但均自然回退 Canvas2D，未呈现 quiet 材质。随 Site v20（26d26c7）部署后默认／quiet／QW 推进 432／353／513 tick，同样不补成材质显示或换默认依据。[原验收](https://github.com/dbvv1/MOBA-Like/blob/0811894da59740bdc10e0a2318174f3dbb0530d1/docs/side-release-acceptance.md#quiet-材质已有候选重放旁置门槛通过)，2026-11-03。11-06 固定 `b489ed3` 的相关 12 项 CPU 检查通过，包括生产 `createBattlefield` 两实例共用与移除、错误 helper 二次注入反例；GLB 实际解析、纹理为内存替身，仅检查 shader 字符串而非编译。原读者四路任务仍未通过，WebGL、真实 WebP 解码、同机位盲评与硬件成本待验，详见[接收记录](../../../docs/collaboration/nonstar-return-intake-20261106.md)。
 
-**👀 换贴图先查它在当前默认画面中占多大权重。** MOBA 的旧 quiet 路径让土与草直接参与地表混合；森林默认另用生成的石板作路心，在 23／41 米两个尺度混合，原土／草只提供低幅度色调扰动。换 [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) 和 [Grass Ground](https://polyhaven.com/a/grass_ground) 不会因此得到一条新材质的主路。要试现成材质，先把 [Stone Wall 05](https://polyhaven.com/a/stone_wall_05) 放进仍消费墙面图的基地／兵营石面，只替换既有遮罩内的 albedo，保旗帜与原图集；新废墟塔附饰不吃这张图。先比原 4 米采样和约 2.1 米源尺度下的砌块，不顺手加法线、KTX2 或改路线。来源[明确为 CC0](https://polyhaven.com/license)；[当前地面着色](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/quiet-family.ts#L135-L169)和[现有墙面遮罩](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/quiet-buildings.ts#L5-L35)已核。只收来源和消费者路径，未替换、渲染或做同机位风格比较。核实：2026-11-18。
+**👀 换贴图先查它在当前默认画面中占多大权重。** MOBA 的旧 quiet 路径让土与草直接参与地表混合；森林默认另用生成的石板作路心，在 23／41 米两个尺度混合，原土／草只提供低幅度色调扰动。换 [Brown Mud Dry](https://polyhaven.com/a/brown_mud_dry) 和 [Grass Ground](https://polyhaven.com/a/grass_ground) 不会因此得到一条新材质的主路。要试现成材质，先把 [Stone Wall 05](https://polyhaven.com/a/stone_wall_05) 放进仍消费墙面图的基地／兵营石面，只替换既有遮罩内的 albedo，保旗帜与原图集；新废墟塔附饰不吃这张图。先比原 4 米采样和约 2.1 米源尺度下的砌块，不顺手加法线、KTX2 或改路线。来源[明确为 CC0](https://polyhaven.com/license)；[当前地面着色](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/quiet-family.ts#L135-L169)和[现有墙面遮罩](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/render/quiet-buildings.ts#L5-L35)已核。核实：2026-11-18。
 
 | 玩家需要读懂什么 | 最小可复用做法 | 何时增加；何时撤回 |
 |---|---|---|
@@ -351,7 +353,7 @@ AI 负责改已知图分支、导出映射、组件与事件接线；人核视�
 
 **仅借鉴制作机制，不直接复用整包或推定商用清权。** 该项目代码为 MIT，但音频发布说明限于署名的非商业演示，代码许可不覆盖声音资产；Claude 订阅、API 等价估价与不完整音频账单亦不能直接相加折算总成本。以上基于固定源码与作者复盘整理，仅作待验证的接入参考，不替代 Star 既有天空源。
 
-依据与核实（2026-11-04）：[条件解析源码](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/src/look/conditions.ts)、[作者的源文件与转换清单](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/04-the-web-port.md)、[成本口径](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/09-by-the-numbers.md)；其余候选、人工分工及访问限制保留在[原来源记录](../../../docs/collaboration/local-jobs/artifacts/B-AI-GAME-SCENE-LIGHTING-20261104/sources.md#9-交给-dot-的试玩与二改问题)。[源码静读／作者自述，未运行]
+依据与核实（2026-11-04）：[条件解析源码](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/src/look/conditions.ts)、[作者的源文件与转换清单](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/04-the-web-port.md)、[成本口径](https://github.com/jason-c-dev/backroad-rally/blob/e5542f96b9a9a2912fdaa160396054e81f022f23/docs/making-of/09-by-the-numbers.md)；其余候选、人工分工及访问限制保留在[原来源记录](../../../docs/collaboration/local-jobs/artifacts/B-AI-GAME-SCENE-LIGHTING-20261104/sources.md#9-交给-dot-的试玩与二改问题)。
 
 **固定场景缺少落地层次时，先比较原生离线光照，不急着增加动态阴影。** AI 可复用实际几何与固定灯，用 Blender 原生打包 UV／Cycles 烘焙；保颜色与光照分离，固定作者 UV 而非每次改灯重新排岛。导入时核线性量程与目标 shader，不能重复叠加太阳直射。本例用 [Three 原生 Basic.lightMap](https://threejs.org/docs/pages/MeshBasicMaterial.html) 消费白 Lambert 辐亮度，场景／UV／导出脚本可回改；仅改灯重建时，原几何与 UV 数值不变。需要动态受光的角色／枪仍留在原路径。[本地运行／一手]
 
@@ -381,7 +383,7 @@ Unity Particle System 提供 C# 粒子读写和物理交互，VFX Graph 偏 GPU 
 
 **静态小场景先复用屋顶盒，按每片雪的世界位置判遮蔽。** 近乎竖直的雪，用屋顶的 XZ 范围和盖板底高：落在投影内且低于盖板才隐藏；门洞与缺口不要拿一整块盒盖死。保留原发射范围与粒子数；如果强侧风下仍穿过屋檐，就沿来向做遮蔽，而不是继续扩屋顶盒。验收从室内看门外、从室外看门里，再跨门来回走一次；固定天气、粒子种子与画质，保留原帧率，门里无飘雪且门外同一块空间不因玩家过门而整体消失。
 
-反例：[《雪线回波》封存版雪粒子](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/visual.js#L391-L413)已在世界空间计算粒子位置，却用全体共享的室内值乘透明度；只在室内检查漏雪，会放过「从门里看出去也不下雪」。[Far Cry 6 的 GDC 分享](https://media.gdcvault.com/GDC%2B2022/Speaker%2BSlides/SimulatingTropicalWeather_Weick_Colin_Zhou_Emily.pdf#page=117)把遮蔽图沿降雨方向投射，用同一图过滤雨丝与飞溅。这里借的是空间判定，不搬它的整套天气系统；屋顶盒方案未在新版实机验证。[一手，2026-11-24]
+反例：[《雪线回波》封存版雪粒子](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/visual.js#L391-L413)已在世界空间计算粒子位置，却用全体共享的室内值乘透明度；只在室内检查漏雪，会放过「从门里看出去也不下雪」。[Far Cry 6 的 GDC 分享](https://media.gdcvault.com/GDC%2B2022/Speaker%2BSlides/SimulatingTropicalWeather_Weick_Colin_Zhou_Emily.pdf#page=117)把遮蔽图沿降雨方向投射，用同一图过滤雨丝与飞溅。这里借的是空间判定，不搬它的整套天气系统。
 
 ### 可取消蓄力：先重组组件，缺结构再比较生成
 
@@ -401,7 +403,9 @@ Unity Particle System 提供 C# 粒子读写和物理交互，VFX Graph 偏 GPU 
 
 ### 把候选交成整招，而不是一段漂亮特效
 
-**✅ 把一招写成“阶段＋图层＋参数合同”，再谈外观。** 没有专职特效美术时，最容易返工的不是材质不够亮，而是每个阶段各做一段：预警、蓄力、释放、飞行、命中、余波彼此不接，玩法一改就要重做整段。默认用一个可编辑作者源承载整招，阶段由已确认的玩法事件切换，范围、进度和强度从玩法参数读入；flipbook 与生成纹理只补各层内部细节。原生资源满足就保留，跨引擎编辑源确有复用价值才比较 Effekseer；AI 生成只在缺纹理或可编辑结构时补缺口，不是默认起点。也不为每个阶段各生成一段视频再拼接；整段视频仍只作固定视点装饰的隔离候选，阶段、范围与命中必须留在可控运行时。[一手／经验；路线比较见上节]
+**✅ 把一招写成“阶段＋图层＋参数合同”，再谈外观：**
+- **单源承载整招**：预警、蓄力、释放、飞行、命中、余波共用一个可编辑作者源，由已确认的玩法事件切换阶段，范围、进度与强度直接读取玩法参数，避免改数值就重做整套特效。
+- **生成层只补局部细节**：原生粒子／VFX Graph 满足即保留，确需跨引擎复用作者源再评估 Effekseer；flipbook 与 AI 生成纹理仅补各层内部细节，绝不按阶段拼接生成视频（阶段、范围与命中判定必须留在可控运行时）。
 
 **瞬时出手先保完整时点与端点，再换形状源。** [MOBA 已采用的源与消费者](https://github.com/dbvv1/MOBA-Like/blob/eb7cfa7f2a23e0cf7580636de2a3ccf4ca3217a0/asset-pipeline/combat-vfx/README.md)的基础普攻是同一步承诺，不是飞行弹体：以真实 source／target 连接一张完整短束，不能把贴图向前播放当作伤害延迟。固定俯视镜头中，[Kenney Particle Pack](https://kenney.nl/assets/particle-pack) 的 CC0 `trace_02` 原图经 UV 取有效部分、按阵营着色，比原细暗几何线更像一次出手；它只改善源目标联系，仍不证明命中或清楚指明发起方。范围与确认环各自保留原语义，不把新素材整包采用：同包火纹理落到浅色地面后像污斑，已撤回。实现起点是事件驱动的有界短反馈＋单个世界持有共享纹理；重开释放，纹理取不到保原几何，二改只动取样／尺寸／配色并按正常比例再看。已有合格整招就保源，不以此单张纹理代替复杂飞行、接触或烟火的阶段合同。
 

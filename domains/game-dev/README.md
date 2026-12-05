@@ -22,7 +22,7 @@
 | **FPS-Like** | v25 · 全场材质，`1521e434` | [main `79bcf1d1`](https://github.com/dbvv1/FPS-Like/commit/79bcf1d1e245c49077dc4ee6235ad8b408289441)，`ai-courtyard-full-v1` 默认 | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md)；软件档有慢 4–10% 的样本，输入不匹配，不据此判断硬件性能 |
 | **MOBA-Like** | v22 · 原默认，`0d36007`；游戏源码 `002ae06`。v23 仅保存，未公开部署 | [main `79bdb574`](https://github.com/dbvv1/MOBA-Like/commit/79bdb57439d2ca3e49c6560271d4a598999f5ac5)，quiet 默认，`?materials=baseline` 可回退 | [quiet 原配对和 `cb025e89` 默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md)；不是新默认首页的浏览器验收 |
 
-[海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)（正式覆盖：Star 0/43、FPS 0/77、MOBA 0/89）。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
+[海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
 
 ## 模块与制作链地图
 
@@ -84,13 +84,13 @@
 
 | 任务 | 为什么值得试 | 先试什么与撤回 | 本端实际状态 |
 |---|---|---|---|
-| 🧪 ChatGPT／Gemini：理需求、查资料 | [GDC 调查](https://investgame.net/wp-content/uploads/2026/01/2026-01-29-dec052f4_d88e_48ce_9f83_a18ce2f2a6e5_541400_GDC26_PDF_SOTI_Report.pdf)中 AI 用户最常报研究／头脑风暴，适合先把玩法疑问变成可核查问题。 | 拿一条玩法写规则与反例并逐条查原文，来源或版本对不上就退回直接查资料。 | 未试用，调查是 1 月跨岗位样本而非 10 月工具胜负。 |
+| 🧪 ChatGPT／Gemini：理需求、查资料 | [GDC 调查](https://investgame.net/wp-content/uploads/2026/01/2026-01-29-dec052f4_d88e_48ce_9f83_a18ce2f2a6e5_541400_GDC26_PDF_SOTI_Report.pdf)中 AI 用户最常报研究／头脑风暴，适合先把玩法疑问变成可核查问题。 | 拿一条玩法写规则与反例并逐条查原文，来源或版本对不上就退回直接查资料。 | 未试用（调查为 1 月跨岗位样本）。 |
 | 🧪 Claude Code／Codex：小切片与二改 | [Playgama](https://playgama.com/ai-game-index/)站内历史游戏自报归属为 50%／20%，配合[制作案例](https://simonwillison.net/2026/Oct/20/battledrones/)将两者列入网页原型对照。 | 同一基线做“移动→采集→造单位”后再改建造规则，旧流程或引用被破坏就撤补丁。 | [产物窄试玩见上节](#用-ai-做游戏)，未复现制作，也未比较两工具。 |
-| 🧪 Cursor／GitHub Copilot：沿既有 IDE 改代码 | [游戏团队复盘](https://www.gametactics.io/blog/ai-tools-for-game-development-2026)给出 Unity C#／编辑器实践及误改序列化字段反例，已用 Cursor 可沿其 Agent，其他 IDE 先比兼容的 Copilot。 | 在现工程补一项编辑器校验并二改提示，越界改序列化字段或维护成本更高就退回原编辑流程。 | 未试用，团队自述不证明净收益或当前口碑第一。 |
+| 🧪 Cursor／GitHub Copilot：沿既有 IDE 改代码 | [游戏团队复盘](https://www.gametactics.io/blog/ai-tools-for-game-development-2026)给出 Unity C#／编辑器实践及误改序列化字段反例，已用 Cursor 可沿其 Agent，其他 IDE 先比兼容的 Copilot。 | 在现工程补一项编辑器校验并二改提示，越界改序列化字段或维护成本更高就退回原编辑流程。 | 未试用。 |
 | 🧪 Context7：精确版本资料入口 | [固定检索记录](https://github.com/dbvv1/a1dbv/blob/1ae780868ba4d1bfeb7e322e5b89896f0c994320/docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)暴露了库名命中但版本未命中的真实边界。 | 用项目锁定包问一次取消时序，拿不到精确版本就停止文档查询并读固定 tag 原文。 | 两次 resolve 未返回所需版本 ID，已回 InputSystem／UniTask 固定源码。 |
 | 🧪 Meshy＋Blender 脚本：局部资产候选 | [开发者原帖](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)把生成、尺寸与绑定处理连到 UE，提供了值得拆开验证的制作链。 | 先做三件同族刚体并脚本统一二改尺寸／挂点，风格或轮廓需手修就回合格现成或参数化资源。 | 未试用，作者角色手指／握持／肩部仍有问题，零手修链未成立。 |
 | 🧪 ElevenLabs：有限台词／占位旁白 | [同一作者](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)主要用于预告片旁白，适合先验证短文本而非整套角色演出。 | 用有授权的声音做三句并改其中一句，口吻接不上就退字幕／合法占位音频。 | 未试用，连续补句、整套演出质量与完整成本未知。 |
-| 🧪 [pxl：共享源的像素资产族](../../docs/research/2026-10-23-game-worth-trying.md#7-pxl让资产族共享源但补丁不会自动跟着形状走)（新意候选） | [公开示例](https://github.com/uilianks/pxl/blob/a012fc78b92e5deff27e56bba563f22895c3916c/examples/basics.px.js)把主体、换色变体与局部补丁写成可审文本，不是广用／质量冠军。 | 先改一处主体，再核变体与所有帧；坐标补丁错位就修源，已有合格 PNG／Aseprite 管线不为换色迁移。 | 源码静读／公开产物观察；工具未运行，无可比二改前后，成本未知。 |
+| 🧪 [pxl：共享源的像素资产族](../../docs/research/2026-10-23-game-worth-trying.md#7-pxl让资产族共享源但补丁不会自动跟着形状走)（新意候选） | [公开示例](https://github.com/uilianks/pxl/blob/a012fc78b92e5deff27e56bba563f22895c3916c/examples/basics.px.js)把主体、换色变体与局部补丁写成可审文本。 | 先改一处主体，再核变体与所有帧；坐标补丁错位就修源，已有合格 PNG／Aseprite 管线不为换色迁移。 | 源码静读／公开产物观察；工具未运行，无可比二改前后，成本未知。 |
 
 **依据**：一手公开源码与调查报告、社区制作复盘及本仓固定检索记录；表内试用与撤回边界为本仓研究判断。
 
@@ -158,6 +158,6 @@
 
 ## 5. 历史盘点与当前推进
 
-读者按[独立游戏路线图](06-indie-roadmap.md)选择下一步，不必按历史工作包编号阅读。历史工作包交付不表示长期维护结束。WP0–13 的历史覆盖与依赖见 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)；其中缺口以实施前的 `f3726c6` 为基线，不代表当前未交付事项。当前成熟度与待办分别见[成熟度表](../../docs/README.md#核心页面成熟度)和 [TASKS](../../docs/collaboration/TASKS.md)，持续推进和实测边界按[长期计划](../../docs/collaboration/LONG-TERM-PLAN.md)。
+读者按[独立游戏路线图](06-indie-roadmap.md)选择下一步，不必按历史工作包编号阅读。WP0–13 的历史覆盖与依赖见 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)；其中缺口以实施前的 `f3726c6` 为基线，不代表当前未交付事项。当前成熟度与待办分别见[成熟度表](../../docs/README.md#核心页面成熟度)和 [TASKS](../../docs/collaboration/TASKS.md)，持续推进和实测边界按[长期计划](../../docs/collaboration/LONG-TERM-PLAN.md)。
 
 [G1 实战](06-indie-roadmap.md#g1-旗舰实战给潮汐邮差真的生成资产再改一次规则)已完成内置生图、网页源码与规则二改验证（v1 独立浏览器回路与 v2 桌面回路已复验，真人试玩与目标设备仍须分别接收）。

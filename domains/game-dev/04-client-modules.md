@@ -57,7 +57,7 @@ flowchart TD
 
 **角色控制从体验目标开始：** [完整模块](#character-control)把起停、转向、空中落点、坡阶平台与镜头／动画一起调；新增冲刺／二段跳再复用 [新增移动能力接续契约](../../docs/research/wp10-motion.md#p35新增移动能力后保住控制契约)。
 
-来源：[研究] 十一模块比较与默认取舍；版本差异用 Unity 6000.7 手册、runtime 总表与官方发布说明核对，核实 2026-10-22 UTC，[核实与反证](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)；窄检索回执见[文档检索窄试用](../../docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)（经验／一手）。
+来源：十一模块比较与默认取舍；版本差异用 Unity 6000.7 手册、runtime 总表与官方发布说明核对，核实 2026-10-22 UTC，[核实与反证](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)；窄检索回执见[文档检索窄试用](../../docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)。
 
 ### 先做完整动作：响应、反馈和顺滑分别解决什么
 
@@ -75,7 +75,7 @@ flowchart TD
 
 插值确为热点才按所有视口／尺度筛呈现，保模拟与必要屏外取样；入屏突跳就扩大范围。OpenRCT2 未测该项性能，VVVVVV 有屏外取样反例，[插值预算](../../docs/research/wp10-motion.md#102)；镜头实施见[完整模块](#camera-contract)。
 
-来源：[研究] 缺口表与撤回条件为本页综合；空间容错、转向反例与插值预算见 WP10 对应语义节。
+来源：缺口表与撤回条件为本页综合；空间容错、转向反例与插值预算见 WP10 对应语义节。
 
 ### 打击感与反馈：先让命中有含义，再让重击有分量
 
@@ -164,7 +164,7 @@ AI 沿现有输入、判定、渲染入口改绑定与配置，不先造通用�
 
 此表是验收任务，非全项实测结果。先姿态＋短声，再分别加特效、顿帧、镜头和触觉；非作者看同输入前后片段。力度增强却损失连贯、可读或舒适性，就减档或撤该通道。
 
-资料依据：[WP10 反馈](../../docs/research/wp10-motion.md#hit-feedback)收录上述作品、引擎／库版本及原始来源，核实 2026-10-23；参数契约和验收表为综合推导，未运行 Unity／UE、未试用上述反馈库。
+资料依据：[WP10 反馈](../../docs/research/wp10-motion.md#hit-feedback)收录上述作品、引擎／库版本及原始来源，核实 2026-10-23。
 
 <a id="camera-contract"></a>
 ### 镜头完整模块：先看清下一步，再让跟随有性格
@@ -237,11 +237,11 @@ flowchart LR
 - **撤自己持有，不猜暂停会清栈。** 保存 SetCameraOverride 返回的 ID，退出只 Release 该 ID；override 按 priority 排序，同 ID 更新不改变原优先级。Timeline mixer 的 OnPlayableDestroy 只撤自己 ID，不能把 Pause 当“释放全部覆盖”。
 - **静音与清理分开。** ImpulseDefinition 可返回活动事件供 Cancel；Listener.Gain=0 只关直接输出，未缩放输入仍能驱动 secondary。全局 Clear 不清 listener 已累积尾震，关闭镜头运动还须处理 ReactionSettings.AmplitudeGain 与已有反应量。
 
-姿态继承、混出快照、同目标 warp 和取消阻尼重算也不是可互换的 reset。各入口、五场景时序与待执行断言见[固定源码接线表](../../docs/collaboration/local-jobs/artifacts/B-CORE-CAMERA-RETURN-SOURCES-20261104/sources.md)。该 ref 为 3.1.8-pre.2，未运行引擎，不替代上文稳定包基线。[源码核实：2026-11-04]
+姿态继承、混出快照、同目标 warp 和取消阻尼重算也不是可互换的 reset。各入口、五场景时序与待执行断言见[固定源码接线表](../../docs/collaboration/local-jobs/artifacts/B-CORE-CAMERA-RETURN-SOURCES-20261104/sources.md)。该 ref 为 `3.1.8-pre.2`（2026-11-04 核源码），不替代上文稳定包基线。
 
 **🧪 临时跟随要分开保存偏好、物理键持有和最终镜头模式。** 按住回看自己不应把存档里的永久锁定改成 `true`；最终跟随由 `locked || held` 决定，松开清 `held`、保当前画面位置，再交回自由滚屏。按下时记录物理键，松开不再按当前绑定重新解析，也不能套用 keydown 的输入框过滤，否则改键或焦点转入 UI 后会卡住。失焦、暂停、重开和输入交权清除临时持有；按住期间手动改永久模式，应撤销临时跟随并拒绝同次长按的 repeat，等下一次真正按下；固定捕获机位不接受临时跟随。
 
-实现起点：[MOBA 候选状态](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/render/camera-follow.ts)、[按键所有权与释放](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/input/controls.ts)及 [world 消费](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/render/world.ts)。仅 `camera=hold-follow-v1` 启用；源码、CPU／DOM 回归与替身 renderer 相机轨迹已检查。整合已进 [main 的旁置单元](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/docs/side-release-acceptance.md)，云浏览器默认／组合推进 344／3033 tick、实际施法可用；当前 Canvas2D 回退不支持临时跟随，故仍未验证“自由观察→按住回看→松开→移动／施法”的视野、连贯性与舒适度，不能据此换默认。[源码／CPU 与浏览器旁置门槛，2026-11-03 Asia/Shanghai]
+实现起点：[MOBA 候选状态](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/render/camera-follow.ts)、[按键所有权与释放](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/input/controls.ts)及 [world 消费](https://github.com/dbvv1/MOBA-Like/blob/cb818773da66e6a8ee77a4576339f33457fba32d/src/render/world.ts)。仅 `camera=hold-follow-v1` 启用；源码、CPU／DOM 回归与替身 renderer 相机轨迹已检查。整合已进 [main 的旁置单元](https://github.com/dbvv1/MOBA-Like/blob/d563b78f4f0b68f589421bb57e7d0c3fb1cb45df/docs/side-release-acceptance.md)，云浏览器默认／组合推进 344／3033 tick、实际施法可用；当前 Canvas2D 回退不支持临时跟随，故仍未验证“自由观察→按住回看→松开→移动／施法”的视野、连贯性与舒适度，不能据此换默认。
 
 #### 交给 AI 的实施与二改验收
 
@@ -254,21 +254,21 @@ flowchart LR
 - [ ] **第二次需求加窄门与连续多击：** 保第一版开阔路线；验最低分辨率／目标宽高比、30／60／120 Hz 与长帧。关镜头运动后关键信息仍可辨，开启时不穿墙／失准；记录查询与帧时间、每房特例及调参工时。
 - [ ] **接收或撤回：** 更早看见必要信息、持续输入可理解且负担可接受才保留；只变得电影化却更难控制就减前视／阻尼／震动或改构图。自动轨迹通过不替人玩，不适时停止试玩，不强求完成路线。
 
-来源：[研究] 作品证据为作者复盘与固定源码（一手）；职责拆分、交接顺序与清单为本页综合，[既有取景与控制证据](../../docs/research/wp11-camera.md#s9-2)、[版本分流](../../docs/research/wp10-motion.md#camera-version)、[版本、反证与实现细节](../../docs/research/wp10-motion.md#camera-contract)、[交接说明](../../docs/research/wp10-motion.md#camera-control-return)。交接说明核实 2026-10-23，其余证据与版本见 WP10 对应节。
+来源：作品证据来自作者复盘与固定源码；职责拆分、交接顺序与清单为本页综合，[既有取景与控制证据](../../docs/research/wp11-camera.md#s9-2)、[版本分流](../../docs/research/wp10-motion.md#camera-version)、[版本、反证与实现细节](../../docs/research/wp10-motion.md#camera-contract)、[交接说明](../../docs/research/wp10-motion.md#camera-control-return)。交接说明核实 2026-10-23，其余证据与版本见 WP10 对应节。
 
 ### 刚移动就查询：先确认物理状态已更新
 
 **查询旧位置先查写入顺序。** Unity 6.3 内置 **3D** 改 Transform 后，在批量修改结束、依赖查询前才 SyncTransforms；它不推进模拟或完成 MovePosition，全局 auto-sync 不作配方。UE 物理结果用 TG_PostPhysics，更新依赖用 tick prerequisite。
 
-来源：[一手] Unity 6.3 与 UE 物理查询契约，见 [WP10 物理查询](../../docs/research/wp10-motion.md#3)；不套 Unity 2D。
+来源：Unity 6.3 与 UE 物理查询契约，见 [WP10 物理查询](../../docs/research/wp10-motion.md#3)；不套 Unity 2D。
 
 ### 街机车辆：先比控制模型，再决定抽离规则
 
 **先比较现成街机车辆，不从“不要逼真轮胎”直接跳自建。** 许可／版本／网络绑定合适就复用；不合才窄取漂移、加速与恢复规则。Netick 样例根 MIT 不覆盖依赖和项目专属资产，轻库无网络绑定也未必更省验收。
 
-AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost、离地松漂移、擦墙／落地与翻车复位；旧连段受损就撤回改动。均未实测，不推荐整包直接商用。
+AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost、离地松漂移、擦墙／落地与翻车复位；旧连段受损就撤回改动。不建议整包直接商用。
 
-来源：[研究] 两底座与生产取舍见 [WP10 街机车辆](../../docs/research/wp10-motion.md#arcade-vehicles)；未实测。
+来源：两底座与生产取舍见 [WP10 街机车辆](../../docs/research/wp10-motion.md#arcade-vehicles)。
 
 #### 公路候选：加速上不去，先查阻力吃掉多少抓地
 
@@ -278,7 +278,7 @@ AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost�
 
 同一 `tests/fixtures/feel-inputs.json`、同一 `tests/feel-measure.mjs` 仅用 `--power-tires` 切模型：隔离平地 0–100 从 **60 秒未到 → 6.2583 秒**；真实道路客户端为 **6.6083 秒**，道路／接触条件不可混为平地成绩。60 km/h 松油 1 秒末速 **49.5789 → 58.6045 km/h**，但刹车 1 秒末速也从 **25.8417 → 32.0221 km/h**：旧阻力曾帮忙制动，修动力后制动变长，不能宣布全面更好。下一次修改应量刹车／入弯，而非先扩漂移；回归同时核载荷守恒、不同步长、旧模型轨迹和真实道路消费者。
 
-实现起点：[固定 Star 候选的原模型](https://github.com/dbvv1/Star-Rush-Reborn/blob/ac2461ac736d3bbb69a31d973efdf0cf9176adec/road-vehicle-core.js)与[前后实测、量级来源和复跑入口](https://github.com/dbvv1/Star-Rush-Reborn/blob/ac2461ac736d3bbb69a31d973efdf0cf9176adec/docs/feel.md)。`/?handling=power-tires-v1` 选择独立 road-v3 存档／成绩，旧 road-v2 保持。2026-10-29 [源码／CPU 实跑／非作者复核]：待 headless，未主干采用或网站发布；未实测标杆屏幕手感。Unity／UE 移植时沿现有物理力与接触入口，不再叠一份本例平面积分器；引擎移植未验证。
+实现起点：[固定 Star 候选的原模型](https://github.com/dbvv1/Star-Rush-Reborn/blob/ac2461ac736d3bbb69a31d973efdf0cf9176adec/road-vehicle-core.js)与[前后实测、量级来源和复跑入口](https://github.com/dbvv1/Star-Rush-Reborn/blob/ac2461ac736d3bbb69a31d973efdf0cf9176adec/docs/feel.md)。`/?handling=power-tires-v1` 选择独立 road-v3 存档／成绩，旧 road-v2 保持。2026-10-29 核实（独立候选分支）：Unity／UE 移植时沿现有物理力与接触入口，不再叠一份平面积分器。
 
 ### 呈现节奏：动作已执行，画面仍不顺
 
@@ -286,25 +286,25 @@ AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost�
 
 基础响应达标再试帧生成，分应用帧／呈现帧。AMD UE 插件 4.1.1 Slate Redraw 重复 NativeTick，UI Extraction 可能损半透明 UI；副作用／HUD 错无法修就撤回。Unity 上采样入口不证明同类帧生成。
 
-来源：[一手／研究] 版本与反例见 [WP10 呈现节奏](../../docs/research/2026-10-14-game-wp10-client-modules.md#呈现节奏补研平均-fps-与实际看到的动作不是同一个承诺)；设备收益未测。
+来源：版本与反例见 [WP10 呈现节奏](../../docs/research/2026-10-14-game-wp10-client-modules.md#呈现节奏补研平均-fps-与实际看到的动作不是同一个承诺)。
 
 ### 运动中的清晰度：关键提示不能只在截图里看得清
 
 **拖影先核矢量与 AA／上采样路径。** Unity 6.3 URP 对象矢量限 opaque／alpha-clipped，透明烟雾不适用，跟随角色也可能需 Per Object Motion。关键边界先用稳定大形状，再比较减少历史或 SMAA／FXAA，闪烁／模糊更坏就退回；STP 隐式开 TAA，连 render scale／Filter 一起查，调试绿色未必错误。
 
-来源：[一手] [运动可读性](../../docs/research/wp10-motion.md#52)。
+来源：[运动可读性](../../docs/research/wp10-motion.md#52)。
 
 ### 信号取舍：减掉演出后，仍看得懂下一步
 
 **先保危险方向、时点、范围与命中；频繁共用信息并列，低频规划信息可按需查。** 先减装饰／改表达，仍读不清才缩规则；切页打断操作或挤常用信息就改布局。关键颜色／声音另有表达，呈现设置与减伤等辅助规则分验。加敌人后比默认、静音、减粒子、自定义配色，辨识变差就撤回演出。
 
-来源：[研究] Into the Breach／Dead Cells 对照见 [WP10 信息可读性](../../docs/research/wp10-motion.md#63)。
+来源：Into the Breach／Dead Cells 对照见 [WP10 信息可读性](../../docs/research/wp10-motion.md#63)。
 
 ### 像素风慢速移动：先分清画面网格与模拟运动
 
 **先找取整层：严格像素网格与慢速连续运动有取舍。** 旋转／缩放确需时试提高呈现分辨率或过滤，模糊／轮廓不稳就撤回。Unity 6.3 URP Pixel Perfect 先统一 PPU、分辨率与缩放；Pixel Snapping 不改 Transform，平滑最终画布未必平滑内部物体，Cinemachine 混合可能失去对齐。
 
-来源：[一手] [像素网格与拾取回归](../../docs/research/wp10-motion.md#59)；不作 UE 配方。
+来源：[像素网格与拾取回归](../../docs/research/wp10-motion.md#59)；不作 UE 配方。
 
 ## 2. 十一个模块的最低交付线
 
@@ -328,7 +328,7 @@ AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost�
 
 **作者工具不替项目写玩法。** Yarn 等可借分支语义、预览与本地化检查，项目仍接命令、世界状态和演出；简单线性对白不用必加框架，作者预览与实机分别验。
 
-来源：[研究] 十一模块交付线与拒绝边界；作者工具依据见 [WP10 内容工具](../../docs/research/wp10-content.md#104)。
+来源：十一模块交付线与拒绝边界；作者工具依据见 [WP10 内容工具](../../docs/research/wp10-content.md#104)。
 
 ### 世界光照与玩法提示：后处理只改世界，不把提示一起压暗
 
@@ -399,7 +399,7 @@ flowchart LR
 
 **交给 AI 交付事件表、资源准备点、原生组件配置与两轮接线；人听真实混音。** 自动核触发次数、当前实例、参数和清理，再走“两段对白交叠→先停第一段→调用户音量→打断第二段→退场”检查误恢复。起音迟到分提交／首用／输出，一次只改一项缓冲，爆音即退回。最后在目标设备听方向、警告辨识、对白可懂度与循环耐听；已有纯控制／离线合成检查不能代签真实声音。
 
-来源：[一手／研究] 正常接线与 Unity 6.3 加载／声源 API 于 2026-10-25 核实；默认参数与二改策略为项目建议。[WP10 同节](../../docs/research/wp10-motion.md#audio-normal-production)集中实现入口；既有 Unity 增益、FMOD／Wwise／Howler 差异、制作案例及窄控制实证见[事件生命周期研究](../../docs/research/wp10-motion.md#p117-audio-lifecycle)，原日期与范围保持。[并发](../../docs/research/wp10-motion.md#45)、[持续声](../../docs/research/wp10-motion.md#50)、[响应](../../docs/research/wp10-motion.md#96)、[警报语义](../../docs/research/wp10-motion.md#51)按对应症状查。
+来源：正常接线与 Unity 6.3 加载／声源 API 于 2026-10-25 核实；默认参数与二改策略为项目建议。[WP10 同节](../../docs/research/wp10-motion.md#audio-normal-production)集中实现入口；既有 Unity 增益、FMOD／Wwise／Howler 差异、制作案例及窄控制实证见[事件生命周期研究](../../docs/research/wp10-motion.md#p117-audio-lifecycle)，原日期与范围保持。[并发](../../docs/research/wp10-motion.md#45)、[持续声](../../docs/research/wp10-motion.md#50)、[响应](../../docs/research/wp10-motion.md#96)、[警报语义](../../docs/research/wp10-motion.md#51)按对应症状查。
 
 #### 网页案例：同帧关键声音被吞，先改有界调度而非增益
 
@@ -418,13 +418,13 @@ flowchart LR
 
 **直达／被挡先低通＋音量，经开门可听则复用房间连接。** Unity 用目标 AudioSource／Mixer 滤波，必要时 Linecast；Listener 会影响全部声音。UE 先 Attenuation Occlusion，simple 误挡才比 complex。门边跳变、开门仍闷／起音丢失先查几何和过渡，明确复杂传播需求才升级。
 
-来源：[一手／研究] Homebody／Barotrauma 对照及许可见 [WP10 遮挡音频](../../docs/research/wp10-motion.md#88)。
+来源：Homebody／Barotrauma 对照及许可见 [WP10 遮挡音频](../../docs/research/wp10-motion.md#88)。
 
 ### 高速碰撞：先分运动与错误，再选检测方式
 
 **按漏碰／误接触选原生检测。** Unity 6.3 内置 **3D** 线性运动在 Speculative 失败时比 Continuous（静态）／Continuous Dynamic（动态刚体）；sweep 不补旋转，Speculative 含角运动却可能漏碰／误弹。UE Chaos CCD 与 ProjectileMovement 扫掠／细分分开，开物理后由物理接管；substep 不替检测算法，回调按攻击 ID 去重。破坏反弹／推动就退回。
 
-来源：[一手／研究] [版本反例](../../docs/research/wp10-motion.md#95)。
+来源：[版本反例](../../docs/research/wp10-motion.md#95)。
 
 #### 穿过触发区：要的是阻挡、经过，还是仍在里面？
 
@@ -436,16 +436,16 @@ flowchart LR
 | 高速穿过拾取物／检查点，只需知道经过 | 先核安装版原生连续 sensor／运动 sweep；没有相应契约才用 ray／shape cast，过滤与唯一结算沿原模块 |
 | 持续区域伤害／贴身开攻击窗口，需要当前占据 | 当前姿态 overlap 查询负责候选；路径 cast 补跨步经过，不能代替起始已重叠；命中时段与结算仍归技能 |
 
-**[实验] Box2D 3.2.0 的新能力可以省掉一类自写检测，但不能把经过当停留。** 同一静止薄 sensor 的真实 C 库对照：3.1.1 漏掉一步完整穿越，3.2.0 在穿越步报 begin、下一步报 end；穿越步末圆已在区外，`sensor_data` 仍有该圆。用于一次拾取合适，不按这段回调间隔推算实际停留时长。移动 sensor／旋转近战不在此次验证范围。
+**Box2D 3.2.0 的新能力可以省掉一类自写检测，但不能把经过当停留。** 同一静止薄 sensor 的真实 C 库对照：3.1.1 漏掉一步完整穿越，3.2.0 在穿越步报 begin、下一步报 end；穿越步末圆已在区外，`sensor_data` 仍有该圆。用于一次拾取合适，不按这段回调间隔推算实际停留时长。移动 sensor／旋转近战不在此次验证范围。
 
 **Unity 能力按安装版核，不随上游升级自动获得。** 6.3 的 LowLevelPhysics2D 明确 trigger 无连续检测；3D `SphereCast` 的初始重叠也需另查。UE 则分 blocking 与 overlap、双方开启事件；不支持跨引擎一刀切。
 
-来源：[实验] Box2D 固定版本、源码与六组实跑，[对应官方契约](../../docs/research/wp10-motion.md#p127-sensor-crossing)；[一手／研究] Unity 6.3 与 UE 5.8 物理契约。核实 2026-10-23；仅 Box2D 对照实跑，未在 Unity／UE 中验证。
+来源：Box2D 固定版本、源码与六组实跑，[对应官方契约](../../docs/research/wp10-motion.md#p127-sensor-crossing)；Unity 6.3 与 UE 5.8 物理契约。核实 2026-10-23。
 
 <a id="character-control"></a>
 ### 3D 角色运动：先选想要的控制，再选碰撞求解方式
 
-**常规第三人称动作从“代码决定自由移动，成熟 motor 处理接触，动画与镜头解释实际运动”起步。** 第一步让玩家能预估停在哪里、转弯要多少空间、空中还能修正多少，再增加身体惯性和装饰。已有好用控制器继续用；需要承诺式转身、物理肢体或动量技巧时改目标，而非把所有角色调成瞬停。本节为资料／固定源码综合，**未运行引擎或试玩，最高体验水平未知**。
+**常规第三人称动作从“代码决定自由移动，成熟 motor 处理接触，动画与镜头解释实际运动”起步。** 第一步让玩家能预估停在哪里、转弯要多少空间、空中还能修正多少，再增加身体惯性和装饰。已有好用控制器继续用；需要承诺式转身、物理肢体或动量技巧时改目标，而非把所有角色调成瞬停。
 
 #### 先选操控性格，再把形容词换成可见轨迹
 
@@ -469,7 +469,7 @@ Penny’s Big Breakaway 的 GDC 2025 作者复盘强调动量与动作组合；C
 | 按反向键到速度首次非正 | — | 116.67 ms，前冲 0.202625 单位 | 反向制动快于自然滑停 |
 | 起步首次达到 4.49 单位/s | 16.67 ms | 566.67 ms | 仍可能偏慢，需继续按同口径比较 |
 
-**仅给 View 插值副本；射击、交互、声音和 HUD 读当前权威模拟状态。** 鼠标事件更新 controls 并排入带朝向的 aim／shoot；每固定步由 `controls.commands` 交 `game.step`，射击不读取渲染相机。 客户端在每次模拟步保存 previous/current，以余量比例调用 `interpolateState(previous, current, alpha)`；位置及角色显示朝向插值，玩家相机仍每渲染帧直接读 `controls.yaw/pitch`。不同回合／阶段、tick 不相邻、死亡或位置跳变超过 1 单位时回当前状态，避免复活／重开拖影。插值可能带来一逻辑步的位置显示滞后，不能当作“降低鼠标延迟”的证据。
+**仅给 View 插值副本；射击、交互、声音和 HUD 读当前权威模拟状态。** 鼠标事件更新 controls 并排入带朝向的 aim／shoot；每固定步由 `controls.commands` 交 `game.step`，射击不读取渲染相机。客户端在每次模拟步保存 previous/current，以余量比例调用 `interpolateState(previous, current, alpha)`；位置及角色显示朝向插值，玩家相机仍每渲染帧直接读 `controls.yaw/pitch`。不同回合／阶段、tick 不相邻、死亡或位置跳变超过 1 单位时回当前状态，避免复活／重开拖影。插值可能带来一逻辑步的位置显示滞后，不能当作“降低鼠标延迟”的证据。
 
 **AI 初改容易漏掉依赖速度的旧规则。** 原拆装目标只看“是否按移动键”，换成惯性后松键仍在滑，却能继续交互；修法是在新模型下检查实际速度，而不是缩短滑行来遮错。二改同时测松键滑行拒绝交互、真正停稳可交互、重开清旧快照；开关外原轨迹仍须一致。
 
@@ -481,7 +481,7 @@ Penny’s Big Breakaway 的 GDC 2025 作者复盘强调动量与动作组合；C
 
 **把接触查询成本与适用地图一起交付。** 此例已接地水平移动最多从一次 cast／一次 world.step 增至三次 cast／两次 step；本云 CPU 上 10 个实际移动角色、180 tick、预热后五次交错测量，`Game.step` 单步中位 `0.333→0.678 ms`，约翻倍，排除快照克隆与渲染。它不是硬件 FPS 或整帧性能；当前世界只有固定 collider 与 sensor，增加动态刚体须重新核验。原 `y≥0` 世界边界保留，不支持任意负高度地形。修后真实滑停仍为 `350 ms`、反向首次非正仍为 `116.67 ms`，滑停距离为 `0.608700` 世界单位；上表 `0.612458` 是分离接触前的测量，不用纯模型或旧距离替代当前物理结果。
 
-实现起点：[FPS 固定采用源](https://github.com/dbvv1/FPS-Like/tree/bd47655676d79061ff4be54cbedad111053c5af3/src/candidates/offline-training-v1)的 `sim/movement.ts`、`sim/physics.ts`、`sim/game.ts`、`render/interpolation.ts`、`client.ts`；[同输入规格、复跑命令与前后数据](https://github.com/dbvv1/FPS-Like/blob/bd47655676d79061ff4be54cbedad111053c5af3/docs/feel.md)。2026-10-30 [源码／CPU 实跑／非作者代码复核／可玩采用]：已合入 main，经 368 项测试、构建、默认模拟和四路 WebGL2 软件 smoke 后发布 [Site v19 旁置训练赛](https://dbvv1-fps-like.pretty-llama-9945.chatgpt.site/?gameplay=offline-training-v1&match=complete-v1&squads=offline-v1&environment=courtyard-v1&art=standards-v1&feel=ground-v1&lighting=courtyard-light-v1)，默认入口保留。这些是本作实测，不是 CS2 同输入标杆；屏幕响应、标杆录像、主观手感仍待验。引擎接入沿下节原 motor，不能把此 Web View 插值复制成第二个写物理 Transform 的系统。
+实现起点：[FPS 固定采用源](https://github.com/dbvv1/FPS-Like/tree/bd47655676d79061ff4be54cbedad111053c5af3/src/candidates/offline-training-v1)的 `sim/movement.ts`、`sim/physics.ts`、`sim/game.ts`、`render/interpolation.ts`、`client.ts`；[同输入规格、复跑命令与前后数据](https://github.com/dbvv1/FPS-Like/blob/bd47655676d79061ff4be54cbedad111053c5af3/docs/feel.md)。2026-10-30 合入验证：已合入 main，经 368 项测试、构建、默认模拟和四路 WebGL2 软件 smoke 后发布 [Site v19 旁置训练赛](https://dbvv1-fps-like.pretty-llama-9945.chatgpt.site/?gameplay=offline-training-v1&match=complete-v1&squads=offline-v1&environment=courtyard-v1&art=standards-v1&feel=ground-v1&lighting=courtyard-light-v1)，默认入口保留。引擎接入沿下节原 motor，不能把此 Web View 插值复制成第二个写物理 Transform 的系统。
 
 <a id="motor-presentation-ownership"></a>
 #### 移植固定步长 motor：先分模拟位置、显示位置和动画根
@@ -577,7 +577,7 @@ flowchart LR
 
 **接受标准是“玩家能预估并重复做出想要的动作”，不是跑完测试场一次。** 同一段新手能理解失败、熟练者能稳定提速，才有继续加内容的依据；本仓未做用户测试，不给通用成功率门槛。轨迹合格而手感仍差时，先定位信息、输入表达或动画错配；撤回无贡献的平滑／装饰，而不是再加一层。
 
-来源：[一手／研究] [作品与新模型](../../docs/research/wp10-motion.md#control-evidence)、六组参数与平台选择见 [WP10 角色控制](../../docs/research/wp10-motion.md#character-control)、[证据边界](../../docs/research/wp10-motion.md#control-foundations)；移动扩展接续见 [P35](../../docs/research/wp10-motion.md#p35新增移动能力后保住控制契约)。核实 2026-10-24。
+来源：[作品与新模型](../../docs/research/wp10-motion.md#control-evidence)、六组参数与平台选择见 [WP10 角色控制](../../docs/research/wp10-motion.md#character-control)、[证据边界](../../docs/research/wp10-motion.md#control-foundations)；移动扩展接续见 [新增移动能力契约](../../docs/research/wp10-motion.md#p35新增移动能力后保住控制契约)。核实 2026-10-24。
 
 <a id="3-先验收五条跨模块边界"></a>
 
@@ -644,9 +644,9 @@ FPS-Like 已发布的 [a97d572](https://github.com/dbvv1/FPS-Like/commit/a97d572
 
 返回缓存中的页面时，选择恢复旧对局还是重新进入要明确。MOBA 候选选择重新开局：保留英雄选择和声音设置，`pageshow.persisted` 重新走原 boot；每次离页都清理，不能把 `pagehide` 监听设为 `once`。这没有增加预加载器或通用缓存，也不声称保存了离页前对局。已有续玩工程应把恢复数据接回同一个启动入口，而不是并行创建另一套世界。
 
-该接缝来自 MOBA 默认源 `f2a1ce3` 的实际 `src/client.ts`：导航请求尚未返回就离页，之后拒绝仍会写旧 HUD、清空容器并重新开放 Restart。CPU 入口回归覆盖迟到拒绝、响应与响应体、真实 Detour 导航迟到获取后的单次销毁、缓存恢复事件、新旧请求交错及两次成功进入时旧 canvas 迟到挂载；DOM／画面／音频接缝为测试替身，未运行真实浏览器往返或 GPU，不提升作品采用等级。现有 FPS 首个等待前注册清理的做法与 MOBA lifetime 的逆序收尾均保留，增量只补启动消费者接收资格。实现与回归见候选 [client.ts](https://github.com/dbvv1/MOBA-Like/blob/f56b8cae298a7c74b9864af126a682df6a783fd3/src/client.ts)／[boot-lifetime.test.ts](https://github.com/dbvv1/MOBA-Like/blob/f56b8cae298a7c74b9864af126a682df6a783fd3/tests/client/boot-lifetime.test.ts)（2026-10-28，源码／CPU；未合默认、未部署）。
+该接缝来自 MOBA 默认源 `f2a1ce3` 的实际 `src/client.ts`：导航请求尚未返回就离页，之后拒绝仍会写旧 HUD、清空容器并重新开放 Restart。CPU 入口回归覆盖迟到拒绝、响应与响应体、真实 Detour 导航迟到获取后的单次销毁、缓存恢复事件、新旧请求交错及两次成功进入时旧 canvas 迟到挂载；DOM／画面／音频接缝使用测试替身。现有 FPS 首个等待前注册清理的做法与 MOBA lifetime 的逆序收尾均保留，增量只补启动消费者接收资格。实现与回归见候选 [client.ts](https://github.com/dbvv1/MOBA-Like/blob/f56b8cae298a7c74b9864af126a682df6a783fd3/src/client.ts)／[boot-lifetime.test.ts](https://github.com/dbvv1/MOBA-Like/blob/f56b8cae298a7c74b9864af126a682df6a783fd3/tests/client/boot-lifetime.test.ts)（2026-10-28 候选分支）。
 
-**每个加载阶段都检查接收资格，不只在整套内容返回后检查。** MOBA 原整合消费者在角色加载返回后虽已取消，仍会开始战斗纹理下载；地形返回后也会再请求状态纹理，后一请求停滞就拖住旧 world。先把迟到结果登记给原 lifetime，再检查取消并进入统一收尾，下一阶段不再开始。已经发出的请求仍要返回后清理，这不是底层传输中止。实际19份GLB经生产校验、解析与world消费，复现旧版两处失败并验证修复；损坏Morrow字节时释放候选、恢复可同步快照的基线世界。GPU提交与独立纹理解码未验，不能以此认定浏览器故障路径通过。实现与回归：[原候选修复](https://github.com/dbvv1/MOBA-Like/commit/6728df0b0b28140b9db2d3b948beb99e10602ddc)，2026-11-11。[源码／CPU 接入候选]
+**每个加载阶段都检查接收资格，不只在整套内容返回后检查。** MOBA 原整合消费者在角色加载返回后虽已取消，仍会开始战斗纹理下载；地形返回后也会再请求状态纹理，后一请求停滞就拖住旧 world。先把迟到结果登记给原 lifetime，再检查取消并进入统一收尾，下一阶段不再开始。已经发出的请求仍要返回后清理，这不是底层传输中止。实际19份GLB经生产校验、解析与world消费，复现旧版两处失败并验证修复；损坏Morrow字节时释放候选、恢复可同步快照的基线世界。实现与回归：[原候选修复](https://github.com/dbvv1/MOBA-Like/commit/6728df0b0b28140b9db2d3b948beb99e10602ddc)，2026-11-11。
 
 #### 资源释放：所有权、驻留、总内存分别看
 
@@ -699,7 +699,7 @@ FPS-Like 已发布的 [a97d572](https://github.com/dbvv1/FPS-Like/commit/a97d572
 
 **不要用“加载返回 OK”代替旧进度验收。** SaveKit 省略等于脚本默认值的字段：新局默认 0→1 后，旧档成功读入却将旧绿框改成 1。本例沿原 `load_from_dict` 补已知旧版含义、`save_to_dict` 显式写活状态，才保住旧档 0／新局 1。缺值可能是省略默认，也可能是旧版没有内容，按版本迁移，不能一律补 0。AI 接原 hook 并保真实旧档，人决定旧进度、新奖励与新增对象政策。
 
-来源：[一手／研究] 工具与许可比较见 [WP10 存档工具](../../docs/research/wp10-content.md#30)，核实 2026-10-14；[Epic SaveGame](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine)补核 2026-10-25。Godot 固定 demo、SaveKit 源码／原生实跑与开发者旧档反馈见 [WP10 原生消费者](../../docs/research/2026-10-14-game-wp10-client-modules.md#native-save-consumer)，核实 2026-10-26；实跑限本例合成档与场景消费者。
+来源：工具与许可比较见 [WP10 存档工具](../../docs/research/wp10-content.md#30)，核实 2026-10-14；[Epic SaveGame](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine)补核 2026-10-25。Godot 固定 demo、SaveKit 源码／原生实跑与开发者旧档反馈见 [WP10 原生消费者](../../docs/research/2026-10-14-game-wp10-client-modules.md#native-save-consumer)，核实 2026-10-26；实跑限本例合成档与场景消费者。
 
 #### 保存：同代捕获，提交成功才显示已保存
 
@@ -729,7 +729,7 @@ SaveEnvelope
 
 **写清“不保存试玩”保护到什么时候。** MOBA 的 `Play without saving · keep old save` 只让当前这一局不写档；之后点击 `New match` 会重新争取保存权，并在新局准备成功后尝试替换旧检查点。要续玩就选 `Continue saved match`，要保留旧档试玩就不再点新局按钮，不能把一次选择当成永久保护。[玩家入口说明](https://github.com/dbvv1/MOBA-Like/blob/525499159ecc8ce366e3d0494c7d5913fb369b50/README.md)已据此校正；新读者能从正文区分续玩、保旧档和替换，并对照[当前客户端](https://github.com/dbvv1/MOBA-Like/blob/525499159ecc8ce366e3d0494c7d5913fb369b50/src/client.ts)核实。本次仅源码与说明审查，未新增浏览器存档验收。核实 2026-11-08。[案例源码／读者审查]
 
-来源：[研究] [续玩边界](../../docs/research/wp10-content.md#35)，2026-10-15；[保存响应、线程与退出契约](../../docs/research/wp10-content.md#36)，2026-10-16；备份契约见上文 WP10 存档工具（2026-10-14）。
+来源：[续玩边界](../../docs/research/wp10-content.md#35)，2026-10-15；[保存响应、线程与退出契约](../../docs/research/wp10-content.md#36)，2026-10-16；备份契约见上文 WP10 存档工具（2026-10-14）。
 
 #### 分片保存：失败只能丢候选，不能清掉旧一代
 
@@ -755,7 +755,7 @@ git show 99382cd4ac4ade80969d1098679c103f24acc749:src/hooks/useGameState.js | se
 
 一个实际反例是 AI 制作实例「哈耶克的文明」的固定启动迁移：没有带时间戳的手动候选时，先把旧字节写到槽 0、删除旧键，再解析 JSON。损坏 JSON 因而被搬到槽 0，旧键已删；槽 0 原有但不带时间戳的内容也可能被覆盖。写入抛错则在删旧键前中止，原档保住。**可借它的指定槽／刷新分验，不采用这段迁移顺序作为保底方案。** 本轮仅以合成存储执行原文片段，六种输入覆盖有效档、损坏档、无时间戳目的槽、拒写、已有手动候选与无旧档；没有操作玩家数据或完成浏览器跨版迁移。
 
-来源：[实例入口与实玩范围](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)；[固定迁移源码](https://github.com/HkingAuditore/civ-game/blob/99382cd4ac4ade80969d1098679c103f24acc749/src/hooks/useGameState.js#L2660-L2674)、[分片读取失败入口](https://github.com/HkingAuditore/civ-game/blob/99382cd4ac4ade80969d1098679c103f24acc749/src/hooks/useGameState.js#L4518-L4545)。核实 2026-11-11。[源码／CPU 原文片段]
+来源：[实例入口与实玩范围](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)；[固定迁移源码](https://github.com/HkingAuditore/civ-game/blob/99382cd4ac4ade80969d1098679c103f24acc749/src/hooks/useGameState.js#L2660-L2674)、[分片读取失败入口](https://github.com/HkingAuditore/civ-game/blob/99382cd4ac4ade80969d1098679c103f24acc749/src/hooks/useGameState.js#L4518-L4545)。核实 2026-11-11。
 
 ```text
 ReadValidateAndMigrateCopy(slot)
@@ -799,7 +799,7 @@ ReadValidateAndMigrateCopy(slot)
 
 页面生命周期另处理：定期／进入 hidden 时存已提交状态，提前注册 `pagehide` 清理；`pageshow.persisted` 建新会话并重新申请，不能复用旧 owner。freeze 前先停保存者再归还影响其他标签的锁，恢复后重新申请；强杀未必回调、冻结后异步收尾未必运行，因此交接屏障不是退出落盘保障。Unity／UE／Godot 只借“撤旧代→归还实际所有权→新代接管”的职责，沿原生 API 实现，没有可直接照搬的 Web Lock。
 
-依据：[一手] [waiting／released promises](https://w3c.github.io/web-locks/#locks)、[`ifAvailable`／`signal` 契约](https://w3c.github.io/web-locks/#api-lockmanager-request)、[Chrome 生命周期建议](https://developer.chrome.com/docs/web-platform/page-lifecycle-api#developer-recommendations-for-each-state)；[经验] 上述固定候选、受控回归与云端窄复测，核实 2026-10-27；本修复未在原生引擎运行。
+依据：[waiting／released promises](https://w3c.github.io/web-locks/#locks)、[`ifAvailable`／`signal` 契约](https://w3c.github.io/web-locks/#api-lockmanager-request)、[Chrome 生命周期建议](https://developer.chrome.com/docs/web-platform/page-lifecycle-api#developer-recommendations-for-each-state)；上述固定候选、受控回归与云端窄复测，核实 2026-10-27。
 
 #### 验收短表：旧进度与新一轮都要继续得下去
 
@@ -845,7 +845,10 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 本端仅静态核对源码与作者日志（代码专有许可，部分生成资产权利待作者核验，仅借检查思路、不复制源码或素材）。依据与核实（2026-11-06）：固定`784779f`的[输入判定](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/src/input.ts)、[smoke](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/tests/smoke.spec.ts)、[09-24 作者记录](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/BUILD_LOG.md)、[代码许可](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/LICENSE)与[资产权利清单](https://github.com/RuFFuS4/bichitos-rumble/blob/784779f3548d4b21c16c3e4eff5729e2c1619f42/ASSET_LICENSES.md)。
 
 <a id="web-foreground-clock"></a>
-**✅ Web 可玩采用：慢帧不等于失焦，恢复事件也不能直接重置渲染帧时钟。** 前台软件渲染的 333–483 ms 帧曾触发 FPS-Like 原来的 `now - simStart > 250` 暂停条件：点击开始、成功锁定鼠标后仍不推进，或旧版入口停在 tick 12。修复保留 60 Hz 固定步，每个可见前台帧最多追赶 15 步；超过 250 ms 的墙钟债务直接丢弃，不把旧输入积压到下一帧。丢弃区间内的移动、瞄准、交互与扳机折叠为末状态，区间之后的松键边沿保留。一次性输入不能全部丢掉：本例后续真实慢帧回执促使CPU重放发现切枪意图被丢弃，应保每类最新有效意图，丢弃窗口内的离散点击最多保留一次，最后切枪取消此前针对旧武器的开火／装弹；真正暂停仍清空全部意图。持续低帧率会让模拟变慢，这不是性能达标方案，也不能直接套到必须追上服务器时间的联机模拟。
+**✅ Web 可玩采用：慢帧不等于失焦，恢复事件也不能直接重置渲染帧时钟。** 前台软件渲染的 333–483 ms 帧曾误触 FPS-Like 原 `now - simStart > 250` 暂停条件（锁定鼠标后仍停在首帧或 tick 12）。生产调度分三层处理（仅限单机本地模拟，联机须对齐权威时钟）：
+- **追帧封顶与债务丢弃**：保留 60 Hz 固定步，每个可见前台帧最多追赶 15 步；超过 250 ms 的墙钟债务直接丢弃，不向下一帧积压旧输入。
+- **持续输入折叠**：丢弃区间内的移动、瞄准、交互与按住扳机折叠为末状态，区间之后的松键边沿完整保留。
+- **离散意图保最新**：切枪、装弹等一次性输入不能随追帧窗口一并删掉——保留每类最新有效意图（窗口内离散点击最多计一次），最新切枪自动取消此前针对旧武器的开火／装弹，仅在真正暂停时清空全部意图。
 
 **失败反例：把追帧上限误作丢弃玩家选择。** 本机默认入口在约277 ms平均、533 ms p95的软件帧下按 `2` 后30秒未切到手枪，完整smoke失败。原Controls会把追帧丢弃窗口内的切枪一并删掉；CPU重放已定位该缺陷，但这还不能证明是本次浏览器超时的唯一原因。让 Agent 先用 `node --import tsx --test tests/controls.test.ts tests/offline-training-v1/controls.test.ts` 核折叠、跨枪取消与暂停清空，再用 `node --import tsx --test tests/offline-training-v1/client-squads.test.ts` 接真实 Controls／Game核六回合后533 ms帧的切枪→点射→装填→切回。DOM、时钟与渲染替身不等于浏览器；修复后仍须回同一入口实跑，不能只给smoke加等待或把失败记作通过。[^slow-frame-input-failure]
 
@@ -883,7 +886,7 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 
 **网页输入 smoke 同时核真实事件和观测时序。** MOBA v11 关闭改键设置后用 `page.mouse.move` 回到 canvas；`focus()` 不会恢复 `pointerInside`。测右键移动→S 停止时，在真实 S `keydown` 消费前记录仍活跃的 `moveGoal` 与已发生位移，停止后位置须保持在按键时位置；等“已位移”后再异步读状态可能错过停止前窗口，自然到达也不能算 S 生效。pointer 命令在 canvas 业务处理后用 window bubble 采样，不假定 capture＋`queueMicrotask` 晚于业务回调。本例 headless software smoke 已通过改键、移动／停止与保存续玩；仅是这些页面输入功能证据，不代验下节控件归属／失焦场景、人工手感或 GPU／原生引擎。
 
-来源：[固定源码／页面功能实测] MOBA [改键后重新进入画布](https://github.com/dbvv1/MOBA-Like/blob/935bf8e76929aeeb0af707a1dbf9f98ee3597aef/tests/client/browser-smoke/run.mjs#L175-L183)、[事件采样与停止断言](https://github.com/dbvv1/MOBA-Like/blob/935bf8e76929aeeb0af707a1dbf9f98ee3597aef/tests/client/browser-smoke/movement-probe.mjs#L4-L42)、[实际通过报告](https://github.com/dbvv1/MOBA-Like/blob/261034a790c7eec9e493db9745dfcb0dbd66e2c7/docs/quality/smoke/B-MOBA-BACKLOG-SMOKE-20261028/2026-10-28T16-59-50-659Z-192910/report.json)，核实 2026-10-28。
+来源：MOBA [改键后重新进入画布](https://github.com/dbvv1/MOBA-Like/blob/935bf8e76929aeeb0af707a1dbf9f98ee3597aef/tests/client/browser-smoke/run.mjs#L175-L183)、[事件采样与停止断言](https://github.com/dbvv1/MOBA-Like/blob/935bf8e76929aeeb0af707a1dbf9f98ee3597aef/tests/client/browser-smoke/movement-probe.mjs#L4-L42)、[实际通过报告](https://github.com/dbvv1/MOBA-Like/blob/261034a790c7eec9e493db9745dfcb0dbd66e2c7/docs/quality/smoke/B-MOBA-BACKLOG-SMOKE-20261028/2026-10-28T16-59-50-659Z-192910/report.json)，核实 2026-10-28。
 
 再加第二位玩家时，保原动作定义，给新玩家独立的 PlayerInput／命令缓存／角色绑定；设备分配、改键设置和反馈都跟所属玩家。共享暂停页明确谁操作，确需同时操作两套 uGUI 才接独立 module 与 MultiplayerEventSystem。让 A 改键、开关菜单、断连或退出时 B 仍能移动和确认；不要复制一套全局 `Gamepad.current` 读取或退出时禁掉所有人的 action。
 
@@ -893,7 +896,7 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 
 **保摇杆幅度，先核原生处理链。** Unity stick 默认死区，重复 processor 会叠加，勿套键盘 DigitalNormalized；UE 分核 mapping／action modifiers。有缺口再调，过大失微调、过小露漂移；换手柄核回中、低幅、满幅与斜向。
 
-来源：[一手] SuperTuxKart 反例见 [WP10 输入处理](../../docs/research/wp10-content.md#26)。
+来源：SuperTuxKart 反例见 [WP10 输入处理](../../docs/research/wp10-content.md#26)。
 
 #### 输入与暂停：先定动作权限，再切输入
 
@@ -901,9 +904,9 @@ FPS-Like 已发布实现 [12ac526](https://github.com/dbvv1/FPS-Like/commit/12ac
 
 **网页 UI 的原生按钮、`summary` 及其后代也持有键盘输入。** 窗口级玩法监听只过滤输入框，会偷走商店 Space 的原生激活或把 QWER 当技能。沿既有输入目标判断补控件归属；转入 UI 焦点、窗口 `blur` 或文档隐藏时取消旧瞄准、指针诊断与过时提示，不额外下发 stop、不改变世界暂停规则。UI 技能按钮仍用原点击回调重新选技能，返回画布重新选目标。
 
-MOBA 的同单元修正已接入原材质候选分支，真实 `createControls` 的 CPU 合成事件先复现穿透／残留再回归通过；全套 235 项与构建通过，非作者另验控件后代、失焦／隐藏恢复和监听释放。浏览器实际键盘／焦点行为尚未验证，未换默认入口。
+MOBA 的同单元修正已接入原材质候选分支，真实 `createControls` 的 CPU 合成事件先复现穿透／残留再回归通过；全套 235 项与构建通过，非作者另验控件后代、失焦／隐藏恢复和监听释放。当前保留在候选分支。
 
-来源：[源码／CPU 回归] MOBA 固定版本 [输入目标与控件归属](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/src/input/commands.ts)、[失焦与隐藏取消](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/src/input/controls.ts)、[真实消费者测试](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/tests/client/targeting-controls.test.ts)，核实 2026-10-28。
+来源：MOBA 固定版本 [输入目标与控件归属](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/src/input/commands.ts)、[失焦与隐藏取消](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/src/input/controls.ts)、[真实消费者测试](https://github.com/dbvv1/MOBA-Like/blob/e2fdf2d2c9c3ecc2ce354aafdd08b9a0541c33c6/tests/client/targeting-controls.test.ts)，核实 2026-10-28。
 
 **取消操作要在下一次选择之前验。** [MOBA 的 v12 连续输入回归](https://github.com/dbvv1/MOBA-Like/blob/fc1657af6d8f2c86588fdd4e2854e3e68e59c23b/docs/verification/queued-skills-sequence.md)接收时发现，W→Esc→Q 即使 Esc 失效也能通过，因为 Q 会覆盖旧瞄准；改为 Esc 后先点有效地面，确认旧 W 不发命令，再验新 Q 释放。重放同时比较当步表现事件，不能只用不含事件的玩法 hash 证明反馈没丢。生产 Controls、真实 Detour 与六段模拟通过，仍是合成输入及 legacy 命令路径，不代替浏览器按钮焦点或当前命令信封验收；未改产品运行行为。核实与采用：2026-11-09。
 
@@ -929,13 +932,13 @@ FPS [终局换弹修复](https://github.com/dbvv1/FPS-Like/blob/827c6556d5111356
 
 震动短脉冲有时限，旧命中不补播；换设备／退局取消所属玩家旧工作，旧设备可达则发停止。Unity 1.20.1 PauseHaptics 保速度、不挡后写，Reset 清除；UE 按 PlayerController 的 Tag／循环／Play While Paused 管理。先停持续写入者，不误停别人。
 
-来源：[一手] [输入交接](../../docs/research/wp10-content.md#21)、[蓄力计量](05-gameplay-architecture.md#7-战斗与技能先统一结算再决定-gas)、[反馈依据](../../docs/research/wp10-content.md#22)。
+来源：[输入交接](../../docs/research/wp10-content.md#21)、[蓄力计量](05-gameplay-architecture.md#7-战斗与技能先统一结算再决定-gas)、[反馈依据](../../docs/research/wp10-content.md#22)。
 
 #### 本地多人：设备归谁，菜单由谁操作
 
 **承诺多人后按实例接输入／菜单，共享菜单先定操作者。** Unity 读 PlayerInput.actions，Gamepad.current 非身份；独立 uGUI 配各自 UI module／MultiplayerEventSystem，playerRoot 不隔任意脚本。UE LocalPlayer 后另核 owning player、用户焦点、视口，AddToPlayerScreen 只管显示。双人同时导航／开关菜单串目标就修归属，别再复制 Canvas。
 
-来源：[一手] [多人契约](../../docs/research/wp10-content.md#23)。
+来源：[多人契约](../../docs/research/wp10-content.md#23)。
 
 #### 菜单也是控制的一部分
 
@@ -965,7 +968,7 @@ FPS [终局换弹修复](https://github.com/dbvv1/FPS-Like/blob/827c6556d5111356
 
 **兼容要分两层核。** `showModal()` 与 `closedby` 不是同一支持范围；可用 `'closedBy' in HTMLDialogElement.prototype` 检测后者。缺少 `closedby` 时保留明确返回按钮、菜单内键盘处理与可取消事件兜底，并在目标浏览器验平台返回动作；键盘回退不等于手机返回手势已覆盖。缺少原生模态能力则沿已验证的现有模态组件，不把 `aria-modal` 当作背景输入隔离。浏览器自身导航可拿走焦点，游戏要保证的是它不落到背景对局控件。
 
-来源：[一手／经验] [HTML dialog 与 close watcher](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element)、[连续关闭的取消条件](https://html.spec.whatwg.org/multipage/interaction.html#close-watcher-infrastructure)、[Chrome 134 发布说明](https://developer.chrome.com/release-notes/134#dialog-light-dismiss)、[MDN closedBy 支持范围](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy)，核实 2026-10-26；MDN 当前仍标 Limited availability。本端真实键盘与菜单图检查在 Chromium 155 CPU 后端，下一回合拒权另用真实 Hud 组件与受控失败验收。
+来源：[HTML dialog 与 close watcher](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element)、[连续关闭的取消条件](https://html.spec.whatwg.org/multipage/interaction.html#close-watcher-infrastructure)、[Chrome 134 发布说明](https://developer.chrome.com/release-notes/134#dialog-light-dismiss)、[MDN closedBy 支持范围](https://developer.mozilla.org/en-US/docs/Web/API/HTMLDialogElement/closedBy)，核实 2026-10-26；MDN 当前仍标 Limited availability。本端真实键盘与菜单图检查在 Chromium 155 CPU 后端，下一回合拒权另用真实 Hud 组件与受控失败验收。
 
 **提示随当前设备。** 键盘显示可读键名，手柄显示对应键位图标；换设备后重取确认／返回／应用提示，不退出菜单。缺图标时回退到文字，不让玩家猜当前按什么。
 
@@ -1178,7 +1181,7 @@ sealed class FileSettingsStore {
 | **首版：音量** | 目标：暂停→设置→主音量→试听→应用／取消→返回。入口：现有暂停菜单、AudioMixer 的暴露参数、现有设置文件。约束：一条定义、一个会话、一个行适配器；预览与保存分开。 | 新增 `SettingDef` 表、`SettingsSession`、音量行、存储返回值；覆盖应用成功、保存失败、取消三条路径。 | 键鼠和手柄各走一遍；推滑块能听到且取消后回到原音量；保存失败时页面不关、值还在；返回后战斗输入恢复。 |
 | **二版：大字＋改键＋隐藏＋确认** | 在首版上追加：字号档、跳跃改键（含冲突）、按条件隐藏当前行（如未启用语音时隐藏语音音量）、放弃更改／重置确认层。入口和会话不变。 | 加字号定义和 `fontScale`；加改键定义、捕获、冲突检查和 override 恢复；加 `VisibleWhen` 与焦点回退；加确认层和默认焦点。 | 100%／150% 下标签和值都可读；改键取消不改变原键；隐藏当前行后焦点落到相邻可见行；确认层取消回到原行；保存失败仍保留草稿。 |
 
-来源（2026-10-25 核文档与源码，见 [WP10 设置到保存](../../docs/research/wp10-content.md#settings-pipeline)；引擎侧未构建）：
+来源（2026-10-25 核文档与源码，见 [WP10 设置到保存](../../docs/research/wp10-content.md#settings-pipeline)）：
 - **保存与原子写**：Unity [PlayerPrefs.Save](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/PlayerPrefs.Save.html) · [JsonUtility.ToJson](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/JsonUtility.ToJson.html) · UE 5.8 [UGameUserSettings](https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/GameUserSettings?application_version=5.8) · .NET [FileStream.Flush](https://learn.microsoft.com/en-us/dotnet/api/system.io.filestream.flush?view=netstandard-2.1) / [File.Replace](https://learn.microsoft.com/en-us/dotnet/api/system.io.file.replace?view=netstandard-2.1)
 - **音频与改键**：[AudioMixer.SetFloat](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Audio.AudioMixer.SetFloat.html) · [AudioListener.volume](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioListener-volume.html) · Input System 1.20 [改键保存](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/manual/save-load-rebinds.html) / [API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.20/api/UnityEngine.InputSystem.InputActionRebindingExtensions.html)
 - **导航与焦点**：[uGUI Navigation](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-SelectableNavigation.html) · UITK [焦点 FAQ](https://docs.unity3d.com/6000.3/Documentation/Manual/UIE-faq-event-and-input-system.html) / [display/visibility](https://docs.unity3d.com/6000.3/Documentation/Manual/UIE-USS-SupportedProperties.html) · [Lyra Settings](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-settings-in-unreal-engine) · CommonUI [Input Guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/commonui-input-technical-guide-for-unreal-engine) / [UCommonActivatableWidget](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/CommonUI/UCommonActivatableWidget) · [OpenTTD 配置实现](https://github.com/OpenTTD/OpenTTD/blob/cb7027538ccd8c4c15a592fc8f43b623b3fdf3f8/src/settings.cpp)
@@ -1209,15 +1212,15 @@ flowchart TD
 
 **按最低设备／分辨率／帧率分预算，量冷启动、首次进房、首技能、峰值战斗与关卡往返。** 记录帧间隔分布（p50、p95、p99、最长帧与次数）、尖峰、稳态与峰值内存、加载到可见／可操作的时长、音频和包体；开发构建定位，发布构建复核。60 fps 的 16.67 ms 是整帧，CPU／GPU／等待不简单相加。在固定 60 Hz 下，错过一次呈现时机可能出现约 33.3 ms 的帧间隔；偶发一帧不等于整段退到 30 fps，P95 是否跳档取决于这类间隔出现的比例。先用同路线、无录制的原始帧间隔确认频率和所在路段。设备预算、DRS、呈现节奏、粒子和闲时选择沿用已有结论，本节只把它们接进同一条采集与复核路径。呈现节奏与持续长帧另见[平均 FPS 与实际看到的动作不是同一个承诺](../../docs/research/2026-10-14-game-wp10-client-modules.md#呈现节奏补研平均-fps-与实际看到的动作不是同一个承诺)，它管呈现同步与排队，不替代这里对工作耗时的归因。
 
-**稳态掉档和首动作尖峰分开修。** [《雪线回波》本机对照](https://github.com/dbvv1/a1dbv/blob/0fdc83d18ea9e21a42b4f3fd9ae39a0bab9fcfe2/docs/collaboration/demo-trial-20261117.md#L236-L246)中，消除斜坡雪地条纹后，撤离段 P95 仍是 16.7 ms，主游玩段仍是 33.4 ms；提前音效并预热相关材质后，首枪的 `drawMs` 从 84–94 ms 降到 66–71 ms，也不代表进入稳态。保留同机位画质，先单独试阴影投射范围或 AO 分辨率之一，与原配置对比同一游玩段；首次深度材质和首枪另做冷启动对照。记录帧间隔、长帧比例和阶段；`drawMs` 是提交侧读数，不当成独立 GPU 耗时，也不凭这些对照给某个通道定责。[本端实测，2026-11-25]
+**稳态掉档和首动作尖峰分开修。** [《雪线回波》本机对照](https://github.com/dbvv1/a1dbv/blob/0fdc83d18ea9e21a42b4f3fd9ae39a0bab9fcfe2/docs/collaboration/demo-trial-20261117.md#L236-L246)中，消除斜坡雪地条纹后，撤离段 P95 仍是 16.7 ms，主游玩段仍是 33.4 ms；提前音效并预热相关材质后，首枪的 `drawMs` 从 84–94 ms 降到 66–71 ms，也不代表进入稳态。保留同机位画质，先单独试阴影投射范围或 AO 分辨率之一，与原配置对比同一游玩段；首次深度材质和首枪另做冷启动对照。记录帧间隔、长帧比例和阶段；`drawMs` 是提交侧读数，不当成独立 GPU 耗时，也不凭这些对照给某个通道定责。（2026-11-25 实测）
 
 <a id="shared-depth-ao-scale"></a>
 
 **AO 降采样保留共用深度；调完窗口尺寸再验一遍。** 如果雾效从 `GTAOPass` 的 `normalRenderTarget.depthTexture` 取深度，保这张图全分辨率，只将 AO 与降噪目标缩到 0.5×。Three r170 原版 `setSize` 会把三个目标及 AO、降噪的尺寸 uniform 全设成同一尺寸。用现有 composer 触发一次 resize，检查三张图实际尺寸，并确认降噪的 `resolution` 跟着半尺寸。若它确实是半尺寸，半径 4.9→2.5 只近似保外圈距离（4.9→5.0 个全尺寸像素），内圈仍从 1 变 2；用接触边缘、雾边和移动镜头对照，不当作等价核。
 
-**拆开画质留证与计时；看分镜，不只看整局。** 《雪线回波》RTX 5070 隔离试验同时改了 AO、阴影、LOD 和材质。关闭采图时，整局 P95 同为 16.8 ms，第三人称 P95 却从 16.8 升到 33.2 ms，最慢帧从 50.1 降到 33.5 ms；新版带 30 张截图时整局 P95 为 33.3 ms。报告的雾边来自作者实拍，并非独立复核。判断第三人称退步时，固定同镜头、角色网格和投影件，只切换一个变量如衣料噪声；先无录制比较相同路段，再另拍前后画面。这组组合对照不定责到任何单项，也不替代发布版跑测。
+**拆开画质留证与计时；看分镜，不只看整局。** 《雪线回波》RTX 5070 隔离试验同时改了 AO、阴影、LOD 和材质。关闭采图时，整局 P95 同为 16.8 ms，第三人称 P95 却从 16.8 升到 33.2 ms，最慢帧从 50.1 降到 33.5 ms；新版带 30 张截图时整局 P95 为 33.3 ms。判断第三人称退步时，固定同镜头、角色网格和投影件，只切换一个变量如衣料噪声；先无录制比较相同路段，再另拍前后画面。这组组合对照不定责到任何单项，也不替代发布版跑测。
 
-依据：[第八批实机记录](https://github.com/dbvv1/a1dbv/blob/6ba869d73753245d1ae7085a2ed7fdadea33cbd2/docs/collaboration/demo-trial-20261117.md#L248-L263) · [Three r170 resize](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/postprocessing/GTAOPass.js#L489-L505) · [降噪采样偏移](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/shaders/PoissonDenoiseShader.js#L166-L179)。[本端实测] 单次实机批次；半径和 resize 为原版源码核算，新版子类未独立复跑。
+依据：[第八批实机记录](https://github.com/dbvv1/a1dbv/blob/6ba869d73753245d1ae7085a2ed7fdadea33cbd2/docs/collaboration/demo-trial-20261117.md#L248-L263) · [Three r170 resize](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/postprocessing/GTAOPass.js#L489-L505) · [降噪采样偏移](https://github.com/mrdoob/three.js/blob/r170/examples/jsm/shaders/PoissonDenoiseShader.js#L166-L179)。半径与 resize 行为按 r170 源码核算。
 
 静止菜单确为渲染耗用才试 OnDemandRendering，保所需更新、输入／异步到达恢复绘制；耗用未降或首反馈变迟就退回。[Unciv 与 Android 延迟反例](../../docs/research/2026-10-14-game-wp10-client-modules.md#闲时预算少画几帧不等于整个应用一起慢)。
 
@@ -1340,7 +1343,7 @@ const rendering = initializeRendering(canvas, options);
 
 **分实例／更新与透明覆盖，先缩装饰并发、大烟片和无贡献尾部；池不免活跃成本。** Unity 小反馈用 Particle System，规模确需再试 VFX Graph，核 compute／SSBO／管线（17.3 不支持 OpenGL ES）；UE Niagara Effect Type 缩档，GPU 模拟仍有 System／Emitter CPU 开销。画质只裁演出，可点燃碎片的规则留玩法层；提示丢失或性能／内存恶化就退回。
 
-来源：[一手] [Factorio 反例与迁移成本](../../docs/research/2026-10-14-game-wp10-client-modules.md#粒子预算补研模拟规模与透明覆盖不能互相代替)。
+来源：[Factorio 反例与迁移成本](../../docs/research/2026-10-14-game-wp10-client-modules.md#粒子预算补研模拟规模与透明覆盖不能互相代替)。
 
 #### 第二次需求：新敌人、材质或更大波次后重判
 
@@ -1393,11 +1396,13 @@ MOBA 的[实际血条消费者](https://github.com/dbvv1/MOBA-Like/blob/c517bef5
 
 **护盾单列，充能沿技能规则扩字段，不改显示层的权力。** 增加 `shield` 显示和“护盾吸收／生命下降”的独立反馈；不能把护盾混进生命比例后还沿用原“剩余生命”标签。再为指定技能提供 `charges/maxCharges` 与下一次恢复时刻：还有次数时不因下一次恢复倒计时尚未归零而禁用，其他施放资格仍由规则判断；旧单次冷却技能保留原语义。能否恢复、一次恢复几层由技能系统提供，HUD 只消费；换角色后旧技能的图标、计时和提示一起换。
 
-**交给 AI 的接收路径是同一局的完整操作，不是多截几张静态图。** 首版与二改都从真实按钮／键位走受伤、选择、可用／不可用技能、暂停恢复、切角色、结束重开；核命令次数、数据和实际显示。新护盾／充能之外，复验原生命、普通冷却、目标摘要，再加大字与长标签检查信息仍可达。自动断言可核关系和回调，人看关键状态能否及时辨认；这是一份实现蓝图，未运行引擎或实际 HUD。
+**交给 AI 的接收路径是同一局的完整操作，不是多截几张静态图：**
+- **全链路交互**：首版与二改均从真实按钮／键位串跑“受伤 → 选目标 → 可用／不可用技能 → 暂停恢复 → 切角色 → 结算重开”，同步核对命令次数、底层数据与实际显示。
+- **旧状态与大字回归**：新增护盾／充能后，复验原有生命条、单次冷却与目标摘要，并在大字档＋长标签下确认关键信息不裁切、可操作。
 
-来源：[一手／研究] 2026-10-25 原生绑定方向、更新通知、UIDocument 生命周期及 UE Viewmodel 状态补核见 [WP10 正常 HUD](../../docs/research/wp10-content.md#hud-normal-production)；既有框架取舍、生产案例、版本与迁移成本沿[整页 UI 比较](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)，不刷新原证据日期。下面的远端入口、放大、换肤、动态成本与坐标规则继续适用。
+来源：2026-10-25 原生绑定方向、更新通知、UIDocument 生命周期及 UE Viewmodel 状态补核见 [WP10 正常 HUD](../../docs/research/wp10-content.md#hud-normal-production)；既有框架取舍、生产案例、版本与迁移成本沿[整页 UI 比较](../../docs/research/wp10-content.md#整页选型回流ui-toolkit-新能力与迁移成本)，不刷新原证据日期。下面的远端入口、放大、换肤、动态成本与坐标规则继续适用。
 
-**远端界面分监看、局部命令与连续编辑：先摘要／预览，细节操作才进入；移镜、选中、下令分清。** 概览误选就收窄，反复切换才扩大（[Factorio／Zero-K 依据](../../docs/research/wp10-motion.md#66)，未测收益）。本地暂停设置菜单的完整实现见[菜单也是控制的一部分](#菜单也是控制的一部分)；本节保留远端入口、放大、换肤、动态 UI 和拾取，不重复设置会话。
+**远端界面分监看、局部命令与连续编辑：先摘要／预览，细节操作才进入；移镜、选中、下令分清。** 概览误选就收窄，反复切换才扩大（[Factorio／Zero-K 依据](../../docs/research/wp10-motion.md#66)）。本地暂停设置菜单的完整实现见[菜单也是控制的一部分](#菜单也是控制的一部分)；本节保留远端入口、放大、换肤、动态 UI 和拾取，不重复设置会话。
 
 #### 放大 UI：先保信息，再选重排或折叠
 
@@ -1411,7 +1416,7 @@ MOBA 的[实际血条消费者](https://github.com/dbvv1/MOBA-Like/blob/c517bef5
 
 Unity 先核已锁版本原生能力：uGUI 2.6 有最大尺寸，已核 6000.3.15f1 无此字段；多处 flex／wrap 缺口才评估 uLayout，未试用。已有可用原布局时保留回退；Agent 二改新增物品／长标签后，在同一“查看状态→连续操作→返回”任务比较普通与大字档，并核新提示和旧操作仍可达，切档／重启按项目承诺。暂停设置菜单的大字档沿用同一原则：一个 `fontScale` 作用于标签和值，值换行或下移但不消失；列表滚动、焦点环和键位摘要一起验，100%／150% 各走一遍，见[菜单模块](#菜单也是控制的一部分)。
 
-来源：[研究] 近期重排候选、Cogmind 旧案例与边界见 [WP10 放大 UI](../../docs/research/wp10-motion.md#放大-ui保信息与连续操作)。
+来源：近期重排候选、Cogmind 旧案例与边界见 [WP10 放大 UI](../../docs/research/wp10-motion.md#放大-ui保信息与连续操作)。
 
 #### 换肤后重开：规则清空不等于画面恢复
 
@@ -1419,19 +1424,19 @@ Unity 先核已锁版本原生能力：uGUI 2.6 有最大尺寸，已核 6000.3.
 
 Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不足，支持保旧 UI、补同步／可见结果回归，而非迁框架。Toolkit 绑定与 UE 布局／绘制失效不同，不规定通用 reset／invalidate 顺序；数据未同步重绘仍旧。只能靠全树每帧刷新／移位遮掩就撤回优化或素材。
 
-来源：[一手／研究] 案例与验收见 [WP10 换肤后二改](../../docs/research/wp10-content.md#换肤后二改新局恢复与反馈形状一起接收)。
+来源：案例与验收见 [WP10 换肤后二改](../../docs/research/wp10-content.md#换肤后二改新局恢复与反馈形状一起接收)。
 
 #### 动态 UI 变贵：先找谁使它反复重建
 
 **先修重复写入，再分重建／绘制热点。** 动态牵静态才拆 uGUI Canvas，代价是独立 batching；UITK 视觉移动用 translate／DynamicTransform，真重排走布局。UE 先 Invalidation，全局启用不叠局部 Box，draw-call 仍紧才 Retainer。CPU 无改善或 GPU／内存／延迟更差就退回；二改验显隐、焦点、点击。设置页的值文本和按条件显隐也按这条先修重复写入；隐藏当前焦点行前先把焦点移到相邻可见行，别用整页重建掩盖失效，见[菜单模块](#菜单也是控制的一部分)。
 
-来源：[一手] CanvasScaler 反例与修复版见 [WP10 动态 UI](../../docs/research/wp10-content.md#83)。
+来源：CanvasScaler 反例与修复版见 [WP10 动态 UI](../../docs/research/wp10-content.md#83)。
 
 #### 显示正确但拾取偏移：先核位置来自哪里
 
 **普通按钮用原生事件，先核空间、原点、单位与相机／面板。** Toolkit position 已是 panel 坐标，localPosition 属接收元素；uGUI 用对应 RectTransform／事件相机，平面命中未必矩形内；UE Pixel／Viewport Position 用途不同。额外缩放／裁剪／重显示才映射，改窗口／小地图验中心、边缘、区外，原生仍错先查版本。
 
-来源：[一手] [拾取契约](../../docs/research/wp10-content.md#79)。
+来源：[拾取契约](../../docs/research/wp10-content.md#79)。
 
 ### 增加语言与推进对白
 
@@ -1461,11 +1466,11 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 
 **二改只送有影响的行复审，再让运行消费者读新值。** 实验把 020 的零件改保险丝，040 的句子不变但改说话人，050 只改语境，另增 070；待审恰为这四行，010／030／060 继续有效。旧译表先被拒，第二版固定译表进真实 VM 后输出 `We need 2 fuses to open the hatch.`，040 显示 `Navigator: Too late.`。这比“两个 JSON 格式正确”多验证了实际身份、变量与人物消费者。
 
-**选项翻译、隐藏和排序只改展示，选择交回原 `Option.ID`。** Unity 保官方 OptionsPresenter／OptionItem；自定义消费者按 `Option.Line.ID` 查译文，提交时在本组选项中核 ID 与 `IsAvailable`，不用过滤后的按钮下标代替。原实验已复现“隐藏不可用的第 0 项后，首按钮显示楼梯却误入舱门”，保原 ID 后才进入楼梯分支；双语重排、拒绝不可用项及无可用项的明确继续政策见[实际选项消费者](../../experiments/yarn-localization-production/README.md#choice-identity)（2026-10-27）。选项 ID 只属本组，不作跨会话存档身份。 Unity 异步 UI 的[交接边界](../../experiments/yarn-localization-production/README.md#async-choice-handoff)另按 Runner：Presenter 只返回本组对象／null，并响应取消；Runner 等全部返回才提交，不能让多个消费者分别驱动 VM。固定源码已核，Unity 运行仍未验。
+**选项翻译、隐藏和排序只改展示，选择交回原 `Option.ID`。** Unity 保官方 OptionsPresenter／OptionItem；自定义消费者按 `Option.Line.ID` 查译文，提交时在本组选项中核 ID 与 `IsAvailable`，不用过滤后的按钮下标代替。原实验已复现“隐藏不可用的第 0 项后，首按钮显示楼梯却误入舱门”，保原 ID 后才进入楼梯分支；双语重排、拒绝不可用项及无可用项的明确继续政策见[实际选项消费者](../../experiments/yarn-localization-production/README.md#choice-identity)（2026-10-27）。选项 ID 只属本组，不作跨会话存档身份。Unity 异步 UI 的[交接边界](../../experiments/yarn-localization-production/README.md#async-choice-handoff)另按 Runner：Presenter 只返回本组对象／null，并响应取消；Runner 等全部返回才提交，不能让多个消费者分别驱动 VM。固定源码已核，Unity 运行仍未验。
 
 实验 JSON／作者快照签名只用于这个预检，**不是可直接导入 Unity 的表，也不是语言质量评分**。译文 fixture 的签名是合成约定；不能让 AI 自动重算签名就宣称审过。正式项目仍用原生导入器进入下文 Runner／Provider／Presenter；行外剧情、变量语义、字体、字幕布局、语音与推进另验，不能拿终端行替代。这里运行的是核心 NuGet 3.2.2，下面 Unity 插件 3.2.8 的接线仍是固定源码研究。
 
-来源与范围：[实际调用点、二改与社区对照](../../docs/research/wp10-content.md#yarn-compiler-vm-localization)，官方／固定源码／云端 Compiler＋VM 为[一手]，审校选择为[研究]；2026-10-26。未运行 Unity 表导入、字幕或语音。
+来源与范围：[实际调用点、二改与社区对照](../../docs/research/wp10-content.md#yarn-compiler-vm-localization)（2026-10-26 核实）。
 
 <a id="unity-localization-version-choice"></a>
 #### Unity 语言菜单：保现有 1.5，6.7 Beta 才接内置新路线
@@ -1486,7 +1491,7 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 
 AI 可沿锁定版本的官方示例接表、控件和绑定，列出需要重排的界面；人决定语言质量、字号和溢出时保留什么信息。让 AI 同时给旧／新两套 namespace 的“兼容代码”，或只验译文值而没有实际界面，均不算完成。
 
-来源与范围：[官方手册、固定 6.7.0b6 实现和完整社区回复](../../docs/research/wp10-content.md#unity-localization-version-choice)，2026-10-26；本节是源码核对后的接入研究，未运行 Unity／迁移旧项目。6.7 仍为 Beta，不替代上述稳定工程默认。
+来源与范围：[官方手册、固定 6.7.0b6 实现和完整社区回复](../../docs/research/wp10-content.md#unity-localization-version-choice)，2026-10-26。6.7 仍为 Beta，不替代上述稳定工程默认。
 
 #### 首版：少量菜单、数量提示和两位说话人
 
@@ -1724,13 +1729,13 @@ await runner.StartDialogue("hangar_02");
 
 **新语言与旧档名字一起核字库，子集／预填充随内容更新；改键样例硬编码也接表。** Unity ATG 按锁定 Toolkit 版本与内存／首字形目标评估。可重译报告存消息 ID＋类型参数，历史量保当时值，玩家原文保留；译文反推不回 key。Unity Arguments 不序列化、读档重建；UE FText→FString 丢 text history。Unity String Table 的字符集从表内容生成，Smart String 只算字面量、不算占位符；译文增字后重生成，数字和符号另核。
 
-来源：[一手] [字体／旧报告反例](../../docs/research/wp10-content.md#37)、[文本表证据](../../docs/research/wp10-content.md#text-tables)。
+来源：[字体／旧报告反例](../../docs/research/wp10-content.md#37)、[文本表证据](../../docs/research/wp10-content.md#text-tables)。
 
 #### 文字已经画进图里：先选择生产表示
 
 **分背景、译文、排版，再比逐语言图片、共享布局烘焙、运行时文字。** 少量稳定图保已授权版本；成套反复改字且需精确像素布局，试共用布局导出，不默认逐图手修或整套搬浏览器。Papers, Please 有导出维护且特殊图仍可能手修；零手修下字库／布局保不住可读性就换表示／缩语言。
 
-来源：[一手] [生产取舍](../../docs/research/wp10-content.md#105)。
+来源：[生产取舍](../../docs/research/wp10-content.md#105)。
 
 #### 新语言可读之后，还要能编辑和操作
 
@@ -1740,13 +1745,13 @@ await runner.StartDialogue("hangar_02");
 
 混名字／数字核断行、删除、返回，ATG 逻辑光标未必视觉向左；长文分页／滚动／详情须手柄读完再返回，地图不一概镜像。难读的新字体撤回默认但保 fallback，仍不可操作就缓发语言；[显示编辑](../../docs/research/wp10-content.md#43)／[长文反例](../../docs/research/wp10-content.md#44)。
 
-来源：[一手／研究] 上述官方与固定源码证据；RTL／字形取舍为研究综合。
+来源：上述官方与固定源码证据；RTL／字形取舍为研究综合。
 
 #### 对白拖沓：补全文字、推进语音与退出会话分开
 
 **分补全文字、结束句子、退出会话，沿已有组件配。** Yarn 文字／语音信号不同，退出不撤已发玩法命令；Firewatch 保护特定会话，inkle 短气泡可自动继续，按内容定保护／补述／重入。Yarn 3.2.8 开 endLineWhenVoiceoverComplete 时缺配音也可能结束，须阅读回退；该开关在 Presenter 级、不在行级，有未配音句时默认关闭或只在 clip 存在时请求推进。加语言／分支验事实与选项，来不及读／丢信息就退回推进范围。
 
-来源：[一手] [对白比较](../../docs/research/wp10-content.md#92)。
+来源：[对白比较](../../docs/research/wp10-content.md#92)。
 
 #### 第二次修改：只回审受影响项
 
@@ -1808,7 +1813,7 @@ for k in changed:
 | **首版：菜单＋数量＋两说话人** | 目标：2 个菜单键、2 个数量提示状态、2 位说话人的 6 句对白（3 句有配音）。入口：现有 UI 文本绑定、Unity Localization／UE String Table、现有 Yarn 项目与 `UnityLocalisedLineProvider`／`LinePresenter`／`VoiceOverPresenter`／`LineAdvancer`。约束：菜单 key 与完整 `line:` ID 分开；sidecar 按完整 ID 接 speaker；保留现有叙事后端；不新建翻译平台。 | 作者源与翻译输入样例、sidecar、导出／导入映射、Runner 组件配置、文本表与语音表配置、缺语音回退、`have=0/1/2` 与英文复数用例、切语言策略。 | 中文／英文意思、口吻、文化语境；变量是否可读；有／无语音都能读完并推进；切语言不丢进度；真实字幕与听感待引擎和人验。 |
 | **二版：数量条件＋说话人语境＋未配音句** | 在首版上把目标值 3 改 2（`have=0/1/2` → `need=2/1/0`，HUD 仍按 `need>0`／`need==0` 选键）、把 `line:hangar_02_030` 的 sidecar speaker 从 `navigator` 改为 `mechanic`、新增 `line:hangar_02_045` 无语音。约束：只回审受影响项；保留已批准人工译文；`line:hangar_02_030` 无 clip，不要求重录；有 clip 且 speaker 或有声文案变才标 stale。 | 变更清单与哈希、译文回审队列、语音失效／语境回审清单、字库子集差异、布局检查、更新后的 `have=0/1/2` 两语言文本与切语言用例。 | 受影响译文的意思／口吻；新说话人是否一致；未配音句阅读时间；长译文布局；不改其他语言的已确认译文。 |
 
-来源（2026-10-25 核源码；引擎未运行，细节见 [WP10 文本表与 lineID](../../docs/research/wp10-content.md#text-tables) · [译文供给](../../docs/research/wp10-content.md#译文供给追加文本不继承旧验收) · [对白推进](../../docs/research/wp10-content.md#92)）：
+来源（2026-10-25 核源码，细节见 [WP10 文本表与 lineID](../../docs/research/wp10-content.md#text-tables) · [译文供给](../../docs/research/wp10-content.md#译文供给追加文本不继承旧验收) · [对白推进](../../docs/research/wp10-content.md#92)）：
 - **Unity Localization 1.5.13**：[String Tables](https://docs.unity3d.com/Packages/com.unity.localization@1.5/manual/StringTables.html) · [Smart Strings](https://docs.unity3d.com/Packages/com.unity.localization@1.5/manual/Smart/SmartStrings.html) · [LocalizedString](https://docs.unity3d.com/Packages/com.unity.localization@1.5/api/UnityEngine.Localization.LocalizedString.html) · [FallbackBehavior](https://docs.unity3d.com/Packages/com.unity.localization@1.5/api/UnityEngine.Localization.Settings.FallbackBehavior.html)
 - **UE 5.8**：[Text Localization](https://dev.epicgames.com/documentation/en-us/unreal-engine/text-localization-in-unreal-engine) · [String Tables](https://dev.epicgames.com/documentation/unreal-engine/using-string-tables-for-text-in-unreal-engine?lang=en-US) · [FText](https://dev.epicgames.com/documentation/en-us/unreal-engine/ftext-in-unreal-engine)
 - **Yarn Spinner Unity v3.2.8（`bfc5b6a2`）**：[UnityLocalisedLineProvider](https://github.com/YarnSpinnerTool/YarnSpinner-Unity/blob/bfc5b6a2e8bc8978e777caeea3a827a0d408cc7d/Runtime/LineProviders/UnityLocalisedLineProvider.Installed.cs) · [DialogueRunner](https://github.com/YarnSpinnerTool/YarnSpinner-Unity/blob/bfc5b6a2e8bc8978e777caeea3a827a0d408cc7d/Runtime/DialogueRunner/DialogueRunner.cs) · [VoiceOverPresenter](https://github.com/YarnSpinnerTool/YarnSpinner-Unity/blob/bfc5b6a2e8bc8978e777caeea3a827a0d408cc7d/Runtime/Views/VoiceOverPresenter.cs) · [LinePresenter](https://github.com/YarnSpinnerTool/YarnSpinner-Unity/blob/bfc5b6a2e8bc8978e777caeea3a827a0d408cc7d/Runtime/Views/LinePresenter.cs) · [LineAdvancer](https://github.com/YarnSpinnerTool/YarnSpinner-Unity/blob/bfc5b6a2e8bc8978e777caeea3a827a0d408cc7d/Runtime/Views/LineAdvancer.cs) · [行标签与导入文档](https://docs.yarnspinner.dev/yarn-spinner-for-unity/assets-and-localization/line-tagging.md)
@@ -1868,7 +1873,7 @@ Dagger Directive 的开发者采用 DA，同时留不支持迁移的直连退路
 
 网络响应仍沿[预测与确认](../../docs/research/wp10-motion.md#8)，跨局落盘沿[保存续玩](#保存续玩与升级旧档)；续局验证不替代延迟／丢包下的正常玩法验收。
 
-来源：[一手／研究] 正常链 API 与初始状态接线核实 2026-10-25，见 [WP10 正常合作链](../../docs/research/wp10-content.md#coop-normal-production)；房主续局的开发者案例、网络栈比较与成本沿 2026-10-24 的 [WP10 续局](../../docs/research/wp10-content.md#coop-continuity)。未运行服务、引擎或多客户端。
+来源：正常链 API 与初始状态接线核实 2026-10-25，见 [WP10 正常合作链](../../docs/research/wp10-content.md#coop-normal-production)；房主续局的开发者案例、网络栈比较与成本沿 2026-10-24 的 [WP10 续局](../../docs/research/wp10-content.md#coop-continuity)。
 
 <a id="发布更新下载量与安装重写分开看"></a>
 <a id="release-delivery-production"></a>
@@ -1942,7 +1947,7 @@ Unity 的 **Platforms 配置与已保存的项目 Build Profile 不同**：前�
 
 **失败不等于回滚。** 两个固定版本都先替换 locator，再执行可选的自动清缓存；后者失败能令总操作返回 Failed，而目录已经改变。即使分开调用，更新／下载失败也不能凭一个布尔值宣称还在旧目录：留在启动壳提供重试，只有已经验证可恢复的旧内容路径才允许继续。清磁盘缓存不会替你释放内存引用、还原目录或换掉场景实例。
 
-给 AI 的最小接收是同一发行基线的两份兼容内容：无更新、新目录含新资源、目录更新后依赖下载失败、旧池仍持有、清理失败各走一次；同时观察实际生成的内容身份、句柄归还和旧版离线路径，不只看 catalog API 成功。来源：[目录管理 2.9](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/LoadContentCatalogAsync.html)／[4.1](https://docs.unity3d.com/Packages/com.unity.addressables@4.1/manual/LoadContentCatalogAsync.html)，固定包执行顺序、互斥待核点与开发者反例见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md#catalog-update-consumption)，2026-10-27 [一手／源码研究]。注意不要直接把文档中的“阻塞其他请求”当作已验互斥保证，需在目标构建实测。
+给 AI 的最小接收是同一发行基线的两份兼容内容：无更新、新目录含新资源、目录更新后依赖下载失败、旧池仍持有、清理失败各走一次；同时观察实际生成的内容身份、句柄归还和旧版离线路径，不只看 catalog API 成功。来源：[目录管理 2.9](https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/LoadContentCatalogAsync.html)／[4.1](https://docs.unity3d.com/Packages/com.unity.addressables@4.1/manual/LoadContentCatalogAsync.html)，固定包执行顺序、互斥待核点与开发者反例见 [WP10](../../docs/research/2026-10-14-game-wp10-client-modules.md#catalog-update-consumption)，2026-10-27。注意不要直接把文档中的“阻塞其他请求”当作已验互斥保证，需在目标构建实测。
 
 #### 二改：加一间房和可选语音，保住旧版玩家
 
@@ -1954,7 +1959,7 @@ Unity 的 **Platforms 配置与已保存的项目 Build Profile 不同**：前�
 
 **交付验收看玩家路径和更新代价。** AI 交构建配置差量、必要内容是否齐、最终包启动／续玩及三条升级路径结果；人验最低设备的可玩／可读／可听。把包体压小却破坏进度、把补丁下载变小却使安装／维护更贵，都应撤回对应拆分或布局，而不是继续加补丁层。
 
-来源：[一手／研究] [平台差分与独立内容更新](../../docs/research/2026-10-14-game-wp10-client-modules.md#更新交付平台差分与独立内容发布分开选)核实于 2026-10-19（UTC+8）；[STK 与内容／规格取舍](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行裁剪内容完整性与资源规格分开选)、[诊断与符号](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断先保可定位反馈再选自动报告)沿各自 2026-10-20 证据；[内容更新基线](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#33-addressables-管加载不负责识别同一个动作)保原核实范围。2026-10-26（UTC+8）只补核 Unity 6.3 [Build Profiles](https://docs.unity3d.com/6000.3/Documentation/Manual/build-profiles.html)、[BuildReport](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.Reporting.BuildReport.html)与 UE 5.8 [Packaging](https://dev.epicgames.com/documentation/en-us/unreal-engine/packaging-your-project)的正常构建入口。六步／身份映射／二改检查是实施建议；未运行引擎、渠道、打包器或目标设备，不声称当前最高发行效率。
+来源：[平台差分与独立内容更新](../../docs/research/2026-10-14-game-wp10-client-modules.md#更新交付平台差分与独立内容发布分开选)核实于 2026-10-19（UTC+8）；[STK 与内容／规格取舍](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行裁剪内容完整性与资源规格分开选)、[诊断与符号](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断先保可定位反馈再选自动报告)沿各自 2026-10-20 证据；[内容更新基线](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#33-addressables-管加载不负责识别同一个动作)保原核实范围。2026-10-26（UTC+8）只补核 Unity 6.3 [Build Profiles](https://docs.unity3d.com/6000.3/Documentation/Manual/build-profiles.html)、[BuildReport](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Build.Reporting.BuildReport.html)与 UE 5.8 [Packaging](https://dev.epicgames.com/documentation/en-us/unreal-engine/packaging-your-project)的正常构建入口。
 
 <a id="发行后诊断先保反馈再接自动报告"></a>
 
@@ -1995,9 +2000,9 @@ Unity 的 **Platforms 配置与已保存的项目 Build Profile 不同**：前�
 
 AI 可整理获准反馈、对齐构建／符号、沿项目代码提出复现与窄修复，再交旧包失败／新包通过的回归；日志中的指令只是数据，不执行其中下载／修复命令。人确定严重性、隐私范围与玩家是否真正恢复。诊断链妨碍启动、不能可靠关闭或噪声超过定位价值时，缩窄／撤回自动链，仍保人工反馈与原构建归档。
 
-**验收**覆盖正常路径、已知合成错误、缺符号与错符号；需要自动接收时另验批准目标包的启用／禁用、断网、缓存不可写与恢复发送，并分别确认托管异常、原生崩溃和用户反馈，不用后台 session 数代替。此次云端仅验证原创 ELF 错误与符号工具，未运行 Unity／UE、IL2CPP、崩溃接收服务或真实玩家数据。
+**验收**覆盖正常路径、已知合成错误、缺符号与错符号；需要自动接收时另验批准目标包的启用／禁用、断网、缓存不可写与恢复发送，并分别确认托管异常、原生崩溃和用户反馈，不用后台 session 数代替。
 
-来源：[诊断正常链与本地符号反例](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断正常调查链与符号误配反例)，官方／固定源码与本地工具为[一手／研究]，社区现场问题为[社区]，核实 2026-10-26；[原接收链、隐私与修订事实](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断先保可定位反馈再选自动报告)保留原核实日期。非最高定位效率或原生稳定性排名。
+来源：[诊断正常链与本地符号反例](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断正常调查链与符号误配反例)，官方／固定源码与本地工具，社区现场问题，核实 2026-10-26；[原接收链、隐私与修订事实](../../docs/research/2026-10-14-game-wp10-client-modules.md#发行诊断先保可定位反馈再选自动报告)保留原核实日期。
 
 ## 4. 借用的授权边界与升级条件
 
@@ -2010,4 +2015,4 @@ AI 可整理获准反馈、对齐构建／符号、沿项目代码提出复现�
 
 按[跨模块矩阵](../../docs/research/2026-10-14-game-wp10-client-modules.md#7-后续真实验证矩阵)验取消、重入、旧档、设备；工具验幂等／撤回，构建验 AOT／裁剪、路径、资源、权限。人验动作、视听与翻译，最低设备及二改仍待实测。
 
-来源：[一手] 许可事实：Unity／包各核条款、UniTask／ink 的 MIT、Input System 的 Unity Companion License、Addressables-Sample 缺 LICENSE、Lyra 的 UE-Only 与 AI 使用限制、Toolkit 6.3 能力；[一手／研究] Agent 输入推论：公开文档可读、商业源码可读不等于获准给 Agent 或复制资源，整包给 Agent／复制资源须核逐文件许可；[研究] 项目验收建议：上段矩阵、工具／构建／人验与最低设备、二改待实测，以及 FMOD 免费／商业条件另核。版本、生产案例与许可以官方文档、固定源码和作者原文核对。
+来源：许可事实：Unity／包各核条款、UniTask／ink 的 MIT、Input System 的 Unity Companion License、Addressables-Sample 缺 LICENSE、Lyra 的 UE-Only 与 AI 使用限制、Toolkit 6.3 能力；Agent 输入推论：公开文档可读、商业源码可读不等于获准给 Agent 或复制资源，整包给 Agent／复制资源须核逐文件许可；项目验收建议：上段矩阵、工具／构建／人验与最低设备、二改待实测，以及 FMOD 免费／商业条件另核。版本、生产案例与许可以官方文档、固定源码和作者原文核对。

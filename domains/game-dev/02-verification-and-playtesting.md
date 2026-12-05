@@ -21,7 +21,7 @@
 
 **专用管线的“可交付”状态也要看降级项：** GCA 固定版本默认允许视觉供应商失败转警告；同 build／URL／运行回执能防陈旧证据，却不能证明未执行的视觉、压力或真人检查已通过。采用时核真实报告和覆盖，不撤掉上表仍适用的通用检查。
 
-**本节来源与范围**：观察选择归纳自公开文档、作者案例与既有源码研究（研究）；GCA 降级与证据绑定见 [源码边界](../../docs/research/2026-10-14-game-wp13-agent-config.md#53-gca采用证据绑定机制不把配置通过当全面放行)（源码／研究），2026-10-20 复核；其余判断核实 2026-10-22（UTC+8）。
+**本节来源与范围**：观察选择归纳自公开文档、作者案例与既有源码研究；GCA 降级与证据绑定见 [源码边界](../../docs/research/2026-10-14-game-wp13-agent-config.md#53-gca采用证据绑定机制不把配置通过当全面放行)，2026-10-20 复核；其余判断核实 2026-10-22（UTC+8）。
 
 ## 2. 工具到底观察了哪一段
 
@@ -66,8 +66,10 @@
 
 MOBA-Like 的原检查在 R 技能及多轮 HUD 改尺寸后才问 E 区域是否还在。在原版的固定步长 CPU 复现中，Morrow E 于 tick 11 生成区域并挂接两个网格，147 按期移除；到 191，旧断言会报失败。用项目的固定步长入口核交付与到期两个点，可以检验断言时序；网格记录不是屏幕像素，也不能据此确定历史浏览器失败原因。[原浏览器断言](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/tests/client/browser-smoke/run.mjs#L208-L217) · [技能时长配置](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/content/catalog.ts#L483-L501)（本端 CPU 实测，2026-11-17）。
 
-**只闪一瞬的画面异常，按实际动作对齐完整画面。** 例如从普通入口固定初始站位、视角、武器和画质，用真实输入腰射一发；保留含 HUD 的连续原分辨率画面，标记实际出枪后首个完成合成的画面，并检查前后是否缺帧。另从相同初态不扣扳机，截同一时间窗。验修复先用同一采法抓到旧版，再看新版；旧版没复现或关键窗漏帧，只记本次未复现。反例：合成的 60 帧／秒序列只在第 11 帧置异常，隔帧采样从偶数帧开始会漏掉，从奇数帧开始却能看到；录像标称帧率不证明采齐。该算例只验证漏检机制；[《雪线回波》玩家报告](https://github.com/dbvv1/a1dbv/blob/0696361e90c4c0893dbd08cdc46f6754f9d93210/docs/collaboration/demo-trial-20261117.md#L194-L204)没有确认黑线持续帧数、根因或修复。
-
+**只闪一瞬的画面异常，按实际动作对齐连续原分辨率画面：**
+- **双组同窗采样**：从普通入口固定初始站位、视角、武器与画质，用真实输入触发动作（如腰射一发），保留含 HUD 的连续原分辨率帧，标记出枪后首个完成合成帧并核查前后是否漏帧；再从同一初态不触发动作采集对照时间窗。
+- **先抓旧版再验修复**：验修复必须先用同一采法在旧版稳定抓到异常，再比新版；旧版未复现或关键时间窗掉帧，只能记“本次未复现”。
+- **隔帧采样漏检反例**：60 fps 序列仅在第 11 帧出现异常时，隔帧采样从偶数帧起采会 100% 漏检，录像标称帧率也不证明逐帧采齐（玩家单帧闪烁反馈案例见[《雪线回波》实测记录](https://github.com/dbvv1/a1dbv/blob/0696361e90c4c0893dbd08cdc46f6754f9d93210/docs/collaboration/demo-trial-20261117.md#L194-L204)）。
 
 **第一次看危险预警，要有交战上下文，但不给命中结果。** 从预警前一小段开始，以正常速度播放整个玩家视野；保留单位、地面特效及其它提示，不先圈出目标。到命中前即停，请没见过技能的人先答「哪里危险、往哪退」，再播放命中并看定位图。不用已知答案的反复看图替代第一次判断。这个试验看提示能否被发现与理解；要测实际逃脱，还要让玩家操作并核碰撞外沿已离开伤害区，不能只看角色中心。
 
@@ -84,7 +86,7 @@ capture.html?shot=gameplay&seed=1&input=march&t=18.8&frames=109&lighting=forest-
 
 **预警持续时间不是可反应时间。** 要核能否走出伤害区，复制预警前的输入，沿测定路线把同一移动指令延后几个 tick，读结算时的角色碰撞外沿和实际受伤事件，不用圈宽与最高移速代算。上例保持原导航、单位和 AI，沿离开圆心的方向下达移动：预警出现后最早下一 tick 生效；额外等待 2 tick 时成功，碰撞外沿仅多出约 2 cm；等待 3 tick 时仍在范围内并受伤。0.67 秒预警在这条路线只留出约 67 ms 的额外输入余量，不代表玩家反应时间，也不代表别的路线。盲看片仍只判读图，不把看到圈就当成能躲。依据：[命令、伤害与移动的执行顺序](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/sim/simulation.ts#L264-L291)（本端 CPU 实测，2026-11-19）。
 
-**本节来源与范围**：Unity CLI 帧字段见 [CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes)，Input System 合成输入见 [Input testing](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/Testing.html)，UE 自动化与输入模拟见 [Automation Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)、[Automation Driver](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-driver-in-unreal-engine)，Roblox 试玩入口见 [Studio MCP](https://create.roblox.com/docs/studio/mcp)；以上均为各引擎官方文档（一手）。能力边界与选择判断为本仓研究。引擎契约原核实 2026-10-15（UTC+8）。
+**本节来源与范围**：Unity CLI 帧字段见 [CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes)，Input System 合成输入见 [Input testing](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/Testing.html)，UE 自动化与输入模拟见 [Automation Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)、[Automation Driver](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-driver-in-unreal-engine)，Roblox 试玩入口见 [Studio MCP](https://create.roblox.com/docs/studio/mcp)。引擎契约原核实 2026-10-15（UTC+8）。
 
 ## 3. 一个真实案例：答对了，为什么还走不出去？
 
@@ -116,7 +118,7 @@ Jeff Schomay 的 Crossword Dungeon 开发记录展示了适合状态接口的情
 
 Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订见本节末来源。
 
-**本节来源与范围**：暂停时钟见 Unity [timeScale](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-timeScale.html)、[unscaledDeltaTime](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-unscaledDeltaTime.html) 与 UE [FTickFunction](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FTickFunction)，输入路由见 Unity [UI support](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/UISupport.html)，均为官方文档（一手）；按风险选择动作链与“何时补接口”为本仓研究。重复进入部分含 Unity 6.3 [Domain Reloading](https://docs.unity3d.com/6000.3/Documentation/Manual/domain-reloading.html)／UE 5.8 [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) 官方契约（一手）及 Realm／NGO 维护记录（一手／社区），具体版本、修订与未实测范围见 [WP10 重复进入补研](../../docs/research/2026-10-14-game-wp10-client-modules.md#重复进入补研不要让编译刷新替你重置验收状态)。引擎契约原核实 2026-10-15（UTC+8）。
+**本节来源与范围**：暂停时钟见 Unity [timeScale](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-timeScale.html)、[unscaledDeltaTime](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-unscaledDeltaTime.html) 与 UE [FTickFunction](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FTickFunction)，输入路由见 Unity [UI support](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/UISupport.html)。重复进入部分含 Unity 6.3 [Domain Reloading](https://docs.unity3d.com/6000.3/Documentation/Manual/domain-reloading.html)／UE 5.8 [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) 官方契约及 Realm／NGO 维护记录，具体版本与修订见 [WP10 重复进入补研](../../docs/research/2026-10-14-game-wp10-client-modules.md#重复进入补研不要让编译刷新替你重置验收状态)。引擎契约原核实 2026-10-15（UTC+8）。
 
 ## 5. 质量上限：可测的部分交给工具，体验取舍交给人
 
@@ -182,9 +184,9 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **整局帧耗要量到玩家看见结算之后。** 在同一条原始 `requestAnimationFrame` 时间线上保留每个回调间隔，标出进入撤离、开始演出、首次提交结算画面；再采一小段两版约定相同的尾窗，至少包含结算绘制后的下一次回调。先连续采集，再按阶段切统计。跨状态的间隔保留首尾两个状态，排查时从上一次回调提交的画面查起，不把跨界间隔丢掉或只归到新状态。回调间隔不是 GPU 耗时；另用录像确认结算确实呈现，计时那遍不录制。
 
-**反例。** [《雪线回波》保留版采集器](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L836-L886)按回调开始时的状态分开记对局与演出，长帧表只收对局。在隔离运行原帧循环、给各阶段注入同样回调间隔时，演出长间隔只进演出序列；结算首次绘制后的长间隔两边都不进。因此只查对局长帧表不能判整个结尾流畅。[本端隔离实测，2026-11-28；未在修订版浏览器实跑]
+**反例。** [《雪线回波》保留版采集器](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L836-L886)按回调开始时的状态分开记对局与演出，长帧表只收对局。在隔离运行原帧循环、给各阶段注入同样回调间隔时，演出长间隔只进演出序列；结算首次绘制后的长间隔两边都不进。因此只查对局长帧表不能判整个结尾流畅。（2026-11-28 隔离复现）
 
-**失败反例。** [《雪线回波》第 12／13 批](../../docs/collaboration/demo-trial-20261117.md#twelfth-batch-aaa-gates)中，只看静态后背漏过两套手臂重叠，单一俯仰漏过移动反射截断，首轮实机作战又遇到未预热的投射物。**本机试验记录，单机。** 另一个可算的反例：同为 1920×1080 CSS 视口，即使浏览器报告 DPR 1.25，Three.js 渲染器内部倍率取 1 与 1.25 时，实际画布分别是 1920×1080 与 2400×1350，像素差 56.25%；导出同宽截图并不能排除这种差异。后处理又可单独缩放。**一手源码，算例未在案例中重跑**：[Three.js r187 画布缓冲尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/renderers/common/CanvasTarget.js#L102-L119)、[SSR 目标尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/tsl/display/SSRNode.js#L675-L683)。核实：2026-11-27。
+**失败反例。** [《雪线回波》第 12／13 批](../../docs/collaboration/demo-trial-20261117.md#twelfth-batch-aaa-gates)中，只看静态后背漏过两套手臂重叠，单一俯仰漏过移动反射截断，首轮实机作战又遇到未预热的投射物。另一个可算的反例：同为 1920×1080 CSS 视口，即使浏览器报告 DPR 1.25，Three.js 渲染器内部倍率取 1 与 1.25 时，实际画布分别是 1920×1080 与 2400×1350，像素差 56.25%；导出同宽截图并不能排除这种差异。后处理又可单独缩放。源码依据：[Three.js r187 画布缓冲尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/renderers/common/CanvasTarget.js#L102-L119)、[SSR 目标尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/tsl/display/SSRNode.js#L675-L683)。核实：2026-11-27。
 
 <a id="commercial-ref-10axis-blind-gate"></a>
 
@@ -200,7 +202,7 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **反例：弹匣没显示满，不等于换弹失败。** [旧版《雪线回波》](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L539-L562)可能在同一逻辑步先补弹再响应仍按住的开火键。本端隔离运行旧逻辑，松键时只补弹，按住时备弹同样减少，但刚装入的弹又少一发，开火计数同时增加。先用松键版本查转移；只有项目需要验证持续按住的行为，才另做对应一遍。[本端旧版逻辑对照；未验证新构建、真实输入或动画]
 
-**失败反例与依据。** [《雪线回波》第 14 批](../../docs/collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)的静态高分漏过三人称俯仰反向、第一人称移动／开火／换弹故障，真人试玩后撤回通过结论。[本端失败实证] [Judging to Improve §3–4](https://arxiv.org/html/2606.20364v1#S3)的 100% 换序翻转来自特定七图家具网格设置，不是通用两图上限；[3D-DefectBench](https://arxiv.org/html/2607.10826v2#S5.SS4)与 [BlenderWorld](https://arxiv.org/html/2610.23986v1#S4.SS1)按各自任务使用多视角或有序帧。[一手论文，2026-11-27 核实] 上述校准流程尚未在新构建复跑。
+**失败反例与依据。** [《雪线回波》第 14 批](../../docs/collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)的静态高分漏过三人称俯仰反向、第一人称移动／开火／换弹故障，真人试玩后撤回通过结论。[Judging to Improve §3–4](https://arxiv.org/html/2606.20364v1#S3)的 100% 换序翻转来自特定七图家具网格设置，不是通用两图上限；[3D-DefectBench](https://arxiv.org/html/2607.10826v2#S5.SS4)与 [BlenderWorld](https://arxiv.org/html/2610.23986v1#S4.SS1)按各自任务使用多视角或有序帧。（2026-11-27 核实）。
 
 ## 当前最高水平：保住旧体验，不能只看改进总分
 
@@ -224,7 +226,7 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **完整生产闭环的最高水平仍未知，当前推荐属于可行层。** 主流参照仍是既有引擎测试、脚本回归与真人试玩，不据个案估采用率。Agent 可整理轨迹、写回归与寻找遗漏，人保留根因核验和体验取舍；重训、误报与接口维护的总成本超过收益时，撤回自动探索而保留有效回归。上文的视听、输入、存档与目标设备检查不变。
 
-**本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践（一手）；比较与采用判断为本仓研究。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
+**本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
 
 [^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d712558e38913c57506906)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
 

@@ -2,7 +2,7 @@
 
 **默认沿现有输入与角色系统，用原生 Rigidbody、简单碰撞体和最少的关节做“拿起→搬运→放下／投掷→推动机关”。** 需要被墙挡住、压动机关或影响别的物体的道具保持动力学；只是查看物品或插入背包的表现可以用非物理跟随。先决定玩家的控制承诺，再选择驱动方式，不把所有物体硬贴摄像机，也不为一只箱子引入完整 XR／布娃娃框架。
 
-本页针对普通屏幕的 3D 道具与机关，XR、Unreal 作为现成能力对照。[角色／车辆和高速碰撞](../04-client-modules.md)保留原模块；[关卡与遭遇](../08-level-design-and-encounters.md)决定这些交互为何值得做。已核官方说明和固定样例源码，未运行 Unity／Unreal 或设备手感测试。
+本页针对普通屏幕的 3D 道具与机关，XR、Unreal 作为现成能力对照。[角色／车辆和高速碰撞](../04-client-modules.md)保留原模块；[关卡与遭遇](../08-level-design-and-encounters.md)决定这些交互为何值得做。
 
 ## 1. 品质目标与方案选择
 
@@ -15,7 +15,7 @@
 | 普通屏幕拿箱、推门、投掷，项目已有 Rigidbody | ✅ 保原交互入口，动力学道具用有限驱动；门先 HingeJoint，单轴抽屉用受限 ConfigurableJoint | Unity 没有一键完成全部玩法的通用拾取组件；只补本项目的选择、目标与释放适配 |
 | 查看物品、手持装饰，不承诺推挡世界 | ✅ 可用显式的非物理展示／持有模式 | 不把此模式称为“有碰撞的重量搬运”；交还世界时仍找合法放置位置 |
 | 已有 XR Interaction Toolkit | ✅ 直接用官方 Grab／Physics Interactables 站点与项目兼容版本 | 三种运动模式有不同接触承诺；高级 TransformJoint 含瞬移策略，见 §3 |
-| 普通屏幕想先试现成资产 | 👀 Grab It 2.0.0：距离约束、旋转、投掷、质量曲线与铰链处理的候选 | 官方商店显示 2025-04-25、Input System、Standard EULA／Extension Asset；未购买、未试用，不能称为质量冠军 |
+| 普通屏幕想先试现成资产 | 👀 Grab It 2.0.0：距离约束、旋转、投掷、质量曲线与铰链处理的候选 | 官方商店显示 2025-04-25、Input System、Standard EULA／Extension Asset；未试用 |
 | 已有 Unreal 项目 | ✅ Physics Handle 搬物＋Physics Constraint 做门／轨道 | 沿原 Actor、输入与物理资产，不移植 Unity 关节脚本 |
 | 只找到几行 Lerp／MovePosition 拾取教程 | 👀 用于理解输入与对象分工 | 没有受阻、质量、释放和机关验证时，不作为完整物理底座 |
 

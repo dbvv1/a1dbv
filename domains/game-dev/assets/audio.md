@@ -40,11 +40,14 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 脚步选声先信接触事件的表面与介质结果，不再只按 x/z 重查地面积水覆盖它；否则上层干金属可能发出下层水声。正常地面、高低重叠和查询失败的原代码反例见[共享接触结果](materials.md#web-scene-recipe)。
 
-**替换脚步音效，先核音库格式，再走同一地面两步。** 同名 WAV 能解码，不等于符合播放器的切片规则。如果原播放器从一条音频里随机取片段，沿用现有槽宽，至少保留一个完整槽；不合格时在选片前走已有回退。从正常入口在同一表面连续踏两次，检查两次偏移有限且在素材范围内、无异常，再试听音色与轮换。反例：《雪线回波》封存版每槽 0.5 秒，读取 0.49 秒；给原选择函数喂入 0.4 秒的假解码数据，第一步从 0 秒排程，第二步偏移为 `NaN`。0.5 秒正对照两次均为 0，1 秒在两个槽之间轮换，取到文件但解码尚未完成或失败时，走原合成回退；封存版取文件返回 404 会在启动阶段中止。0.5 秒是本例格式，不是脚步时长规范。依据：[固定选择与回退](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/audio.js#L133-L184) · [启动取件](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L37-L50) · [Web Audio 起播](https://www.w3.org/TR/webaudio-1.0/#dom-audiobuffersourcenode-start) · [Web IDL 对无效偏移的限制](https://webidl.spec.whatwg.org/#es-double)。[本端实测] 2026-11-25，假音频输出；未试听，不代表原素材有误。
+**替换脚步音效，先核音库槽宽格式，再在同一地面连走两步：**
+- **切片前置校验**：同名 WAV 能解码不代表满足播放器切片规则；按槽随机取片的播放器须校验总时长至少含一个完整槽，不达标或解码未完成时在选片前直接走合成回退。
+- **两步偏移反例**：《雪线回波》封存版按 0.5 s 分槽（每次播 0.49 s），喂入 0.4 s 音频时第一步从 0 s 起播，第二步偏移即算出 `NaN` 抛错；喂入 0.5 s／1.0 s 对照则正常固定或双槽轮换（封存版若启动取件 404 还会直接中断初始化）。
+- **依据**（2026-11-25 核实）：[固定选择与回退](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/audio.js#L133-L184) · [启动取件](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L37-L50) · [Web Audio 起播](https://www.w3.org/TR/webaudio-1.0/#dom-audiobuffersourcenode-start) · [Web IDL 对无效偏移的限制](https://webidl.spec.whatwg.org/#es-double)。
 
 失败反例：把总线压缩器或“无削波”当成听感通过。限制峰值仍可能让环境遮住换弹、让 UI 随暂停消失，或使旧声在恢复后补播。分别验正确事件、暂停／重开生命周期、响度／削波与真实试听；未做的保留未验。
 
-**工具：** 浏览器原生 `AudioContext`／`GainNode`／`DynamicsCompressorNode` 足够实现基础分流与增益，沿现有合法样本和混音映射，不为试此机制迁移中间件。[MDN GainNode 创建与增益](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/createGain)给出接口；源码参照为 [Saltline 音频实际实现](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L5928)和 [Evensong 音频模块](https://evensong-phi.vercel.app/src/audio/audio.js)。核实 2026-11-12；只读源码，未试听、未作三案采用或成本收益结论。
+**工具：** 浏览器原生 `AudioContext`／`GainNode`／`DynamicsCompressorNode` 足够实现基础分流与增益，沿现有合法样本和混音映射，不为试此机制迁移中间件。[MDN GainNode 创建与增益](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/createGain)给出接口；源码参照为 [Saltline 音频实际实现](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html#L5928)和 [Evensong 音频模块](https://evensong-phi.vercel.app/src/audio/audio.js)。（2026-11-12 核源码）。
 
 **让装饰声让出播放资格，不只让出音量。** 同一渲染回调可追赶多个模拟 tick，共用一个音频时钟。若可选出手声写入普通声的 25 ms 限流，即使更轻或同帧排序更低，下一 tick 的命中也可能消失。做法：装饰声不占普通起播／待播预算，但仍计入全局声部上限，满时先撤装饰声；同一回调中普通反馈优先。把新声源的对照加进现有假 `AudioContext` 夹具，再跑 `npm test -- tests/client/audio-critical.test.ts`，核对开关前后命中／护盾的 `source.start` 时刻，并对紧邻重叠录段用 `ffmpeg -i pair.wav -af ebur128=peak=true -f null -` 检查峰值。[原慢帧反例及运行边界](https://github.com/dbvv1/MOBA-Like/blob/79bdb57439d2ca3e49c6560271d4a598999f5ac5/docs/audio-critical.md)。本地候选的指定事件、模拟音频时钟和离线片段已核；不是原生设备播放、整局混音或试听验收。
 
@@ -66,7 +69,7 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 **做法：** 给每个压低请求存来源、深度和结束时刻；结束或取消时只释放自己的请求。用音频时钟在请求变化和最近到期时重算活动请求的最大深度；先保持当前增益，再平滑过渡。例如弱压低 5 秒，中途插入强压低 1 秒，强提示结束应回到弱压低而非直接放回原音量。切场／重开清旧请求，暂停仍保留界面反馈。若游戏明确只需要单一独占焦点，用一个请求即可，不必加混音框架。
 
-**失败反例：** 单个「当前深度＋结束时间」不能表达独立重叠：[Evensong 音频模块](https://evensong-phi.vercel.app/src/audio/audio.js)的 `duck` 会忽略更短的弱请求，延长较长的弱请求时沿用原深度；若先弱后强且强者更短，会用强者的结束时刻安排直接恢复。取固定源码的原 `duck` 与 `hold`，用替身增益节点记录调度：弱请求从第 10 秒到 15 秒，强请求从 11 秒到 12 秒，原实现于第 12 秒安排目标增益 1。只确认请求与参数调度，不等于成品出现听感问题；未运行 Web Audio 或试听。核实于 2026-11-13，源 SHA-256 同下。
+**失败反例：** 单个「当前深度＋结束时间」不能表达独立重叠：[Evensong 音频模块](https://evensong-phi.vercel.app/src/audio/audio.js)的 `duck` 会忽略更短的弱请求，延长较长的弱请求时沿用原深度；若先弱后强且强者更短，会用强者的结束时刻安排直接恢复。取固定源码的原 `duck` 与 `hold`，用替身增益节点记录调度：弱请求从第 10 秒到 15 秒，强请求从 11 秒到 12 秒，原实现于第 12 秒安排目标增益 1。核实于 2026-11-13，源 SHA-256 同下。
 
 **可用工具：** 从本案已有音频测试入口，用假音频时钟重放「弱长→强短」「强长→弱短」「取消强请求仍保留弱请求」「全清后恢复」四组；对真实混音录一段重叠事件，再用 `ffmpeg -hide_banner -i mix.wav -af 'ebur128=peak=true' -f null -` 核输出、用耳朵核关键提示是否被盖住。压低的是背景，不是关键提示自身。
 
@@ -113,7 +116,7 @@ ffmpeg -hide_banner -i mix.wav -af 'ebur128=peak=true' -f null -
 
 ## 当前最高水平
 
-**先保住合格声音，再按缺口换供给或组织方式。** 下表覆盖整页选择，不把单音质量、成曲偏好或编辑接口当作完整游戏音频管线胜负。近期生成上限分别参考独立短音横评、YuE2 固定版本的成曲／符号编辑（2026-10-22核实）、Eleven v4 2026-09 同句偏好；音乐与语音的独立编辑研究限制“改对目标就保住其余”的推断。制作参照采用 Fretless、Cairn 等具名作者实践，旧作品只支持仍适用的具体机制。[一手／研究；证据、日期和完整边界见 WP6]
+**先保住合格声音，再按缺口换供给或组织方式。** 下表覆盖整页选择，不把单音质量、成曲偏好或编辑接口当作完整游戏音频管线胜负。近期生成上限分别参考独立短音横评、YuE2 固定版本的成曲／符号编辑（2026-10-22核实）、Eleven v4 2026-09 同句偏好；音乐与语音的独立编辑研究限制“改对目标就保住其余”的推断。制作参照采用 Fretless、Cairn 等具名作者实践，旧作品只支持仍适用的具体机制。
 
 | 主要选择 | 领先替代与比较依据 | 决定与撤回条件 |
 |---|---|---|
@@ -145,7 +148,7 @@ AI可核逐件来源、事件映射、缺口及脚本处理；瓶颈是声音身
 
 ## 可复制制作起点：短样本与现有程序声混合
 
-**✅ 通用短反馈先做一条可修改的资产链：保留许可源与处理配方，只把选中的运行片接到真实事件；已有合适的合成层继续用。** Star-Rush已做到源资产、规格二改、加载打包及轻碰事件运行，可作为实现起点；最终混音听感仍未验收。[一手／研究；[固定源件与接收说明][rail-source]、[WP6证据](../../../docs/research/2026-10-14-game-wp6-audio.md#制作回流短样本与程序声混合)]
+**✅ 通用短反馈先做一条可修改的资产链：保留许可源与处理配方，只把选中的运行片接到真实事件；已有合适的合成层继续用。** Star-Rush已做到源资产、规格二改、加载打包及轻碰事件运行，可作为实现起点；最终混音听感仍未验收。（见[固定源件与接收说明][rail-source]、[WP6 证据](../../../docs/research/2026-10-14-game-wp6-audio.md#制作回流短样本与程序声混合)）
 
 ```mermaid
 flowchart LR
@@ -246,7 +249,7 @@ Eleven Music 普通计划要求单游戏累计净收入 <US$50万、开发／发
 
 Suno 公开年付的 Pro／Premier 分别限 20／60 首下载每月，不能当生成次数；免费档无商用权。本地也计算力、挑选和维护。Eleven Music 若需无损 WAV 或 192kbps MP3，先核主体资格，再按附表 Pro 或更高的合格计划核预算；Starter／Creator 的下载权不满足该格式要求。
 
-👀 已在 Unity 内做少量环境音原型时，可比较 Text to Sound；2026-10-14 已复核 Assistant **2.20.0-pre.2** 的[生成](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-generate-prompt.html)与[编辑文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-edit.html)，Loop 仍仅重复播放，不保证无缝循环。生产授权及版本前提见 [WP9 §8](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)，不因版本更新改变成套资源／jsfxr 优先顺序。[一手／研究：文档复核，未运行引擎]
+👀 已在 Unity 内做少量环境音原型时，可比较 Text to Sound；2026-10-14 已复核 Assistant **2.20.0-pre.2** 的[生成](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-generate-prompt.html)与[编辑文档](https://docs.unity3d.com/Packages/com.unity.ai.assistant@2.20/manual/Sound/sound-edit.html)，Loop 仍仅重复播放，不保证无缝循环。生产授权及版本前提见 [WP9 §8](../../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)，不因版本更新改变成套资源／jsfxr 优先顺序。
 
 ## 音效：单事件比整段声音更适合交互
 
@@ -254,7 +257,7 @@ Suno 公开年付的 Pro／Premier 分别限 20／60 首下载每月，不能当
 
 **新增风格化状态，先分“固定含义”与“随机去重复”。** 合格声源可按状态选择固定变体，再在同一含义内少量变化；不要让随机音高决定本应稳定的提示。Pixel Wheels 为冰面滑行复用既有轮胎循环并固定变调，该次提交未改音频文件，代码进入已发布版本。它支持比较程序变体这条路线，不证明真实材质可任意互换或总成本更低；仍难辨、破坏声音性格时换许可素材／生成补缺。许可链、反例与验证边界见 [WP6 状态变体](../../../docs/research/2026-10-14-game-wp6-audio.md#状态变体补研固定含义与随机去重复分开)。
 
-**二改要大范围改速时，先选“改事件间隔”还是“改音高／音色”。** 有合格短音的机械撞击可按动作阶段重排，持续底声另管；连续发动机声可用兼容的怠速／行驶层随速度混合，再有限变调。[Factorio 的改造](https://factorio.com/blog/post/fff-396)及发布配置支持这一分工，不要求所有速度变化都拆层：固定低速且已合格的单循环、刻意用音高表达转速时可保留简单方案。[一手／研究] 短音须先可用，停机、改配方与切换预览还要防误触发，详见 [WP6 §3.5](../../../docs/research/2026-10-14-game-wp6-audio.md#35-机器改速改触发间隔还是改声音本身)。
+**二改要大范围改速时，先选“改事件间隔”还是“改音高／音色”。** 有合格短音的机械撞击可按动作阶段重排，持续底声另管；连续发动机声可用兼容的怠速／行驶层随速度混合，再有限变调。[Factorio 的改造](https://factorio.com/blog/post/fff-396)及发布配置支持这一分工，不要求所有速度变化都拆层：固定低速且已合格的单循环、刻意用音高表达转速时可保留简单方案。短音须先可用，停机、改配方与切换预览还要防误触发，详见 [WP6 §3.5](../../../docs/research/2026-10-14-game-wp6-audio.md#35-机器改速改触发间隔还是改声音本身)。
 
 jsfxr 适合 UI、奖励、伤害和街机电子音，不替代全部真实 Foley。第二次要求“保留辨识感、只缩短尾音”，改包络而非重新随机生成：固定源码的 mutate 会改多参数、包络参数与时长不是线性关系，噪声还调用 Math.random。保存参数不保证位级复现，应同时保存最终 WAV；需要确定性噪声时另行控制 PRNG 并验证。
 
@@ -278,9 +281,9 @@ SFX v2 接口当前允许 0.5–30 秒及 loop 参数；能力页与接口的最
 
 **新增强度状态，先核整套资源是否真的供得出对应版本。** 原曲已满足表达时可保留原曲与独立提示；强度变化本身重要时，比较已有相容普通／快版及各自循环点，承担多版本存储、调度与后续修改。不要默认程序变速能补齐缺版，无损音频也不等于可重编配工程；必须人工改编才成立时，换完整许可资源或收窄音乐状态。[SuperTuxKart 的成对供给、接入修订与回退撤除](../../../docs/research/2026-10-14-game-wp6-audio.md#成套配乐二改普通曲不自动供应强度版本)支持这项选择，但未证明其替换旧曲的制作动因或零手修创作闭环。
 
-**✅ 先定音乐跟随什么，再选切换时机。** 战斗强度需及时变化且已有对齐版本，可借 [FTL 作曲者所述](https://www.kgou.org/2013-10-06/composing-game-soundtracks-that-move-faster-than-light)的同步播放、交叉淡化；无兼容层则保留完整片段与明确转场。[一手／研究] 远程查看或区域边缘频繁往返时，按玩法选择角色处境或当前关注区域，再考虑等状态稳定／合适乐句才切。Factorio 的[历史选项及使用者回执](https://forums.factorio.com/119140)说明即时跟随视图也可能打断音乐，不支持一律跟随角色坐标。[一手／研究] 节拍对齐不保证和声相容，延后切换也可能滞后于处境；取消过期请求、暂停恢复与二改验收见 [WP6 音乐切换补研](../../../docs/research/2026-10-14-game-wp6-audio.md#音乐切换补研精确播放之前先选状态与时机)。
+**✅ 先定音乐跟随什么，再选切换时机。** 战斗强度需及时变化且已有对齐版本，可借 [FTL 作曲者所述](https://www.kgou.org/2013-10-06/composing-game-soundtracks-that-move-faster-than-light)的同步播放、交叉淡化；无兼容层则保留完整片段与明确转场。远程查看或区域边缘频繁往返时，按玩法选择角色处境或当前关注区域，再考虑等状态稳定／合适乐句才切。Factorio 的[历史选项及使用者回执](https://forums.factorio.com/119140)说明即时跟随视图也可能打断音乐，不支持一律跟随角色坐标。节拍对齐不保证和声相容，延后切换也可能滞后于处境；取消过期请求、暂停恢复与二改验收见 [WP6 音乐切换补研](../../../docs/research/2026-10-14-game-wp6-audio.md#音乐切换补研精确播放之前先选状态与时机)。
 
-**🧪 声音要把模拟事件组织成音乐时，先选“只跟随玩法”还是“允许共同调度”。** 不缺曲目却缺整体节律，继续补循环未必解决：Mini Metro 曾为此改乘客生成、上下车时序，音频参数也会改变模拟。只有这种相互约束确属目标体验、且允许改规则与重验平衡时才考虑；否则保持玩法时序，音乐按状态／密度响应，不强求每件事都落拍。代价包括事件队列、改速与暂停、性能和关卡平衡，不只是合成音色；关键命中／危险反馈仍不得为音乐延迟。作者后来在 Mini Motorways 收紧了这类耦合，不能把“更同步”当普遍更好。[同作品改造、公开参数及撤回依据](../../../docs/research/2026-10-14-game-wp6-audio.md#音乐与模拟补研共同调度不是免费音效层)。[一手／研究；未实测]
+**🧪 声音要把模拟事件组织成音乐时，先选“只跟随玩法”还是“允许共同调度”。** 不缺曲目却缺整体节律，继续补循环未必解决：Mini Metro 曾为此改乘客生成、上下车时序，音频参数也会改变模拟。只有这种相互约束确属目标体验、且允许改规则与重验平衡时才考虑；否则保持玩法时序，音乐按状态／密度响应，不强求每件事都落拍。代价包括事件队列、改速与暂停、性能和关卡平衡，不只是合成音色；关键命中／危险反馈仍不得为音乐延迟。作者后来在 Mini Motorways 收紧了这类耦合，不能把“更同步”当普遍更好。[同作品改造、公开参数及撤回依据](../../../docs/research/2026-10-14-game-wp6-audio.md#音乐与模拟补研共同调度不是免费音效层)。
 
 Unity 的[PlayScheduled](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/AudioSource.PlayScheduled.html)基于 dspTime 安排开播、支持预缓冲；[TransitionToSnapshots](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Audio.AudioMixer.TransitionToSnapshots.html)做混音状态过渡。Unreal 对应先用 [Quartz](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-quartz-in-unreal-engine) 的 Clock／Play Quantized 提前安排拍点。两者都不会替你找正确乐句；Update／Tick 中提前提交调度可以，等到拍点才发普通 Play 不等价，混音淡变也不自动对齐节拍。采样级音频调度不使游戏线程回调、输入判定或设备输出变成零延迟。
 
@@ -337,13 +340,13 @@ flowchart LR
 1. **固化源件与可回改源。** 先存母版（WAV／FLAC、采样率、位深、来源与许可），剪辑不覆盖源文件；原探索曲若有原 DAW 工程／谱源，单独留档，不把 Remiqora 派生工程当原曲源。Remiqora 的 clip 编辑是非破坏性的，但项目**没有自动保存**，必须显式 Save，关闭未保存页面会警告；安装时选的模型／项目目录之后不能移动（数据库存绝对路径）。第三方录音的输入权利另核，模型训练数据声明不等于你的素材清权。
 2. **定拍点、调性、乐句和循环。** 项目 BPM 要手动核对：自动检测只读开头 30 秒，是简单检测器，复杂材料可能错。调性可选 24 个 key，留空则不传；**arranger 请求固定 4/4**，非 4/4 要先决定改段落或换工具。循环区用时间标尺设，上下文最长 600 秒；lego 可用整曲或循环区，结果放在同一区域起点。
 3. **限定新增层职责。** 从 drums／bass／guitar／keyboard／synth／strings／brass／woodwinds／percussion／fx／vocals／backing_vocals 选一类，描述写“补什么、别盖什么”。旧轨仍是主体，新层只承担战斗进入、强度或收尾需要的增量，不做整曲重生成。
-4. **候选生产。** lego 需要 ACE-Step **base**（约 4.8GB；turbo 不支持，源码按模型 `supported_task_types` 过滤）；XL base 可选（约 20GB，README 要求 16GB 以上卡）。一次 2–4 个变体，各落独立轨，**旧轨不会自动静音**（只有 repaint／continue／cover 会在区间内压住原轨）。送给模型的上下文含轨音量、clip 淡入淡出和 warp（跳过 muted／MIDI clip），**不含效果器、不理会 mute／solo**，并峰归一化到 0.9，所以模型听到的不是最终混音。候选可能是上下文的“重渲染复制”；源码用 Pearson 相关启发式（阈值 0.3，观察到复制约 0.75–0.96）优先把低相关候选设为可听，都不低于阈值时仍用第一个；这只是筛选提示，不是相容或零串音证明。上游 ACE-Step #1088 有用户报告 lego／complete 不加乐器或输出混乱，2026-05 因不活跃自动关闭，没有修复回执。[一手：固定源码；社区：单例 issue]
+4. **候选生产。** lego 需要 ACE-Step **base**（约 4.8GB；turbo 不支持，源码按模型 `supported_task_types` 过滤）；XL base 可选（约 20GB，README 要求 16GB 以上卡）。一次 2–4 个变体，各落独立轨，**旧轨不会自动静音**（只有 repaint／continue／cover 会在区间内压住原轨）。送给模型的上下文含轨音量、clip 淡入淡出和 warp（跳过 muted／MIDI clip），**不含效果器、不理会 mute／solo**，并峰归一化到 0.9，所以模型听到的不是最终混音。候选可能是上下文的“重渲染复制”；源码用 Pearson 相关启发式（阈值 0.3，观察到复制约 0.75–0.96）优先把低相关候选设为可听，都不低于阈值时仍用第一个；这只是筛选提示，不是相容或零串音证明。上游 ACE-Step #1088 有用户报告 lego／complete 不加乐器或输出混乱，2026-05 因不活跃自动关闭，没有修复回执。
 5. **同旧轨听选与峰值。** 在 Remiqora 里逐个 mute／solo 候选，和原轨一起播（lego 从区域起点播）；先听是否真的补缺、是否盖住原轨旋律或危险提示，再看峰值和动态余量。不要用相关分数、波形或“有 2–4 个候选”代替试听；只留一个进入编配，其余留库跟踪，丢弃的候选在下一次保存时清理。
-6. **保存作者工程与派生文件。** 作者工程是 Remiqora 服务器里的项目，不是导出的 WAV；候选 WAV 只支持音频级剪辑、淡化、warp 和混音，不是 MIDI／可逐音符重编配源，改音符或配器要重新生成或另走谱源编辑。交给 Reaper／Bitwig／Studio One／Cubase 时，导出 `stems + Reaper .RPP` 或 `.dawproject`：可听轨从 0:00 起、同长、同采样率，**轨音量／pan／效果已烘进 WAV，master 为中性**；RPP／DAWproject 只带 tempo、4/4、轨名／颜色、DAWproject 的基础 mute／pan／volume 和 WAV 引用，**不带效果链、自动化或 MIDI**（MIDI 在导出时被渲染成音频）。它是可继续混音的派生交接，不是能在任意 DAW 恢复全部参数的完整作者工程；导出按测得的效果器延迟回移，仍要在目标 DAW 核起点与循环。首版与二改各存一份项目／导出，不覆盖母版。[一手：固定源码]
+6. **保存作者工程与派生文件。** 作者工程是 Remiqora 服务器里的项目，不是导出的 WAV；候选 WAV 只支持音频级剪辑、淡化、warp 和混音，不是 MIDI／可逐音符重编配源，改音符或配器要重新生成或另走谱源编辑。交给 Reaper／Bitwig／Studio One／Cubase 时，导出 `stems + Reaper .RPP` 或 `.dawproject`：可听轨从 0:00 起、同长、同采样率，**轨音量／pan／效果已烘进 WAV，master 为中性**；RPP／DAWproject 只带 tempo、4/4、轨名／颜色、DAWproject 的基础 mute／pan／volume 和 WAV 引用，**不带效果链、自动化或 MIDI**（MIDI 在导出时被渲染成音频）。它是可继续混音的派生交接，不是能在任意 DAW 恢复全部参数的完整作者工程；导出按测得的效果器延迟回移，仍要在目标 DAW 核起点与循环。首版与二改各存一份项目／导出，不覆盖母版。
 7. **按已有音乐状态接入。** 沿用本页已有的出场密度与切换默认（FTL 交叉淡化、SuperTuxKart 成对版本、稳定窗口），不另开一套：探索曲按原逻辑继续，战斗层作为独立 clip／lane 在进入时淡入、退出时淡出或按乐句切；脚本只引用逻辑 ID 和映射表，不写死文件名。切点落在乐句边界，过期请求取消，关键反馈不等拍点；复验旧轨未停、重叠峰值、循环相位和暂停恢复。
 8. **二改：先分参数，再决定是否重抽。** 可参数化的是战斗层音量／pan／EQ／压缩／淡入淡出、clip 裁到 8 小节、循环区、保留哪个候选、状态阈值／交叉时长、哪层在哪个状态发声。必须重新候选并试听的是换轨道类别或角色、换上下文轨或段落、改调性／BPM／拍号、需要现有候选裁不出的新进入／收尾素材，以及要改原录音本身（本路线前提是不改原录音）。16→8 小节若只是缩短战斗层，按乐句边界裁切加短淡出即可；若要求重新生成 8 小节版本，重跑 lego／repaint 并重新试听。**不要声称导出边界自动落在拍点**：区域以秒为单位，循环点要自己核采样。
 
-**采用条件与成本。** Remiqora 0.3.0 是预发布（作者声明会有破坏性变更、bug 和粗糙处；安装包未签名，Windows SmartScreen／macOS Gatekeeper 会拦）；首次安装约 18GB，lego 另需 base 约 4.8GB，XL base 约 20GB，全装约 60GB；Windows 需 RTX 20 系以上与 580+ 驱动，作者在 RTX 4080 16GB 上测过，macOS 走 Apple Silicon；本地运行、无内置认证，只放可信网络。补丁维护另计：ACE-Step 固定在 `ca1e85f` 打取消任务等小补丁，audio.cpp 的 `dev` 分支会漂移，安装脚本的 pin 已经需要过一次 bump。[一手：固定 README／补丁说明]
+**采用条件与成本。** Remiqora 0.3.0 是预发布（作者声明会有破坏性变更、bug 和粗糙处；安装包未签名，Windows SmartScreen／macOS Gatekeeper 会拦）；首次安装约 18GB，lego 另需 base 约 4.8GB，XL base 约 20GB，全装约 60GB；Windows 需 RTX 20 系以上与 580+ 驱动，作者在 RTX 4080 16GB 上测过，macOS 走 Apple Silicon；本地运行、无内置认证，只放可信网络。补丁维护另计：ACE-Step 固定在 `ca1e85f` 打取消任务等小补丁，audio.cpp 的 `dev` 分支会漂移，安装脚本的 pin 已经需要过一次 bump。
 
 **许可链按“代码／权重／输入／输出”分开。** Remiqora 代码 MIT；ACE-Step 代码 MIT，Remiqora README 称其权重 MIT、允许商用输出。本页沿用 WP6 已核的 turbo 包与 XL-turbo 卡，后者明确商用输出；但 lego 目标 base／XL base 权重卡本轮因 Hugging Face TLS 拒绝未直读，实际采用／发行前须按目标 checkpoint 核定，未核定前不列为已清权的发行默认。YuE2-3B 权重是 CC BY-NC 4.0，不能商用，audio.cpp 的 Apache-2.0 只覆盖代码；后续 0.4.2 README 新增的 Stable Audio 3 走 Community License（注册、年收入低于 US$1M）加 Gemma 条款，提示助手 Qwen3.5 只写文本，与 0.3.0 不是同一受检版本，不能混用。输入录音的权利单独核；输出跟随实际生成模型的许可，不由 Remiqora 的 MIT 覆盖。
 
@@ -353,7 +356,7 @@ flowchart LR
 
 **✅ 需定位、跨场景复用的游戏台词默认保留干声母版，混响／距离留给引擎；固定广播才比较烘入效果。** Eleven 新增效果不加请求费，但不能因此丢弃干声；换场景或补句不合时退回引擎处理。其立体声效果还拒绝部分 PCM 等输出，见[接入限制](../../../docs/research/2026-10-14-game-wp6-audio.md#27-p9接入选择效果烘入与固定视频)。
 
-**文本已承担完整信息时，先判是否需要可理解的配音。** 风格允许拟声对白，可比较纯文本、已合格的许可短音／程序音色与完整配音；把角色声源和停顿、情绪、收尾分开，改句长先改节奏，不默认重生整句。现成随机播放已足够就停，具体收尾或转换受限才补结构。[Celeste 与 Springbound 的制作取舍](../../../docs/research/2026-10-14-game-wp6-audio.md#拟声对白补研声源与讲话节奏分别修改)支持这种拆分，但两例均含人工制作，不能据此承诺零手修达到同等质量。[一手] 缺少合格拟声源或声音干扰阅读时退回纯文本／有限提示；必须通过语音听懂内容或依赖台词表演时走配音路线。 不把提示音自动当角色表演。
+**文本已承担完整信息时，先判是否需要可理解的配音。** 风格允许拟声对白，可比较纯文本、已合格的许可短音／程序音色与完整配音；把角色声源和停顿、情绪、收尾分开，改句长先改节奏，不默认重生整句。现成随机播放已足够就停，具体收尾或转换受限才补结构。[Celeste 与 Springbound 的制作取舍](../../../docs/research/2026-10-14-game-wp6-audio.md#拟声对白补研声源与讲话节奏分别修改)支持这种拆分，但两例均含人工制作，不能据此承诺零手修达到同等质量。缺少合格拟声源或声音干扰阅读时退回纯文本／有限提示；必须通过语音听懂内容或依赖台词表演时走配音路线。不把提示音自动当角色表演。
 
 **✅ 台词 ID 稳定，但生成和验收单位按表演连续性决定。** 独立战斗喊话／提示可只换一句；连续对白先替换改动句并连同前后句试听，接不上时重做最短完整表演段，不能因文本只改一词就承诺只需修一词，也不默认全角色换版。文本、角色、语言、发音表、生成参数与最终音频一起保存。
 

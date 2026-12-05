@@ -43,7 +43,7 @@ unity build --target StandaloneWindows64 --output-path ./Build/Game.exe --format
 - 配置 Claude Code 时，如果已经启用的插件里有同样的 `unity mcp` 服务器，它会提示并跳过，避免**重复注册**。
 - `unity bug mcp`（等同于 `unity mcp configure --server issue-tracker`）：把 **Unity Issue Tracker** 接给 AI，让它在你报 bug 之前先查是不是已知问题。
 
-**已知的坑（官方 Skill 原文 [一手]）**：
+**已知的坑（官方 Skill 原文）**：
 | 坑 | 处理 |
 |---|---|
 | **Safe Mode**：项目有编译错误时编辑器以 Safe Mode 启动，Pipeline 包不加载，CLI 连不上；`unity recompile` 退出码为 7 | 运行 `unity pipeline list` 确认；从 Editor.log 过滤出 `error CS####`，修正源码后重启 |

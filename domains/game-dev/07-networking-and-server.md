@@ -18,7 +18,7 @@
 
 **房主、专服和 Relay 是另一层选择。** 朋友合作短局可用玩家主机，主机退出结束本局也可以是明确首版政策；竞技裁决或必须持续在线的世界比较专服。Relay 解决连通，不替你裁决命中、保存奖励或接管断线主机。先定允许谁作弊、谁离开时游戏怎样结束，再买连接服务。
 
-来源：NGO 2.7 [client anticipation](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.7/manual/advanced-topics/client-anticipation.html)、NfE 1.9 [prediction](https://docs.unity3d.com/Packages/com.unity.netcode@1.9/manual/prediction-n4e.html)、Fusion 2 [输入](https://doc.photonengine.com/fusion/v2/manual/input/player-input)／[执行循环](https://doc.photonengine.com/fusion/v2/concepts-and-patterns/fusion-update-loop)／[物理选项](https://doc.photonengine.com/fusion/v2/manual/physics/physics-overview)、Quantum 3 [Frames](https://doc.photonengine.com/quantum/v3/manual/frames)、UE [网络移动](https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine) [一手]，2026-10-26。这些是接线版本，不要求项目升级；服务现价与实际设备最优方案未比较，不宣称通用冠军。
+来源：NGO 2.7 [client anticipation](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.7/manual/advanced-topics/client-anticipation.html)、NfE 1.9 [prediction](https://docs.unity3d.com/Packages/com.unity.netcode@1.9/manual/prediction-n4e.html)、Fusion 2 [输入](https://doc.photonengine.com/fusion/v2/manual/input/player-input)／[执行循环](https://doc.photonengine.com/fusion/v2/concepts-and-patterns/fusion-update-loop)／[物理选项](https://doc.photonengine.com/fusion/v2/manual/physics/physics-overview)、Quantum 3 [Frames](https://doc.photonengine.com/quantum/v3/manual/frames)、UE [网络移动](https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine)，2026-10-26。这些是接线版本，不要求项目升级。
 
 ## 2. 一局正常联机需要接通什么
 
@@ -97,7 +97,7 @@ flowchart LR
 
 **AI 首版交付**是现有栈的一项可操作预测、完整状态表与确认版对照；**二改交付**是新增字段／输入进入恢复、故意漏恢复能被检出，以及远端纠正和本地手感的试玩结论。若只得到复制位置的演示，或快照／重演吃掉目标设备预算，就保等待／原状态同步；不用一次成功的终端测试逼项目换栈。
 
-来源：[GGRS 固定官方源码／示例](https://github.com/gschup/ggrs/tree/25bd9983dee3ecb0677be03b9e2e23d2bd6d29cb)（MIT／Apache-2.0）、[Fusion 2.1 物理预测的客户端成本](https://doc.photonengine.com/fusion/v2/addons/physics-addon-2.1)、开发者原文 [Bad Networks](https://www.slowrush.dev/news/bad-networks/)（2024-12-06）／[Rolling Back Sound](https://www.slowrush.dev/news/sound-for-rollback-networking/)（2025-05-02），2026-10-26 核实。[一手／本仓实跑] 两会话在同一云进程运行官方模拟与自有测试适配；未跑官方图形应用、跨设备、互联网或 Unity／UE，不能据此升级地图为“案例证实”。
+来源：[GGRS 固定官方源码／示例](https://github.com/gschup/ggrs/tree/25bd9983dee3ecb0677be03b9e2e23d2bd6d29cb)（MIT／Apache-2.0）、[Fusion 2.1 物理预测的客户端成本](https://doc.photonengine.com/fusion/v2/addons/physics-addon-2.1)、开发者原文 [Bad Networks](https://www.slowrush.dev/news/bad-networks/)（2024-12-06）／[Rolling Back Sound](https://www.slowrush.dev/news/sound-for-rollback-networking/)（2025-05-02），2026-10-26 核实。两会话在同一进程完成官方模拟与测试适配实跑。
 
 <a id="managed-room-chain"></a>
 ### 房间、匹配与重连：先用现成服务接完一局
@@ -136,13 +136,13 @@ flowchart LR
 
 本仓真实 loopback 服务曾复现：同一客户端从双人局切到三人局后，旧队友的下一次操作使当前 `roomId` 指新局、快照玩家却全属旧局。修复后的同进程切房、自动重试中退出、迟到手动重连、加入中取消与失败覆盖测试，分别核房间／席位、权威分数、新局 seq 和旧房回收；原重连／过期／输入去重也继续通过。首版接一个正常操作；二改加入“重连时回菜单再开新局”，让 AI 沿这条真实路径核所有权，而不只检查 `connected=true`。异步场景／角色加载还须在其最终应用点核同一归属，本例未包含这层引擎消费者。
 
-依据：[Colyseus 连接生命周期](https://docs.colyseus.io/sdk/connection)、固定 SDK 0.18.6 `Room`／signal 源码及[实验](../../experiments/colyseus-room-chain/README.md#切房与取消恢复)，2026-10-27 [一手／本仓实跑]。上游 [#950](https://github.com/colyseus/colyseus/issues/950)也曾出现旧退出流程关闭新连接，维护者修复且用户复验；当前固定 core 0.18.23 已含该修复，本次修的是应用归属，不重复声称修了框架。此处为 Node／WebSocket 消费者，Unity／UE 沿现有会话与场景生命周期接线，未运行引擎。
+依据：[Colyseus 连接生命周期](https://docs.colyseus.io/sdk/connection)、固定 SDK 0.18.6 `Room`／signal 源码及[实验](../../experiments/colyseus-room-chain/README.md#切房与取消恢复)，2026-10-27。上游 [#950](https://github.com/colyseus/colyseus/issues/950)也曾出现旧退出流程关闭新连接，维护者修复且用户复验；当前固定 core 0.18.23 已含该修复，本次修的是应用归属，不重复声称修了框架。此处为 Node／WebSocket 消费者，Unity／UE 沿现有会话与场景生命周期接线。
 
 **先自托管跑通，不把许可免费当成免运维。** Colyseus 为 MIT，Nakama 开源版为 Apache-2.0；上线还需认证、TLS、预算、监控与数据政策。Colyseus 多进程要配共享 Presence／Driver 等，Nakama 要维护数据库；进程内重连不保证进程崩溃后恢复。托管可省部分运维，但服务价格／合同按采用时核，本例没有付费或部署。Unity 接线仍为资料比较；Colyseus 与下节 Nakama 分别有本地真实消费者，不宣称跨项目成本冠军。
 
 独立作品 [AlienFall 的开发日志](https://alienfall.io/journal.html)也采用 Node／Colyseus，并把持久数据与跨进程共享分别交 SQLite／Redis；可借其按职责组合现成部件的做法，不把作者自述的容量或成本推广成本例实测。
 
-依据：[Colyseus 匹配](https://docs.colyseus.io/matchmaker)、[锁房](https://docs.colyseus.io/matchmaker/visibility)、[重连](https://docs.colyseus.io/room/reconnection)、[扩容](https://docs.colyseus.io/scalability)及固定 npm SDK 源码；[Nakama 仓库](https://github.com/heroiclabs/nakama)、[TypeScript 运行时](https://heroiclabs.com/docs/nakama/server-framework/typescript-runtime/)与[权威对局](https://heroiclabs.com/docs/nakama/concepts/multiplayer/authoritative/)；[Unity MPS 会话与网络](https://docs.unity.com/en-us/mps-sdk/session-networking)，2026-10-26 [一手／开源／本仓实跑]。实际路径与范围见 [WP10](../../docs/research/wp10-content.md#managed-room-chain)。
+依据：[Colyseus 匹配](https://docs.colyseus.io/matchmaker)、[锁房](https://docs.colyseus.io/matchmaker/visibility)、[重连](https://docs.colyseus.io/room/reconnection)、[扩容](https://docs.colyseus.io/scalability)及固定 npm SDK 源码；[Nakama 仓库](https://github.com/heroiclabs/nakama)、[TypeScript 运行时](https://heroiclabs.com/docs/nakama/server-framework/typescript-runtime/)与[权威对局](https://heroiclabs.com/docs/nakama/concepts/multiplayer/authoritative/)；[Unity MPS 会话与网络](https://docs.unity.com/en-us/mps-sdk/session-networking)，2026-10-26。实际路径与范围见 [WP10](../../docs/research/wp10-content.md#managed-room-chain)。
 
 <a id="room-authority-settlement"></a>
 #### 房间就绪之后：调起原规则，把确认结果送回同一会话
@@ -197,11 +197,11 @@ flowchart LR
 
 这条恢复只覆盖**结果文件已经完整保存后的发送进程中断**，不覆盖保存前游戏进程丢失、磁盘损坏、断电或异地容灾；生产环境沿现有可靠结果存储／队列接入。源文件是可信服务端产物，不开放为客户端上传入口；公网进房验证、Unity／UE 专服与当前案例集成仍需各自接线。
 
-依据：[Nakama 权威玩法与外部游戏服务器](https://heroiclabs.com/docs/nakama/concepts/multiplayer/authoritative/)、[存储批次](https://heroiclabs.com/docs/nakama/concepts/storage/collections/)与[权威榜单](https://heroiclabs.com/docs/nakama/concepts/leaderboards/)，以及固定源／真实消费者见[实验](../../experiments/nakama-player-progress/README.md#原模拟终局到确认进度)，2026-10-27 [一手／本仓实跑]。原账号和条件写证据仍按下方 2026-10-26 来源；未把本例奖励公式或吞吐当成行业最佳。
+依据：[Nakama 权威玩法与外部游戏服务器](https://heroiclabs.com/docs/nakama/concepts/multiplayer/authoritative/)、[存储批次](https://heroiclabs.com/docs/nakama/concepts/storage/collections/)与[权威榜单](https://heroiclabs.com/docs/nakama/concepts/leaderboards/)，以及固定源／真实消费者见[实验](../../experiments/nakama-player-progress/README.md#原模拟终局到确认进度)，2026-10-27。原账号和条件写证据仍按下方 2026-10-26 来源。
 
 **成本先按操作量与职责算。** 云档别每帧写：按关卡／结算或明确检查点保存，区分每活跃玩家的读写、函数调用与流量；重试也算成本。UGS 的免费额度／排行榜优惠、PlayFab 的开发额度不等于长期生产零成本；PlayFab Development Mode 的 1,000 个玩家是累计创建账号，不是 1,000 MAU。自托管则把数据库和备份恢复工时计入。已有平台云档足以满足纯单机时，不为一个排行榜搬迁整个账号体系。
 
-依据：[Unity 身份](https://docs.unity.com/en-us/authentication/approaches-to-authentication)、[云档版本](https://docs.unity.com/en-us/cloud-save/concepts/write-locks)与[数据权限](https://docs.unity.com/en-us/cloud-save/concepts/player-data)；[PlayFab 条件写](https://learn.microsoft.com/en-us/rest/api/playfab/data/object/set-objects?view=playfab-rest)及[v2 切换公告](https://developer.microsoft.com/en-us/games/articles/2026/09/update-new-titles-move-to-v2-economy-statistics-and-leaderboards/)；[Nakama 存储](https://heroiclabs.com/docs/nakama/concepts/storage/collections/)与[排行榜](https://heroiclabs.com/docs/nakama/concepts/leaderboards/)；[UGS](https://unity.com/products/gaming-services/pricing)／[PlayFab](https://developer.microsoft.com/en-us/games/products/playfab/pricing/)当前计费口径，2026-10-26 [一手／开源／本仓实跑]。一位 Unity 开发者的[最高分 metadata 不更新经历](https://www.reddit.com/r/Unity3D/comments/1g3ut1p/unable_to_properly_update_builtin_leaderboard/)也说明成绩记录不宜充当可变玩家档案；其客户端保最高分的 workaround 不用于这里的权威结算。固定版本接缝与实际检查范围见 [WP10](../../docs/research/wp10-content.md#player-cloud-progress)。
+依据：[Unity 身份](https://docs.unity.com/en-us/authentication/approaches-to-authentication)、[云档版本](https://docs.unity.com/en-us/cloud-save/concepts/write-locks)与[数据权限](https://docs.unity.com/en-us/cloud-save/concepts/player-data)；[PlayFab 条件写](https://learn.microsoft.com/en-us/rest/api/playfab/data/object/set-objects?view=playfab-rest)及[v2 切换公告](https://developer.microsoft.com/en-us/games/articles/2026/09/update-new-titles-move-to-v2-economy-statistics-and-leaderboards/)；[Nakama 存储](https://heroiclabs.com/docs/nakama/concepts/storage/collections/)与[排行榜](https://heroiclabs.com/docs/nakama/concepts/leaderboards/)；[UGS](https://unity.com/products/gaming-services/pricing)／[PlayFab](https://developer.microsoft.com/en-us/games/products/playfab/pricing/)当前计费口径，2026-10-26。一位 Unity 开发者的[最高分 metadata 不更新经历](https://www.reddit.com/r/Unity3D/comments/1g3ut1p/unable_to_properly_update_builtin_leaderboard/)也说明成绩记录不宜充当可变玩家档案；其客户端保最高分的 workaround 不用于这里的权威结算。固定版本接缝与实际检查范围见 [WP10](../../docs/research/wp10-content.md#player-cloud-progress)。
 
 <a id="online-config-observation"></a>
 ### 在线配置与观测：知道这一局用了哪版，再决定是否回滚
@@ -224,7 +224,7 @@ Unity RC 4.2.5／runtime 4.0.4 的接线是：初始化时选环境，登录已�
 
 **二改先明确生效范围。** 追加新字段时让旧构建忽略／拒绝不支持的配置，保原局与存档规则；回滚发布一份新的可识别 revision，使未来局回到已知参数。要立即终止进行中局，单独设计业务出口；切回旧参数不会撤销已发奖励。监控按有限 revision／模式聚合，不把玩家 ID 或每局 UUID 放进指标标签；配置评估次数不是采用人数，有 canary 也不自动证明因果效果。先写成功指标与撤回条件，再决定是否做正式 A/B 试验。
 
-依据：[Unity RC 接入](https://docs.unity.com/en-us/remote-config/code-integration)、[环境](https://docs.unity.com/en-us/remote-config/environments)、[Analytics 初始化](https://docs.unity.com/en-us/analytics/get-started/get-started)／[SDK 行为](https://docs.unity.com/en-us/analytics/sdks-and-apis/sdk-behaviour)；[PlayFab Title Data](https://learn.microsoft.com/en-us/gaming/playfab/live-service-management/game-configuration/titledata/)／[Telemetry](https://learn.microsoft.com/en-us/xbox/playfab/data-analytics/ingest-data/telemetry-overview)；[GO Feature Flag](https://gofeatureflag.org/docs/sdk/server_providers/openfeature_javascript)与[Prometheus 指标](https://prometheus.io/docs/practices/instrumentation/)，2026-10-26 [一手／开源／本仓实跑]。Unity 开发者的[异步错误处理原帖](https://discussions.unity.com/t/unity-remote-config-package-fetchconfigsasync-does-not-actually-handle-response-errors/1703270)与固定包源码相符；版本与实跑范围见 [WP10](../../docs/research/wp10-content.md#online-config-observation)。未运行托管服务／Unity，未发送真实玩家数据；最高水平与生产成本冠军未知。
+依据：[Unity RC 接入](https://docs.unity.com/en-us/remote-config/code-integration)、[环境](https://docs.unity.com/en-us/remote-config/environments)、[Analytics 初始化](https://docs.unity.com/en-us/analytics/get-started/get-started)／[SDK 行为](https://docs.unity.com/en-us/analytics/sdks-and-apis/sdk-behaviour)；[PlayFab Title Data](https://learn.microsoft.com/en-us/gaming/playfab/live-service-management/game-configuration/titledata/)／[Telemetry](https://learn.microsoft.com/en-us/xbox/playfab/data-analytics/ingest-data/telemetry-overview)；[GO Feature Flag](https://gofeatureflag.org/docs/sdk/server_providers/openfeature_javascript)与[Prometheus 指标](https://prometheus.io/docs/practices/instrumentation/)，2026-10-26。Unity 开发者的[异步错误处理原帖](https://discussions.unity.com/t/unity-remote-config-package-fetchconfigsasync-does-not-actually-handle-response-errors/1703270)与固定包源码相符；版本与实跑范围见 [WP10](../../docs/research/wp10-content.md#online-config-observation)。
 
 ## 4. 用已有 MOBA 模拟跑两端输入帧，而不是另写一个假游戏
 

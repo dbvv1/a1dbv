@@ -20,7 +20,7 @@
 
 **付费库能减少重复 UI 工作，不替代项目内容模型。** Odin 当前区分 Personal 与 Enterprise、按使用 Editor 的人员计席位；官方说明有永久回退许可，不能照社区争论写成所有人都必须订阅。先在一条实际创作链比较“多快找到并改对、能否预览效果、是否减少回游戏的次数”，再决定买库；只显示几个字段，原生即可。
 
-依据：Unity [自定义 Inspector](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-HowTo-CreateCustomInspector.html)／[窗口示例](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-HowTo-CreateEditorWindow.html)；[Alchemy 固定源码](https://github.com/annulusgames/Alchemy/tree/164f9d485d34efc99cda3e99cbf557b1baa810bf)；[Tri 2.0 预览](https://github.com/codewriter-packages/Tri-Inspector/tree/80038223a6c09651e9ab49d9964498a71c0ef3ca)／[1.x 固定源码](https://github.com/codewriter-packages/Tri-Inspector/tree/d75c4dac2e449bc19b5313ce741bd496fca7c123)；[Odin 许可与定价说明](https://odininspector.com/pricing)，2026-10-26 核实。候选均未试用，不声称跨项目效率冠军。
+依据：Unity [自定义 Inspector](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-HowTo-CreateCustomInspector.html)／[窗口示例](https://docs.unity3d.com/6000.0/Documentation/Manual/UIE-HowTo-CreateEditorWindow.html)；[Alchemy 固定源码](https://github.com/annulusgames/Alchemy/tree/164f9d485d34efc99cda3e99cbf557b1baa810bf)；[Tri 2.0 预览](https://github.com/codewriter-packages/Tri-Inspector/tree/80038223a6c09651e9ab49d9964498a71c0ef3ca)／[1.x 固定源码](https://github.com/codewriter-packages/Tri-Inspector/tree/d75c4dac2e449bc19b5313ce741bd496fca7c123)；[Odin 许可与定价说明](https://odininspector.com/pricing)，2026-10-26 核实。候选插件均未试用。
 
 ## 2. 首版交付：从一个遭遇定义做到可重复比较
 
@@ -56,7 +56,7 @@ flowchart LR
 
 ## 3. 怎么接：先绑定已有数据，再加派生视图
 
-**用 Unity 的 SerializedObject／SerializedProperty 维护可编辑字段，预览只读同一份已确认数据。** 普通绑定的 `PropertyField` 沿 Inspector 即时序列化编辑；图中的“明确应用”只针对批量生成／放置计划，不要求为普通字段另造草稿系统，磁盘保存另论。 自定义 Inspector 的 `CreateInspectorGUI` 返回视觉树后会做隐式绑定；`PropertyField` 绑定现有字段，嵌套的重复结构用 PropertyDrawer。独立窗口选到新资产时则要按该窗口的绑定流程切换 SerializedObject，不把 Inspector 的自动绑定规则照搬过去。
+**用 Unity 的 SerializedObject／SerializedProperty 维护可编辑字段，预览只读同一份已确认数据。** 普通绑定的 `PropertyField` 沿 Inspector 即时序列化编辑；图中的“明确应用”只针对批量生成／放置计划，不要求为普通字段另造草稿系统，磁盘保存另论。自定义 Inspector 的 `CreateInspectorGUI` 返回视觉树后会做隐式绑定；`PropertyField` 绑定现有字段，嵌套的重复结构用 PropertyDrawer。独立窗口选到新资产时则要按该窗口的绑定流程切换 SerializedObject，不把 Inspector 的自动绑定规则照搬过去。
 
 从官方样例借三块就够：`create-a-custom-inspector` 的 UXML／Inspector／PropertyDrawer；`bind-to-list` 的序列化列表；`create-a-custom-editor-window-with-CSharp` 的双栏选择与预览。**先核当前引擎版本对应的例子。** 固定官方仓库 HEAD 已用 `AssetDatabase.SourceSearchQuery`／`SearchAsync`，Unity 6.0 版窗口手册仍用 `FindAssets`；不能把最新 GitHub 片段直接称为 6.0 可编译代码。
 
@@ -95,7 +95,7 @@ Unity 6.6 的官方 Editor Tools 指南展示了自定义窗口承载工具上�
 
 首版任务可以直接写成：
 
-> 在原项目为一种遭遇定义补编辑入口：能选择敌人、调整数量和入场间隔，看到总量／时间摘要，定位场景出生区，并用原玩法启动器试跑当前定义。沿现有序列化格式和 Prefab，不引入新存储；借原生 Inspector、UI Toolkit 或项目已装属性库。交付正常作者路径、一次保存重开、一次 Undo／Redo、一个错误定位，以及实际试玩读到修改值的证据。引擎未运行时只交研究／待执行清单，不报通过。
+> 在原项目为一种遭遇定义补编辑入口：能选择敌人、调整数量和入场间隔，看到总量／时间摘要，定位场景出生区，并用原玩法启动器试跑当前定义。沿现有序列化格式和 Prefab，不引入新存储；借原生 Inspector、UI Toolkit 或项目已装属性库。交付正常作者路径、一次保存重开、一次 Undo／Redo、一个错误定位，以及实际试玩读到修改值的证据。未连入编辑器实跑时只交待执行清单，不报通过。
 
 **第二次需求增加“同一遭遇的简单／困难两档，并新增一名远程敌人”。** 先沿原配置机制表达差异：默认组成共享，只覆盖确需改变的数量／间隔或阵容；明确当前编辑基础定义还是档位覆盖。预览与试玩要选择同一档位，旧定义没有档位数据时仍能按原默认加载。远程敌人增加射程预览和出生朝向，而不是给所有旧近战资产补一堆无意义必填字段。
 

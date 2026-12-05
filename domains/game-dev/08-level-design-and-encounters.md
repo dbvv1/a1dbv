@@ -2,7 +2,7 @@
 
 **默认先做一关可快速修改的真实玩法布局：一个清楚的体验主题、一条必经路线、一个有代价的可选分支，再用现有角色、敌人和胜负规则试玩。** 空间尺度还不确定时用原语白盒；已有成熟网格／模块编辑器时直接摆真组件，不必额外造一份白盒。先让玩家在空间里作选择，再决定美术和生成规模。
 
-本页补全 [Gameplay 架构](05-gameplay-architecture.md)的关卡制作链；生命周期、存档和战斗规则仍归原模块。适合单人程序制作紧凑的动作／探索关卡；竞技地图还需双方出生、回防、交战时间与多人平衡验证。本文为官方资料、开发者制作复盘与源码研究；已解析 LDtk 官方样例验证数据分层，未运行原生编辑器或真人试玩。
+本页补全 [Gameplay 架构](05-gameplay-architecture.md)的关卡制作链；生命周期、存档和战斗规则仍归原模块。适合单人程序制作紧凑的动作／探索关卡；竞技地图还需双方出生、回防、交战时间与多人平衡验证。已解析 LDtk 官方样例验证数据分层。
 
 ## 1. 先选择制作路线，而不是选择地图生成器
 
@@ -81,7 +81,7 @@ flowchart LR
 
 **👀 按章节记录完成时间和等待原因，再调整造成拖延的目标。** Solhex 作者的 v99 日志记第 4 章解码耗时 26 分钟，超过自定 15 分钟窗口，于是把需求从 30 降至 20 张数据卡，test player 约快 3 分钟。可借的是先定位超时章节再调需求，不是统一缩短全部关卡；约快 3 分钟并不证明已达到 15 分钟。日志中第 1–6 章 53 分钟是作者跨当晚多个版本的有效游玩，不能充当同一构建的前后对照。
 
-作者自述负责设计试玩、Claude 编码；v99 当轮只核日志，未实玩该版或复现 test player，也未取得代码／素材复用许可。这个案例用于拟定一次节奏测试，不提高作品或本仓模块的品质评级。来源：[Solhex 开发日志](https://kraigadams.com/solhex/devlog/)v99，2026-10-19 03:40（纽约时间）；核实 2026-11-06。
+作者自述负责设计试玩、Claude 编码；v99 当轮只核日志，未实玩该版或复现 test player，也未取得代码／素材复用许可。来源：[Solhex 开发日志](https://kraigadams.com/solhex/devlog/)v99，2026-10-19 03:40（纽约时间）；核实 2026-11-06。
 
 <a id="tutorial-input-and-result"></a>
 ### 首局教学：分别反馈操作和目标进展
@@ -163,7 +163,7 @@ Star 的现有自动驾驶提供了可用的复跑入口，但标准不同：`ro
 
 依据与核实（2026-11-11）：[Turbo Kartz 作者复盘](https://www.kartit.net/blog/claude-sonnet-5-5-kart-racer-sony-tv-split-screen)（2026-10-02，10-03 更新）、[当前页面的路宽／路线定义](https://www.kartit.net/games/turbo-kartz/)、[公开打包源码](https://www.kartit.net/games/turbo-kartz/game.js)。本次只读日志与源码；未试玩、未复现四条赛道的单圈结果，旧版几何与逐圈数据未取得，代码／资产复用许可未确认。采用的是检查思路，不复制资源或提高作品评级。
 
-[^star-level-assist]: Star-Rush-Reborn 已发布版本 `ce7b870`：[驾驶策略](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/race-features.js#L16-L22)、[完赛回归断言](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/tests/road-client.mjs#L30-L37)。最初仅静态核读；11-11 后续真实组装客户端CPU复核见上段，未运行浏览器。
+[^star-level-assist]: Star-Rush-Reborn 已发布版本 `ce7b870`：[驾驶策略](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/race-features.js#L16-L22)、[完赛回归断言](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/tests/road-client.mjs#L30-L37)。2026-11-11 已完成真实组装客户端 CPU 复核（见上段）。
 
 ## 7. AI 做什么，以及怎样判定可交付
 

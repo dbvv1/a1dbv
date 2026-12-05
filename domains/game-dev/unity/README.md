@@ -2,7 +2,7 @@
 
 > 上级目录：[游戏开发分支](../README.md)（AI 与游戏开发的结合全景、引擎接入对比、验证与试玩、游戏中的生成式 AI）。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
 
-## 一页纸推荐（2026-10）
+## 一页纸推荐（2026-12）
 
 **先沿用项目已有的编译、测试和编辑器入口；现有入口能完成当前任务，就不增加接口。** Claude Code / Codex 按同一条边界选择。
 
@@ -10,13 +10,13 @@
 |---|---|
 | 只改 C#，已有编译和测试脚本 | ✅ 沿用现有命令；已有 `.sln` + dotnet 可做快速检查，最终仍以 Unity 编译和相关测试为准，不为此先装 MCP 或 LSP |
 | 修改场景、Prefab、导入设置或资产引用 | ✅ 使用已经配置的 Editor 脚本、CLI 或 MCP；先确认目标工程与工具能力，再经 Editor API 修改并回读结果 |
-| 确实缺少操作运行中编辑器的入口 | 🧪 Unity 6.0 LTS+ 可评估官方 CLI/Pipeline：能可靠执行 shell 就直接调用，需要 MCP 的客户端再选 `unity mcp`；Unity 2021.3 / 2022 LTS 先沿用兼容脚本，确有缺口才评估社区 MCP |
+| 确实缺少操作运行中编辑器的入口 | ✅ Unity 6.0+ 优先采用官方 [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) + `com.unity.pipeline`（2026-11-17 正式 1.0 GA，承诺 `1.x` 兼容，支持阻塞弹窗检测／应答、`unity open --until-ready`、`unity build --target`），需要 MCP 的客户端再走 `unity mcp`；Unity 2021.3 / 2022 LTS 先沿用兼容脚本，确有缺口再评估社区 MCP |
 | 现有搜索、编译诊断不足以定位跨文件符号或引用 | 🧪 再评估 C# LSP；它不代替 Unity 编译、序列化和运行时验证 |
 | 想复用本目录模板 | 🧪 只合并适用的项目规则、已审阅脚本和检查；填写现有入口，删去不适用的命令。保留项目安全限制，不把整套 Skill、reviewer、Hook 或插件当作前置条件 |
 
 没有安全的资产操作入口时报告具体缺口，不改写 YAML 绕过、不自行安装。插件选型见 [01 工具链](01-toolchain.md)，模板合并边界见 [templates](templates/README.md)。
 
-**依据**：[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)（一手）与[接口配置文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)（2026-10-15 核实）；采用判断为本仓经验。
+**依据**：[Unity CLI 1.0 发布公告](https://unity.com/the-unity-cli-1.0-is-here)（2026-12-05 核实）、[官方迁移说明](https://docs.unity.com/en-us/unity-cli/replace-mcp-server-unity-cli)与[接口配置文档走查](../../../docs/research/2026-10-14-game-wp13-agent-config.md#4-f1-复核入口必须按已配置能力分支)（2026-10-15 核实）。
 
 ## 三个最重要的认识
 
@@ -24,7 +24,7 @@
 2. **进入 Play 模式不等于验证通过。** 已配置 Unity CLI 且当前 Pipeline 提供帧字段时，用 `unity status --format json` 的 `frameCount` / `playerLoopTicking` 确认帧确实在推进，再读 Console、截图（[官方字段条件](https://github.com/Unity-Technologies/unity-agent-plugin/blob/cf6b2da24e424b0a60d560a57f39f676cb6f79f3/skills/unity-cli/references/integration-advanced.md#L580)）。字段缺失不等于停帧；缺失或没有 CLI 时，沿用已有带时间／帧进度的状态观测并核测试报告；无此类观测时标明运行状态未验证，不为一条命令强装 CLI。
 3. **Safe Mode 下不要反复重试编辑器连接。** 已有 CLI 因 Safe Mode 不可达时，先从项目允许读取的 Editor.log 中过滤 `error CS####`，或沿用现有编译入口定位源码错误；修正后按项目流程重启、复验。
 
-**依据**：Unity 官方 Skill 契约（一手）与项目排障经验。
+**依据**：Unity 官方 Skill 契约与项目排障实践。
 
 ## 文档索引
 

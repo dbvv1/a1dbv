@@ -60,7 +60,7 @@ Mixtape 开发者强调时间轴预览有助迭代；Dispatch 则选择预渲染
 
 **生成视频只给非交互、外观固定、分支少的短镜头：先验收参考图，再从一个主体、一个动作、一个镜头开始。** 固定奇观超出设备实时预算时，也可比较引擎离线渲染，不必每件资源都由模型生成。
 
-依据：[一手／研究] Sandfall、Mixtape、Dispatch 的机制与团队边界；[研究] 生成视频与离线渲染的适用条件，见 [WP7 §二](../../../docs/research/2026-10-14-game-wp7-video.md#二表达形式的实际取舍)；核实 2026-10-22。
+依据：Sandfall、Mixtape、Dispatch 的机制与团队边界；生成视频与离线渲染的适用条件，见 [WP7 §二](../../../docs/research/2026-10-14-game-wp7-video.md#二表达形式的实际取舍)；核实 2026-10-22。
 
 ## 三档怎么选：按交付条件，不看画质榜
 
@@ -82,7 +82,7 @@ Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接
 
 **先按零人工美术修补筛选路线，安排人工选片与整段审核；整套多角色、多语言、反复修改的稳定交付率仍未知，需要人工美术修补才能通过时就缩小过场。** Runway 默认条款允许输入／输出用于训练，Google 付费 API 仍有安全留存；保密素材不能仅凭“可商用”就上传。Sora 官方关闭日期已过，不作新生产默认。
 
-依据：[一手／研究] 许可、动态条件与整页收口见 [WP7 许可增量](../../../docs/research/2026-10-14-game-wp7-video.md#七许可增量模型自动化入口与导出分开)、[动态事实表](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)、[整页收口](../../../docs/research/2026-10-14-game-wp7-video.md#十二p95整页选择与前沿纠偏)；核实 2026-10-22。
+依据：许可、动态条件与整页收口见 [WP7 许可增量](../../../docs/research/2026-10-14-game-wp7-video.md#七许可增量模型自动化入口与导出分开)、[动态事实表](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)、[整页收口](../../../docs/research/2026-10-14-game-wp7-video.md#十二p95整页选择与前沿纠偏)；核实 2026-10-22。
 
 ## 渠道红线：Veo 预览到期，Kling／Seedance 只补对照
 
@@ -95,7 +95,7 @@ Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接
 
 **走 BytePlus／火山原厂路线前，先取得条款与地区正文；Kling 官网套餐金额也仍缺。** 这些缺口不能用托管平台价格、搜索摘要或品牌声誉补齐。完整采用边界与会改变推荐的反证见 [WP7](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)。
 
-依据：[一手／研究] [Veo 官方视频专页](https://ai.google.dev/gemini-api/docs/video)、[WP7 范围及成本边界](../../../docs/research/2026-10-14-game-wp7-video.md#google当前默认已不是只有-veo)及 Kling／Seedance 托管能力与许可条款；核实 2026-10-22。
+依据：[Veo 官方视频专页](https://ai.google.dev/gemini-api/docs/video)、[WP7 范围及成本边界](../../../docs/research/2026-10-14-game-wp7-video.md#google当前默认已不是只有-veo)及 Kling／Seedance 托管能力与许可条款；核实 2026-10-22。
 
 ## 制作起点：一段能回到游戏的开门揭示
 
@@ -113,7 +113,7 @@ Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接
 
 静态替代也按同一段叙事制作：已验收场景图分前景／背景层，轻微平移与淡变，配独立旁白和字幕，最后切回真实门。生成替代只考虑 B 镜中不含可变装备的固定奇观，不用一条漂亮宣传片替代 A、C 与实际世界的衔接。
 
-依据：[WP7 §二](../../../docs/research/2026-10-14-game-wp7-video.md#二表达形式的实际取舍)、Sandfall／Mixtape／Dispatch 既有制作证据；上述镜头与状态分工为 2026-10-25 [研究]设计；2026-10-26 的原创源与网页消费者见下方实作，Unity／UE 仍未验。
+依据：[WP7 §二](../../../docs/research/2026-10-14-game-wp7-video.md#二表达形式的实际取舍)、Sandfall／Mixtape／Dispatch 制作案例；原创源与网页消费者实作见下文（2026-10-26）。
 
 ### 在 Unity 中搭出能继续改的第一版
 
@@ -130,7 +130,7 @@ Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接
 
 Unreal 已有项目用 Level Sequence 的运行时绑定；当前文档的 Replaceable 可以编辑时用预览演员、运行时解析实际角色，适合保留装备差异。它仍需要镜头、场地与动作资源；Sandfall 逐场调整的成本也适用于此类复用。只有单纯按顺序切相机、没有对白／门演出时，简单镜头序列比完整时间轴更轻；不要为了“电影系统”自建通用编辑器。
 
-依据：[Timeline 源与实例](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/tl-overview.html)及[Director 时钟](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/playable-director.html)、[Cinemachine 与 Timeline](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/concept-timeline.html)及[接线步骤](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/setup-timeline.html)、[Unity 6.3 SetGenericBinding](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/setgenericbinding)、[UE Custom Binding](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-binding-in-sequencer) [一手]；接线顺序与所有权为[研究]，2026-10-25，仅文档核查。
+依据：[Timeline 源与实例](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/tl-overview.html)及[Director 时钟](https://docs.unity3d.com/Packages/com.unity.timeline@1.8/manual/playable-director.html)、[Cinemachine 与 Timeline](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/concept-timeline.html)及[接线步骤](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1/manual/setup-timeline.html)、[Unity 6.3 SetGenericBinding](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/playables/playabledirector/setgenericbinding)、[UE Custom Binding](https://dev.epicgames.com/documentation/en-us/unreal-engine/dynamic-binding-in-sequencer)；接线顺序与所有权，2026-10-25。
 
 ### 固定奇观：离线渲染怎样交成可修改资产
 
@@ -142,7 +142,7 @@ Unreal 已有项目用 Level Sequence 的运行时绑定；当前文档的 Repla
 
 成本不是零：实时路线主要付资产／接线／性能工时，离线路线另付渲染、序列存储、编码与发行体积；改变灯光或门结构要重渲受影响镜头。只有玩家可变外观从画面中排除、这笔固定成本小于实时预算代价时，才切到预渲染；否则保持实时或降低镜头规格。
 
-依据：[Recorder 5.1.7](https://docs.unity3d.com/Packages/com.unity.recorder@5.1/manual/index.html)、[UE Movie Render Pipeline](https://dev.epicgames.com/documentation/unreal-engine/movie-render-pipeline-in-unreal-engine) [一手]；交付分层与成本为[研究]，2026-10-25；平台编码与视觉效果未实测。
+依据：[Recorder 5.1.7](https://docs.unity3d.com/Packages/com.unity.recorder@5.1/manual/index.html)、[UE Movie Render Pipeline](https://dev.epicgames.com/documentation/unreal-engine/movie-render-pipeline-in-unreal-engine)；交付分层与成本，2026-10-25。
 
 ### 生成器在这条链里做什么
 
@@ -154,7 +154,7 @@ Unreal 已有项目用 Level Sequence 的运行时绑定；当前文档的 Repla
 
 给 AI coding 的实施材料应是**实际源结构＋镜头意图＋需要保留的关系**：让它生成绑定配置、资源缺失检查、字幕区间转换、渲染／编码清单与播放器适配，并要求说明改了哪些源。镜头审美、叙事节奏、身份连续性与听感仍由人审；不要让 Agent 根据一张截图宣告接触、口型或最终品质通过，也不要让其用虚构 API 代替现成 Timeline／VideoPlayer。
 
-依据：[WP7 固定 Wan／LTX 源码与模型修改接口](../../../docs/research/2026-10-14-game-wp7-video.md#三近期模型重要的是修改接口改变了什么)、[整页前沿比较](../../../docs/research/2026-10-14-game-wp7-video.md#十二p95整页选择与前沿纠偏) [一手／社区／研究]，复用 2026-10-22 及原注明日期证据；本节制作分工为 2026-10-25 [研究]，未生成。
+依据：[WP7 固定 Wan／LTX 源码与模型修改接口](../../../docs/research/2026-10-14-game-wp7-video.md#三近期模型重要的是修改接口改变了什么)、[整页前沿比较](../../../docs/research/2026-10-14-game-wp7-video.md#十二p95整页选择与前沿纠偏)，复用 2026-10-22 及原注明日期证据。
 
 ### 首版交付与第二次修改，按同一条链走
 
@@ -177,7 +177,7 @@ Unreal 已有项目用 Level Sequence 的运行时绑定；当前文档的 Repla
 
 第二版只把实时武器 0.75 改成 1.05、C 停留 5 秒改成 6.5 秒并换长字幕，固定 B 文件不变；真正改变 B 机位时才重渲它。这个分工比把当前演员和所有语言烧进整片更容易修改。源测试另改镜头位置并核网格／材质引用／门关键帧不变。480×270、12 fps 是小型灰盒验证预算，静音片没有验证旁白、口型或音画同步；原项目仍用上述 Timeline／Sequencer 接线，不能把网页通过当成引擎或最终设备通过。
 
-依据：交付与二改设计为 2026-10-25 [研究]，沿用前两节一手入口；原创源、真实媒体消费及范围见 [WP7 同例实证](../../../docs/research/2026-10-14-game-wp7-video.md#十三完整制作链源镜头与成片各自交付什么)，2026-10-26 [实测]。
+依据：交付与二改设计为 2026-10-25，沿用前两节一手入口；原创源、真实媒体消费及范围见 [WP7 同例实证](../../../docs/research/2026-10-14-game-wp7-video.md#十三完整制作链源镜头与成片各自交付什么)，2026-10-26。
 
 ## 多镜头：切点交剪辑，接续仍交人审
 
@@ -185,7 +185,7 @@ Unreal 已有项目用 Level Sequence 的运行时绑定；当前文档的 Repla
 
 需要 match cut（匹配剪辑）、遮挡转场或连续动作时，保留共同源场景、先核相邻镜头再扩整段；若只能靠逐帧修补接上，就撤回到引擎镜头或改镜头设计。AI 可整理镜头计划与合成参数，人仍决定表演、节奏和可接受接缝。
 
-依据：[一手／研究] CutCraft 的显式合成与连续性边界；[研究] match cut 与逐帧修补的撤回条件，见 [WP7 §十一](../../../docs/research/2026-10-14-game-wp7-video.md#离散控制改善内容连续性不自动改善)；核实 2026-10-22。
+依据：CutCraft 的显式合成与连续性边界；match cut 与逐帧修补的撤回条件，见 [WP7 §十一](../../../docs/research/2026-10-14-game-wp7-video.md#离散控制改善内容连续性不自动改善)；核实 2026-10-22。
 
 ## 修改接口：少重抽，不等于无损编辑
 
@@ -197,7 +197,7 @@ Aleph 2.0 先改关键帧，再传播到最长 30 秒、1080p 片段。同样 5 
 
 LTX 固定源码的 Retake 虽有时间窗，原片仍经 VAE 编码并整段解码；CLI 还将输出 fps 转为整数。要求窗外原片不动时，保存 master，程序拼接核准的新窗口，再查接缝和时基。**先按指定 SHA 的代码风险分析对待：实际像素、声音和时基要在目标项目另验。**
 
-依据：[一手／研究] OmniEdit-Bench、Omni 模式限制、Aleph 计价与 LTX 固定源码边界，见 [WP7 §三](../../../docs/research/2026-10-14-game-wp7-video.md#三近期模型重要的是修改接口改变了什么)；核实 2026-10-22。
+依据：OmniEdit-Bench、Omni 模式限制、Aleph 计价与 LTX 固定源码边界，见 [WP7 §三](../../../docs/research/2026-10-14-game-wp7-video.md#三近期模型重要的是修改接口改变了什么)；核实 2026-10-22。
 
 ## 连续性与本地化：画面、声音、状态分开生产
 
@@ -207,7 +207,7 @@ LTX 固定源码的 Retake 虽有时间窗，原片仍经 VAE 编码并整段解
 
 程序可改编码、裁切、加边、有限调色、字幕和音量；抓取接触、穿插、身份交换或跨镜头空间错误仍要回源修，补帧与放大也不修复错误语义。**把同 seed 当起点而不是保证：改词后旧动作要重验，零手修仍安排人工选片和整段审核。**
 
-依据：[一手／研究] Wan prompt 归档与 DubIt 长度边界；声音权利按音频专题单列；[研究] 程序处理与同 seed 的边界，见 [WP7 §三、§四](../../../docs/research/2026-10-14-game-wp7-video.md#四零人工美术修补的可接受边界)；核实 2026-10-22。
+依据：Wan prompt 归档与 DubIt 长度边界；声音权利按音频专题单列；程序处理与同 seed 的边界，见 [WP7 §三、§四](../../../docs/research/2026-10-14-game-wp7-video.md#四零人工美术修补的可接受边界)；核实 2026-10-22。
 
 ## 跳过、恢复与失败回退
 
@@ -228,7 +228,7 @@ Unity VideoPlayer 的 Prepare、seekCompleted、errorReceived 各有阶段语义
 
 非 Web 平台需要总线／效果控制时，把内嵌声音通过 `AudioSource` 路由到项目混音；Direct 直接送硬件，不能假定经过同一总线。**WebGL 不照抄这条接线**：Unity 6.3 文档说明其 `AudioSource` 模式除 mute 外的字段被忽略；应单独确定可用音量路径与平台验收，不能宣称已支持各声部音量。首版可使用同画面的语言发行片保持解码器内同步，作者源仍保独立分轨；真要外置对白，须为媒体和音频选共同时间基准并处理暂停／seek／重同步，不能在 `started` 回调中各自 `Play()` 就当长期同步已解决。
 
-依据：[一手] Unity VideoPlayer、Timeline Signal、Unreal Set Playback Position 的接口语义，以及 [Unity 6.3 prepareCompleted](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/video/videoplayer/preparecompleted)、[audioOutputMode](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/video/videoplayer/audiooutputmode)、[Direct](https://docs.unity.com/zh-cn/engine/6000.3/script-reference/unityengine/video/videoaudiooutputmode/direct)；[研究] 状态边界、混合段级推进与设备验收见 [WP7 §五](../../../docs/research/2026-10-14-game-wp7-video.md#五播放跳过与恢复状态属于游戏不属于影片)（2026-10-25 核文档契约）。
+依据：Unity VideoPlayer、Timeline Signal、Unreal Set Playback Position 的接口语义，以及 [Unity 6.3 prepareCompleted](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/video/videoplayer/preparecompleted)、[audioOutputMode](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/video/videoplayer/audiooutputmode)、[Direct](https://docs.unity.com/zh-cn/engine/6000.3/script-reference/unityengine/video/videoaudiooutputmode/direct)；状态边界、混合段级推进与设备验收见 [WP7 §五](../../../docs/research/2026-10-14-game-wp7-video.md#五播放跳过与恢复状态属于游戏不属于影片)（2026-10-25 核文档契约）。
 
 ## 预览筛选：何时真的省钱
 
@@ -238,7 +238,7 @@ Unity VideoPlayer 的 Prepare、seekCompleted、errorReceived 各有阶段语义
 
 低清先筛机位和站位；小字、脸部、产品细节在最终片重验。
 
-依据：[一手／研究] Runway API Seedance 2.5 历史费率与推导；[社区／研究] 低清筛选的作者经验与适用条件，见 [WP7 §十一](../../../docs/research/2026-10-14-game-wp7-video.md#预览筛选的费用边界)；核实 2026-10-22。
+依据：Runway API Seedance 2.5 历史费率与推导；低清筛选的作者经验与适用条件，见 [WP7 §十一](../../../docs/research/2026-10-14-game-wp7-video.md#预览筛选的费用边界)；核实 2026-10-22。
 
 ## 第二次修改后再决定采用
 
@@ -250,4 +250,4 @@ Unity VideoPlayer 的 Prepare、seekCompleted、errorReceived 各有阶段语义
 
 **先设费用／工时上限：达到上限，或必须人工美术修补才能通过，就缩小过场。**
 
-依据：[一手／研究] Runway 条款、输出链接与保留期限；[社区／研究] 第三方中转渠道故障记录；[研究] 最小对照与停止条件，见 [WP7 §六、§十二](../../../docs/research/2026-10-14-game-wp7-video.md#六第二次改动应怎样算账)；核实 2026-10-22。
+依据：Runway 条款、输出链接与保留期限；第三方中转渠道故障记录；最小对照与停止条件，见 [WP7 §六、§十二](../../../docs/research/2026-10-14-game-wp7-video.md#六第二次改动应怎样算账)；核实 2026-10-22。
