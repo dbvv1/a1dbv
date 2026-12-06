@@ -114,7 +114,7 @@ python3 scripts/check_repo.py && python3 scripts/check_public.py
 - **会过时**：来源和核实日期放在对应依据处，过时内容就地修订。
 - 本仓库是 **public**：禁止提交密钥、内部地址、公司代码。
 
-研究与维护入口：[研究路线](docs/research/README.md)、[协作目录](docs/collaboration/README.md)。历史复核：[10-15 整体审计（固定树）](docs/collaboration/reviews/2026-10-15-795ec5b.md)、[相关修复](https://github.com/dbvv1/a1dbv/commit/4fa347a)、[历史来源记录](docs/research/2026-10-10-audit.md)。
+研究与维护入口：[研究路线](docs/research/README.md)、[决策速查](docs/decisions/README.md)、[实验记录](docs/19-experiments.md)、[历史来源核查](docs/research/2026-10-10-audit.md)。
 
 ## 许可证
 

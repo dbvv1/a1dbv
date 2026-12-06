@@ -46,8 +46,6 @@ Willison 的 Battle Drones（10-20）使用 Opus 5.5／Claude Code Web Ultracode
 
 **依据**： Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)、[Astra 生产博客功能（10-9）](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)； [Claude Code 团队 10-15 的代码评审实践](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Monzo 的 Chip](https://monzo.com/blog/building-agent-chip)、[Shopify Quick](https://shopify.engineering/quick)； 迁移判断与[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)；核实 2026-10-22。
 
----
-
 ## 1. 规律一：验证覆盖与自主权分开判断
 
 **按现有检查的覆盖范围决定反馈方式与人的介入点：能检出目标缺陷的检查直接复用，只补覆盖缺口；未知的业务与兼容契约先澄清，布局与手感先做可撤回样品。**
@@ -83,8 +81,6 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 - “分钟级”一档里，Agent 会钻空子（改测试、跳过测试）。所以**测试代码本身要当作需求来审**。
 
 **依据**： [Lilian Weng 的自我改进循环](https://lilianweng.github.io/posts/2026-07-04-harness/)； [Dex 的长期质量解释](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； SWE-Marathon 与 Frontier Code 公开材料； [Anthropic 编译器报告](https://www.anthropic.com/engineering/building-c-compiler)、[METR 维护者研究](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)； 验证覆盖与可维护性边界；核实 2026-10-23。
-
----
 
 ## 2. 规律二：按任务选择预先提供与按需获取
 
@@ -124,8 +120,6 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 
 **依据**： [Systima 的 Claude Code／OpenCode 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)（2026-07）； [Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)； [Codex PR #18982](https://github.com/openai/codex/pull/18982)（首次发布版本未核实）； 机制判断与本仓 E3 历史报告（[19](19-experiments.md#4-e3指令文件长短)）； 建议；核实 2026-10-15。
 
----
-
 ## 3. 规律三：按实际接收能力安排产出
 
 **按团队实际能接收和验证的速度安排产出：重大分歧提前解决，按行为切片交付，用明确授权边界减少重复审批，并按未决问题选择环节而非按功能大小配流程。**
@@ -155,8 +149,6 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 
 **依据**： [Scale X 的审批统计](https://scalex.dev/blog/ai-agent-permissions-stats/)、[Dex 的软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； [Faros 的 Acceleration Whiplash](https://www.faros.ai/research/ai-acceleration-whiplash)； [Godot 贡献政策与执行](research/2026-10-13-godot-contribution-policy.md)、[BAML 的实施反馈纠正](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)、[08 的多 Agent 对照](08-multi-agent.md#1-证据)、[11 的生产力证据](11-community-pulse.md#4-生产力证据来源范围见各行)； 接收能力判断；核实 2026-10-23。
 
----
-
 ## 4. 规律四：权限边界和概率性检查各有失效方式
 
 **按爆炸半径而非“是否听话”设计防线：默认隔离、最小权限与可恢复，保留日志和审计，并把对外部系统的影响视同自己的系统。**
@@ -181,8 +173,6 @@ LLM 与人工审批都是**概率性过滤器**，重试可能暴露遗漏，成
 确定性边界会降低便利性（比如出网白名单会挡住正常的依赖安装）。实践中是“**默认严格，按需打开**”，并把打开的记录留存下来。
 
 **依据**： [Wikimedia 的 OpenAI Agent 活动报告](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)、Unreal 官方 Skill 要求（[game-dev/01](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)）； auto mode 绕过案例（[10](10-security.md)）； 概率性过滤与爆炸半径判断；核实 2026-10-23。
-
----
 
 <a id="5-规律五模型在商品化可迁移的工程资产在增值"></a>
 
@@ -215,8 +205,6 @@ Clef 模型卡的概率来自 logits 经 softmax，校准训练不证明目标�
 Copilot HydraFusion（2026-09 研究预览）让便宜模型先做，再按质量门升级或交另一模型家族只读评审。分层仍增加启动、上下文、交接和整合成本；独立任务多也不保证划算，采用比较见 [08](08-multi-agent.md)。
 
 **依据**： [Clef 模型卡](https://huggingface.co/Cloudflare/clef)、[官方延迟测量](https://blog.cloudflare.com/clef-decision-models/)、GitHub Copilot HydraFusion Changelog（2026-09 研究预览）； [Lilian Weng 的 harness 预测](https://lilianweng.github.io/posts/2026-07-04-harness/)、Dex 与 OpenAI 的分享； 迁移判断与价格边界（2026-10-15 复核）； 采用判断；核实 2026-10-15。
-
----
 
 <a id="6-规律六ai-是放大器放大的是你已有的工程体系"></a>
 
@@ -266,8 +254,6 @@ flowchart LR
 
 **依据**： Steam 披露组观察（[game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度)）； Faros 与 GitClear 指标（[09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)）； [Will Larson 的软件工厂实验](https://lethain.com/software-factory-experiment/)； 维护负担的条件假设；核实 2026-10-23。
 
----
-
 ## 7. 决策框架
 
 ### 7.1 这个任务该给 Agent 多大自主权？
@@ -310,8 +296,6 @@ flowchart LR
 
 **依据**： 规则分层、并行判断与注意力分配建议；核实 2026-10-22。
 
----
-
 ## 8. 成熟度路线
 
 **用能力缺口或质量目标选投入，不按配置数量排成熟度。** 撤回未经验证的 L0–L5 必经等级；HumanLayer 个案不能证明跳级或缺 Skill、Hook、评审子 Agent 会导致重写。本判断为本仓库修订，2026-10-13。
@@ -330,8 +314,6 @@ flowchart LR
 
 **依据**： 本仓 2026-10-13 成熟度路线修订； HumanLayer 个案（[Dex 复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)）； 按缺口选择；核实 2026-10-13。
 
----
-
 ## 9. 在游戏开发中的映射
 
 | 规律 | 在游戏开发中的体现 |
@@ -343,8 +325,6 @@ flowchart LR
 | 五：资产保值 | 纯 C# 逻辑、状态导出接口、测试场景，优先保留，换模型／工具后重核运行与接口契约 |
 | 六：放大器 | Steam 披露组差异不证明 AI 因果；本项目仍需玩法与质量验证 → [game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度) |
 
----
-
 ## 10. 几个反直觉的结论
 
 1. **强模型仍需要有效的目标反馈。** 它可以帮助澄清问题；已有目标充分时不再访谈，偏好尚未形成时用样品探索。
@@ -353,8 +333,6 @@ flowchart LR
 4. **能机械判断的目标先复用确定性检查。** 无头模拟、属性测试与状态导出可帮助 Agent 自验；体验和未定契约仍要选相应反馈。
 5. **并行 Agent 越多，你可能越慢。** 当评审带宽成为瓶颈时，增加并行只会增加积压和冲突。
 6. **读多少代码取决于检查缺口和维护责任。** Agent 可以辅助解释与定向审查；运行证据充分可减少重复阅读，但不把“不读代码”设为成熟度目标。
-
----
 
 ## 11. 什么证据会推翻这些判断
 

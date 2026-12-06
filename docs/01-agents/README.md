@@ -116,7 +116,7 @@
 - **模型在本机不等于离线**：OpenCode 支持[本地模型](https://opencode.ai/docs/models/)与[企业内部网关](https://opencode.ai/docs/enterprise/)，但其内置 [`webfetch`](https://opencode.ai/docs/tools/#webfetch)（[固定源码 `f40dc433`](https://github.com/anomalyco/opencode/blob/f40dc433cb52eeb3ff5ec7a755f0ba0162216a51/packages/core/src/tool/plugin/webfetch.ts)）仍可按工具权限独立发起外部 HTTP 请求。
 - **三层同时收敛**：用 [`enabled_providers`](https://opencode.ai/docs/config/#enabled-providers) 限定模型服务商，用[工具权限](https://opencode.ai/docs/tools/#configure)关闭未获准外联工具，并在部署层加网络出口控制；Qwen Code、Goose 等其他开源入口须各自单核离线与策略边界。
 
-**依据**：[一手] OpenCode 官方文档与固定源码 `f40dc433`；[研究] 内网数据边界；核实 2026-10-17。
+**依据**：OpenCode 官方文档与固定源码 `f40dc433`；内网数据边界；核实 2026-10-17。
 
 ### 跨客户端混用先核指令加载与插件遮蔽
 

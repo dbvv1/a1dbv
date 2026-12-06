@@ -540,7 +540,7 @@ P47为0.5–3天项目，首批是发行比较与摘录反例，不按13项数�
 
 核实：2026-10-21；主线二／三。改变20的B2验收：除历史兼容与retry policy重绑，还要验未决工具的目录／定义绑定。已有unknown对账原则不重算增量，本节不新增探针。
 
-**最高水平卡。** 同题整体最优未知。Moe Abadi的[Temporal实验（10-08）](https://temporal.io/blog/the-immortal-life-of-pi-running-the-pi-coding-agent-on-temporal)与Earendil Engineering的[Pi Durable（10-01）](https://earendil.com/posts/pi-durable/)是近期恢复机制参照，非生产优胜证据；主流采用率未知。可行基线仍是原宿主可核的恢复入口。只缺模型端可用性，保现成fallback；缺进程恢复才比较耐久宿主，不能把两层职责相加当完成保障。
+**最高水平卡。** Moe Abadi的[Temporal实验（10-08）](https://temporal.io/blog/the-immortal-life-of-pi-running-the-pi-coding-agent-on-temporal)与Earendil Engineering的[Pi Durable（10-01）](https://earendil.com/posts/pi-durable/)是近期恢复机制参照，非生产优胜证据；主流采用率未知。可行基线仍是原宿主可核的恢复入口。只缺模型端可用性，保现成fallback；缺进程恢复才比较耐久宿主，不能把两层职责相加当完成保障。
 
 ### 同一任务的三个绑定层
 
@@ -569,7 +569,7 @@ PydanticAI v2.58.0固定`b40096c4c91e4db361ee3f23b0e3f6b85569faa2`，[history L3
 ### 最高水平卡
 
 - **问题：** 同一代码／CI／依赖维护请求，在审查期间仓库又变了。复用现成循环、原生委派还是自建控制层，哪条能保质量并减少后续投入？
-- **当前最高水平未知。** 领先参照是 Spotify 的 SDK 持续采用、Cursor 撤掉任务硬编码但保留平台、Shopify River 的跨次接收；作者、近期日期及原文见下表。没有当前同模型、同任务、同验收的效果对照。
+- **需按任务复杂度分层判断。** 领先参照是 Spotify 的 SDK 持续采用、Cursor 撤掉任务硬编码但保留平台、Shopify River 的跨次接收；作者、近期日期及原文见下表。没有当前同模型、同任务、同验收的效果对照。
 - **主流与可行：** 主流采用率未知；现成 CLI／编码 SDK 是可行基线，已有原生委派先核能否覆盖完整目标。**本仓层级：比较后的条件默认**，不是已证最佳。先复用动态读改测，仅补缺失控制责任；有可验质量／时延目标也可直接比较自建，无须先等事故。
 
 ### 采用与撤回：按同一责任读原文
@@ -607,7 +607,7 @@ PydanticAI v2.58.0固定`b40096c4c91e4db361ee3f23b0e3f6b85569faa2`，[history L3
 
 ### 最高水平卡与当前选择
 
-整体最高水平未知。领先采用参照为Shopify／Zack Deveau 2026-07-29的领域验证与调度；Anthropic／Eugene Yan、Henna Dattani 2026-05-27的方法及8月固定参考实现用于核实际验收语义。两家当前产品文档只证功能。主流采用比例未知，可行基线仍是现成CLI／SDK或已获准的专用入口。本仓推荐为比较后的条件默认：不重写已有扫描生命周期，只补缺失的领域证明与执行隔离。
+领先采用参照为Shopify／Zack Deveau 2026-07-29的领域验证与调度；Anthropic／Eugene Yan、Henna Dattani 2026-05-27的方法及8月固定参考实现用于核实际验收语义。两家当前产品文档只证功能。主流采用比例未知，可行基线仍是现成CLI／SDK或已获准的专用入口。本仓推荐为比较后的条件默认：不重写已有扫描生命周期，只补缺失的领域证明与执行隔离。
 
 | 路线及来源 | 证据与适用选择 | 撤回或保留条件 |
 |---|---|---|
@@ -672,7 +672,7 @@ PR 最终测试 `test_public_promotion_preserves_editorial_fields_and_date` 用�
 
 ### 最高水平卡
 
-整体最高水平未知。近期领先生产参照为Ramp／Sam Kronick 10-20统一多产品平台，独立对照为Spotify 6-03继续复用编码SDK、Databricks 7-08同模型现成harness比较；主流采用率未知。当前可行基线是既有CLI／SDK／托管控制，明确目标不满足时先比较另一成熟实现，再决定窄改造或自建。原生不是已证冠军，自建也不因“模型中立／要工作区”自动成立。
+近期领先生产参照为Ramp／Sam Kronick 10-20统一多产品平台，独立对照为Spotify 6-03继续复用编码SDK、Databricks 7-08同模型现成harness比较；主流采用率未知。当前可行基线是既有CLI／SDK／托管控制，明确目标不满足时先比较另一成熟实现，再决定窄改造或自建。原生不是已证冠军，自建也不因“模型中立／要工作区”自动成立。
 
 本仓采用条件默认：Agent做代码／工具执行和结果收集，人定产品要求、授权和接收；数据硬约束先排除，完整成本包含适配、人审、失败及下一次改动。以下独立研究主要在旧代配置，当前API契约不把它们升级成十月效果结论。
 

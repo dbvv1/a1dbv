@@ -19,7 +19,7 @@
 
 许可先过门：Animancer Pro 的商店页为 **Standard Unity Asset Store EULA／Extension Asset**，Lite 可在 Editor 试部分 Pro 功能，构建使用权限另核；不是开源免费替代。JLPM22 代码为 MIT，保留许可，样例动作仍单独追来源。GASP 的 Fab 页面本次可见 “Allows usage with AI: No”，许可正文未呈现；这里只分析公开说明，不下载／转交样例资产给 Agent，也不据“免费”推断可公开再分发。
 
-依据：Animancer [下载与支持版本](https://kybernetik.com.au/animancer/docs/download/)／[8.4 变更](https://kybernetik.com.au/animancer/docs/changes/animancer-v8-4)／[商店许可与版本](https://assetstore.unity.com/packages/tools/animation/animancer-pro-v8-293522)（8.4.0，2026-06-21）；[作者原帖](https://www.reddit.com/r/Unity3D/comments/1sv9e62/i_tried_adding_some_environmental_interaction/)（2026-04-25）；[JLPM22 固定源码](https://github.com/JLPM22/MotionMatching/tree/35fc8ee9a0fd97f12de458ea81eaef7c8219d87a)；[GASP 官方说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine)／[Fab 页面](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016)，2026-10-26 核实。表为适配判断，三套候选均未试用，跨作品的最高水平未知。
+依据：Animancer [下载与支持版本](https://kybernetik.com.au/animancer/docs/download/)／[8.4 变更](https://kybernetik.com.au/animancer/docs/changes/animancer-v8-4)／[商店许可与版本](https://assetstore.unity.com/packages/tools/animation/animancer-pro-v8-293522)（8.4.0，2026-06-21）；[作者原帖](https://www.reddit.com/r/Unity3D/comments/1sv9e62/i_tried_adding_some_environmental_interaction/)（2026-04-25）；[JLPM22 固定源码](https://github.com/JLPM22/MotionMatching/tree/35fc8ee9a0fd97f12de458ea81eaef7c8219d87a)；[GASP 官方说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine)／[Fab 页面](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016)，2026-10-26 核实。上表按骨架控制粒度与维护复杂度划分适用边界，具体选型随角色动作密度与团队动画管线而定。
 
 ## 2. 首版接线：一名角色，一条可玩的动作链
 

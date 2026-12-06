@@ -277,7 +277,7 @@ Addressables [2.9.1](https://docs.unity3d.com/Packages/com.unity.addressables@2.
 
 **结论仍是小进度保显式 DTO；需要场景对象图才试现成库，并把新局默认与旧玩家状态分开。** [04 正文](../../domains/game-dev/04-client-modules.md#native-save-consumer)和[原生复现](../../experiments/native-save-adoption/README.md)补齐原存档章的消费者，不自建平台。
 
-比较了官方 Godot serialization demo（固定 `4.7-6ad6167`）、Fern Forest Games 的 SaveKit（MIT，固定 `9ca2dabdfd24712a2ad60b76d0a04e5a981b6e4a`）、现成 slot 路线及原 Unity JsonUtility／UE SaveGame。官方 demo 显式写玩家状态和敌人集合；SaveKit 的现成 demo 包含可交互对象、共享序列化接口、资源与原 UI，适合检验自动恢复的代价。CodingQuests 的[slot 示例](https://github.com/CodingQuests/godot-save-system)也明确节点路径身份、动态对象不自动恢复和单场景限制；本次只读未运行，不据其“atomic”介绍推导断电保障。SaveKit 也不以低样板量或新颖性取得通用默认，独立生产采用与行业最高水平未知。
+比较了官方 Godot serialization demo（固定 `4.7-6ad6167`）、Fern Forest Games 的 SaveKit（MIT，固定 `9ca2dabdfd24712a2ad60b76d0a04e5a981b6e4a`）、现成 slot 路线及原 Unity JsonUtility／UE SaveGame。官方 demo 显式写玩家状态和敌人集合；SaveKit 的现成 demo 包含可交互对象、共享序列化接口、资源与原 UI，适合检验自动恢复的代价。CodingQuests 的[slot 示例](https://github.com/CodingQuests/godot-save-system)也明确节点路径身份、动态对象不自动恢复和单场景限制；本次只读未运行，不据其“atomic”介绍推导断电保障。SaveKit 也不以低样板量或新颖性取得通用默认，独立大规模生产采用仍需按项目存档复杂度自验。
 
 **正常链先过。** 官方 JSON demo 原保存按钮写盘；新进程原加载按钮恢复玩家位置、血量 63、血条 63、剩余敌人 2，并能继续移动。SaveKit 原 demo 经原交互回调获得红框计数 2、位置变化、笔记、蓝框移除；原 SaveManager 落盘、新进程恢复这些状态，随后红框计数可到 3，重载原档又回 2。并未用 Python 重建场景或只比较 JSON。
 

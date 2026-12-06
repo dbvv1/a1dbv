@@ -77,9 +77,12 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **Worktree 默认审批风险**：[审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确 Copilot harness 的 Worktree sessions 默认启用 Allow all；需人工门禁的任务勿直接选用，sandbox 也不覆盖全部工具。
 - **多会话同树冲突**：[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许同一工作树开多个聊天，fork 对话也不自动隔离代码；并行修改前须先核分支与工作树。
 
+<a id="copilot接入与治理边界"></a>
+
 ### Copilot CLI（`v1.0.121`）与治理边界
 
-- **独立终端 Agent 与模型覆盖**：旧 `gh copilot` 扩展已退役，独立包 `@github/copilot`（截至 2026-12-04 达 **`v1.0.121`**，需 Node.js 22+）与云端 Coding Agent 共用同一套 harness 并内置 GitHub MCP；11–12 月新增 `/code`（在 VS Code 打开当前会话）、统一 `/settings` 搜索面板、托管仓库默认开启的 `tgrep` `/index`，模型选择器已覆盖 **Claude Fable 5.2、GPT-6.2 Astra、GPT-6.1 Terra、Gemini 4 Hydrogen**（按 GitHub AI Credits `$0.01/credit` 扣减，Pro `$10/月` 含 1,500 credits；其内部组合 Copilot Fusion 在 [Terminal-Bench 4.1](https://www.tbench.ai/) 录得 `71.2%`）。
+- **独立终端 Agent 与交互入口**：旧 `gh copilot` 扩展已退役，独立包 `@github/copilot`（截至 2026-12-04 达 **`v1.0.121`**，需 Node.js 22+）与云端 Coding Agent 共用同一套 harness 并内置 GitHub MCP；11–12 月新增 `/code`（在 VS Code 打开当前会话）、统一 `/settings` 搜索面板与托管仓库默认开启的 `tgrep` `/index`。
+- **多模型选择器与 AI Credits 计费**：内置模型覆盖 **Claude Fable 5.2、GPT-6.2 Astra、GPT-6.1 Terra、Gemini 4 Hydrogen**，统一按 GitHub AI Credits（`$0.01/credit`，Pro `$10/月` 含 1,500 credits）扣减；其内部组合 Copilot Fusion 在 [Terminal-Bench 4.1](https://www.tbench.ai/) 录得 `71.2%`。
 - **沙箱网络与子进程控制**：`v1.0.109`–`v1.0.121` 支持按 IPv4/IPv6 CIDR 配置主机允许／拒绝列表、`sandbox.userPolicy.network.extraCaCertificates` 信任企业 TLS 代理证书、`features.browserUse` 禁用内置浏览器操控，以及一键阻断派生子进程的开关。
 - **资格、落盘与回退边界**：Free、BYOK 与企业托管资格不同（见[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围)）；VS Code [Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下编辑直接落盘，pending／Keep 仅为审阅标记，checkpoint 不撤销外部副作用。
 
@@ -95,6 +98,8 @@ Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude
 - **rewind 与 checkpoint**：[能力表](https://kiro.dev/docs/checkpoints/)中 IDE 提供 checkpoint（回文件与上下文，不跟踪 bash／MCP 改动且可能覆盖后续人工编辑），CLI 提供 rewind（仅分叉对话，checkpoint 为 v2 实验项），Web／Mobile 均不支持；异步任务另须预演故障恢复（参见[headless 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
 
 **依据**： Kiro 云会话、沙箱与 checkpoints 文档（10-21 更新）； 9 月 headless 实验； 门禁与回退边界；核实 2026-10-22。
+
+<a id="zed"></a>
 
 ## Zed（`v1.31.0`）
 

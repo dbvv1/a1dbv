@@ -32,7 +32,7 @@
 
 ### 最高水平卡
 
-- **整体最优未知；近期参照已比较。** pnpm维护者Zoltan Kochan于10-06接收两份标注Claude Code／Opus5.5的补丁，第二份纠正第一份“v11必须撤掉原优化”的判断。它们提供当前Agent参与的真实维护取舍，不是完整harness或净收益对照。
+- **近期真实维护参照：** pnpm维护者Zoltan Kochan于10-06接收两份标注Claude Code／Opus5.5的补丁，第二份纠正第一份“v11必须撤掉原优化”的判断。它们提供当前Agent参与的真实维护取舍，不是完整harness或净收益对照。
 - **新增方案的历史参照：** Shopify／David Cortés[4-15 autoresearch复盘](https://shopify.engineering/autoresearch)称原生宽泛一次优化失败，改为按指标循环，由人丢弃删文件等捷径；原文直接链接pnpm #11073。精确模型、预算及全部尝试不齐，不能把四月案例改写成十月循环胜出。
 - **主流／可行／本仓：** 行业采用率未知。已有Agent、基准及维护者接收是可行基线；额外搜索仅在真实缺口下评估。保快路径要满足现有恢复义务，无可用恢复入口则不接收。不升级 autoresearch 推荐。
 

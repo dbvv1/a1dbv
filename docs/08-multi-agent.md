@@ -108,7 +108,9 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 
 **依据**： [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、[Agent Teams 对依赖与协调成本的限制](https://code.claude.com/docs/en/agent-teams#when-to-use-agent-teams)、[子 Agent 官方入口](https://code.claude.com/docs/en/sub-agents#what-loads-at-startup)； Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)； 选择与采用建议；核实 2026-10-18。
 
-## 2. Claude Code 的 5 种并行方式（官方文档 [一手]）
+<a id="2-claude-code-的-5-种并行方式官方文档-一手"></a>
+
+## 2. Claude Code 的 5 种并行方式
 
 **默认先用原生 Subagent 按需委派；需要独立派发、持续协作或可重放编排时，再按协调者、通信与隔离条件选 Agent View、Agent Teams、Dynamic Workflow 或 Projects。**
 

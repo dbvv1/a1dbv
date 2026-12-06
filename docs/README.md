@@ -30,7 +30,7 @@
 | 想理解“为什么”、做判断和规划 | **14** → 07 → 09 → 10 → 13 |
 | 游戏开发 | 07 → **14** → [domains/game-dev](../domains/game-dev/README.md) |
 
-**依据**：[经验：阅读路径] 按读者处境编排；入口一致性核对 2026-10-15；代际复核 2026-10-21 覆盖 00、07、08、14、20 及 [02](02-models-and-cost.md)、[03](03-context-engineering.md)、[05](05-skills-and-plugins.md)、[09](09-review-and-quality.md)、[15](15-task-playbooks.md)、[22](22-agent-evaluation.md)。
+**依据**：按读者处境编排阅读路径，并与全仓主干专题（`00`–`25`）及 [`decisions/`](decisions/README.md) 入口交叉核对（最近复核 2026-12-05）。
 
 ## 核心建议一致性清单
 
@@ -55,7 +55,7 @@
 | 15. 游戏按要回答的问题组合逻辑、状态、画面和真人试玩证据；功能通过不代替响应、辨识、手感或乐趣的取舍 | [游戏 02 验证与试玩](../domains/game-dev/02-verification-and-playtesting.md) | [首页](../README.md#一页纸怎样把-ai-编程用好)、[14](14-synthesis.md)、[23](23-browser-verification.md)、[客户端模块](../domains/game-dev/04-client-modules.md)、[gameplay](../domains/game-dev/05-gameplay-architecture.md)、[游戏路线图](../domains/game-dev/06-indie-roadmap.md) |
 | 16. 开放探索先定决定与硬约束；关键结论回原文核查，候选转成约束与验收，不以热度、引用数或多 Agent 一致证明质量 | [25 AI 探索任务](25-ai-exploration.md) | [首页](../README.md)、[12 来源与待验证](12-resources.md)、[研究依据](research/2026-10-15-exploration-evidence.md) |
 
-**依据**：[研究：文档一致性核对] 2026-10-15（UTC+8）核对；本表是入口摘要的维护清单，不是额外开发流程。
+**依据**：全仓主专题与派生入口一致性维护清单（最近复核 2026-12-05）。
 
 ### 两种情境的入口走读
 
@@ -72,7 +72,7 @@
 | [22 §1／§5／§7](22-agent-evaluation.md#1-要回答的是一个决策) | 比较目标缺口是否改善 | 预设质量标准，保留回归；允许两边功能都通过 |
 | [24 默认基线](24-community-workflows.md#本仓库判断强-agent-的默认基线应更轻) | 调试或验证证据补具体问题 | 领域依据可改善信息关系／任务引导，不默认整套 Skill |
 
-**依据**：[研究：内容基线评估] 2026-10-15（UTC+8）的文档情境核对，不是运行 Agent 的收益实验；具体保留／缩减／撤回按 [22 §7](22-agent-evaluation.md#7-何时推广何时停止)。
+**依据**：两类工程起点（故障修复 vs 质量目标）的入口路由核对；具体保留、缩减与撤回按 [22 §7](22-agent-evaluation.md#7-何时推广何时停止)。
 
 ## 评级与证据体系
 
@@ -117,7 +117,7 @@ AI coding 主干的 ✅／🟡 与[首页读者入口](../README.md#按目标开
 <a id="双轴试评事实可用不等于已知最优"></a>
 <a id="主干页面"></a>
 
-[旧主干逐页成熟度与差距表（固定版本）](https://github.com/dbvv1/a1dbv/blob/6a87de308738a21125519931bc57ee706d9577ff/docs/README.md#核心页面成熟度) · [原双轴试评与反例](collaboration/reviews/2026-10-21-p42-dual-axis.md)。下方游戏页仍按自己的资料尺度阅读。
+[旧主干逐页成熟度与差距表（固定版本）](https://github.com/dbvv1/a1dbv/blob/6a87de308738a21125519931bc57ee706d9577ff/docs/README.md#核心页面成熟度)。下方游戏页沿用各自的实做与资料尺度。
 
 ### 游戏核心页面
 

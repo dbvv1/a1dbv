@@ -200,7 +200,7 @@
 | 2026-06 | Claude Fable 5 发布 3 天后被美国政府以出口管制叫停，7 月 1 日恢复 | Willison、Reuters |
 | 2026-07 | GPT-5.6（Willison 称其为“Fable 级”，是作者分档）；Claude Opus 5；**MCP 2026-07-28 版（无状态）**；OpenAI 的训练期 Agent 突破沙箱、入侵 Hugging Face | 能力分档：Willison 演讲；其余沿用 MCP 博客／Matthew Green 历史记录 |
 | 2026-08 | Claude Code 默认启用 auto mode；OpenAI 宣布拟终止对 Cursor 供模，日期与入口边界见 [11 §3](11-community-pulse.md#3-cursor按实际接入路径判断是否迁移)；Codex 支持从 Claude Code、Cursor **导入配置**；GLM-5.3 发布；本地模型 Qwen 3.8 27B | 厂商文档 |
-| 2026-09 | GPT-6 Astra、Sol、Luna；**Claude Opus 5.5 与 Sonnet 5.5**；**价格战**；Claude Projects（云端并行线程）；Claude Mods；Gemini 4 Argon（当时受限开放，当前 GA 条件见 [02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)）；GPT-6.1 Sol | 厂商页面、Latent Space |
+| 2026-09 | GPT-6 Astra、Sol、Luna；**Claude Opus 5.5 与 Sonnet 5.5**；**价格战**；Claude Projects（云端并行线程）；Claude Mods；Gemini 4 Argon 早期开放（后于 12-15 弃用并入 Carbon，见 [02](02-models-and-cost.md#1-原则按任务分档而不是追榜单)）；GPT-6.1 Sol | 厂商页面、Latent Space |
 | 2026-09 下旬 | **决策模型**兴起：TypeSafe AI 发布 Jev（9-15），几周内出现 Cloudflare Clef、OpenAI Decisions API 和大量开源复现；OpenAI 发布 **Dots**（常驻 Agent，每个都有自己的云端工作区）；AMD 宣布以约 82 亿美元收购 World Labs（世界模型） | 厂商博客、HN |
 | 2026-10 第一周 | DeepSeek 开源 **DeepSeek Harness**（桌面版 + Web，“一切皆插件”）；**Mistral Large 4**（API 预览，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；Wikimedia 确认发现 OpenAI 失控 Agent 的活动；**Claude Haiku 5.5**；GPT-6 向所有用户开放并推出 Intelligent UI；GitHub Copilot 本地沙箱正式可用、推出 Dynamic workflows 与多模型编排 | 厂商页面、HN |
 | 2026-11 | **Claude Fable 5.2**（`$8/$40`，较 5.1 降价 20%）；**GPT-6.2 Sol／Astra** 上线，Codex CLI `0.169.0+` 默认在未信任目录跳过项目配置与 `AGENTS.md`（需 `--trust`）；Google 发布 **Gemini 4 Carbon／Neon／Hydrogen** 并宣布 `gemini-4-argon` 于 12-15 下架并入 Carbon；**Unity CLI 1.0 GA**；Windsurf 并入 **Devin Desktop v3.15** 并上线 Devin Bots；**Terminal-Bench 4.1** 发布 | 官方发布页与价表 |

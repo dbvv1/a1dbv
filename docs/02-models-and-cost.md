@@ -62,7 +62,9 @@
 
 **保留的是有效配置，不只是旧名称。** 先核客户端与运行后端、实际模型、effort、工具和历史回传契约，再判断质量缺口。DeepSeek 旧 `deepseek-v4-flash`／`deepseek-v4-flash-vision-exp` 已退役但请求仍接受，转由 V4.1-Flash-1017 服务；Gemini 10-08 将旧 3.7／3.5 Flash 请求路由至 3.8／3.6。已知路由变化后重新核代表任务，不能凭配置文件没改或模型自报身份认定未迁移；可得时记录响应模型版本。缺上下文先补输入，检查不足再升 effort，充分尝试仍失败再换更强模型。模型身份与采用资格详见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)。
 
-**Gemini 4 系列换代：Argon 已标记弃用，新接入直接选 Hydrogen／Neon／Carbon。** [Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)明确 `gemini-4-argon` 已标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`（按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承）。当前三档分工清晰：日常编码与高性价比 Agent 选 **`gemini-4-hydrogen`**（`$1.50 / $7.50`，含免费档），兼顾端到端速度与前沿质量选 **`gemini-4-neon`**（`$3 / $15`），极限多步推理与深度排障选 **`gemini-4-carbon`**（`$4 / $20`）；三者均为 1M 上下文、仅支持隐式缓存（95% 折扣），迁移时需移除显式 `cachedContents` 调用并计入 thinking 输出 token。
+**Gemini 4 系列换代：Argon 已标记弃用，新接入直接选 Hydrogen／Neon／Carbon：**
+- **下架与路由切换**：[Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)已将 `gemini-4-argon` 标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`（按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承）。
+- **三档分工与迁移注意**：日常高性价比 Agent 选 **`gemini-4-hydrogen`**（`$1.50 / $7.50`，含免费档），速度与前沿质量均衡选 **`gemini-4-neon`**（`$3 / $15`），深度排障与多步推理选 **`gemini-4-carbon`**（`$4 / $20`）；三者均提供 1M 上下文与 95% 隐式缓存折扣，迁移须移除显式 `cachedContents` 调用并计入 thinking 输出 token。
 
 **依据**： 轻量模型与反馈组合（2026-10-22）； 同题契约工具试用； [Codex 官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20）、[Claude API effort 说明](https://platform.claude.com/docs/en/build-with-claude/effort#recommended-effort-levels-for-claude-sonnet-5-5)（2026-10-15 核实）； 模型身份与采用资格（2026-10-20，见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)）； [Gemini 发布记录](https://ai.google.dev/gemini-api/docs/changelog)、[迁移指南](https://ai.google.dev/gemini-api/docs/latest-model)（2026-10-15）；核实 2026-10-22。
 
@@ -381,7 +383,7 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 **只接收原失败的端到端恢复**：每次改一个已定位因素，确认正确调用、工具返回及后续轮次消费结果，普通代码／引用仍保持正文。只让 XML 消失不够；修复版本不明就不按“已修复”接收，仍不稳定或误判正常正文时撤回这次适配改动，再比较受支持的组合。本建议未做真实模型任务或本机读者实测。
 
-**依据**：[一手] [Ollama 调用与流式累积](https://docs.ollama.com/capabilities/tool-calling)、[llama.cpp 固定修复 `ba360ef`](https://github.com/ggml-org/llama.cpp/commit/ba360efe1f574ebae727aad64112d18ecedca85a)、[b10380 源码](https://github.com/ggml-org/llama.cpp/blob/b10380/common/chat.cpp)；[社区单例] [误触发 #26787](https://github.com/ggml-org/llama.cpp/issues/26787)、[Ollama #18530](https://github.com/ollama/ollama/issues/18530)及未合入补丁 [#18538](https://github.com/ollama/ollama/pull/18538)、[#18532](https://github.com/ollama/ollama/pull/18532)；[经验：采用判断] 三层分流与撤回条件。核读 2026-10-29。
+**依据**：[Ollama 调用与流式累积](https://docs.ollama.com/capabilities/tool-calling)、[llama.cpp 固定修复 `ba360ef`](https://github.com/ggml-org/llama.cpp/commit/ba360efe1f574ebae727aad64112d18ecedca85a)、[b10380 源码](https://github.com/ggml-org/llama.cpp/blob/b10380/common/chat.cpp)；[社区单例] [误触发 #26787](https://github.com/ggml-org/llama.cpp/issues/26787)、[Ollama #18530](https://github.com/ollama/ollama/issues/18530)及未合入补丁 [#18538](https://github.com/ollama/ollama/pull/18538)、[#18532](https://github.com/ollama/ollama/pull/18532)；三层分流与撤回条件。核读 2026-10-29。
 
 ## 6. 基准测试：怎么看才不被误导
 

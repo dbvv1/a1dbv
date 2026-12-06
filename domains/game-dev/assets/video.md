@@ -80,22 +80,21 @@ Mixtape 开发者强调时间轴预览有助迭代；Dispatch 则选择预渲染
 
 Wan3 官方 API 仍标 Preview（2026-10 核）：首尾帧模式不能同时接音频，需改用全模态参考模式，且首尾控制效果要另验。Wan3／H3 托管渠道完整合同与发行准入未清核，维持 👀 而非正式发行默认。
 
-**先按零人工美术修补筛选路线，安排人工选片与整段审核；整套多角色、多语言、反复修改的稳定交付率仍未知，需要人工美术修补才能通过时就缩小过场。** Runway 默认条款允许输入／输出用于训练，Google 付费 API 仍有安全留存；保密素材不能仅凭“可商用”就上传。Sora 官方关闭日期已过，不作新生产默认。
+**先按零人工美术修补筛选路线，安排人工选片与整段审核；需要人工美术修补才能通过时就缩小过场。** Runway 默认条款允许输入／输出用于训练，Google 付费 API 仍有安全留存，保密素材不能仅凭“可商用”上传。OpenAI 的 Sora 2（`sora-2`、`sora-2-pro` 及全部快照）已于 **2026-09-24** 彻底关停 Videos API（请求直接返回 HTTP 404 且无官方替代视频模型，见 [OpenAI 弃用公告](https://platform.openai.com/docs/deprecations)），所有旧流水线须切离。
 
 依据：许可、动态条件与整页收口见 [WP7 许可增量](../../../docs/research/2026-10-14-game-wp7-video.md#七许可增量模型自动化入口与导出分开)、[动态事实表](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)、[整页收口](../../../docs/research/2026-10-14-game-wp7-video.md#十二p95整页选择与前沿纠偏)；核实 2026-10-22。
 
-## 渠道红线：Veo 预览到期，Kling／Seedance 只补对照
+## 渠道红线：Gemini API 已下线 Veo 3.1，Kling 4.0／Seedance 只补固定短镜对照
 
-**⛔ 新生产不再接 Gemini API 的 Veo 3.1 Preview。** 专页公告三个预览 ID 拟于 **2026-10-22** 关闭，停用总表说明所列为最早可能日期；当天未验证端点已关闭；已有管线先保存合法母版，再比较 Omni 或另渠道 GA，不能只换 model ID。Google Gemini API 视频生成与有声编辑现已迭代至 **`gemini-omni-1.2-flash`**（支持最长 15 秒带原生音频生成与编辑，标准档输入 `$1.50/M`、视频输出 `$12.00/M`，720p 折合约 `$0.07/秒`；自 **2026-12-03** 起，旧 `gemini-omni-1.1-flash` 请求自动路由至 `1.2` 并按新费率计费，见 [Gemini 官方定价](https://ai.google.dev/gemini-api/docs/pricing#gemini-omni-1.2-flash)）。另渠道 Gemini Enterprise Agent Platform 的 Generate／Fast `001` 为 GA，Lite `001` 仍为 Preview。
+**⛔ Gemini API 的三个 Veo 3.1 Preview ID 已于 2026-10-22 正式下线，新生产按渠道分流：**
+- **Gemini API 开发者路由**：`veo-3.1-generate-preview`、`veo-3.1-fast-generate-preview` 与 `veo-3.1-lite-generate-preview` 已停服（见 [Google AI Studio 弃用列表](https://aistudio.google.com/docs/deprecations)），视频生成与有声编辑统一迁至 **`gemini-omni-1.2-flash`**（最长 15 秒原生音画生成与编辑，标准档输入 `$1.50/M`、视频输出 `$12.00/M`，720p 折合约 `$0.07/秒`；`1.1-flash` 自 **2026-12-03** 起自动转 `1.2` 计费，见 [Gemini 官方定价](https://ai.google.dev/gemini-api/docs/pricing#gemini-omni-1.2-flash)）。
+- **Vertex AI 与 Flow 渠道差异**：Vertex AI 仍提供 GA 版 `veo-3.1-generate-001` 与 `veo-3.1-fast-generate-001`（带音效约 `$0.10–$0.40/秒`，Lite 预览约 `$0.05/秒`，见 [Google AI Studio Veo 说明](https://aistudio.google.com/docs/veo)）；消费端 Flow 于 **2026-12-05** 下线 Veo 3.1 Fast／Quality，仅保留 720p Lite。跨渠道迁移须先锁母版，不能只替 model ID。
 
-**👀 Kling 和 Seedance 加入同镜头修改对照，不替换引擎镜头／静态图默认。** Kling 3.0 Pro 在 Runway API 提供 1080p、3–15 秒生成，O3 Pro 增加视频输入编辑；Seedance 2.5 提供最长 30 秒、多参考与视频编辑。它们只作为外观固定的插入镜头候选，不能据官方演示认定游戏装备、空间关系或多语对白能稳定改对。
+**👀 Kling 4.0 与 Seedance 2.5 仅作固定插入镜头对照，不替换引擎镜头／静态图默认：**
+- **Kling 4.0（2026-10-15 发布，10-28 开放官方 API，11-19 补齐 API 4K／HDR）**：单次支持 3–30 秒、10 关键帧与 15 张参考图，官方与第三方托管（如 fal、Runway Dev）列表价约 720p `$0.157/秒`、1080p `$0.235/秒`、4K `$0.55/秒`，旧款 Kling 3.0 仍以约 `$0.084/秒` 保留低价档（见 [Fastlane Kling 4.0 规格](https://www.fastlane.ai/models/kling-4-0) 与 [Runway Dev 更新日志](https://docs.dev.runwayml.com/changelog/)）。国际版付费会员与 API 条款分开计权，免费积分与国内版条款不可混套。
+- **Seedance 2.5（最长 30 秒、多参考与视频编辑）**：在 Runway API 分别计输出与输入／参考视频并设单次最低积分，480p 预览与 1080p 增强各自计费而非补差价；走 BytePlus／火山原厂前须先拿齐商用合同与发行地域条款（见 [WP7 价目与反例](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)）。
 
-- Kling 国际版付费会员条款明确商用和去品牌水印；普通条款默认限制未获授权的商用。免费积分、买积分与会员权益不能混同，国际会员条款也不能套到中国版或第三方 API。
-- Seedance 2.5 的 Runway API 分别计输出、输入／参考视频，并有每次最低费用；480p 预览与 1080p 增强各收费，不是只付差价。先核实际渠道合同、地区及导出，再按 [WP7 价目与反例](../../../docs/research/2026-10-14-game-wp7-video.md#动态事实表) 判断是否省钱。
-
-**走 BytePlus／火山原厂路线前，先取得条款与地区正文；Kling 官网套餐金额也仍缺。** 这些缺口不能用托管平台价格、搜索摘要或品牌声誉补齐。完整采用边界与会改变推荐的反证见 [WP7](../../../docs/research/2026-10-14-game-wp7-video.md#十阶段-f-动态事实表与遗漏候选)。
-
-依据：[Veo 官方视频专页](https://ai.google.dev/gemini-api/docs/video)、[WP7 范围及成本边界](../../../docs/research/2026-10-14-game-wp7-video.md#google当前默认已不是只有-veo)及 Kling／Seedance 托管能力与许可条款；核实 2026-10-22。
+依据：[Google AI Studio 弃用列表](https://aistudio.google.com/docs/deprecations)、[Google AI Studio Veo 说明](https://aistudio.google.com/docs/veo)、[Gemini 官方定价](https://ai.google.dev/gemini-api/docs/pricing)、[Fastlane Kling 4.0](https://www.fastlane.ai/models/kling-4-0)、[Runway Dev 更新日志](https://docs.dev.runwayml.com/changelog/)；核实截至 2026-12-05。
 
 ## 制作起点：一段能回到游戏的开门揭示
 

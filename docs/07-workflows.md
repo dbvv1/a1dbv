@@ -65,7 +65,7 @@
 - Anthropic 用 16 个 Agent 写 C 编译器，作者总结：“它会自主解决你给它的任何问题，所以**任务的验证器必须近乎完美**。”项目用 GCC 作为“已知正确”的对照，并把测试输出设计成适合模型阅读（简洁，并按 1–10% 确定性采样）。
 - 长时任务 harness：作者报告分离生成与评价后发现了交互缺口，支持针对性补反馈；这是其特定任务的观察，不证明当前任务加一个评判者就有净收益，采用与撤回见 §7。
 
-**依据**：[一手] [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)、[/goal](https://code.claude.com/docs/en/goal)、[Anthropic effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[C 编译器](https://www.anthropic.com/engineering/building-c-compiler)；[一手：团队自报；研究：采用判断] [OpenAI 自用复盘（2026-02-11）](https://openai.com/index/harness-engineering/)；[一手；经验：采用边界] `/goal` 的成本与撤回；[研究] [/goal 现有核查](research/2026-10-12-long-task-evidence.md#2026-10-15按故障选择压缩清空与停止检查)。`/goal` 与 harness 案例不是独立验收或净收益证明。
+**依据**：[Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)、[/goal](https://code.claude.com/docs/en/goal)、[Anthropic effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[C 编译器](https://www.anthropic.com/engineering/building-c-compiler)；[OpenAI 自用复盘（2026-02-11）](https://openai.com/index/harness-engineering/)；`/goal` 的成本与撤回；[/goal 现有核查](research/2026-10-12-long-task-evidence.md#2026-10-15按故障选择压缩清空与停止检查)。`/goal` 与 harness 案例不是独立验收或净收益证明。
 
 <a id="2-标准节奏探索--计划--实现--提交-"></a>
 
@@ -161,7 +161,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **连续升级先写预期行为与必须保留的约束，不默认写完整解法。** SWE-Chain 的同模型、同升级链对照支持先补这一层信息，更细规格并非始终更好。Agent 负责沿代码找歧义，人用真实需求和现有契约确认约束；只有具体歧义仍阻碍实现时再补 API 细节或验收例，无依据或过时的约束应撤回。这是参考差分辅助生成规格的单链证据，不是现实提示收益保证。
 
-**依据**： 本节写法与需求明确后继续实现； 自包含 Spec 的端到端验证；[一手／社区；[源码、反证与范围](research/2026-10-22-frontier-trials.md#grill-with-docs选择性记录不是完整交接)，2026-10-23] grill-with-docs； 交接保留原因与暂定项； [同链证据与取舍](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)。
+**依据**： 本节写法与需求明确后继续实现； 自包含 Spec 的端到端验证；(research/2026-10-22-frontier-trials.md#grill-with-docs选择性记录不是完整交接)，2026-10-23] grill-with-docs； 交接保留原因与暂定项； [同链证据与取舍](research/2026-10-13-slopcodebench.md#p44连续升级先补行为约束不自动补整套解法2026-10-21)。
 
 ## 3.4 大功能的前置设计与垂直切片 ✅
 
@@ -247,7 +247,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 🧪 有既存 MDX 用途、愿意维护补丁时再采用；普通用户不为此迁移。该补丁未获上游接收，只覆盖 MDX＋现有标记，不完成任意格式支持；实际接收覆盖模块执行与静态组件渲染，浏览器交互和视觉品质另验。
 
-**依据**：[经验：本仓实际实施；[补丁、重放与完整取舍](../experiments/openspec-mdx-adoption.md)]； 未获上游接收与浏览器交互未验。
+**依据**：(../experiments/openspec-mdx-adoption.md)]； 未获上游接收与浏览器交互未验。
 
 ### 已有界面能跑，但还不像可交付的产品
 
@@ -261,7 +261,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **基础层合入不等于完整功能交付。** 同链基础 PR 已接收，Theme Builder 及其他页面仍未合入；Agent 应分别报告基础修复、行为检查和剩余交付。若关键手势还没有实际回执，就保留该项待验，而不是靠测试总数放行。此链只有参与者运行自报及本仓源码核对，新增 jsdom 结构断言不证明真实滚动手势已回归通过。
 
-**依据**：[一手：Vercel／独立Atlassian采用与反例；研究，见[环境分流](research/2026-10-12-baml-and-review.md#p81设计参照按实现是否可用分流)]；[一手／研究；[质量改进分流记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)]； 四条路线与撤回； Equinor [具体评论](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)与[固定修补](https://github.com/equinor/design-system/commit/aad58d728969600be0f01f659cb40752668f79e9)；以及 基础层合入与 jsdom 断言边界。
+**依据**：[一手：Vercel／独立Atlassian采用与反例；研究，见[环境分流](research/2026-10-12-baml-and-review.md#p81设计参照按实现是否可用分流)]；(research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)]； 四条路线与撤回； Equinor [具体评论](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)与[固定修补](https://github.com/equinor/design-system/commit/aad58d728969600be0f01f659cb40752668f79e9)；以及 基础层合入与 jsdom 断言边界。
 
 ## 6. Ralph 循环 🧪
 
@@ -274,7 +274,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 两位开发者的案例验证了 fresh-process 可用，官方终止回归测试仅检查控制逻辑；版本、具体任务与反例见本节依据。
 
-**依据**：[经验：采用判断] 两种循环的区分与采用；[一手：固定源码；经验：撤回条件] Ralph Loop 的 `completion-promise` 与退出条件；[社区／一手；研究：证据边界] 两位开发者案例与官方终止回归测试，见[循环采用核查](research/2026-10-12-long-task-evidence.md#循环采用核查续接重置与新增反馈)。
+**依据**：两种循环的区分与采用；Ralph Loop 的 `completion-promise` 与退出条件；两位开发者案例与官方终止回归测试，见[循环采用核查](research/2026-10-12-long-task-evidence.md#循环采用核查续接重置与新增反馈)。
 
 ## 7. 长时 harness：保留解决当前缺口的部分 🧪
 
@@ -355,4 +355,4 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 
 ## 官方示例也要匹配协作方式
 
-✅ **先按当前授权和协作需要选择停止规则，再借鉴具体证据与恢复机制；不把两套相反的规则都复制进全局配置。** OpenAI Cookbook 同时有“里程碑后自主继续”的 ExecPlan 和“每阶段等待人工批准”的阶段式教程，它们并非对所有用户的统一指令。迭代修复教程的 staged 轮数也不能转为生产任务的固定返工次数。**[一手；研究：采用判断，见官方原文及代码核对](research/2026-10-11-codex-cookbook.md)**
+✅ **先按当前授权和协作需要选择停止规则，再借鉴具体证据与恢复机制；不把两套相反的规则都复制进全局配置。** OpenAI Cookbook 同时有“里程碑后自主继续”的 ExecPlan 和“每阶段等待人工批准”的阶段式教程，它们并非对所有用户的统一指令。迭代修复教程的 staged 轮数也不能转为生产任务的固定返工次数。**(research/2026-10-11-codex-cookbook.md)**

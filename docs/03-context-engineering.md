@@ -52,7 +52,9 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **依据**： Cloudflare Workers SDK 源码与文档； 采用判断；核实 2026-10-13。
 
-### 2.1 各工具的加载规则（[一手]）
+<a id="21-各工具的加载规则一手"></a>
+
+### 2.1 各工具的加载规则
 
 **✅ 共享内容可以只维护一份，但是否只留 `AGENTS.md`，要按实际加载入口决定。** Claude Code 的默认发现会被项目路径中的 `CLAUDE.local.md` 等文件抑制；需要兼容这些会话时，保留同目录 `CLAUDE.md` 的显式 `@AGENTS.md` 导入，比要求每位使用者改个人设置更易随仓库交付。没有这些条件、且已确认原生加载时，可只保留 `AGENTS.md`。
 
@@ -99,7 +101,9 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 **依据**： [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828)、表内各研究的复查记录与公开数据； 本仓历史实验； 建议；核实 2026-10-24。
 
-### 2.3 写什么、不写什么（官方最佳实践 [一手]）
+<a id="23-写什么不写什么官方最佳实践-一手"></a>
+
+### 2.3 写什么、不写什么（官方最佳实践）
 
 **只写 Agent 难以自行发现、且会改变定位或执行选择的项目信息。**
 
@@ -123,9 +127,9 @@ OpenAI 的 Eric Provencher（9-11）对 Astra 同样把全仓预读改为按任�
 
 推荐延伸阅读：HumanLayer 的《Writing a good CLAUDE.md》，讨论了“指令预算”和渐进式披露。
 
-**依据**：[一手] Claude Code 官方最佳实践与 `/doctor prompt-audit` 契约；[社区／一手] doc-cleanup 作者报告与公开修订；[经验] 建议；延伸阅读 [Writing a good CLAUDE.md（HumanLayer）](https://www.humanlayer.dev/blog/writing-a-good-claude-md)；核实 2026-10-24。
+**依据**：Claude Code 官方最佳实践与 `/doctor prompt-audit` 契约；doc-cleanup 作者报告与公开修订；建议；延伸阅读 [Writing a good CLAUDE.md（HumanLayer）](https://www.humanlayer.dev/blog/writing-a-good-claude-md)；核实 2026-10-24。
 
-#### 六种“配置坏味道”（arXiv 2606.15828 [研究：原文]）
+#### 六种“配置坏味道”（arXiv 2606.15828 ）
 
 **按任务价值处理六种坏味道，出现率只作线索。**
 

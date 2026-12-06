@@ -66,7 +66,7 @@ UCSD的[MaterialApprentice v1](https://arxiv.org/html/2607.13318v1)（2026-07-14
 ### 最高水平卡与同题范围
 
 - **问题：** 已验收的装饰烟柱保发射位置、目标设备和主体外观，第二次要求改风向、灯向或自由绕看；区分运动源、光照数据和空间表示。燃烧研究不证明烟花发射轨迹／爆裂时点。
-- **当前最高水平未知。** 近期研究参照是北大／ByteDance Seed／智源的FieryGS（ICLR 2026，v1 2026-04-30）；专业生产参照是IO Interactive／Alexander Mueller的Smolder（SIGGRAPH 2026-07-21，讲义08-03更新）；独立且更贴近镜头问题的是LIGHTSPEED／上海交大／清华的Real-time Neural Six-way Lightmaps（v1 2026-04-04）。三者任务与预算不同，不能互排名。
+- **需按任务复杂度分层判断。** 近期研究参照是北大／ByteDance Seed／智源的FieryGS（ICLR 2026，v1 2026-04-30）；专业生产参照是IO Interactive／Alexander Mueller的Smolder（SIGGRAPH 2026-07-21，讲义08-03更新）；独立且更贴近镜头问题的是LIGHTSPEED／上海交大／清华的Real-time Neural Six-way Lightmaps（v1 2026-04-04）。三者任务与预算不同，不能互排名。
 - **主流／可行基线：** 合格flipbook、可重烘焙模拟与目标引擎已有体积表示。推荐属于面向单人项目的条件首试顺序，不是最低工时或最佳画质实测。
 
 ### 决定性证据：保持源，不把视频精修当三维资产

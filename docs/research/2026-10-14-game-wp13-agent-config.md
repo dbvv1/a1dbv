@@ -12,7 +12,7 @@
 
 | 层次 | 当前证据与本仓选择 |
 |---|---|
-| 当前最高水平 | **完整G1二改的最高水平未知。** 近期标尺包括Kun Chen等（中科院／腾讯等）[GameXpert-Bench，2026-08-22](https://arxiv.org/html/2608.21833v1#S6)的累积需求；Yixu Huang等（复旦／小红书等）[Play2Code v2，2026-10-02](https://arxiv.org/html/2605.28258v2)的试玩与裁判分离；Wenyi Wu等[RSIGame，2026-09-30](https://arxiv.org/html/2609.39045v1#A3.SS2)的候选／保留版本成对重放。任务、预算和评价目标不同，不据此选全流程赢家。 |
+| 当前最高水平 | 近期标尺包括Kun Chen等（中科院／腾讯等）[GameXpert-Bench，2026-08-22](https://arxiv.org/html/2608.21833v1#S6)的累积需求；Yixu Huang等（复旦／小红书等）[Play2Code v2，2026-10-02](https://arxiv.org/html/2605.28258v2)的试玩与裁判分离；Wenyi Wu等[RSIGame，2026-09-30](https://arxiv.org/html/2609.39045v1#A3.SS2)的候选／保留版本成对重放。任务、预算和评价目标不同，不据此选全流程赢家。 |
 | 近期实践标尺 | Thomas Ricouard的[Building games with Astra，2026-09-04](https://developers.openai.com/blog/how-to-build-games-with-astra)：美术参照贯穿程序化世界修改，用命名场景定位，再以真实操作走着陆、步行、存档重载与起飞；作者继续判断外观／手感。这是具体作者实践，不是最优性或普遍提效证明。 |
 | 主流 | 采用率未知；不把论文新近、实现开源或演示可玩称为主流。沿用已有工程测试、运行观测、人工试玩作为比较基线。 |
 | 可行 | Xiuhui Zhang等（蚂蚁／北航／港科大）[GameASG-Bench，2026-09-18](https://arxiv.org/html/2609.21293v1#S2)把合法前置情境、玩家动作、可见结果与真实状态联系起来；其[固定公开实现](https://github.com/areal-project/GameASG-Bench/tree/6427cb6517ce11ff350ec45fcae17b67c5aec245)可供借鉴。单HTML生成和从原需求重开的尝试不证明连续二改。 |

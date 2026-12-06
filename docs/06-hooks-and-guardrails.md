@@ -42,7 +42,7 @@
 
 **2026-10-11 回归的结果与边界**：修正了路径别名漏匹配、解析失败伪装成功及决定 JSON 转义；通用、Unity、Unreal 三份脚本同步。26 个测试方法分别在 jq-only 和 python3-only 路径下通过，覆盖合成盘符 / UNC 输入。保留的边界与复测命令详见 [E6](19-experiments.md#10-e6路径-hook-的确定性回归)。
 
-**依据**：[一手] 本仓模板 `protect-paths.sh` 与 `.claude/settings.json`（仓库脚本，非完整安全审计）；[一手／社区] 官方 Hooks 文档与同题讨论；[经验] 采用判断、模板静态审计（2026-10-11）、离线脚本回归（2026-10-11，UTC+8，26 个测试方法；未执行真实 Windows / macOS 或 Claude Code）；[研究] OCA 失败链提炼的采用与撤回、分阶段撤回与激活修订、质量检查复用与撤回补核（2026-10-18，UTC+8）；核实 2026-10-21。
+**依据**：本仓模板 `protect-paths.sh` 与 `.claude/settings.json`（仓库脚本，非完整安全审计）；官方 Hooks 文档与同题讨论；采用判断、模板静态审计（2026-10-11）、离线脚本回归（2026-10-11，UTC+8，26 个测试方法；未执行真实 Windows / macOS 或 Claude Code）；OCA 失败链提炼的采用与撤回、分阶段撤回与激活修订、质量检查复用与撤回补核（2026-10-18，UTC+8）；核实 2026-10-21。
 
 ## 2. Claude Code Hooks 速查
 
@@ -91,7 +91,7 @@ PreToolUse 的结构化决定：
 
 **本仓模板中的路径保护脚本只匹配编辑类工具，不覆盖 Bash 或其他工具写入，不能当作完整沙箱。** 如何验收故障路径详见 [20](20-codex-long-horizon.md)。
 
-**依据**：[一手] [Hooks 参考](https://code.claude.com/docs/en/hooks)、[`onFailure` 文档](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)、[Stop 限制](https://code.claude.com/docs/en/hooks#stop)、[退出码文档](https://code.claude.com/docs/en/hooks#exit-code-output)、[`StopFailure`](https://code.claude.com/docs/en/hooks#stopfailure)（当前文档）、官方变更记录 S1（2026-10-10 补核）；[经验] 边界分析；失败策略与 Stop 边界复核（2026-10-11，UTC+8），未做运行时实测；核实 2026-10-15（UTC+8）。
+**依据**：[Hooks 参考](https://code.claude.com/docs/en/hooks)、[`onFailure` 文档](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)、[Stop 限制](https://code.claude.com/docs/en/hooks#stop)、[退出码文档](https://code.claude.com/docs/en/hooks#exit-code-output)、[`StopFailure`](https://code.claude.com/docs/en/hooks#stopfailure)（当前文档）、官方变更记录 S1（2026-10-10 补核）；边界分析；失败策略与 Stop 边界复核（2026-10-11，UTC+8），未做运行时实测；核实 2026-10-15（UTC+8）。
 
 <a id="otari-architecture-feedback"></a>
 ### 🧪 Otari：检查结果，而不只检查跑过命令

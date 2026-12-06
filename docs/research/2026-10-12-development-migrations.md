@@ -106,7 +106,7 @@ GitLab两链独立，非AI成果。!120213 setter补到期日、!120239回填NUL
 
 #### 当前最高水平卡（2026-10-21）
 
-**最高水平未知；主流采用率亦未知，不以这些案例冒充行业分布。本案是可行性证据，不是“当前最好”。** 未找到同一真实Next应用迁移后两轮修改的受控质量比较。近期强工程参照为[Anthropic Scion（10月13日）](https://www.anthropic.com/research/redesigning-source-control)：生产迁移配隔离模拟、模糊测试与人审意图，但非Next且资源条件特殊；不据此估算本案Agent收益。
+**本案验证迁移可行性，不代表全行业统一最优解。** 未找到同一真实Next应用迁移后两轮修改的受控质量比较。近期强工程参照为[Anthropic Scion（10月13日）](https://www.anthropic.com/research/redesigning-source-control)：生产迁移配隔离模拟、模糊测试与人审意图，但非Next且资源条件特殊；不据此估算本案Agent收益。
 
 最贴近的前沿候选[Cloudflare Vinext1.0（9月28日）](https://blog.cloudflare.com/vinext-nextjs-on-vite/)报告生产使用与持续兼容测试，**>99%明确排除Cache Components**，不能覆盖本shop的核心依赖。生产退路参照[Wedece OpenNext迁移（7月5日）](https://wedece.com/blog/migrating-a-nextjs-site-to-cloudflare-workers)：双构建／旧部署留作真实回退，稳定数周才撤；近静态站不代表本shop。故仍默认保Next，Workers硬约束先验OpenNext；Agent须保消费者与退路，人决定平台及可接受旧内容窗口。差距是生产目标运行时、缓存／数据契约、浏览器体验和跨部署恢复，而不是再补一个构建速度榜。
 

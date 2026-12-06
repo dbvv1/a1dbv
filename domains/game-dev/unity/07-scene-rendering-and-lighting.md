@@ -76,7 +76,7 @@ APV 自动布点和每像素采样能减少手工布点及相邻对象的不一�
 
 静态房间先用烘焙反射，只有玩法变化确实需要才比较按事件更新的实时反射；不默认所有探针每帧重绘。关灯后若仍像开灯，分别查直接灯、发光材质、间接光数据与反射内容，不能只补一层黑色后处理。
 
-依据与核实（2026-10-26）：[URP 反射探针](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction)、[Package Samples](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/introduction/installing-and-configuring-urp/creating-a-urp-project/package-sample-urp-package-samples)。固定源码与样例设置见[研究](../../../docs/research/2026-10-26-scene-rendering-and-lighting.md)。
+依据与核实（2026-10-26）：[URP 反射探针](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction)、[Package Samples](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/introduction/installing-and-configuring-urp/creating-a-urp-project/package-sample-urp-package-samples)。固定源码与样例设置见(../../../docs/research/2026-10-26-scene-rendering-and-lighting.md)。
 
 ### 后处理：统一气氛，不掩盖没接好的光
 

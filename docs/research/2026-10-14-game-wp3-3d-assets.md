@@ -38,7 +38,7 @@
 
 | 层次 | 做法、出处与本仓判断 |
 |---|---|
-| 近期前沿候选 | Andrii Yaroshevych等（MacPaw，2026 ECCV OpenSUN3D）[GenRA](https://research.macpaw.com/publications/genra/GenRA__End_to_end_Framework_for_LLM_Driven_Animation_of_Rigged_3D_Models__ECCV_OpenSUN3D.pdf)在原USD资产上修改动作，保几何、蒙皮和骨架；Jakob Buhmann等（Disney Research，2026-07-16）[Generative Motion Rig](https://studios.disneyresearch.com/2026/07/16/a-generative-motion-rig-for-artist-driven-motion-authoring/)让艺术家操控姿态／时间窗口等。前者不证明glTF资源族全链，后者不是零人工美术案例；完整两改、零手修、引擎交付的最高水平未知。 |
+| 近期前沿候选 | Andrii Yaroshevych等（MacPaw，2026 ECCV OpenSUN3D）[GenRA](https://research.macpaw.com/publications/genra/GenRA__End_to_end_Framework_for_LLM_Driven_Animation_of_Rigged_3D_Models__ECCV_OpenSUN3D.pdf)在原USD资产上修改动作，保几何、蒙皮和骨架；Jakob Buhmann等（Disney Research，2026-07-16）[Generative Motion Rig](https://studios.disneyresearch.com/2026/07/16/a-generative-motion-rig-for-artist-driven-motion-authoring/)让艺术家操控姿态／时间窗口等。前者不证明glTF资源族全链，后者不是零人工美术案例；尚无覆盖两轮迭代、零人工修补直达引擎交付的同题横评。 |
 | 工程参照与主流 | Mike Festa的[Khronos Guidelines 2.0介绍，2025-08-07](https://www.khronos.org/blog/introducing-asset-creation-guidelines-2.0-siggraph-2025)区分OpenUSD创作／交换与glTF传输；这给出职责划分，不证明所有工程必须使用USD，也没有多数采用率证据。 |
 | 可行路线 | 已认可的源图＋成员修改配方，派生后再优化；若只有优化产物，显式复制将修改的共享数据再编辑。glTF-Transform与Validator负责读写／结构检查，不替代原DCC源或目标引擎。 |
 | 本仓推荐层次 | **限定样本支持的可行推荐。** 名称保留不等于可独立改；默认保源与配方，受限编辑可用完整引用路径的按需复制。下方两条正确实现均通过，未证明重建在质量、工时或成功率上普遍胜出；生成模型、视觉与玩家质量仍未知。 |
@@ -814,7 +814,7 @@ SDK检查成员颜色、几何／UV／骨骼权重数组、joint映射、inverse
 
 ### 本题最高水平卡
 
-- **最高水平未知；前沿候选有结果依据。** Jianfeng Xiang等（Microsoft Research／清华等）的[TRELLIS.2，2025-12-16 v1](https://arxiv.org/html/2512.14692v1)提供同一输入的生成比较，而非仅展示可导出；不足以确定2026-10当前同预算、零手修生产最优。
+- **前沿同输入生成参照：** Jianfeng Xiang等（Microsoft Research／清华等）的[TRELLIS.2，2025-12-16 v1](https://arxiv.org/html/2512.14692v1)提供同一输入的生成比较，而非仅展示可导出；不足以确定2026-10当前同预算、零手修生产最优。
 - **主流参照与可行默认。** 沿用A02的现成源／已有参数配方覆盖需求、生成补缺，再按相机和设备验交付；这不是本次测得的采用率或审美排名。
 - **本仓推荐层次。** 合格现成／参数化仍为可行默认；TRELLIS.2进入高细节质量候选，不升级商用默认。尚缺匹配现成源和参数配方的同题画面、预算后二改与返工成本，本节高细节头盔题仍只支持候选；整页当前状态见前置汇总及正文，不能以本节局部结论覆盖其他已比较选择。
 

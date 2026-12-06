@@ -174,7 +174,7 @@ git ls-files --others --exclude-standard
 | **Codex Security Cloud**（研究预览，2026-09 DevDay） | 扫描已连接的 GitHub 仓库或监控新提交，给出发现、**验证证据**和补丁，再生成草稿 PR | 👀 |
 | CodeRabbit、Greptile、Qodo | Claude Code 官方市场收录的**第三方集成**，不等于 Anthropic 自研或已证明更有效；先核服务资格、数据外发与是否自动增加评审轮次。固定来源与差异见依据行 | 👀 有具体缺口再接 |
 
-**依据**：[一手] [Claude Code GitHub Action](https://code.claude.com/docs/en/github-actions)、[Code Review 正式可用](https://claude.com/resources/articles/code-review-is-now-generally-available)（10-15，10-21 核实）、[Codex `@codex review`](https://learn.chatgpt.com/docs/third-party/github)、[Cursor Bugbot 计费](https://cursor.com/docs/bugbot#pricing)、[Security Agents](https://cursor.com/docs/security-agents)、[Rollouts](https://cursor.com/docs/rollouts)；[一手：2026-10-14 UTC 文档；研究：选择边界] Cursor 方案与选择；[一手] Codex Security Cloud 研究预览（2026-09 DevDay）；[一手；研究：采用边界] [第三方集成范围](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；核实 2026-10-24。
+**依据**：[Claude Code GitHub Action](https://code.claude.com/docs/en/github-actions)、[Code Review 正式可用](https://claude.com/resources/articles/code-review-is-now-generally-available)（10-15，10-21 核实）、[Codex `@codex review`](https://learn.chatgpt.com/docs/third-party/github)、[Cursor Bugbot 计费](https://cursor.com/docs/bugbot#pricing)、[Security Agents](https://cursor.com/docs/security-agents)、[Rollouts](https://cursor.com/docs/rollouts)；[一手：2026-10-14 UTC 文档；研究：选择边界] Cursor 方案与选择；Codex Security Cloud 研究预览（2026-09 DevDay）；[第三方集成范围](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；核实 2026-10-24。
 
 ### 重复的窄评审：何时接 Codex Action
 
@@ -432,7 +432,7 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 
 **按评估对象选工具**：测 Claude Code 插件／Skill 行为可评估 `claude plugin eval` 的有／无插件对照；它不加载项目 `CLAUDE.md` 等配置，不能直接替代整个工作流的配对评估。运行及模型裁判均耗额度／API 费用，先核预算与报告发布选项；语法、调用次数和评分不等于可交付。范围核对见依据行。
 
-**依据**：[经验：方法建议] 七步评估设计；[研究：选样] [双向失败的选样依据](research/2026-10-12-baml-and-review.md#无需修改与部分修复要一起评估)；[一手；研究：采用判断] [官方评估指南](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)、[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals)、[范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；[研究] E5 与工作流消融夹具（见正文）；核实 2026-10-24。
+**依据**：七步评估设计；[双向失败的选样依据](research/2026-10-12-baml-and-review.md#无需修改与部分修复要一起评估)；[官方评估指南](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)、[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals)、[范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；E5 与工作流消融夹具（见正文）；核实 2026-10-24。
 
 ### 将配置评估变成可复查的记录
 
