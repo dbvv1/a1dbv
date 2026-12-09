@@ -618,6 +618,79 @@ Unity six-way lighting 将六方向光照图在运行时按场景灯光混合，
 - **角色布料中观锚定**：毫米级织纹法线随距离与 mipmap 衰减后易退化成塑料色块；在着色器内将 `4–15 cm` 粗褶皱、斜纹与下摆污渍锁在**绑定姿势局部坐标**（`position`，跑动不漂移），迎雪微霜锁在**蒙皮后世界法线**（`objectNormal`）朝上分量，并将基础粗糙度抬至 `≥ 0.81`（钳位 `0.70–0.96`）、`sheen ≤ 0.22`，拉开哑光防寒服与头盔／金属卡扣的材质层级（见[第八批实测](../../../docs/collaboration/demo-trial-20261117.md#第八批11-26性能回正与材质质感验证构建本机-rtx-5070-实测)）。
 - **崖壁层理域扭曲**：大斜坡与岩壁直接按线性坐标切层理易在直射光下产生平行条带；在层理坐标与雪线阈值叠加 `15–20 m` 周期的中频 3D 域扭曲即可打断条纹（注意控制全屏片段噪声开销，配合几何与贴图复用控帧耗）。
 
+## 离线门禁：PBR 材质族通道物理语义、色彩空间与安静地表亮度审计
+
+**AI 生成贴图与手工拼凑材质最容易出现三类「单张看着像、进光照全毁」的物理违例：① 泥土／石砖／布料等非金属表面被填上 `0.25–0.70` 灰色半金属度（变成脏铬铁）；② 法线贴图 Z 通道翻转或被当成 sRGB 压缩导致凹凸塌陷；③ 背景地面反照率过亮吞没角色与技能预警圈。**
+
+```mermaid
+flowchart LR
+    A["同一物理表面源"] --> B["BaseColor / Albedo (sRGB)"]
+    A --> C["Normal (Linear, 切线空间 Z > 0)"]
+    A --> D["ORM: AO + Roughness + Metallic (Linear)"]
+    B --> E["校验: 安静背景中位明度 Y <= 165, 压缩走 ETC1S / BC7"]
+    C --> F["校验: 严禁 sRGB Gamma, 压缩走 UASTC / BC5"]
+    D --> G["校验: 介电质 Metallic 接近 0, 导体接近 1, 拒绝半金属灰雾"]
+```
+
+入库或批量转换 KTX2 前运行下述物理一致性审计脚本（`scripts/check_pbr_material_family.py`）：
+
+```python
+#!/usr/bin/env python3
+"""校验同一 PBR 材质目录的分辨率对齐、介电质半金属污染、法线 Z 分量健康度与安静背景明度上限。"""
+import json
+from pathlib import Path
+import sys
+from PIL import Image
+
+
+def check_material_dir(mat_dir: Path, is_quiet_ground: bool = True, expect_dielectric: bool = True) -> dict:
+    issues = []
+    albedo_p = next(mat_dir.glob("*basecolor*.*"), None) or next(mat_dir.glob("*albedo*.*"), None)
+    normal_p = next(mat_dir.glob("*normal*.*"), None)
+    metal_p = next(mat_dir.glob("*metal*.*"), None)
+
+    sizes = {}
+    if albedo_p:
+        im_a = Image.open(albedo_p).convert("RGB")
+        sizes["albedo"] = im_a.size
+        # 计算 sRGB 感知亮度分位数，防止地表过亮吞掉技能圈与角色轮廓
+        lums = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in im_a.getdata())
+        median_y = lums[len(lums) // 2]
+        if is_quiet_ground and median_y > 165.0:
+            issues.append(f"ground albedo median luminance {median_y:.1f} > 165 ceiling (washes out gameplay telegraphs)")
+
+    if normal_p:
+        im_n = Image.open(normal_p).convert("RGB")
+        sizes["normal"] = im_n.size
+        z_vals = [b for _, _, b in im_n.getdata()]
+        mean_z = sum(z_vals) / len(z_vals)
+        if mean_z < 180.0:
+            issues.append(f"normal map blue(Z) channel mean={mean_z:.1f} (<180); check tangent-space vs object-space or sRGB corruption")
+
+    if metal_p and expect_dielectric:
+        im_m = Image.open(metal_p).convert("L")
+        sizes["metallic"] = im_m.size
+        vals = list(im_m.getdata())
+        muddy_ratio = sum(1 for v in vals if 40 <= v <= 200) / len(vals)
+        if muddy_ratio > 0.12:
+            issues.append(f"dielectric material has {muddy_ratio:.1%} gray semi-metallic pixels (40..200); clamp dielectric metalness near 0")
+
+    if len(set(sizes.values())) > 1:
+        issues.append(f"mismatched texture dimensions across channels: {sizes}")
+
+    return {"material": mat_dir.name, "sizes": sizes, "issues": issues}
+
+
+if __name__ == "__main__":
+    dirs = [Path(p) for p in sys.argv[1:]]
+    if not dirs:
+        print("Usage: python3 check_pbr_material_family.py <mat_dir1> [...]", file=sys.stderr)
+        sys.exit(2)
+    reports = [check_material_dir(d) for d in dirs]
+    print(json.dumps(reports, ensure_ascii=False, indent=2))
+    sys.exit(1 if any(r["issues"] for r in reports) else 0)
+```
+
 <a id="n8ao-csm-agx-stack"></a>
 
 ## HDR＋半分辨率 N8AO＋3 级联 CSM＋AgX 后处理栈与发灰负优化反例（本机 RTX 5070 实测）

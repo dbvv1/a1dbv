@@ -431,6 +431,57 @@ PR #4565 核实时未合并；作者真实模型失败报告针对旧 commit，�
 
 **依据**： VibeMemBench 直接 coding 对照、MemTrace 质量结果与恢复实验、公开产物比较（2026-10-21）；核实 2026-10-24。
 
+### 4.7 静态审计工作区常驻上下文体积与跨压缩交接清单
+
+**还没发第一句提示词就慢或贵，先量常驻上下文固定税（根／子目录指令链 + 已启用 Skill 描述面 + `.mcp.json` 连接数）。** 下述脚本按目录统计工作区启动即加载与按需触发两层的精确字节分布，帮你在超限前把低频长表迁入按需参考页：
+
+```python
+#!/usr/bin/env python3
+"""量化工作区常驻指令链与 Skill 描述面的上下文启动开销。"""
+import json
+from pathlib import Path
+import re
+import sys
+
+
+def measure_context_footprint(root: Path) -> dict:
+    always_on = {}
+    for fname in ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "GEMINI.md", ".cursorrules"):
+        p = root / fname
+        if p.is_file():
+            always_on[fname] = p.stat().st_size
+
+    nested_docs = [
+        p.relative_to(root).as_posix()
+        for p in sorted(root.rglob("AGENTS.md"))
+        if p != root / "AGENTS.md" and ".git" not in p.parts and "node_modules" not in p.parts
+    ]
+
+    skill_desc_bytes = 0
+    skill_count = 0
+    for sdir in (root / ".claude" / "skills", root / ".agents" / "skills"):
+        if sdir.is_dir():
+            for smd in sorted(sdir.glob("*/SKILL.md")):
+                skill_count += 1
+                m = re.match(r"^---\n(.*?)\n---\n", smd.read_text(encoding="utf-8", errors="ignore"), re.S)
+                if m:
+                    skill_desc_bytes += len(m.group(1).encode("utf-8"))
+
+    always_bytes = sum(always_on.values()) + skill_desc_bytes
+    return {
+        "always_on_files_bytes": always_on,
+        "skill_discovery_count": skill_count,
+        "skill_frontmatter_total_bytes": skill_desc_bytes,
+        "estimated_startup_tokens": round(always_bytes / 3.6),
+        "nested_on_demand_agents_md_count": len(nested_docs),
+    }
+
+
+if __name__ == "__main__":
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
+    print(json.dumps(measure_context_footprint(target), ensure_ascii=False, indent=2))
+```
+
 ## Codex 续接：压缩后保留目标，不等于目标继续支配行动
 
 先按[现行检查点](decisions/context-management.md#跨压缩或新会话检查点保留下一步用得上的内容)核压缩后的首个实际动作。**能准确复述目标却只总结或停止，查续接／停止，不继续加记忆。** 高缓存命中、零 reasoning token 仍可能慢，要另查延迟。只有出现具体跨会话检索缺口才考虑外部记忆。见[固定来源与审查](research/2026-10-10-codex-continuity.md)，核实 2026-10-24。

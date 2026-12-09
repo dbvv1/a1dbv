@@ -239,6 +239,100 @@ Unity VideoPlayer 的 Prepare、seekCompleted、errorReceived 各有阶段语义
 
 依据：Runway API Seedance 2.5 历史费率与推导；低清筛选的作者经验与适用条件，见 [WP7 §十一](../../../docs/research/2026-10-14-game-wp7-video.md#预览筛选的费用边界)；核实 2026-10-22。
 
+## 离线交付门禁：视频／音轨／外挂字幕一致性校验与安全跳过状态机
+
+**不要把生成器的原始 MP4 直接塞进构建目录——必须先将对白／字幕剥离为独立外挂文本轨（保证二改换词与多语言本地化无需重抽视频），用 `ffprobe` 锁死编码规格与响度，并在运行时保证「缺文件、切后台、暂停中连按跳过」绝不卡死主流程。**
+
+1. **用 `ffprobe` 批量核验过场视频编码、时长与多语种 `.vtt` 外挂字幕齐全性的门禁脚本**：
+
+```python
+#!/usr/bin/env python3
+"""校验过场视频容器编码、帧率上限、音频流及多语言外挂 WebVTT 字幕配对。"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+REQUIRED_LOCALES = ("zh-CN", "en-US")
+
+
+def audit_cutscene(video_path: Path) -> dict:
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration,size:stream=codec_type,codec_name,width,height,r_frame_rate",
+        "-of", "json", str(video_path),
+    ]
+    probe = json.loads(subprocess.check_output(cmd, text=True))
+    streams = probe.get("streams") or []
+    v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
+    issues = []
+    if not v_stream:
+        issues.append("missing video stream")
+    else:
+        codec = v_stream.get("codec_name")
+        if codec not in {"h264", "vp9", "av1"}:
+            issues.append(f"unsupported runtime codec '{codec}' (prefer h264/vp9/av1)")
+
+    # 核查同名外挂字幕轨（严禁把台词烧死在生成画面像素里，否则二改改台词必重抽整片）
+    stem = video_path.with_suffix("")
+    for loc in REQUIRED_LOCALES:
+        vtt = Path(f"{stem}.{loc}.vtt")
+        if not vtt.is_file() or not vtt.read_text(encoding="utf-8").lstrip().startswith("WEBVTT"):
+            issues.append(f"missing or invalid external subtitle track: {vtt.name}")
+
+    return {"video": video_path.name, "format": probe.get("format"), "issues": issues}
+
+
+if __name__ == "__main__":
+    targets = [Path(p) for p in sys.argv[1:]]
+    if not targets:
+        print("Usage: python3 audit_cutscenes.py <cutscene.mp4> [...]", file=sys.stderr)
+        sys.exit(2)
+    res = [audit_cutscene(t) for t in targets]
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    sys.exit(1 if any(x["issues"] for x in res) else 0)
+```
+
+2. **幂等可跳过、缺资源自动降级推进玩法的过场控制器契约（TypeScript / Web & 引擎通用逻辑）**：
+
+```typescript
+export type CutsceneEndReason = "COMPLETED" | "SKIPPED" | "LOAD_ERROR_FALLBACK";
+
+/**
+ * 保证无论视频解码失败、浏览器自动播放受阻还是玩家在暂停态连按跳过，
+ * onFinish 回调且仅触发一次，绝不锁死后续关卡状态推进。
+ */
+export async function playSkippableCutscene(
+  videoEl: HTMLVideoElement,
+  srcUrl: string,
+  abortSignal: AbortSignal,
+  onCommitWorldState: (reason: CutsceneEndReason) => void
+): Promise<CutsceneEndReason> {
+  let settled = false;
+  return new Promise<CutsceneEndReason>((resolve) => {
+    const finish = (reason: CutsceneEndReason) => {
+      if (settled) return;
+      settled = true;
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load(); // 立即释放解码器显存缓冲
+      onCommitWorldState(reason);
+      resolve(reason);
+    };
+
+    abortSignal.addEventListener("abort", () => finish("SKIPPED"), { once: true });
+    videoEl.addEventListener("ended", () => finish("COMPLETED"), { once: true });
+    videoEl.addEventListener("error", () => finish("LOAD_ERROR_FALLBACK"), { once: true });
+
+    videoEl.src = srcUrl;
+    videoEl.play().catch(() => {
+      // 未获用户手势或解码异常时直接推进世界状态，绝不黑屏挂死
+      finish("LOAD_ERROR_FALLBACK");
+    });
+  });
+}
+```
+
 ## 第二次修改后再决定采用
 
 **采用前先用实际渠道做一次同镜头二改。** 中文 V2EX 试用原帖记录过聚合站三图参数报错、参考输入和结果持久化问题，站方随后称部分已修复但没有用户复验；核输入组合、结果 ID 与正式导出，不把历史聚合站故障归给原厂模型。

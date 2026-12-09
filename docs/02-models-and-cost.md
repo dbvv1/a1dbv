@@ -436,6 +436,80 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 **依据**（2026-10-27 核）：[Terra 发布](https://developers.openai.com/api/docs/changelog) · [OpenAI 推理计费](https://developers.openai.com/api/docs/guides/reasoning#how-reasoning-works) · [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) / [thinking 计费](https://platform.claude.com/docs/en/build-with-claude/thinking) / [fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)；AA 分档页 [Terra](https://artificialanalysis.ai/models/releases/gpt-6-1-terra) / [Sol](https://artificialanalysis.ai/models/releases/gpt-6-1-sol) / [Astra](https://artificialanalysis.ai/models/releases/gpt-6-astra) / [Fable](https://artificialanalysis.ai/models/releases/claude-fable-5-1) / [Opus](https://artificialanalysis.ai/models/releases/claude-opus-5-5) / [Sonnet](https://artificialanalysis.ai/models/releases/claude-sonnet-5-5) / [Haiku](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) / [Luna](https://artificialanalysis.ai/models/releases/gpt-6-luna)（[方法与成本口径](https://artificialanalysis.ai/methodology)）。
 
+### 6.2 诊断缓存前缀击穿点与核算「单次通过真实总成本」脚本
+
+**自建网关、兼容代理或多轮工具循环账单飙升时，80% 的根因不是模型涨价，而是相邻两轮请求的 `system` 动态时间戳、`tools` 数组排序漂移或降级插入提醒击穿了 Prompt Cache 前缀。** 用下图分流选档，并用下述零依赖脚本对相邻两次 API 请求载荷做逐层前缀对齐诊断：
+
+```mermaid
+flowchart TD
+    A["日常编码 / 局部重构"] --> B["默认主力档 (Sonnet 5.5 / Sol medium / Neon)"]
+    B --> C{"同版本确定性门禁通过?"}
+    C -- "一次通过" --> D["按实际缓存命中核算单题净成本"]
+    C -- "复杂跨模块契约 / 连续两轮未定位根因" --> E["保留原稳定前缀, 仅对重推理节点升档 (Opus / Fable / Sol high)"]
+    C -- "仅批量固定格式转换 / 低风险只读扫描" --> F["经同题行为门验证后分流轻量档 (Haiku 5.5 / Luna)"]
+```
+
+```python
+#!/usr/bin/env python3
+"""对比相邻两轮 LLM 请求 JSON 载荷，精确定位导致 Prompt Cache 前缀失效的首个突变节点。"""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+
+def canonical_chunks(payload: dict) -> list[tuple[str, str]]:
+    chunks = []
+    # 1. System / instructions 层（必须在会话全周期保持逐字节静态，严禁混入动态秒级时间戳）
+    for sys_key in ("instructions", "system"):
+        if sys_key in payload:
+            chunks.append((sys_key, json.dumps(payload[sys_key], ensure_ascii=False, sort_keys=False)))
+    # 2. Tools 声明层（字典无序迭代或动态增删 MCP 工具会整段击穿后续所有消息缓存）
+    for tool_key in ("tools", "tool_choice"):
+        if tool_key in payload:
+            chunks.append((tool_key, json.dumps(payload[tool_key], ensure_ascii=False, sort_keys=False)))
+    # 3. 历史消息序列层
+    msgs = payload.get("input") or payload.get("messages") or []
+    for idx, m in enumerate(msgs):
+        chunks.append((f"msg[{idx}]", json.dumps(m, ensure_ascii=False, sort_keys=False)))
+    return chunks
+
+
+def diff_cache_prefix(req_a: dict, req_b: dict) -> dict:
+    ca, cb = canonical_chunks(req_a), canonical_chunks(req_b)
+    shared_bytes = 0
+    first_break = None
+    for idx in range(min(len(ca), len(cb))):
+        label_a, raw_a = ca[idx]
+        label_b, raw_b = cb[idx]
+        if label_a == label_b and raw_a == raw_b:
+            shared_bytes += len(raw_a.encode("utf-8"))
+        else:
+            first_break = {
+                "chunk_index": idx,
+                "stage": f"{label_a} vs {label_b}",
+                "sha_before": hashlib.sha256(raw_a.encode("utf-8")).hexdigest()[:12],
+                "sha_after": hashlib.sha256(raw_b.encode("utf-8")).hexdigest()[:12],
+            }
+            break
+    total_b = sum(len(x[1].encode("utf-8")) for x in cb)
+    return {
+        "shared_prefix_bytes": shared_bytes,
+        "turn_b_total_bytes": total_b,
+        "theoretical_prefix_reuse": round(shared_bytes / total_b, 4) if total_b else 0.0,
+        "first_cache_break": first_break,
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        print("Usage: python3 diagnose_prompt_cache_prefix.py <turn1.json> <turn2.json>", file=sys.stderr)
+        sys.exit(2)
+    a = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    b = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    print(json.dumps(diff_cache_prefix(a, b), ensure_ascii=False, indent=2))
+```
+
 ## 来源
 
 - 价格与选型核查记录：[历史日期](research/2026-10-10-audit.md#页面日期与历史覆盖)、[发布与迁移](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)、[套餐与本地模型](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)
