@@ -1903,12 +1903,23 @@ def audit_hud_overlay(
                     if any(abs(float(f["uHpRatio"]) - hp0) > 1e-4 for f in frames):
                         issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
                     hold_tol = min(0.005, 0.05 * delta)
-                    if any(float(frames[i]["uGhostRatio"]) < g0 - hold_tol for i in range(hold_end_idx + 1)):
-                        issues.append(f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 前提前衰减，未满足 >=200ms 驻留保持")
-                    monotone_ok = all(
-                        float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
-                        for i in range(1, len(frames))
-                    )
+                    if any(
+                        float(frames[i]["uGhostRatio"]) < g0 - hold_tol
+                        or float(frames[i]["uGhostRatio"]) > g0 + 1e-5
+                        for i in range(hold_end_idx + 1)
+                    ):
+                        issues.append(
+                            f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 驻留窗内偏离初始平台 (须保持在 [g0-{hold_tol:.4f}, g0+1e-5])"
+                        )
+                    running_min = g0
+                    monotone_ok = True
+                    for f in frames[1:]:
+                        gv = float(f["uGhostRatio"])
+                        if gv > running_min + 1e-5:
+                            monotone_ok = False
+                            break
+                        if gv < running_min:
+                            running_min = gv
                     # 按相对差值比例 (0.08..0.92)*delta 采样归一化过渡进度，兼容小伤血量 (如 delta=0.025, dt=0.05s) 的指数追赶轨迹
                     mid_steps = {
                         round((float(f["uGhostRatio"]) - hp0) / delta, 3)
