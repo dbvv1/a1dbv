@@ -805,7 +805,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 3. **优先级取消出口（Priority Cancel Routes）**：严格区分「高优保命取消（闪避／招架，可在前摇或后摇指定区间覆盖当前招式）」「命中确认派生取消（`on_hit_only: true`，仅命中后开放连段或特技取消）」与「移动早退窗口（`locomotion_early_out_frame`，裁掉末尾纯表演收刀帧）」。
 4. **帧差与防无限连死（On-Hit / On-Block Frame Advantage）**：记目标受击硬直帧数为 $H$，攻击方从命中帧算起的剩余后摇帧数为 $R_{\text{rem}}$，则击中帧差 $\Delta f = H - R_{\text{rem}}$。若状态空间有向环路内每一步的命中帧均不晚于上一步剩余硬直帧，且整环净分离位移低于最低脱离阈值（`MIN_CYCLE_ESCAPE_M = 0.05m`）或版边受阻未配置全环反推（`corner_pushback_recoil`），就会构成**零博弈无限硬直锁死风险**（未配置可选招式射程 `reach_meters` 时按近战射程可达的保守上界审计；配置 `reach_meters` 后同时精确剔除中途超距断连环）。
 
-将下方 `audit_combat_frame_data.py` 挂入仓库离线门禁，即可在策划或 AI 改动技能 JSON 时秒级拦截上述四类手感与平衡退化：
+将下方 `audit_combat_frame_data.py` 作为离线帧表校验脚本接入提审检查，即可在策划或 AI 改动技能 JSON 时自动拦截上述四类手感与平衡退化：
 
 ```python
 #!/usr/bin/env python3
