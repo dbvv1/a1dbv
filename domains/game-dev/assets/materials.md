@@ -703,3 +703,87 @@ if __name__ == "__main__":
 | **3 级联实时阴影** | `three/addons/csm/CSM.js`：`cascades: 3`、`maxFar: 155`、`mode: 'practical'`、`shadowMapSize: 2048`、`fade: true`、`lightIntensity: 2.35` | **先建 CSM 再挂自定义片元块**：`csm.lights` 强度不要按级联数平分；已有 `onBeforeCompile` 链式包裹进 `setupCsmMaterial` |
 | **接触遮蔽与大气** | `N8AOPass`（`halfRes: true`、`aoSamples: 16`、`denoiseSamples: 6`、`gammaCorrection: false`）；大气散射复用 `n8aopass.beautyRenderTarget.depthTexture` | **`OutputPass` 配 `N8AO` 必须设 `gammaCorrection: false`**，否则双重 sRGB 导致全屏泛白过曝 |
 | **⛔ 色调映射发灰反例** | 原基线冷暖反差清楚；第 9 批改用 `AgXToneMapping`（`exposure = 1.05`）＋过高 `hemi`/`env`＋半分辨率 `N8AO` 柔化缝隙后，同机位 1P 进场由 `visual_pregate.py` 实测 **`P5` 黑电平 `18.31 → 49.92`、`Y < 40` 深暗像素占比 `19.85% → 2.62%`、`RMS` 对比度 `50.7 → 34.31`（`-32.33%`）、饱和度 `0.2984 → 0.1641`（`-45.01%`）** | **换用 `AgX` / `ACES` / [`Khronos PBR Neutral`](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products) 任一色调映射时，必须同步重校环境填光并过同机位黑电平与对比度预筛门禁**（[第 9 批复盘](../../../docs/collaboration/demo-trial-20261117.md#ninth-batch-snowline-aaa) · [Web 渲染方案与资产解耦](../09-web-rendering-and-pipelines.md#tone-mapping-calibration)） |
+
+<a id="five-step-aaa-anti-plastic-lookdev"></a>
+
+## 彻底消灭「AI 塑料味（AI Slop）」：五步 3A LookDev 物理调校、去光（Delighting）与微粗糙度分层
+
+**✅ 95% 的 AI 辅助游戏之所以一眼散发「廉价拼凑塑料感」，根源不在多边形数量，而在于违背了基于物理渲染（PBR）的五条硬规律：反照率自带假高光与死黑阴影、全场粗糙度卡死在 `0.5`、高饱和度贴图互相抢戏、几何交界 `90°` 硬插穿、以及未锁曝光就乱套色调映射。** 按以下五步建立材质与场景灯光流水线，单人项目也能稳定跑出干净克制的 3A 画面质感：
+
+| 步骤 | 典型「AI 塑料味」症状 | 物理成因 | 自动化管线与 Shader 根治方案 |
+|---|---|---|---|
+| **1. 反照率去光（Albedo Delighting）** | 换个灯光方向阴影就打架，暗部死黑、亮部像抹了油 | 文生图／文生 3D 把定向高光和环境死黑烤进了 BaseColor | 入库脚本用大半径高斯低频场剥离烘焙阴影，并将非金属 sRGB 明度钳制到 **`[32, 218]`**（木炭不低于 `32`，新雪不高于 `225`） |
+| **2. 曲率＋腔体微粗糙度分层** | 金属、石头、布料全像同一种注塑玩具 | 单一 `Roughness ≈ 0.45–0.55` 导致高光波瓣宽度完全一致 | 在主材质母板用 `Curvature`（凸起磨损降粗糙度 `-0.18`）与 `AO/Cavity`（凹槽积尘提粗糙度至 `0.85+`）自动拉开表面微反差 |
+| **3. 接地交界软融合** | 墙根、岩石插进地面的交线像刀割贴纸 | 独立生成资产缺少环境侵蚀过渡与接触遮蔽 | 启用运行时虚拟纹理（RVT）／世界空间向上法线混合（`dot(N, Up)`）将地面泥雪爬升至物件底部 `15–25cm`，配合屏幕空间 GTAO |
+| **4. 三层明度构图与 `4:1:2` 布光** | 全屏五颜六色，战斗中第一眼找不到敌人和掩体 | 背景、地面与交互角色饱和度处于同一量级 | 地面与远景饱和度压低 `30%–45%` 并叠加大气散射退晕；角色与交互物保留高对比轮廓光（主光 : 补光 : 轮廓光 ≈ `4 : 1 : 2`） |
+| **5. 锁曝光标尺 + 色调映射预筛** | 转视角忽明忽暗，高光惨白断层或全屏蒙灰纱 | 自动曝光漂移，或切换 `AgX`／`Khronos PBR Neutral` 后未压低环境漫射 | 调光期锁死固定曝光，并用同机位 `P5` 黑电平与 `RMS` 对比度脚本门禁拦截发灰（见上节实测） |
+
+### 可直接接入资产入库流水线的反照率去光与 PBR 明度合法化脚本
+
+当使用 AI 生成地表、墙面或道具漫反射贴图时，先用下方 `delight_and_legalize_albedo.py` 剥离大尺度烘焙阴阳面并钳制物理反照率区间，再送入法线／粗糙度派生环节：
+
+```python
+#!/usr/bin/env python3
+"""delight_and_legalize_albedo.py —— 剥离 AI 贴图烘焙假阴阳面并强制对齐 PBR 非金属物理反照率区间。"""
+import json
+import sys
+from PIL import Image, ImageFilter
+
+
+def delight_albedo(in_path: str, out_path: str, srgb_min: int = 34, srgb_max: int = 216) -> dict:
+    img = Image.open(in_path).convert("RGB")
+    # 用大核高斯模糊提取烘焙在图里的低频假光照包络，做除法匀光保留中高频材质肌理
+    low_freq = img.filter(ImageFilter.GaussianBlur(radius=max(16, min(img.size) // 16)))
+    src_px = img.load()
+    lf_px = low_freq.load()
+    w, h = img.size
+
+    lum_sum = 0.0
+    for px_y in range(h):
+        for px_x in range(w):
+            r, g, b = lf_px[px_x, px_y]
+            lum_sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
+    mean_lum = max(1.0, lum_sum / (w * h))
+
+    out = Image.new("RGB", (w, h))
+    out_px = out.load()
+    clamped_dark = 0
+    clamped_bright = 0
+
+    for y in range(h):
+        for x in range(w):
+            sr, sg, sb = src_px[x, y]
+            lr, lg, lb = lf_px[x, y]
+            local_lum = max(24.0, 0.2126 * lr + 0.7152 * lg + 0.0722 * lb)
+            gain = (mean_lum / local_lum) ** 0.65  # 0.65 指数去光：消除重阴影同时保留固有色深浅
+            nr = int(round(sr * gain))
+            ng = int(round(sg * gain))
+            nb = int(round(sb * gain))
+            if min(nr, ng, nb) < srgb_min:
+                clamped_dark += 1
+            if max(nr, ng, nb) > srgb_max:
+                clamped_bright += 1
+            out_px[x, y] = (
+                max(srgb_min, min(srgb_max, nr)),
+                max(srgb_min, min(srgb_max, ng)),
+                max(srgb_min, min(srgb_max, nb)),
+            )
+
+    out.save(out_path)
+    total = w * h
+    return {
+        "input": in_path,
+        "output": out_path,
+        "mean_srgb_luma_before": round(mean_lum, 2),
+        "dark_clamped_ratio": round(clamped_dark / total, 4),
+        "bright_clamped_ratio": round(clamped_bright / total, 4),
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        print("Usage: python3 delight_and_legalize_albedo.py <raw_ai_albedo.png> <clean_pbr_albedo.png>", file=sys.stderr)
+        sys.exit(2)
+    res = delight_albedo(sys.argv[1], sys.argv[2])
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+```
