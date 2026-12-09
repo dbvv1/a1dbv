@@ -858,16 +858,25 @@ def _is_int(v: object) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
-def _is_num(v: object) -> bool:
+def _bounded_frac(v: object, allow_zero: bool) -> Fraction | None:
     if isinstance(v, bool):
-        return False
+        return None
     if isinstance(v, int):
-        return True
+        if v < (0 if allow_zero else 1) or v > 1000:
+            return None
+        return Fraction(v)
     if isinstance(v, Decimal):
-        return v.is_finite()
+        if not v.is_finite() or v < 0 or v > 1000 or (not allow_zero and v == 0):
+            return None
+        exp = v.as_tuple().exponent
+        if not isinstance(exp, int) or exp < -60:
+            return None
+        return Fraction(v)
     if isinstance(v, float):
-        return math.isfinite(v)
-    return False
+        if not math.isfinite(v) or v < 0.0 or v > 1000.0 or (not allow_zero and v == 0.0):
+            return None
+        return Fraction(v)
+    return None
 
 
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
@@ -928,20 +937,12 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
             errors.append(f"{name}: 阶段帧序非法 (需满足 startup>=1、active_range[0]==startup+1 且 a0<=a1<total)")
             continue
-        pb_raw = m.get("pushback_meters", 0)
-        adv_raw = m.get("forward_advance_meters", 0)
+        pb_q = _bounded_frac(m.get("pushback_meters", 0), allow_zero=True)
+        adv_q = _bounded_frac(m.get("forward_advance_meters", 0), allow_zero=True)
         has_reach_key = "reach_meters" in m
-        reach_raw = m.get("reach_meters")
-        MAX_MELEE_M = Fraction(1000, 1)
-        reach_ok = (not has_reach_key) or (_is_num(reach_raw) and Fraction(0) < Fraction(reach_raw) <= MAX_MELEE_M)
-        if not (
-            _is_num(pb_raw)
-            and Fraction(0) <= Fraction(pb_raw) <= MAX_MELEE_M
-            and _is_num(adv_raw)
-            and Fraction(0) <= Fraction(adv_raw) <= MAX_MELEE_M
-            and reach_ok
-        ):
-            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须在 [0, 1000]m 内，可选 reach_meters 须在 (0, 1000]m 内)")
+        reach_q = _bounded_frac(m.get("reach_meters"), allow_zero=False) if has_reach_key else None
+        if pb_q is None or adv_q is None or (has_reach_key and reach_q is None):
+            errors.append(f"{name}: 位移或射程参数非法 (须为 [0, 1000]m 合理精度数值，显式 reach_meters 须在 (0, 1000]m 内)")
             continue
         valid_moves[name] = m
         min_startup = 6 if m.get("role") == "player" else 16
