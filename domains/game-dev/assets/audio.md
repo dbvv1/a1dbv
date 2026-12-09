@@ -583,6 +583,7 @@ export class InteractiveAudioDirector {
   private readonly stemGains: Record<"pad" | "perc" | "lead", GainNode>;
   private readonly bags = new Map<string, FisherYatesShuffleBag>();
   private readonly bpm: number;
+  private effectiveBeatSec: number;
   private musicStartTime: number | null = null;
   private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
@@ -601,6 +602,7 @@ export class InteractiveAudioDirector {
     if (!Number.isFinite(bpm) || bpm <= 0) throw new Error(`Invalid BPM: ${bpm}`);
     this.ctx = ctx;
     this.bpm = bpm;
+    this.effectiveBeatSec = 60 / bpm;
     this.musicBus = ctx.createGain();
     this.sfxBus = ctx.createGain();
     this.musicBus.connect(ctx.destination);
@@ -632,22 +634,25 @@ export class InteractiveAudioDirector {
 
   // 同采样起点同步启动三轨循环分轨，清空分轨与总线的旧自动化并重置状态机，确保重启后严格对齐新相位零点
   startMusicStems(stems: Record<"pad" | "perc" | "lead", AudioBuffer>): void {
-    const beatSec = 60 / this.bpm;
+    const nominalBeatSec = 60 / this.bpm;
     const refBuf = stems.pad;
     if (
+      !Number.isFinite(refBuf.sampleRate) ||
+      refBuf.sampleRate <= 0 ||
       refBuf.length <= 0 ||
       stems.perc.sampleRate !== refBuf.sampleRate ||
       stems.lead.sampleRate !== refBuf.sampleRate ||
       stems.perc.length !== refBuf.length ||
       stems.lead.length !== refBuf.length
     ) {
-      throw new Error("All vertical stems must be non-empty and share identical sampleRate and frame length");
+      throw new Error("All vertical stems must be non-empty and share identical positive sampleRate and frame length");
     }
-    const loopBeats = Math.round(refBuf.duration / beatSec);
-    const loopEndSec = loopBeats * beatSec;
-    if (loopBeats < 1 || Math.abs(refBuf.duration - loopEndSec) > 1e-3) {
-      throw new Error(`Stem duration (${refBuf.duration.toFixed(4)}s) must align to an integer number of beats (${beatSec.toFixed(4)}s)`);
+    const exactDurSec = refBuf.length / refBuf.sampleRate;
+    const loopBeats = Math.round(exactDurSec / nominalBeatSec);
+    if (loopBeats < 1 || Math.abs(exactDurSec - loopBeats * nominalBeatSec) > Math.max(1e-3, 1 / refBuf.sampleRate)) {
+      throw new Error(`Stem duration (${exactDurSec.toFixed(4)}s) must align to an integer number of beats (${nominalBeatSec.toFixed(4)}s)`);
     }
+    this.effectiveBeatSec = exactDurSec / loopBeats;
     for (const old of this.activeStems) {
       try { old.stop(); } catch { /* ignore already stopped */ }
     }
@@ -675,7 +680,7 @@ export class InteractiveAudioDirector {
       src.buffer = stems[key];
       src.loop = true;
       src.loopStart = 0;
-      src.loopEnd = Math.min(refBuf.duration, loopEndSec);
+      src.loopEnd = exactDurSec;
       src.connect(this.stemGains[key]);
       src.start(startAt);
       this.activeStems.push(src);
@@ -781,7 +786,7 @@ export class InteractiveAudioDirector {
     if (nextState === this.desiredState) return;
     this.desiredState = nextState;
 
-    const beatSec = 60 / this.bpm;
+    const beatSec = this.effectiveBeatSec;
     const elapsed = Math.max(0, now - this.musicStartTime);
     const nextBeatTime = this.musicStartTime + Math.ceil(elapsed / beatSec) * beatSec;
     const fadeSec = beatSec * 2;
