@@ -720,7 +720,7 @@ if __name__ == "__main__":
 
 ### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅适用于单一均质材质的无缝平铺地表／墙面／岩石 AI 生成漫反射贴图**（剥离文生图附带的单侧斜射假阴影）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
+**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅适用于标准 8 位 `sRGB` 编码（`RGB/RGBA`）的单一均质材质无缝平铺地表／墙面／岩石 AI 生成漫反射贴图**（剥离文生图附带的单侧斜射假阴影；**不接受线性光编码或 `16/32-bit` HDR／EXR／标量图输入**）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
 ```python
 #!/usr/bin/env python3
@@ -767,7 +767,10 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
         or not (0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95)
     ):
         raise ValueError(f"非法 PBR 非金属反照率线性亮度区间 (须满足 0.005 <= y_min <= 0.070 且 0.15 <= y_max <= 0.95): y_min={y_min}, y_max={y_max}")
-    img = Image.open(in_path).convert("RGB")
+    raw_img = Image.open(in_path)
+    if raw_img.mode not in {"RGB", "RGBA", "P"}:
+        raise ValueError(f"输入贴图须为 8 位 sRGB 颜色贴图 (RGB/RGBA/P)，拒绝模式 {raw_img.mode}: {in_path}")
+    img = raw_img.convert("RGB")
     src_px = img.load()
     w, h = img.size
 

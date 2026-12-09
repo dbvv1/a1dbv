@@ -1724,10 +1724,12 @@ export class HudGhostBarController {
   }
 
   tick(dtSec: number): { uHpRatio: number; uGhostRatio: number; uHitPulse: number } {
-    if (this.holdRemainingSec > 0) {
-      this.holdRemainingSec = Math.max(0, this.holdRemainingSec - dtSec);
-    } else if (this.ghostRatio > this.hpRatio) {
-      this.ghostRatio = this.hpRatio + (this.ghostRatio - this.hpRatio) * Math.exp(-dtSec * 11.0);
+    const dt = Math.max(0, dtSec);
+    const holdConsume = Math.min(this.holdRemainingSec, dt);
+    this.holdRemainingSec -= holdConsume;
+    const decayDt = dt - holdConsume;
+    if (decayDt > 0 && this.ghostRatio > this.hpRatio) {
+      this.ghostRatio = this.hpRatio + (this.ghostRatio - this.hpRatio) * Math.exp(-decayDt * 11.0);
       if (this.ghostRatio - this.hpRatio < 0.002) this.ghostRatio = this.hpRatio;
     }
     this.hitPulse *= Math.exp(-dtSec * 12.0);
@@ -1750,11 +1752,11 @@ uniform float uGhostRatio;   // 延迟 250ms 追赶的残影比例 [uHpRatio, 1.
 uniform float uHitPulse;     // 受击瞬时脉冲 [0.0, 1.0]，按指数衰减
 uniform float uQaFlatPass;   // 离线对比度 QA 模式 (>0.5 时关闭 AA 过渡带与扫描底纹，输出纯平色分区)
 
-// 45 度战术切角矩形 SDF（右下与左上切角）
+// 45 度对称双对角战术切角矩形 SDF（同时切去 p.x+p.y 与 -(p.x+p.y) 两个相对对角）
 float sdChamferBox(vec2 p, vec2 b, float chamfer) {
     vec2 d = abs(p) - b;
     float rectDist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
-    float cut = (p.x + p.y - (b.x + b.y - chamfer)) * 0.70710678;
+    float cut = (abs(p.x + p.y) - (b.x + b.y - chamfer)) * 0.70710678;
     return max(rectDist, cut);
 }
 
@@ -1926,26 +1928,25 @@ def audit_hud_overlay(
                         issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
                     if float(frames[0]["uHitPulse"]) < 0.5:
                         issues.append("受击首帧未触发受击高光脉冲 (需满足首帧 uHitPulse >= 0.5)")
-                    if any(float(f["uGhostRatio"]) < hp0 - 1e-5 for f in frames):
-                        issues.append("残影比例跌破目标血量下界 (uGhostRatio < hp0)")
+                    if any(float(f["uGhostRatio"]) < hp0 for f in frames):
+                        issues.append("残影比例跌破目标血量下界 (全程须满足 uGhostRatio >= hp0)")
                     hold_tol = min(0.005, 0.05 * delta)
                     if any(
                         float(frames[i]["uGhostRatio"]) < g0 - hold_tol
-                        or float(frames[i]["uGhostRatio"]) > g0 + 1e-5
+                        or float(frames[i]["uGhostRatio"]) > g0
                         for i in range(hold_end_idx + 1)
                     ):
                         issues.append(
-                            f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 驻留窗内偏离初始平台 (须保持在 [g0-{hold_tol:.4f}, g0+1e-5])"
+                            f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 驻留窗内偏离初始平台 (须保持在 [g0-{hold_tol:.4f}, g0])"
                         )
                     running_min = g0
                     monotone_ok = True
                     for f in frames[1:]:
                         gv = float(f["uGhostRatio"])
-                        if gv > running_min + 1e-5:
+                        if gv > running_min:
                             monotone_ok = False
                             break
-                        if gv < running_min:
-                            running_min = gv
+                        running_min = gv
                     # 按相对差值比例 (0.08..0.92)*delta 采样归一化过渡进度，兼容小伤血量 (如 delta=0.025, dt=0.05s) 的指数追赶轨迹
                     mid_steps = {
                         round((float(f["uGhostRatio"]) - hp0) / delta, 3)
@@ -1955,7 +1956,7 @@ def audit_hud_overlay(
                     if not monotone_ok or len(mid_steps) < 2:
                         issues.append("残影追赶阶段出现反向跳变或缺少至少 2 个平滑过渡中间采样点")
                     pulse_monotone = all(
-                        float(frames[i]["uHitPulse"]) <= float(frames[i - 1]["uHitPulse"]) + 1e-5
+                        float(frames[i]["uHitPulse"]) <= float(frames[i - 1]["uHitPulse"])
                         for i in range(1, len(frames))
                     )
                     if not pulse_monotone:

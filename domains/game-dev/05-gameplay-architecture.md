@@ -859,9 +859,15 @@ def _is_int(v: object) -> bool:
 
 
 def _is_num(v: object) -> bool:
-    if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)):
+    if isinstance(v, bool):
         return False
-    return v.is_finite() if isinstance(v, Decimal) else math.isfinite(float(v))
+    if isinstance(v, int):
+        return True
+    if isinstance(v, Decimal):
+        return v.is_finite()
+    if isinstance(v, float):
+        return math.isfinite(v)
+    return False
 
 
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
@@ -922,12 +928,19 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
             errors.append(f"{name}: 阶段帧序非法 (需满足 startup>=1、active_range[0]==startup+1 且 a0<=a1<total)")
             continue
-        pb_raw = m.get("pushback_meters", 0.0)
-        adv_raw = m.get("forward_advance_meters", 0.0)
+        pb_raw = m.get("pushback_meters", 0)
+        adv_raw = m.get("forward_advance_meters", 0)
         reach_raw = m.get("reach_meters")
-        reach_ok = reach_raw is None or (_is_num(reach_raw) and Fraction(reach_raw) > 0)
-        if not (_is_num(pb_raw) and Fraction(pb_raw) >= 0 and _is_num(adv_raw) and Fraction(adv_raw) >= 0 and reach_ok):
-            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须为有限非负数值，可选 reach_meters 须为有限正数值)")
+        MAX_MELEE_M = Fraction(1000, 1)
+        reach_ok = reach_raw is None or (_is_num(reach_raw) and Fraction(0) < Fraction(reach_raw) <= MAX_MELEE_M)
+        if not (
+            _is_num(pb_raw)
+            and Fraction(0) <= Fraction(pb_raw) <= MAX_MELEE_M
+            and _is_num(adv_raw)
+            and Fraction(0) <= Fraction(adv_raw) <= MAX_MELEE_M
+            and reach_ok
+        ):
+            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须在 [0, 1000]m 内，可选 reach_meters 须在 (0, 1000]m 内)")
             continue
         valid_moves[name] = m
         min_startup = 6 if m.get("role") == "player" else 16
@@ -1025,13 +1038,6 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     min_idx = min(range(len(path)), key=lambda i: path[i])
                     canon = tuple(path[min_idx:] + path[:min_idx])
                     move_seq = tuple(nm for nm, _ in canon)
-                    cycle_net_sep = float(
-                        sum(
-                            Fraction(valid_moves[nm].get("pushback_meters", 0))
-                            - Fraction(valid_moves[nm].get("forward_advance_meters", 0))
-                            for nm, _ in canon
-                        )
-                    )
                     open_locks = _mode_sustains_stunlock(move_seq, corner_mode=False)
                     corner_locks = _mode_sustains_stunlock(move_seq, corner_mode=True)
                     if not open_locks and not corner_locks:
@@ -1040,6 +1046,13 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     move_canon = tuple(move_seq[m_min:] + move_seq[:m_min])
                     if move_canon not in reported_move_cycles:
                         reported_move_cycles.add(move_canon)
+                        cycle_net_sep = float(
+                            sum(
+                                Fraction(valid_moves[nm].get("pushback_meters", 0))
+                                - Fraction(valid_moves[nm].get("forward_advance_meters", 0))
+                                for nm, _ in canon
+                            )
+                        )
                         cycle_str = " -> ".join(f"{nm}@f{hf}" for nm, hf in [*canon, canon[0]])
                         scope_kind = (
                             f"平地与版边通用硬直锁死风险环路 (整环平地净分离 {cycle_net_sep:.4f}m)"
