@@ -16,11 +16,11 @@
 
 ### 历史实测索引（不是当前部署表）
 
-| 案例 | 当时线上版本（Sites 来源） | 当时产品默认源码 | 当时整局实测（不是对线上重跑） |
+| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 最新默认分支源码基线（2026-12-08 核） | 已核实测与当前收口重点 |
 |---|---|---|---|
-| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`；游戏源码 `1299e5a7` | [master `57e14213`](https://github.com/dbvv1/Star-Rush-Reborn/commit/57e14213de54d4ad339cebd411830337b20aa96b)，coast 默认，baseline 可回退 | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md)；本机 SwiftShader，尾部帧耗仍有风险 |
-| **FPS-Like** | v25 · 全场材质，`1521e434` | [main `79bcf1d1`](https://github.com/dbvv1/FPS-Like/commit/79bcf1d1e245c49077dc4ee6235ad8b408289441)，`ai-courtyard-full-v1` 默认 | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md)；软件档有慢 4–10% 的样本，输入不匹配，不据此判断硬件性能 |
-| **MOBA-Like** | v22 · 原默认，`0d36007`；游戏源码 `002ae06`。v23 仅保存，未公开部署 | [main `79bdb574`](https://github.com/dbvv1/MOBA-Like/commit/79bdb57439d2ca3e49c6560271d4a598999f5ac5)，quiet 默认，`?materials=baseline` 可回退 | [quiet 原配对和 `cb025e89` 默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md)；不是新默认首页的浏览器验收 |
+| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10)（`1796e9fc` 海岛外观已升为公路默认，`?scene=baseline` 可回退） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；待收拢 `b/star-*` 体验分支、隔离自动试驾与手动最佳幽灵槽位并压低软件尾部帧耗 |
+| **FPS-Like** | v25 · 全场材质，`1521e434` | [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)（`445b93b1` 庭院静态材质合批已升为首页默认，六回合训练赛与旧 1v1 模拟分离） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；待补齐四阶段可读换弹、首个真实遮挡烟幕／过期侦察战术切片并优化低端 1.3× 帧间隔 |
+| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)（v11 森林走道布景与 quiet 材质默认，`?scene=baseline` 可回退，含本地存档续玩） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；待收拢 `b/moba-*` 候选分支、补齐第二名差异化技能英雄并强化团战施法预警可读性 |
 
 [海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
 
@@ -38,15 +38,15 @@
 | AI 行为与寻路 | [05](05-gameplay-architecture.md) | 案例证实（网页） |
 | 数据驱动配置 | [05](05-gameplay-architecture.md) | 可用 |
 | 关卡与遭遇 | [08 关卡与遭遇](08-level-design-and-encounters.md) | 可用 |
-| 动画运行时 | [动画](assets/animation.md)、[Unity 动画运行时](unity/04-animation-runtime.md) | 案例证实（网页） |
-| 物理、碰撞与交互 | [04](04-client-modules.md)、[Unity 物理交互](unity/06-physics-interaction.md) | 可用 |
-| 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 Web 渲染方案与资产解耦](09-web-rendering-and-pipelines.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md) | 可用（WebGL2 案例证实；WebGPU 方案已梳理待同景基准验证） |
+| 动画运行时 | [动画](assets/animation.md)、[Unity 动画运行时](unity/04-animation-runtime.md)、[UE 动画与运动](unreal/04-animation-and-locomotion.md) | 案例证实（网页） |
+| 物理、碰撞与交互 | [04](04-client-modules.md)、[Unity 物理交互](unity/06-physics-interaction.md)、[UE Chaos 物理交互](unreal/06-chaos-physics-and-interaction.md) | 可用 |
+| 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 Web 渲染方案与资产解耦](09-web-rendering-and-pipelines.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md)、[UE Lumen 与 MegaLights](unreal/07-lumen-megalights-and-lighting.md) | 可用（WebGL2 案例证实；WebGPU 方案已梳理待同景基准验证） |
 | 资源加载与内存 | [04](04-client-modules.md) | 案例证实（网页） |
 | UI 与 HUD | [04](04-client-modules.md) | 可用 |
 | 音频事件与混音 | [04](04-client-modules.md)、[音频](assets/audio.md) | 案例证实（听感待评） |
 | 存档、本地化、设置与可访问性 | [04](04-client-modules.md) | 可用 |
 | 调试、日志、遥测与崩溃 | [04 发行后诊断](04-client-modules.md) | 可用 |
-| 内容制作工具与编辑器扩展 | [Unity 内容工具](unity/05-content-authoring-tools.md) | 可用 |
+| 内容制作工具与编辑器扩展 | [Unity 内容工具](unity/05-content-authoring-tools.md)、[UE 内容工具与 PCG 5.8](unreal/05-pcg-and-content-authoring.md) | 可用 |
 | 引擎接入知识参照（Unity／Unreal） | [01 引擎接入](01-engine-integration.md)、[Unity](unity/README.md)、[Unreal](unreal/README.md) | 可用 |
 | 平台与发布 | [04](04-client-modules.md) | 可用 |
 | 服务端：联网同步、房间、账号与云存档 | [07 联网与服务端](07-networking-and-server.md) | 可用 |
