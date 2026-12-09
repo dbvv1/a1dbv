@@ -731,12 +731,12 @@ export class InteractiveAudioDirector {
       const param = this.stemGains[key].gain;
       const pts = this.stemTimelines[key];
       const holdAtBeat = this.sampleStemGainAt(key, nextBeatTime);
-      // 检查 nextBeatTime 是否恰好截断了一段跨越该拍点的进行中线性斜坡
-      const wasRampingAcrossBeat = pts.some(
-        (p, idx) => idx > 0 && pts[idx - 1].t < nextBeatTime && p.t > nextBeatTime,
+      // 检查 nextBeatTime 是否处于某段尚未结束的进行中线性斜坡内（含恰好落在旧斜坡终点 p.t === nextBeatTime 的情形）
+      const wasRampingIntoBeat = pts.some(
+        (p, idx) => idx > 0 && pts[idx - 1].t < nextBeatTime && p.t >= nextBeatTime && pts[idx - 1].v !== p.v,
       );
       param.cancelScheduledValues(nextBeatTime);
-      if (wasRampingAcrossBeat) {
+      if (wasRampingIntoBeat) {
         // 用 linearRampToValueAtTime 重新锚定至截点插值值，保持 [上一锚点 -> nextBeatTime] 斜率不断裂、零跳变
         param.linearRampToValueAtTime(holdAtBeat, nextBeatTime);
       } else {

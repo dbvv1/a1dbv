@@ -1846,7 +1846,7 @@ def audit_hud_overlay(
     if center_ratio > max_center_ink:
         issues.append(f"屏幕中央 40% 交战阅读区遮挡比 {center_ratio:.3f} 超过 1.5% 红线")
 
-    # 直接在全部紧邻异色不透明像素边界 (|dRGB| >= 12) 上统计 WCAG 对比度：绝不按亮度差预筛丢弃低对比控件
+    # 针对关闭抗锯齿与底纹扫描线 (flat-color QA pass) 的 HUD 渲染图，检查全部异色相邻不透明像素对 ((r1,g1,b1)!=(r2,g2,b2)，零差值豁免)
     edge_contrasts: list[float] = []
     if opaque_count < 20:
         issues.append(f"HUD 高不透明像素不足 ({opaque_count} < 20)，无法证明前景/底板可读对比度")
@@ -1863,7 +1863,7 @@ def audit_hud_overlay(
                         if y2 is None:
                             continue
                         r2, g2, b2, _ = px[nx, ny]
-                        if max(abs(r1 - r2), abs(g1 - g2), abs(b1 - b2)) >= 12:
+                        if (r1, g1, b1) != (r2, g2, b2):
                             hi, lo = (y1, y2) if y1 >= y2 else (y2, y1)
                             edge_contrasts.append((hi + 0.05) / (lo + 0.05))
         if not edge_contrasts:

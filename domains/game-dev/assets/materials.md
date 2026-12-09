@@ -760,7 +760,7 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
             row[px] = yv
             y_sum += yv
     mean_y = max(1e-4, y_sum / max(1, w * h))
-    # 环形周期延拓 (Periodic Wrap) 前缀和滤波：保证无缝平铺贴图左右/上下对边拥有完全一致的低频邻域，绝不产生接缝跳变
+    # 环形周期延拓 (Periodic Wrap) 前缀和滤波：使跨边界采样满足模 W/H 周期平移协变，消除固定截边窗口在边界处引入的非对称失真
     rad_x = min(w // 2, max(1, min(w, h) // 16))
     rad_y = min(h // 2, max(1, min(w, h) // 16))
     win_x = 2 * rad_x + 1
