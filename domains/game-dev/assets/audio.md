@@ -598,6 +598,7 @@ export class InteractiveAudioDirector {
   };
 
   constructor(ctx: AudioContext, bpm = 124) {
+    if (!Number.isFinite(bpm) || bpm <= 0) throw new Error(`Invalid BPM: ${bpm}`);
     this.ctx = ctx;
     this.bpm = bpm;
     this.musicBus = ctx.createGain();
@@ -631,6 +632,22 @@ export class InteractiveAudioDirector {
 
   // 同采样起点同步启动三轨循环分轨，清空分轨与总线的旧自动化并重置状态机，确保重启后严格对齐新相位零点
   startMusicStems(stems: Record<"pad" | "perc" | "lead", AudioBuffer>): void {
+    const beatSec = 60 / this.bpm;
+    const refBuf = stems.pad;
+    if (
+      refBuf.length <= 0 ||
+      stems.perc.sampleRate !== refBuf.sampleRate ||
+      stems.lead.sampleRate !== refBuf.sampleRate ||
+      stems.perc.length !== refBuf.length ||
+      stems.lead.length !== refBuf.length
+    ) {
+      throw new Error("All vertical stems must be non-empty and share identical sampleRate and frame length");
+    }
+    const loopBeats = Math.round(refBuf.duration / beatSec);
+    const loopEndSec = loopBeats * beatSec;
+    if (loopBeats < 1 || Math.abs(refBuf.duration - loopEndSec) > 1e-3) {
+      throw new Error(`Stem duration (${refBuf.duration.toFixed(4)}s) must align to an integer number of beats (${beatSec.toFixed(4)}s)`);
+    }
     for (const old of this.activeStems) {
       try { old.stop(); } catch { /* ignore already stopped */ }
     }
@@ -657,6 +674,8 @@ export class InteractiveAudioDirector {
       const src = this.ctx.createBufferSource();
       src.buffer = stems[key];
       src.loop = true;
+      src.loopStart = 0;
+      src.loopEnd = Math.min(refBuf.duration, loopEndSec);
       src.connect(this.stemGains[key]);
       src.start(startAt);
       this.activeStems.push(src);

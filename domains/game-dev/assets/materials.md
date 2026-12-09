@@ -778,7 +778,8 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
     idat_parts: list[bytes] = []
     saw_iend = False
     w_i = h_i = inter_m = 0
-    forbidden_chunks = {b"iCCP", b"cICP", b"cHRM", b"eXIf", b"sBIT", b"tRNS", b"PLTE"}
+    seen_singletons: set[bytes] = set()
+    text_chunks = {b"tEXt", b"zTXt", b"iTXt"}
     while pos + 8 <= len(data):
         length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
         end_data = pos + 8 + length
@@ -797,31 +798,33 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
             if w_i <= 0 or h_i <= 0 or bit_depth != 8 or color_type != 2 or comp_m != 0 or filt_m != 0 or inter_m not in (0, 1):
                 raise ValueError(f"仅接受每通道 8 位不透明真彩色 RGB PNG (bit_depth={bit_depth}, color_type={color_type}): {png_path}")
             saw_ihdr = True
-        elif ctype == b"IHDR":
-            raise ValueError(f"非法重复 IHDR 块: {png_path}")
         elif ctype == b"IDAT":
             if idat_phase == 2:
                 raise ValueError(f"非法非连续 IDAT 块序列: {png_path}")
             idat_phase = 1
             idat_parts.append(payload)
-        elif ctype in forbidden_chunks:
-            raise ValueError(f"拒绝携带调色板/透明或非标准色彩/位深元数据块 {ctype.decode('latin1')} 的 PNG: {png_path}")
-        elif ctype in {b"gAMA", b"sRGB"} and idat_phase != 0:
-            raise ValueError(f"色彩块 {ctype.decode('latin1')} 必须位于 IDAT 之前: {png_path}")
-        elif ctype == b"gAMA":
-            if length != 4:
-                raise ValueError(f"非法 gAMA 块长度: {png_path}")
-            gama_val = struct.unpack(">I", payload)[0]
-            if not (44000 <= gama_val <= 47000):
-                raise ValueError(f"拒绝偏离 sRGB 的 gAMA={gama_val / 100000.0} (须在 [0.44, 0.47]): {png_path}")
-        elif ctype == b"sRGB":
-            if length != 1 or payload[0] not in (0, 1, 2, 3):
-                raise ValueError(f"非法 sRGB 渲染意图块: {png_path}")
+        elif ctype in {b"gAMA", b"sRGB", b"pHYs"}:
+            if ctype in seen_singletons or idat_phase != 0:
+                raise ValueError(f"PNG 单例辅助块 {ctype.decode('latin1')} 重复或未置于 IDAT 之前: {png_path}")
+            seen_singletons.add(ctype)
+            if ctype == b"gAMA":
+                if length != 4 or not (44000 <= struct.unpack(">I", payload)[0] <= 47000):
+                    raise ValueError(f"非法或偏离 sRGB 的 gAMA 块: {png_path}")
+            elif ctype == b"sRGB":
+                if length != 1 or payload[0] not in (0, 1, 2, 3):
+                    raise ValueError(f"非法 sRGB 渲染意图块: {png_path}")
+            elif ctype == b"pHYs":
+                if length != 9 or payload[8] not in (0, 1):
+                    raise ValueError(f"非法 pHYs 块: {png_path}")
+        elif ctype in text_chunks:
+            pass
         elif ctype == b"IEND":
             if length != 0 or end_data + 4 != len(data):
                 raise ValueError(f"非法 IEND 块或尾部附加字节: {png_path}")
             saw_iend = True
             break
+        else:
+            raise ValueError(f"拒绝不受支持或非标准色彩/位深/透明块 {ctype.decode('latin1', errors='replace')}: {png_path}")
         pos = end_data + 4
     idat_raw = b"".join(idat_parts)
     if not (saw_ihdr and idat_raw and saw_iend):
