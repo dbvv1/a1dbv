@@ -37,7 +37,8 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 | 上下文被什么占满了 | Claude Code `/context` |
 | 钱花在哪里、缓存为什么失效 | 先用原生 `/usage`、Codex `/status` 与服务商账单，再按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)试用 ccusage；面板不能代替根因定位 |
 | 配置里有没有为旧模型写的过时指令 | `/doctor prompt-audit`（v2.1.283+） |
-| `claude -p` 在 `auto` 模式突然退出 `1` | `v2.1.337+` 对无法完成安全审查的动作默认以 `is_error: true` 退出 `1`；先排查触发动作或改用明确 allow 规则 |
+| `claude -p` 在 `auto` 模式突然退出 `1`，或已配 `allow` 的 Playwright MCP 点击被拦 | `v2.1.337+` 对无法审查动作默认退出 `1`；**`v2.1.340+` 起 `auto` 模式对安全分类器标记的浏览器／模拟器 MCP 动作强制阻断（即使有 allow 规则）**，且 `acceptEdits` 对每次 `mv` 默认弹窗确认（无头需显式配 `Bash(mv *)`） |
+| 项目或插件的 Skill／Command／Agent 突然不加载 | `v2.1.340+` 对顶部 YAML frontmatter **超过 64 KB** 的文件直接拒绝加载；运行 `/status` 查看被点名的超限文件并把长资料移入正文或附属文件 |
 | `codex exec` 在 CI／新目录忽略了 `AGENTS.md` 或 `.codex` | `0.169.0+` 在未信任目录默认跳过项目配置，需显式加 `--trust` |
 | 哪些 Skill 占上下文、实际用了多少 | `/skill-doctor`（v2.1.252+，需开启 feature-flag fetching）；低使用频率不等于规则失效，先核任务与安全用途再决定停用 |
 | 安装或配置哪里出错 | 终端 `claude doctor` 只读检查；会话 `/doctor` 可提出修复并在确认后应用 |

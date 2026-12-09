@@ -36,6 +36,35 @@
 | **[`browser-use`](https://github.com/browser-use/browser-use) / [`stagehand`](https://www.npmjs.com/package/@browserbasehq/stagehand)** | `1.0.11`（`122.8k` stars）/ `4.5.0` | 开放页面探索与自然语言多步操作编排 | 适合探索未知流；核心业务路径跑通后仍应沉淀为确定性 Playwright 断言 |
 | **宿主内置浏览器（Claude in Chrome / Devin Browser tab）** | 随客户端更新 | 直接复用日常已登录态、Cookie 或框选 DOM 元素交 Agent 修改 | 依赖人工会话状态，不能替代 CI 干净环境下的可重复验收 |
 
+**最小可复制 `.mcp.json` 接入配置（按需二选一，用完即收，不同时挂载多套浏览器守护进程）：**
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@0.0.86", "--isolated", "--headless"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["chrome-devtools-mcp@1.15.0", "--headless", "--isolated"]
+    }
+  }
+}
+```
+
+> **自动化权限注意（Claude Code `v2.1.340+`）**：在 `auto` 模式下，一旦安全分类器判定某次浏览器／模拟器 MCP 动作（如 Playwright 点击外部或敏感按钮）存疑，**即使 `settings.json` 已配 `allow` 也会直接阻断**；CI 与确定性回归优先直接运行仓库内 `npx playwright test` 脚本，仅把交互诊断留给 MCP。
+
+```mermaid
+flowchart TD
+  Change["前端代码或交互修改完成"] --> Build["1. 类型与构建通过（仅证明语法，不代表页面可用）"]
+  Build --> Sem["2. 真实输入与 DOM / 无障碍状态断言（Playwright / Story play）"]
+  Sem -->|"涉及布局、遮挡、首屏闪错或过渡"| Vis["3. 目标视口截图与 Trace 时间线（区分脚本前 / 数据前 / 恢复态）"]
+  Sem -->|"涉及卡顿、LCP/CLS 或内存驻留"| Perf["3b. Chrome DevTools MCP 采集 Trace 或离线 --memoryDebugging 堆快照"]
+  Vis --> Done["4. 沉淀可重跑回归断言，人审真实可读性与手感"]
+  Perf --> Done
+```
+
 **浏览器是运行环境；DOM／可访问性树、截图、动作与事件时间线提供不同证据。** 按验收缺口选择对应通道：
 
 | 需要判断的问题 | 最小反馈与实施选择 | 何时已有测试足够；仍缺什么 |

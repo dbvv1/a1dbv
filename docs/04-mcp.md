@@ -10,7 +10,11 @@
 
 起步：先看文件／CLI／有效 typed 工具是否够用；要接入 MCP 时先在 `/mcp` 查已有连接，接入与撤回见 §5。MCP／CLI 四层选择见 §2。
 
-`2026-07-28` 仍是当前最新正式规范（官方下一版本按固定节奏定于 `2027-03-30`），主要影响新接入而非强制存量服务重写：协议取消初始化握手和协议级会话，业务状态改用显式句柄；HTTP 用 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 头路由，服务端仍须校验与请求体一致，这些头不提供认证、权限或注入防护。[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)面向 HTTP；stdio 从环境取凭证；CIMD 推荐、DCR 兼容，按支持选择；切换前核实客户端支持，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)。
+`2026-07-28` 仍是当前最新正式规范（官方下一版定于 `2027-03-30`），新接入或升级 SDK（TS `1.32+` / Python `2.3+`）时重点关注四项底层机制变更：
+- **无状态 Streamable HTTP 与显式句柄**：移除 `GET` 长流端点与传输层协议会话，跨调用状态改由工具显式签发业务句柄并由模型回传；HTTP 请求携带 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 头（`SEP-2243`）供网关／限流器免解析 JSON 路由，但服务端仍须校验请求体一致性。
+- **多轮往返请求 MRTR（`SEP-2322`）**：取代原本依赖长连接反向推送的 `elicitation/create`、`sampling/createMessage` 与 `roots/list`；服务端在缺参或需确认时直接返回 `resultType: "input_required"`，客户端附带 `inputResponses` 重试原调用。
+- **元数据缓存契约（`SEP-2549`）**：`tools/list`、`prompts/list`、`resources/list` 与 `resources/read` 支持携带 `ttlMs` 与 `cacheScope`，减少大工具集每轮重拉 schema 的延迟。
+- **OAuth 混用防护（`SEP-2468` / RFC 9207）**：[HTTP 授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)要求授权服务器返回 `iss` 且客户端在兑现授权码前强制校验（CIMD 推荐、DCR 兼容；stdio 仍从隔离环境变量取窄凭证，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)与 [GA 发布说明](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/blog/content/posts/2026-07-28-spec-ga/index.md)）。
 
 **依据**： [Claude 插件清单](https://code.claude.com/docs/en/plugins-reference#mcpservers)、[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)； 插件组件评审、认证与注入头边界； 动作与接入选择；核实 2026-10-21。
 
@@ -24,7 +28,15 @@ Microsoft／CMU 的 [9-10 企业任务研究](https://arxiv.org/html/2609.11999v
 
 ## 2. MCP vs CLI：按任务与调用路径选择
 
-**按任务和调用路径选 MCP 或 shell，两者不互斥。** MCP 既承载 typed 工具，也承载代码执行；先分四层；选定后先在 `/mcp` 查已有连接，再按 §5 接入、验收与撤回。
+**按任务和调用路径选 MCP 或 shell，两者不互斥。** MCP 既承载 typed 工具，也承载代码执行；先按下图分流，再在 `/mcp` 查已有连接并按 §5 接入、验收与撤回：
+
+```mermaid
+flowchart TD
+  Need["Agent 需要外部数据或动作"] -->|"本机已有 gh / psql / pytest 等 CLI 且可沙箱隔离"| Shell["直接走受控 Shell / CLI（零额外进程与 schema 负担）"]
+  Need -->|"业务仅允许窄动作，或需跨客户端复用凭证与权限边界"| Typed["接入窄工具面 MCP（校验只读 scope 与目录白名单）"]
+  Need -->|"应用活状态在已打开的前端页面或 Notebook 内"| Web["优先复用页面测试 / WebMCP / DevTools MCP（不先造后端）"]
+  Need -->|"几十个工具连续拼装导致上下文膨胀"| PTC["代码侧过滤投影或按需工具搜索（先保完整报告与退出码）"]
+```
 
 | 要决定的层 | 当前默认与新增条件 |
 |---|---|

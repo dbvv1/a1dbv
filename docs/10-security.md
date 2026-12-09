@@ -67,7 +67,17 @@ anymd 不配置允许目录时，不会额外收窄操作系统允许的文件�
 2. **会接触不可信内容**：Issue、PR 评论、网页、README、依赖包、MCP 返回值、错误日志；
 3. **有对外通信能力**：发请求、开 PR、写对方能看到的文件，甚至渲染一张 Markdown 图片。
 
-接入私有仓库、外部资料与可写远端的 Coding Agent 很容易同时具备这三点；是否成立要看实际环境。被投毒的 README 或 Issue 可诱导 Agent 用已有权限外泄，不必先利用代码漏洞。实例见案例一。
+接入私有仓库、外部资料与可写远端的 Coding Agent 很容易同时具备这三点；被投毒的 README、Issue 或本地回环页面都可借此诱导外泄：
+
+```mermaid
+flowchart LR
+  P["1. 接触私有资产（源码 / 密钥 / 内网 DB）"] --> Core["同一 Agent 进程同时满足三要素"]
+  U["2. 摄入不可信输入（Issue / 网页 / 第三方 MCP 返回）"] --> Core
+  E["3. 具备外发通道（curl / git push / Markdown 外链渲染）"] --> Core
+  Core -->|"任意切断一条边"| Safe["受控隔离：无秘密容器 / 只读窄凭证 / 出网白名单"]
+```
+
+除远端注入外，**本地回环（`127.0.0.1`／`localhost`）Agent 服务与 MCP 守护进程还须防 DNS Rebinding 与跨站 WebSocket 劫持（CSWSH）**：恶意网页可在开发者浏览器内探测本地端口并借缺少 `Origin`／`Host` 校验或无 Token 的回环接口下发执行指令（例如 OpenHands `v1.47.0` 专门在 `#20060` 补齐回环 DNS rebinding 与 CSWSH 校验，Gemini CLI `v0.71+` 对 `a2a-server` 强制启用 Bearer Token）。本地起 HTTP／WebSocket 形态的 Agent 或 MCP 服务时，必须校验 `Host`/`Origin` 并绑定随机认证密钥。
 
 **依据**： Simon Willison lethal trifecta（2025-06）； [The lethal trifecta（Arcjet 解读）](https://arcjet.com/learn/lethal-trifecta)；核实 2026-10-21。
 

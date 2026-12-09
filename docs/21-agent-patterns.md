@@ -28,7 +28,7 @@
 | Spec Kit，2026-10-10 commit | 稳定需求/场景 ID、实现后 converge、不改需求来适配结果；当前已有独立 bug 流程 | 让自然语言总结自己决定验收分母；对机械任务套全部 SDD | 🧪 中大型需求 |
 | OpenSpec，2026-10-06 commit | 增量 change 包、按实际 artifact 身份核对、区分 not-applicable / not-verified / passed | 文本模板测试通过就宣称真实模型遵循；为小改新增多份重复真相源 | 🧪 存量系统变更 |
 | GSD Core，2026-10-10 commit | 机器可读 handoff 与简短人工摘要、pending job、未提交改动、只读诊断再恢复 | 全套状态机直接移植、写死窗口/压缩阈值、无条件权限放宽 | 🧪 长程恢复思想 |
-| OpenHands SDK | 把动作提议、授权、执行、观察结果分开；事件与会话身份 | 风险分类器等于已开启审批；事件回放等于外部动作 exactly-once | 👀 自建执行器时 |
+| OpenHands（`v1.51.0` / SDK） | 把动作提议、授权、容器执行、观察结果分开；事件流与会话转项目（`#20407`）；Teams 联动 Trivy/Grype 自动提 CVE 修复 PR | 风险分类器等于已开启审批（默认含 `NeverConfirm`）；事件回放等于外部动作 exactly-once | 🧪 容器化流水线与自建执行器强参照 |
 | Aider，最近提交为 2026-05-22 | 小而可审阅的 Git 变更、检查点、区分既有脏文件 | 自动提交用户原有改动；把 Git undo 当作数据库/API 副作用回滚 | ✅ 借鉴其原子 Git 提交与检查点机制 |
 
 **评级是本仓库的设计判断，不按关注度或收益排名选型。**
@@ -42,6 +42,31 @@
 **接收结果前先核三件事：需求仍有效、谁在接管、检查绑定当前 SHA；合并后再核默认分支与权威任务源。** 借鉴的是接收责任，不是它的提交方式。
 
 Shopify 的 River 报告在过期依赖 PR 上保住相邻 lockfile 升级、丢弃旧 SHA 的 CI 绿灯；有人接管的分支不动，新业务证据也曾使它撤回自己的补丁。但一次提示要求遍历全部任务，实际只复查最老一项。Agent 整理证据与最小待决问题，人决定业务语义和风险。漏项时由已有系统或薄代码补枚举、去重与版本保证；原文说这些“should become deterministic”，不是全部已实现。
+
+```mermaid
+flowchart TD
+  Wake["新提交或定时唤醒长程任务"] --> CheckGoal["1. 需求仍有效且分支未被人工接管？"]
+  CheckGoal -->|"人工已接管或需求已取消"| Stop["停止覆盖，仅输出交接摘要"]
+  CheckGoal -->|"仍由 Agent 负责"| BindSHA["2. 作废旧 SHA 绿灯，在最新 HEAD 重跑必需检查清单"]
+  BindSHA --> Tally["3. 逐项核对 passed / failed / not_run（严禁把未运行项折算为通过）"]
+  Tally -->|"全部必跑项基于当前树 passed"| Ready["交回绑定当前 SHA 的可审补丁与回执"]
+  Tally -->|"存在 failed 或 not_run"| Hold["保留阻塞项与原始错误交人裁决"]
+```
+
+最小跨次接收回执只需用薄 JSON 锁死“受检树、命令、退出码与未跑项”，无需引入重型状态机：
+
+```json
+{
+  "task_id": "dep-upgrade-042",
+  "head_sha": "158f0a7fdfa23a7e3a7fe4d45938bdcdf9fb1349",
+  "tree_sha": "280a24ef311afe995e678fed476c437d4983d54b",
+  "human_takeover": false,
+  "checks": [
+    { "id": "unit", "cmd": "python3 -m unittest", "status": "passed", "exit_code": 0 },
+    { "id": "e2e_browser", "cmd": "npx playwright test", "status": "not_run", "reason": "no_display_in_ci_container" }
+  ]
+}
+```
 
 **怎么验证这条：** 让同一 CI／依赖请求在下一次主干变化后继续，三条路线都须保住无关新改动、处置全部目标并说明真正关闭了什么。把提示／映射、环境、等待／费用、复核和再次修改的投入一起比较；缺失结果就留未完成，不能靠降低接收标准维持自动化。
 

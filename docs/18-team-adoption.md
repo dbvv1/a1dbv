@@ -105,7 +105,20 @@ ZDR 仍有本地记录、管理数据、第三方处理及法律／安全例外�
 | **仓库级**（共享） | AGENTS.md、`.claude/settings.json`、Skill、Hook、插件启用列表 | 进版本控制，**像代码一样评审**；插件可以锁定到某个提交 |
 | **个人级** | 个人偏好、快捷键、输出风格 | `~/.claude`、`settings.local.json`（不提交） |
 
-**跨客户端共享前先核配置能力。** 例如 [Copilot CLI 的仓库设置不接收 allow／ask／deny 权限数组](decisions/permissions-and-hooks.md#copilot-cli共享配置不能代替成员的批准)：共享命令说明，成员审阅采用；强制策略走管理员入口，不复制个人批准记录。
+**组织托管策略与仓库准入配置示例（把高消耗档位锁在组织层，把确定性门禁锁在 CI）：**
+
+```json
+{
+  "lockedEffortLevel": "medium",
+  "allowManagedHooksOnly": false,
+  "permissions": {
+    "deny": ["Read(./.env*)", "Bash(git push --force *)", "Bash(rm -rf /)"]
+  }
+}
+```
+
+- **托管字段进展（Claude Code `v2.1.340`）**：管理员可通过托管设置下发 `lockedEffortLevel` 锁定全组织推理档位，并在企业网关开启 `managed.require_loaded_settings` 拒绝未成功加载组织策略的客户端请求。
+- **跨客户端共享前先核配置能力**：例如 [Copilot CLI 的仓库设置不接收 allow／ask／deny 权限数组](decisions/permissions-and-hooks.md#copilot-cli共享配置不能代替成员的批准)——共享命令说明交成员审阅，强制边界走管理员托管策略（如微软 MXC 强制本地沙箱与 CIDR 白名单），不靠复制个人批准记录凑数。
 
 **已有生成器分发共享规则时，连着验首次写入、下一次更新和恢复。** 在独立副本保留各目录原文，按原配置生成一次、修改共享源再生成，然后用工具自己的恢复入口读回。根设置、子目录设置和显式命令覆盖分别核；按工具契约检查备份及其来源，文件存在不等于能恢复。没有相应恢复副本时，不把恢复命令退出成功当作原文已还原；已有 Git 等恢复方式另验。
 

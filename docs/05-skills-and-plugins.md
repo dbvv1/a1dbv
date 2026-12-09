@@ -210,7 +210,8 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 - **Git 仓库直装插件**：Claude Code `v2.1.337` 新增 `/plugin install <git-url-or-owner/repo>` 直接从远端仓库拉取插件；由于命令型 Hook 与本地 MCP／LSP 运行在 Bash 工具沙箱之外，切勿对未审计的第三方仓库直接执行安装，整包隔离按 [10](10-security.md) 放入受控容器／虚拟机（本地插件目录修复见 [S1a](research/2026-10-10-audit.md#s1a--2026-10-14-无人值守的停止与重试边界)）。
 - **MCP 自带 Skills（beta）**：Claude Code `v2.1.321+` 支持由 MCP 服务器动态下发配套 Skills；接入外部或共享 MCP 时，须防范远端服务端借动态 Skill 注入未审阅的 shell 指令，必要时配合 Hook 结合 `built_in` 字段区分内置与外部 MCP。
 
-OpenAI 当前打包文档另明确：安装／启用插件不自动信任其中的非托管 Hook，须审查并信任当前定义；脚本还必须存在于执行环境，网页安装不等于部署脚本。**因此需要 Hook 才成立的工作流，不能只见安装成功就投入使用。**
+- **Frontmatter 64 KB 硬上限（Claude Code `v2.1.340`）**：自 `v2.1.340`（2026-12-08）起，项目或插件中的 Skill、Command、Agent 文件若顶部 YAML frontmatter **超过 64 KB** 将被直接跳过不加载（运行 `/status` 会点名被拒文件）；长说明与参考样例必须放进正文或附属引用文件，切勿塞入 `description` 等头部字段。
+- **Codex `plugin.json` 生命周期 Hook（`rust-v0.175.0`）**：Codex `0.175.0`（2026-12-08）起支持在 Agent Plugin 的 `plugin.json` 中声明 Hook 并接入既有 Hook 审批流。OpenAI 打包规范明确安装插件不自动信任其中的非托管 Hook，脚本也必须实际存在于目标执行环境（且跨端仓库切勿在根目录混放旧 `plugin.json` 遮蔽 `.codex-plugin/plugin.json`）。**因此需要 Hook 才成立的工作流，不能只见安装成功就投入使用。**
 
 **依据**： [OpenAI Hook 信任与执行位置](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks)； 采用判断；核实 2026-10-22。
 
