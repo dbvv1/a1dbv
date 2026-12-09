@@ -852,23 +852,39 @@ sample_moves = {
 }
 
 
+def _is_int(v: object) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_num(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
     errors: list[str] = []
     # 构建精确到 (招式名, 具体命中有效帧 h) 的状态空间有向图，杜绝「首击靠晚有效帧命中、次击仅够早有效帧命中后断连」的假自环误报
     valid_moves: dict[str, dict] = {}
     for name, m in moves.items():
-        total = m["total_frames"]
-        startup = m["startup_frames"]
-        a0, a1 = m["active_range"]
+        act = m.get("active_range")
+        if not (
+            isinstance(act, list)
+            and len(act) == 2
+            and all(_is_int(x) for x in (m.get("total_frames"), m.get("startup_frames"), m.get("motion_warp_end_frame"), m.get("hitstun_inflicted_frames"), m.get("locomotion_early_out_frame"), act[0], act[1]))
+            and _is_int(m.get("sweep_substeps", 1))
+            and isinstance(m.get("corner_pushback_recoil", False), bool)
+        ):
+            errors.append(f"{name}: 帧表整型或布尔字段类型非法 (严禁缺失或用 bool/float 冒充帧数)")
+            continue
+        total, startup, a0, a1 = m["total_frames"], m["startup_frames"], act[0], act[1]
         if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
             errors.append(f"{name}: 阶段帧序非法 (需满足 startup>=1、active_range[0]==startup+1 且 a0<=a1<total)")
             continue
-        pb_val = float(m.get("pushback_meters", 0.0))
-        adv_val = float(m.get("forward_advance_meters", 0.0))
+        pb_raw = m.get("pushback_meters", 0.0)
+        adv_raw = m.get("forward_advance_meters", 0.0)
         reach_raw = m.get("reach_meters")
-        reach_ok = reach_raw is None or (math.isfinite(float(reach_raw)) and float(reach_raw) > 0.0)
-        if not (math.isfinite(pb_val) and pb_val >= 0.0 and math.isfinite(adv_val) and adv_val >= 0.0 and reach_ok):
-            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须为有限非负数，可选 reach_meters 须为有限正数)")
+        reach_ok = reach_raw is None or (_is_num(reach_raw) and float(reach_raw) > 0.0)
+        if not (_is_num(pb_raw) and float(pb_raw) >= 0.0 and _is_num(adv_raw) and float(adv_raw) >= 0.0 and reach_ok):
+            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须为有限非负数值，可选 reach_meters 须为有限正数值)")
             continue
         valid_moves[name] = m
         min_startup = 6 if m.get("role") == "player" else 16
@@ -901,10 +917,11 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                         best_to_dst[(nxt_name, nxt_h)] = max(best_to_dst.get((nxt_name, nxt_h), -9999), nat_rem)
             # 2. 从第 h 帧命中后在可达取消窗 [c0, c1] 最早帧 max(h, c0) 取消进入目标招式第 nxt_h 有效帧命中
             for c in m.get("cancels", []):
-                target = c["target"]
-                if target not in valid_moves:
+                target = c.get("target")
+                win = c.get("window")
+                if target not in valid_moves or not (isinstance(win, list) and len(win) == 2 and _is_int(win[0]) and _is_int(win[1])):
                     continue
-                c0, c1 = int(c["window"][0]), min(int(c["window"][1]), total)
+                c0, c1 = win[0], min(win[1], total)
                 c_earliest = max(h, c0)
                 if c0 <= c1 and c_earliest <= c1:
                     can_rem = hitstun - (c_earliest - h)
@@ -915,11 +932,25 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                             best_to_dst[dst] = max(best_to_dst.get(dst, -9999), can_rem)
             state_adj[src_state] = list(best_to_dst.items())
 
-    MIN_CYCLE_ESCAPE_M = 0.05  # 每环至少累积 >=0.05m (5cm) 净分离方视为有限连段有效脱出，拒绝亚毫米微扰死锁
+    MIN_CYCLE_ESCAPE_M = 0.05  # 未声明 reach_meters 时，每环净分离须 >=0.05m (5cm) 方豁免锁死风险
 
-    def _cycle_connects_within_reach(seq: tuple[str, ...], corner_mode: bool) -> bool:
-        if all(valid_moves[nm].get("reach_meters") is None for nm in seq):
-            return True
+    def _mode_sustains_stunlock(seq: tuple[str, ...], corner_mode: bool) -> bool:
+        has_explicit_reach = any(valid_moves[nm].get("reach_meters") is not None for nm in seq)
+        mode_net_sep = sum(
+            (
+                float(valid_moves[nm].get("pushback_meters", 0.0))
+                if (not corner_mode or bool(valid_moves[nm].get("corner_pushback_recoil", False)))
+                else 0.0
+            )
+            - float(valid_moves[nm].get("forward_advance_meters", 0.0))
+            for nm in seq
+        )
+        if not has_explicit_reach:
+            return mode_net_sep < MIN_CYCLE_ESCAPE_M
+        if mode_net_sep > 0.0:
+            # 环内存在有限 reach_meters 招式且每环净分离 >0：累积距离无界递增，有限周期后必超出射程断连
+            return False
+        # mode_net_sep <= 0.0：Max-Plus 周期映射 F(s)=max(C, s+D) (D<=0) 在第 1 周期即达不动点 C，2 周期完备覆盖无穷步
         n = len(seq)
         for rot in range(n):
             sep = 0.0
@@ -932,7 +963,7 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     pb = 0.0
                 hit_dist = max(0.0, sep - adv)
                 reach = mv.get("reach_meters")
-                if reach is not None and hit_dist > float(reach) + 1e-6:
+                if reach is not None and hit_dist > float(reach):
                     ok = False
                     break
                 sep = hit_dist + pb
@@ -955,15 +986,9 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                         - float(valid_moves[nm].get("forward_advance_meters", 0.0))
                         for nm, _ in canon
                     )
-                    all_corner_recoil = all(bool(valid_moves[nm].get("corner_pushback_recoil", False)) for nm, _ in canon)
-                    # 平地每环净分离 >= 0.05m 且全环招式均开启 corner_pushback_recoil 时，平地与墙角均逐环递增脱出
-                    if cycle_net_sep >= MIN_CYCLE_ESCAPE_M and all_corner_recoil:
-                        continue
-                    open_connects = _cycle_connects_within_reach(move_seq, corner_mode=False) and cycle_net_sep < MIN_CYCLE_ESCAPE_M
-                    corner_connects = _cycle_connects_within_reach(move_seq, corner_mode=True) and not (
-                        cycle_net_sep >= MIN_CYCLE_ESCAPE_M and all_corner_recoil
-                    )
-                    if not open_connects and not corner_connects:
+                    open_locks = _mode_sustains_stunlock(move_seq, corner_mode=False)
+                    corner_locks = _mode_sustains_stunlock(move_seq, corner_mode=True)
+                    if not open_locks and not corner_locks:
                         continue
                     m_min = min(range(len(move_seq)), key=lambda i: move_seq[i:])
                     move_canon = tuple(move_seq[m_min:] + move_seq[:m_min])
@@ -971,9 +996,9 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                         reported_move_cycles.add(move_canon)
                         cycle_str = " -> ".join(f"{nm}@f{hf}" for nm, hf in [*canon, canon[0]])
                         scope_kind = (
-                            f"平地与版边通用硬直锁死风险环路 (整环净分离 {cycle_net_sep:.4f}m < {MIN_CYCLE_ESCAPE_M}m)"
-                            if open_connects
-                            else f"版边/墙角受阻硬直锁死风险环路 (平地净分离 {cycle_net_sep:.2f}m 或中途超距可脱出，但墙角受阻且未全环开启 corner_pushback_recoil)"
+                            f"平地与版边通用硬直锁死风险环路 (整环平地净分离 {cycle_net_sep:.4f}m)"
+                            if open_locks
+                            else f"版边/墙角受阻硬直锁死风险环路 (平地净分离 {cycle_net_sep:.2f}m 可脱出，但墙角受阻净分离不足)"
                         )
                         errors.append(f"{scope_kind}: {cycle_str} (末段剩余硬直 {rem}f >= 闭环命中帧 {start[1]}f)")
                 elif nxt not in path:

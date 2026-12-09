@@ -1884,10 +1884,12 @@ def audit_hud_overlay(
     else:
         trace_checked = True
         raw_trace = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
-        dt_sec = float(raw_trace.get("dtSec", 1 / 60)) if isinstance(raw_trace, dict) else 1 / 60
+        raw_dt = raw_trace.get("dtSec", 1 / 60) if isinstance(raw_trace, dict) else 1 / 60
+        dt_ok = isinstance(raw_dt, (int, float)) and not isinstance(raw_dt, bool) and math.isfinite(float(raw_dt))
+        dt_sec = float(raw_dt) if dt_ok else -1.0
         frames = raw_trace.get("frames", []) if isinstance(raw_trace, dict) else raw_trace
-        if not math.isfinite(dt_sec) or dt_sec <= 0.0 or dt_sec > 0.05:
-            issues.append(f"采样步长 dtSec={dt_sec} 非法（须为满足 0 < dtSec <= 0.05s 的有限正数以精确覆盖 200ms 驻留窗）")
+        if not dt_ok or dt_sec < 1e-4 or dt_sec > 0.05:
+            issues.append(f"采样步长 dtSec={raw_dt} 非法（须为满足 1e-4 <= dtSec <= 0.05s 的有限数值以安全覆盖 200ms 驻留窗）")
         else:
             # 采样点 k 对应时刻 t = k * dt_sec；必须完整覆盖至 ceil(0.20 / dt_sec) >= 200ms 仍处于驻留平台
             hold_end_idx = math.ceil(0.20 / dt_sec)
@@ -1895,10 +1897,17 @@ def audit_hud_overlay(
                 issues.append(f"HUD 动态轨迹帧数不足 (需 >= {hold_end_idx + 4} 帧以覆盖 >=200ms 驻留及追赶收敛)")
             elif not all(
                 isinstance(f, dict)
-                and all(k in f and math.isfinite(float(f[k])) for k in ("uHpRatio", "uGhostRatio", "uHitPulse"))
+                and all(
+                    k in f
+                    and isinstance(f[k], (int, float))
+                    and not isinstance(f[k], bool)
+                    and math.isfinite(float(f[k]))
+                    and 0.0 <= float(f[k]) <= 1.0
+                    for k in ("uHpRatio", "uGhostRatio", "uHitPulse")
+                )
                 for f in frames
             ):
-                issues.append("HUD 动态轨迹包含缺失字段或非有限数值 (NaN/Inf)")
+                issues.append("HUD 动态轨迹包含缺失字段、布尔/非有限值或超出 [0.0, 1.0] 规范区间的 uniform 值")
             else:
                 g0 = float(frames[0]["uGhostRatio"])
                 hp0 = float(frames[0]["uHpRatio"])
@@ -1936,7 +1945,7 @@ def audit_hud_overlay(
                         issues.append("残影追赶阶段出现反向跳变或缺少至少 2 个平滑过渡中间采样点")
                     last = frames[-1]
                     conv_tol = min(0.01, 0.08 * delta)
-                    if abs(float(last["uGhostRatio"]) - hp0) > conv_tol or float(last["uHitPulse"]) > 0.01:
+                    if abs(float(last["uGhostRatio"]) - hp0) > conv_tol or abs(float(last["uHitPulse"])) > 0.01:
                         issues.append("HUD 序列末帧未收敛至受击目标血量 hp0 或未完成受击脉冲复位")
 
     return {

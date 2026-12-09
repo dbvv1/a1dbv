@@ -546,20 +546,26 @@ export class FisherYatesShuffleBag {
   private lastCount = 0;
 
   pickIndex(count: number): number {
-    if (count <= 1) return 0;
-    if (count !== this.lastCount) {
+    const n = Math.floor(count);
+    if (!Number.isFinite(n) || n <= 1) {
       this.deck = [];
-      this.lastPicked = -1;
-      this.lastCount = count;
+      this.lastCount = n === 1 ? 1 : 0;
+      this.lastPicked = n === 1 ? 0 : -1;
+      return 0;
+    }
+    if (n !== this.lastCount) {
+      this.deck = [];
+      if (this.lastPicked >= n) this.lastPicked = -1;
+      this.lastCount = n;
     }
     if (this.deck.length === 0) {
-      this.deck = Array.from({ length: count }, (_, i) => i);
-      for (let i = count - 1; i > 0; i--) {
+      this.deck = Array.from({ length: n }, (_, i) => i);
+      for (let i = n - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
       }
       if (this.deck[this.deck.length - 1] === this.lastPicked) {
-        const swapIdx = Math.floor(Math.random() * (count - 1));
+        const swapIdx = Math.floor(Math.random() * (n - 1));
         const top = this.deck.length - 1;
         [this.deck[top], this.deck[swapIdx]] = [this.deck[swapIdx], this.deck[top]];
       }

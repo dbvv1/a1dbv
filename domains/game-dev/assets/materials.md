@@ -754,8 +754,13 @@ def _lin_to_srgb_ceil(v: float) -> int:
 
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
-    if not (0.0 < y_min < y_max <= 1.0 and (y_max - y_min) >= 0.02):
-        raise ValueError(f"非法反照率线性亮度上下限: y_min={y_min}, y_max={y_max}")
+    # Rec.709 纯蓝原色 (0,0,1) 线性亮度上限为 0.0722；限定炭黑下界 y_min <= 0.070 可从几何上保证任意色度射线在 sRGB [0,1]^3 内保色度可达 [y_min, y_max]
+    if (
+        isinstance(y_min, bool)
+        or isinstance(y_max, bool)
+        or not (0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95)
+    ):
+        raise ValueError(f"非法 PBR 非金属反照率线性亮度区间 (须满足 0.005 <= y_min <= 0.070 且 0.15 <= y_max <= 0.95): y_min={y_min}, y_max={y_max}")
     img = Image.open(in_path).convert("RGB")
     src_px = img.load()
     w, h = img.size
