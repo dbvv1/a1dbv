@@ -2,106 +2,303 @@
 
 ## 30 秒结论
 
-**✅ 有明确质量目标或能力缺口时，把开源 harness 列入比较。** 缺口包括自选服务商、私有部署、改工具循环，或希望提高修改质量。第一步先核现有入口能否满足；只缺会话整理时，保留 CLI、换[界面承载](ide-and-others.md#zed)即可。
+- **✅ 默认做法**：仅在存在明确工程缺口——**自选多供应商／本地 vLLM 模型路由、企业内网数据不出域、容器化批量 CVE／CI 自动修复，或需要审计／定制底层工具循环**——时引入开源 Harness。终端多模型首选 **OpenCode `v2.4.6`**，容器隔离与流水线批量修补首选 **OpenHands `v1.51.0`**，可复用 YAML 自动化配方选 **Goose `v1.62.0`**，极简科研基准探针用 **`mini-swe-agent`**。
+- **⛔ 反模式与撤回条件**：**立即清退并封禁已于 2026-05-15 停更归档且从官方市场下架的 `Roo Code v3.54.0`（`RooVeterinaryInc.roo-cline`）**，防无补丁裸奔与非官方镜像仿冒包投毒；严禁在内网部署 OpenCode 时忘关 `webfetch` 外联权限，或把 OpenHands 容器端口无鉴权绑到 `0.0.0.0`，或将 Cline IDE 的“逐步审批”心智误套到默认自动批准的 Cline CLI 上。同题连续两次改稿质量或总维护成本劣于现有原生 CLI 时立即撤回。
 
-**⛔ 开源不自动带来更强模型或更低总成本。** 比较单位是模型、harness 与有效配置的组合：让 Agent 做同一修改并运行原验收，人核结果、后续修改和维护投入；协议、审批或恢复不兼容就撤回。
+| 你的核心诉求与边界 | 2026-12 开源首选候选 | 必配安全锁与退回条件 |
+|---|---|---|
+| 终端／桌面自选多服务商、内网网关或多模态大载荷恢复 | **OpenCode `v2.4.6`**（`@opencode/cli` + Rust 原生 TUI `opencode-native`） | `opencode.json` 锁 `enabled_providers`／`experimental.policies`、禁 `webfetch` 与远程配对；工具掉链或漏改稿即退回 |
+| 容器硬隔离、联动 Trivy／Grype 批量自动提 CVE 修复 PR | **OpenHands `v1.51.0`**（更新 `openhands-workspace >= 1.52.0`） | 宿主机端口强制绑 `127.0.0.1` + 配会话 API Key；SDK `NeverConfirm` 仅在一次性隔离容器与分支保护下运行 |
+| 沉淀团队跨仓库可参数化、带退出码自校验重试的自动化作业 | **Goose `v1.62.0`**（Linux 基金会 AAIF 托管，标准 Recipe YAML） | 校验 `retry.checks` shell 门禁与 elicitation 请求方身份；旧 Gemini 消费者订阅入口已废，改走 API Key／Vertex |
+| 存量 Roo Code 迁移或 IDE 内细粒度按工具类别人工把关 | **Cline `v4.1.28`**（上游 Apache-2.0）或 **Zoo Code `v3.98.3`**（兼容 `.roomodes`） | 区分 Cline VS Code 审批与 CLI `v3.0.76` 默认自动放行；统一显式关闭默认开启的遥测开关 |
 
-**依据**： 入口与成本比较；本页采用判断。
+**依据**：各开源仓库截至 **2026-12-08** 官方 Release、安全公告（GHSA）、固定提交源码与本仓迁移夹具核查；分项出处列于节末。
 
-## 当前最高水平
+## 当前最高水平：轻量循环 + 环境隔离，与宿主界面解耦
 
-**先保留能完成原验收的入口，有明确质量目标或能力缺口才比较新 harness。** Pi 的[维护链](#迁移验收成功调用还要对上完整修改)给出真实编辑遗漏及适配反例，迁移时须先验完整产物。候选与排除理由见[研究记录](../research/2026-10-12-community-source-records.md#p54入口选择先分界面harness与执行环境)，比较步骤见[总览](README.md#当前最高水平补齐反馈再决定换哪一层)。
+**2026 年底开源 Agent 生态呈现两大收敛趋势：交互层通过 [ACP 协议](ide-and-others.md#zed)与编辑器彻底解耦，执行层则分化为「极简贴合模型原生 Shell 分布」与「企业级容器事件流工厂」两条清晰路线。**
 
-**开源 harness、IDE 和原生 CLI 不是互斥路线。** [Zed 当前外部 Agent 契约](https://zed.dev/docs/ai/external-agents)把 OpenCode／Pi 的认证、模型选择与宿主界面分开；结合[终端承载](ide-and-others.md#zed)可只换交互层。这是接入机制证据，尚非领先维护成果。
+### 迁移验收：工具调用返回 Success 不等于预期修改全部落盘
 
-**依据**： Zed 外部 Agent 契约； 入口分层比较与采用默认（2026-10-21 核实）。
+换用新开源 Harness 或切换自定义模型网关后，**必须用「初次修改 + 基于产物的第二次连续修改」核对完整 Diff，绝不能只看工具没报错就宣布兼容**。Earendil Works 的 Pi 在 [#6278](https://github.com/earendil-works/pi/issues/6278) 中曾记录放宽参数校验后“第一个替换成功落盘、同轮第二个替换被静默丢弃且整体返回成功”的真实反例；[#7250](https://github.com/earendil-works/pi/issues/7250) 的自定义供应商兼容故障最终以 `not planned` 关闭——**Issue 关闭或 PR 合并均不等于迁移已打通**，必须保留原已验证配置作为随时可切回的基线（详见[维护链核查](../research/2026-10-12-community-source-records.md#p54后续从迁移理由到可核结果)）。
 
-### 迁移验收：成功调用还要对上完整修改
+## 1. 2026-12 主流开源 Coding Agent 全景横评
 
-**换 harness 或 provider 后，用代表性的连续修改核完整补丁，不只看工具成功。** Pi 的[#6278](https://github.com/earendil-works/pi/issues/6278)记录宽松参数校验后，首个替换成功但第二个预期替换被丢弃的用户反例；Agent 应交出每个预期修改对应的 diff 与原验收，人核遗漏，不能把报错减少当质量改善。保留已验证配置作为撤回路径：[#7250](https://github.com/earendil-works/pi/issues/7250)报告自定义 provider 兼容问题，关闭原因为 not planned 而非修复；不要据 issue 关闭或 PR 合并宣称整条迁移已验证。固定补丁与实际范围见[维护链](../research/2026-10-12-community-source-records.md#p54后续从迁移理由到可核结果)。
-
-**依据**： Pi #6278（7-04 原报）、#7250（7-29）； 采用条件（2026-10-21）。Pi 背景另见 [Earendil：You said no MCP](https://earendil.com/posts/you-said-no-mcp/)、[Latent Space：Pi 1.0, Pi Durable](https://www.latent.space/p/ainews-pi-10-pi-durable-and-aie-nyc)。
-
-## 总览
-
-| 项目（许可 / Stars） | 形态 | 亮点与关键工程边界 | 最新版本（2026-12-08 核） | 评级 |
+| 项目（许可 / Stars） | 运行形态 | 核心工程机制与 2026-12 关键边界 | 最新核实版本（2026-12-08） | 评级 |
 |---|---|---|---|---|
-| [OpenCode](https://github.com/anomalyco/opencode)（MIT，`231.9k`★；npm `@opencode/cli`） | TUI + Rust 原生终端 `opencode-native` + 桌面 App | 模型无关；内置 `build`／`plan` 双 Agent 与 `@general` 子 Agent；`v2.4.6` 支持 Gemini 原生音视频读取与超大附件自动裁剪恢复，跟进修复 GPT-6.2 缓存前缀 | `v2.4.6`（2026-12-08） | 🧪 试用 |
-| [OpenHands](https://github.com/OpenHands/OpenHands)（MIT，`95.2k`★） | Web / CLI / 容器云 / SDK | 容器隔离执行与事件流架构；11–12 月推出 OpenHands Teams（联动 Trivy/Grype 自动提 CVE 修复 PR）、Model Router、对话直接转项目（`v1.51.0`）及本地回环 DNS rebinding／CSWSH 防护 | `v1.51.0`（2026-12-08） | 🧪 试用（容器自动化与自建流水线强候选） |
-| [Cline](https://github.com/cline/cline)（Apache-2.0，`72.1k`★） | VS Code / JetBrains / CLI / 桌面 App | IDE 可按工具类别配置审批；CLI 支持无头模式但默认自动批准工具（须单独核对，见下）；桌面版支持定时任务 | `v4.1.28`（2026-11-26） | 🧪 试用 |
-| [Goose](https://github.com/aaif-goose/goose)（Apache-2.0，`57.5k`★） | 桌面 / CLI / API（Rust） | 已迁入 Linux 基金会旗下 AAIF；Claude／Codex ACP 先核适配器、认证及资格；Gemini 旧订阅入口已弃用，改走 API key／Vertex AI（[接入条件](../research/2026-10-12-community-source-records.md#goose订阅接入先核适配器身份与资格)） | `v1.62.0`（2026-12-04） | 🧪 试用 |
-| [Qwen Code](https://github.com/QwenLM/qwen-code)（Apache-2.0，`31.2k`★） | 终端 / IDE / 桌面 / Web / TypeScript SDK | 内置 auto memory、子 Agent；auto skills 与实验性 Agent Teams 需显式启用（[采用前提](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）；兼容多模型协议与国产 Coding Plan | `sdk-ts v0.1.48`（2026-12-08） | 🧪 试用（国内团队友好） |
-| [Kilo Code](https://github.com/Kilo-Org/kilocode)（MIT，`28.3k`★） | VS Code / JetBrains / CLI | 2026-07 被 Anaconda 收购，仓库维持 MIT，CLI 基于 OpenCode 分支演进 | `v7.8.40`（2026-11-27） | 👀 评估 |
-| [Pi](https://pi.dev)（Earendil Works） | 终端 / SDK / RPC | 默认仅 4 个核心工具，可扩展 MCP／codemode；不内置子 Agent／plan mode，直接以宿主机进程权限运行 | 2026-10 固定核查 | 🧪 适合自建裁剪并自管沙箱隔离的团队 |
-| [DeepSeek Harness](https://www.deepseek.com/en/harness/) | 桌面 App + Web UI | 基于 Cordis 的“一切皆插件”架构，Creator 模式可自写插件 | 2026-10 预览 | 👀 评估：**桌面版默认开启遥测**（[关闭方法](https://news.ycombinator.com/item?id=49929489)） |
-| [Roo Code](https://github.com/RooCodeInc/Roo-Code)（Apache-2.0，`24.2k`★） | VS Code 扩展（**已归档下架**） | **2026-05-15 发布 `v3.54.0` 后仓库正式归档（`archived`）并从 VS Code Marketplace／Open VSX 下架**；官方 README 指引迁往社区分支 **Zoo Code（`v3.98.3`）** 或同源 **Cline** | **已归档停更**（`v3.54.0`） | ⛔ 新项目勿装，存量按[下架分析](https://particula.tech/blog/roo-code-vs-cline-vs-kilo-code)迁 Cline／Zoo Code |
-| [Aider](https://github.com/Aider-AI/aider) | 终端 | 老牌 Git 原子提交与 repo map 标杆，但主干长期停更 | **2026-05-22**（`v0.86.0`） | ⛔ 依赖新模型适配的新项目暂缓 |
+| **[OpenCode](https://github.com/anomalyco/opencode)**（MIT，`231.9k`★；`@opencode/cli`） | TUI + Rust `opencode-native` + Desktop + Server/SDK | `build`/`plan` 双模与 `small_model` 轻量分流；`v2.4.6` 原生直读 15 种音视频、超大请求优先裁旧媒体自动恢复、支持企业策略禁远程配对 | `v2.4.6`（2026-12-08） | 🧪 **终端自选模型首选** |
+| **[OpenHands](https://github.com/OpenHands/OpenHands)**（MIT，`95.2k`★） | Web / CLI / Docker Runtime / Cloud / SDK | 容器隔离事件流；11–12 月落地 OpenHands Teams（Trivy/Grype CVE 自动提 PR 工厂）及回环 DNS Rebinding／CSWSH 防护（`#20061`） | `v1.51.0`（2026-12-08；workspace SDK 升 `1.52.0+`） | 🧪 **容器自动化强候选** |
+| **[Cline](https://github.com/cline/cline)**（Apache-2.0，`72.1k`★） | VS Code / JetBrains（闭源插件）/ CLI / Desktop / SDK | IDE 支持按工具类别细粒度审批；`v4.1.28` 清理废弃旧模型目录与遥测依赖；注意普通 CLI 默认自动批准工具 | 扩展 `v4.1.28` / CLI `v3.0.76` / SDK `v0.2.2` | 🧪 **IDE 人工把关候选** |
+| **[Goose](https://github.com/aaif-goose/goose)**（Apache-2.0，`57.5k`★） | CLI / Desktop / Rust API | 隶属 Linux 基金会 AAIF；标准化可参数化 **Recipe YAML**（含 shell 自验证 `retry`）；`v1.62.0` 展示已验证 elicitation 请求方身份 | `v1.62.0`（2026-12-05） | 🧪 **可复用配方首选** |
+| **[`mini-swe-agent`](https://github.com/swe-agent/mini-swe-agent)**（MIT，SWE-agent 团队） | 极简 Python CLI / 评测嵌入式 | 核心仅 **~100 行 Python + 单一纯 Bash 工具**，无自定义有状态编辑工具，SWE-bench Verified **>74%**；无原生压缩与细粒度权限 | `2.4.6+`（2026 下半年活跃） | 🧪 **基准探针与内嵌循环** |
+| **[Qwen Code](https://github.com/QwenLM/qwen-code)**（Apache-2.0，`31.2k`★） | 终端 / IDE / Desktop / Web / TS SDK | `0.26.1+` 支持 Managed 会话子 Agent 委派、免重开热改 MCP 与手动压缩；`auto skills` 与 `Agent Teams` 需显式开启 | CLI `0.26.1+` / `sdk-ts v0.1.48`（12-08） | 🧪 **国产模型栈友好** |
+| **[Kilo Code](https://github.com/Kilo-Org/kilocode)**（MIT，`28.3k`★） | VS Code / JetBrains / CLI | 2026-07 被 Anaconda 收购仍保 MIT，CLI 基于 OpenCode 分支，以单份 `kilo.jsonc` 跨三端共享配置（不导入 `.roomodes`） | `v7.8.40`（2026-11-27） | 👀 评估（跨三端统一配置） |
+| **[Pi](https://pi.dev)**（Earendil Works） | 终端 / SDK / RPC | 默认仅 4 个核心工具，可扩展 codemode；无内置沙箱，直接按宿主机进程权限运行 | 2026-10 固定核查 | 🧪 自建裁剪并自管沙箱团队 |
+| **[Roo Code](https://github.com/RooCodeInc/Roo-Code)**（Apache-2.0，`24.2k`★） | VS Code 扩展（**已归档下架**） | **2026-05-15 发完 `v3.54.0` 后仓库归档并从官方市场下架**，约 200 万存量安装无任何后续安全修复 | **停更归档**（末版 `v3.54.0`） | ⛔ **立即清退迁移** |
+| **[Aider](https://github.com/Aider-AI/aider)**（Apache-2.0） | 终端 | 经典 Repo Map 与 Git 原子提交先驱，但 `main` 末次提交仍停在 `2026-05-22`（`5dc9490b`，`v0.86.0`） | 停滞（`v0.86.0`） | ⛔ 新项目暂缓采用 |
 
-**维护状态补充（2026-12-05 复核）**：机制与范围见 [24](../24-community-workflows.md)。截至 2026-12-05，Aider `main` 末次提交仍停留在 `2026-05-22`（`5dc9490b`，最新稳定版仍为 `v0.86.0`）；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
+## 2. OpenCode（`v2.4.6`）：Rust 原生 TUI、多供应商路由与内网锁死配方
 
-**依据**： 各项目 GitHub 仓库 README（2026-10-03 读取）与固定源码； HN 原帖； 分项核查：Cline／Goose／Qwen／Copilot CLI 为 2026-10-16（UTC+8），OpenCode 规划／撤回为 2026-10-15（见 OpenCode 节），Pi／Aider 见上文补核日期；其余沿用 2026-10-08 与 2026-10 记录。
+### 2.1 `opencode-native` 架构与 `v2.4.6` 超大媒体载荷自愈机理
 
-## 怎么选
+OpenCode V2 采用**本地 HTTP/RPC 核心服务 + 多前端共享会话**架构：既可用 `npm i -g @opencode/cli`（或 `brew install anomalyco/tap/opencode-v2`），也可启动共享同一本地 Server 的 **Rust 原生终端客户端 `opencode-native`**（`v2.4.6` `#68416` 实现了滚动离开底部时自动卸载屏外转录行以保持终端极速缩放，`#63056` 实现历史与暂存原子序列化落盘）。
 
-**按缺口选入口，不按项目名气选。**
+**`v2.4.6`（[2026-12-08 Changelog](https://opencode.ai/changelog/v2.4.6)）三项工程级更新**：
+1. **原生音视频直读与滚动预算**：在 Gemini 原生接口上通过 `read` 工具直读 15 种音视频格式，内置 `60 MiB / 4 片段 → 30 MiB / 2 片段` 的滚动媒体预算与压缩体积估算（`#68384`）。
+2. **载荷超限两级自愈与坏文件预拦截**：当上游供应商因附件过多或请求体超大拒收时，会话**优先自动裁剪较早的内联媒体，再降级触发上下文压缩**（`#68824`）；发送前嗅探图像魔数修正错标 MIME（`#69008`）并直接拦截加密 PDF 替换为错误提示，避免单份坏文件锁死后续所有轮次（`#68911`）。
+3. **企业禁远程配对锁**：管理员可在策略中拒绝 `experimental.server.pair`（`*`），一键封死配对链接、非回环请求与 OpenTunnel 远程隧道，同时不影响本机回环使用（`#68919`）。
 
-- **需要自选服务商或本地模型** → 🧪 OpenCode 可列候选；先核所需模型的工具调用与原验收，不承诺复制 Claude Code 的体验。
-- **团队在国内，需要接国产模型或用 Coding Plan** → Qwen Code / OpenCode（见 [02 模型与成本](../02-models-and-cost.md#4-国内-coding-plan)）。
-- **主要在 IDE 里工作，希望保留操作前审批** → Cline 可列入候选，先关闭需人工确认类别的自动批准并核对有效设置；不能把产品名当成“每步必审”的保证，见下。
-- **想要“一切皆插件”、让 Agent 自己扩展界面和工具** → DeepSeek Harness（先评估数据合规）。
-- **想自己搭 harness，且愿意维护扩展与运行隔离** → 🧪 Pi；仅为省 token 不足以支持迁移。理解原理可配合阅读 [shareAI-lab/learn-claude-code](https://github.com/shareAI-lab/learn-claude-code)（拆解 Coding Agent 的组成部分）。
+<a id="opencode规划与撤回边界"></a>
 
-## Cline：先选宿主，再核有效审批
+### 2.2 多供应商分流与内网零外泄 `opencode.json` 完整配方
 
-🧪 **希望在 IDE 中审查文件修改与命令时，可以试用 Cline，但先检查 Auto Approve。** 它支持按工具类别自动批准，不能笼统称为“每步人工审批”。普通 CLI 的当前文档及固定源码以工具自动批准为内置默认；显式参数、已保存设置和 ACP 接入另有优先级或例外，不能直接套用 IDE 的设置。关闭 CLI 的自动批准也不等于所有入口、所有工具都逐次询问。
-
-**需要审批才继续的任务，先核实际版本、启动方式及有效设置；无人值守则先隔离环境。** 自动批准开关控制是否询问，不证明目录、凭证或出网已受操作系统限制，仍采用 [10 的最小权限与隔离建议](../10-security.md#30-秒结论)。当前 IDE 文档的旧命令分类与固定 main 实现有差异，不把旧菜单说明当成现行保证；[固定来源与宿主边界](../research/2026-10-12-community-source-records.md#cline审批按宿主与有效设置判断)记录差异。
-
-**依据**： Cline 官方文档与固定源码； 采用边界（2026-10-16，UTC+8）。
-
-## OpenCode：规划与撤回边界
-
-🧪 **需要在终端撤回一轮编辑时，OpenCode 仍可列入候选。** TUI 的 `/undo` 撤回最近用户消息及后续回复，并恢复相关文件；`/redo` 可重做被撤回的消息及相关文件变更。文件恢复依赖 Git 项目及可用快照；只恢复会话记录关联的文件，不等于撤销外部操作。若同一文件后来又有人修改，先保留这些改动，再核对恢复后的 diff，不能把它当自动合并。
-
-**只做规划时选 Plan，但不要把模式名当成绝对禁止写入。** 固定 v2.0.30 的内置 Plan 插件默认禁止常规文件编辑，却允许专用计划目录，并通过提示约束只在用户要求时写计划。官方 Agents 页仍把编辑／bash 描述成默认 `ask`，与该实现不同；依赖严格只读时，核对实际版本、有效权限及扩展工具，不照搬该默认值。详见[固定来源与差异](../research/2026-10-12-community-source-records.md#opencode规划权限与文件恢复分开选择)。
-
-**依据**： 官方文档与固定源码（v2.0.30）； 采用判断（2026-10-15）。
-
-<a id="共同注意事项"></a>
-
-## 开源 Agent 的采用理由与成本边界
-
-| 优势 | 证据 |
-|---|---|
-| **可选择支持的模型端点**，包括部分本地与国产模型 | [HN“有人用本地模型做日常编码吗”（1318 票）](https://news.ycombinator.com/item?id=48542100)给出 Pi 或 OpenCode + llama.cpp / unsloth 等组合；协议接通后仍须核工具调用和任务质量，不能概括为任何模型都适用 |
-| **能读源码、能改** | 出了问题可以看实现；DeepSeek Harness、Pi 都可以用插件或扩展改造界面和工具 |
-
-**不把旧输入量当当前成本优势。** [Systima 的 token 开销实测](https://systima.ai/blog/claude-code-vs-opencode-token-overhead) 在 2026-07、Claude Code 2.1.207／OpenCode 1.17.18 的隔离代理实验中测得首轮约 33k／7k 输入及不同缓存重写行为。是否迁移应比较实际完整任务的质量、返工与含缓存的总成本，先检查当前工具负担和缓存状态，见[开销与诊断边界](../research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
-
-**本地模型按任务与配置评估。** 不把家用模型统一对标 Haiku，也不以总参数量断言能否运行。先固定量化、上下文、并发与 CPU／GPU 卸载条件，再比较任务质量、延迟和含返工的总成本；可加载不等于性能满足需求。小模型在多步工具调用上容易出错，接入前要单独核工具调用的稳定性，见 [02 本地模型选择](../02-models-and-cost.md#5-本地--开源权重模型)。
-
-**同一 harness 接不同模型，差距可能很大。** 开源 Agent 的效果强依赖所接的模型；比较时固定任务、验收和配置，只换目标变量。若在内网或私有网关下试用 OpenCode（`@opencode/cli`），务必在项目 `opencode.json` 中同时锁死允许的供应商并关掉默认外联的 `webfetch`：
+**两大必防边界**：① **模型跑在本机 vLLM 绝不等于离线**——内置 `webfetch` 工具（固定源码 [`f40dc433`](https://github.com/anomalyco/opencode/blob/f40dc433cb52eeb3ff5ec7a755f0ba0162216a51/packages/core/src/tool/plugin/webfetch.ts)）默认仍可向公网发 HTTP 请求；② **Plan 模式不等于 OS 只读**（内置插件虽禁常规代码编辑但允许写计划目录），`/undo` 与 `/redo` 依赖 Git 快照且**不会回滚外部命令副作用**。生产／内网项目应在根 `opencode.json` 同时锁死主小模型分流、供应商策略与工具权限：
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "enabled_providers": ["local-vllm"],
+  "enabled_providers": ["corp-gateway"],
+  "provider": {
+    "corp-gateway": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Internal vLLM & Frontier Proxy",
+      "options": {
+        "baseURL": "https://llm-gateway.example.com/v1",
+        "apiKey": "{env:CORP_LLM_TOKEN}"
+      },
+      "models": {
+        "qwen4-coder": {
+          "id": "Qwen/Qwen4-Max-Instruct",
+          "name": "Qwen4 Max",
+          "tool_call": true,
+          "limit": { "context": 262144, "output": 65536 }
+        },
+        "qwen-fast": {
+          "id": "Qwen/Qwen3.8-27B-Instruct",
+          "name": "Qwen 3.8 Fast",
+          "tool_call": true
+        }
+      }
+    }
+  },
+  "model": "corp-gateway/qwen4-coder",
+  "small_model": "corp-gateway/qwen-fast",
+  "agent": {
+    "review": {
+      "model": "corp-gateway/qwen4-coder"
+    }
+  },
   "permission": {
     "webfetch": "deny",
     "bash": "ask",
     "edit": "allow"
+  },
+  "experimental": {
+    "policies": [
+      { "effect": "allow", "action": "provider.use", "resource": "corp-gateway" },
+      { "effect": "deny", "action": "provider.use", "resource": "*" },
+      { "effect": "deny", "action": "experimental.server.pair", "resource": "*" }
+    ]
   }
 }
 ```
 
+配置完成后运行 `opencode models corp-gateway` 与 `opencode run -m corp-gateway/qwen4-coder "自检当前可用工具列表"` 验证实际路由，并用 `opencode stats` 与网关账单交叉对账。
+
+**依据**：[OpenCode `v2.4.6` Changelog](https://opencode.ai/changelog/v2.4.6)、[OpenCode Policies 文档](https://opencode.ai/docs/tr/policies/)、[Coder AI Gateway OpenCode 指南](https://coder.com/docs/ai-governance/ai-gateway/clients/opencode)及固定源码 `f40dc433`；核实 2026-12-08。
+
+## 3. OpenHands（`v1.51.0`）：Docker 安全基线、回环攻击防御与 CVE 自动修复工厂
+
+### 3.1 本地回环绑定铁律：从 `GHSA-rp7h-crm7-h5qj` 到 DNS Rebinding / CSWSH 防御
+
+OpenHands 将 Agent Server 置于独立 Docker 运行时容器内执行任意命令与读写，这一架构威力巨大，但**宿主机与沙箱控制面通信一旦暴露就会直接演变为未授权 root 远控（RCE）**：
+- **高危漏洞警示（[`GHSA-rp7h-crm7-h5qj`](https://github.com/advisories/GHSA-rp7h-crm7-h5qj)）**：`openhands-workspace` 包在 `1.0.0`–`1.51.0` 版本中，`DockerWorkspace._start_container` 默认在宿主机全网卡（`0.0.0.0`）发布沙箱 `agent-server` 端口，且在未配置会话密钥时将 `api_key` 置为 `None`——同一局域网内任何可达主机均可发起未鉴权 HTTP／WebSocket 请求以容器内 `root` 执行任意命令并窃取挂载工作区与密钥！**修复要求**：务必将 `openhands-workspace` 升级至 **`1.52.0+`**（强制绑定 `127.0.0.1` 并解析会话 API Key）。
+- **浏览器侧回环攻击防御（`#20061`）**：即便端口仅绑 `127.0.0.1`，开发者浏览器若误开恶意网页，攻击者仍可借 DNS Rebinding 或跨站 WebSocket 劫持（CSWSH）偷调本地回环端口。OpenHands 在近期版本合入了 [`#20061`](https://github.com/OpenHands/OpenHands/releases) 严格校验回环服务的 `Host`／`Origin` 与会话鉴权头。
+
+**安全加固后的本机 Docker 启动配方（强制 `127.0.0.1` 绑定 + 挂载限定工作区子目录）：**
+
+```bash
+export WORKSPACE_DIR="$PWD/isolated-task-worktree"
+mkdir -p "$WORKSPACE_DIR"
+
+docker run -it --rm --pull=always \
+  -e SANDBOX_RUNTIME_CONTAINER_IMAGE=docker.all-hands.dev/all-hands-ai/runtime:1.51-nikolaik \
+  -e SANDBOX_USER_ID="$(id -u)" \
+  -e LOG_ALL_EVENTS=true \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$HOME/.openhands:/.openhands" \
+  -v "$WORKSPACE_DIR:/opt/workspace_base" \
+  -p 127.0.0.1:3000:3000 \
+  --add-host host.docker.internal:host-gateway \
+  --name openhands-app \
+  docker.all-hands.dev/all-hands-ai/openhands:1.51.0
+```
+
+> **红线提示**：OpenHands SDK 默认策略包含 `NeverConfirm`，且挂载了宿主机 `/var/run/docker.sock`（只适合单人开发机或一次性隔离 VM，**严禁直接用于多租户共享宿主机**）；涉及符号链接文件修改时仍须由下游真实消费者复验（见 [20 §13 OpenHands FileEditor 软链夹具](../20-codex-long-horizon.md#13-接收真实产物复用检查与消费者边界)）。
+
+### 3.2 OpenHands Teams：Trivy / Grype 容器 CVE 自动修复 PR 工厂
+
+OpenHands 团队于 [2026-11-19 工程博客](https://www.openhands.dev/blog/automating-cve-remediation-with-openhands) 开源并上线了其自用的 **GitHub CVE Remediation Factory** 流水线（已内置为 OpenHands Teams 自动化模板），是“确定性扫描器驱动无人值守 Agent”的标杆范式：
+1. **双引擎扫描与去重分诊**：定时对容器镜像运行 **Trivy** 与 **Grype**，仅提取存在上游固定修复版本（Fixed Version）的中高危 CVE，按归属 Dockerfile／锁文件聚合去重，避免同一基础镜像漏洞轰炸数十个重复工单。
+2. **沙箱内最小升级与构建复扫**：为每组漏洞拉起隔离 OpenHands 沙箱，约束 Agent 仅升级对应系统包或语言锁文件（禁止用 `--ignore-unfixed` 或写忽略规则掩耳盗铃），在沙箱内实际重编镜像、跑完整测试套件并**再次运行 Trivy／Grype 确认目标 CVE 清零且未引入新回归**。
+3. **低噪人类接收**：仅将复扫全绿的补丁自动提为带扫描前后对比表的 GitHub PR，并将全天所有仓库的修补与卡点汇总成**每日单条 Slack 简报**交由维护者审阅合入。在自建 CI 中可用无头配方复刻该验证闭环：
+
+```bash
+# 先提取存在上游修复版本的高危 CVE 清单，非空时驱动无头容器修补并强制复扫归零
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --format json "$TARGET_IMAGE" > cve-before.json
+if jq -e '[.Results[]?.Vulnerabilities[]?] | length > 0' cve-before.json >/dev/null; then
+  uvx --python 3.12 --from openhands-ai openhands --headless \
+    --task "根据 cve-before.json 仅升级对应依赖锁文件并运行 pytest，严禁添加 .trivyignore"
+  docker build -t "$TARGET_IMAGE-patched" .
+  trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$TARGET_IMAGE-patched"
+fi
+```
+
+**依据**：[OpenHands Releases `v1.51.0`](https://github.com/OpenHands/OpenHands/releases)、[CVE 修复工厂官方复盘（11-19）](https://www.openhands.dev/blog/automating-cve-remediation-with-openhands)、[Aikido / GHSA-rp7h-crm7-h5qj 漏洞公告](https://intel.aikido.dev/cve/AIKIDO-2026-164671)；核实 2026-12-08。
+
+## 4. Cline（`v4.1.28`）与 Goose（`v1.62.0`）：宿主审批鸿沟与 AAIF 标准 Recipe
+
+### 4.1 Cline `v4.1.28`：切勿将 IDE 审批心智套用到无头 CLI
+
+- **版本快照**：截至 2026-11-26/12-01，VS Code 扩展达 **`v4.1.28`**（配套 CLI **`v3.0.76`**、Desktop `v0.0.51`、SDK `v0.2.2`），下线了上游标记废弃的旧模型 ID（如 `gpt-4o`、`gpt-5`、`o3`），精简了 `@cline/llms` 遥测辅助导出并补齐第三方许可证清单（[Cline Releases](https://github.com/cline/cline/releases)）。
+- **IDE vs CLI 审批鸿沟（核心安全边界）**：在 VS Code 扩展中，Cline 支持按文件读取、编辑、各类命令与外部工具精细开关 `Auto Approve`；但**普通 Cline CLI 的当前文档与固定源码实现默认开启工具自动批准**！显式 CLI 参数、持久化配置与 ACP 模式的覆盖顺序各自独立——凡要求人工审批才放行的任务必须在启动前实测拦截；凡用无头 CLI 跑 CI 任务必须包进无特权一次性容器内并限制网络与挂载卷：
+
+```bash
+# 将默认自动批准工具的 Cline CLI 关进非 root、只读根文件系统的临时容器内执行
+docker run --rm --read-only --tmpfs /tmp \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD:/workspace" -w /workspace \
+  -e ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+  node:22-bookworm-slim npx --yes @cline/cli@3.0.76 "补齐 src/utils 边界单测并运行 npm test"
+```
+
+- **遥测与开源边界**：Cline 核心与 CLI／VS Code 扩展为 Apache-2.0，但其 **JetBrains 插件为闭源分发**；在 VS Code 中设 `"telemetry.telemetryLevel": "off"` 可静默扩展遥测，CLI 则需单独执行全局关闭配置。
+
+### 4.2 Goose `v1.62.0`（Linux 基金会 AAIF）：带自验证闭环的 Recipe YAML
+
+迁入 Linux 基金会 AAIF 治理的 [Goose](https://github.com/aaif-goose/goose)（截至 2026-12-05 发布 **`v1.62.0`**，新增 CLI `#13926` 与桌面端 `#13922` 的已验证 MCP Elicitation 请求方身份提示）最大的工程资产是**[标准化 Recipe YAML](https://goose-docs.ai/docs/guides/recipes/recipe-reference/)**——将参数模板、按需 MCP 扩展、结构化输出 Schema 与 **Shell 退出码确定性校验重试（`retry.checks`）** 打包成一份可进 Git 评审的声明式文件：
+
+```yaml
+version: "1.0.0"
+title: "targeted-module-refactor-with-gate"
+description: "对指定模块执行接口收敛，并由独立 pytest 门禁与失败回滚兜底"
+parameters:
+  - key: target_pkg
+    input_type: string
+    requirement: required
+    description: "待重构的 Python 包路径（例如 src/billing）"
+instructions: |
+  仅修改 {{ target_pkg }} 及其直接关联单测，保持对外公开函数签名与异常类型完全向后兼容。
+  严禁删除既有测试用例或添加 skip 标记。
+prompt: "重构 {{ target_pkg }} 中的重复校验分支，完成后运行 pytest 验证。"
+extensions:
+  - type: builtin
+    name: developer
+settings:
+  goose_provider: "anthropic"
+  goose_model: "claude-sonnet-5-5"
+  temperature: 0.1
+retry:
+  max_retries: 2
+  checks:
+    - type: shell
+      command: "pytest -q {{ target_pkg }} && git diff --check"
+      on_failure: "git checkout -- tests/"
+```
+
+通过 CLI 先做语法与结构校验再无头运行（注意：Goose 桌面专属的 `activities` 气泡字段在 CLI／定时模式下会被忽略；连接 Gemini 时旧个人订阅通道已废止，统一走 API Key 或 Vertex AI）：
+
+```bash
+goose recipe validate ./recipes/refactor-gate.yaml
+goose run --recipe ./recipes/refactor-gate.yaml --params target_pkg=src/billing
+```
+
+**依据**：[Cline Releases `v4.1.28`](https://github.com/cline/cline/releases)、[Goose Releases `v1.62.0`](https://github.com/aaif-goose/goose/releases)、[Goose Recipe Reference](https://goose-docs.ai/docs/guides/recipes/recipe-reference/)及本仓[宿主审批边界核查](../research/2026-10-12-community-source-records.md#cline审批按宿主与有效设置判断)；核实 2026-12-08。
+
+## 5. `mini-swe-agent` 与 Qwen Code：百行纯 Bash 击败重框架的工程启示
+
+### 5.1 为什么 100 行纯 Bash 循环能打赢万行抽象框架？
+
+普林斯顿与斯坦福 SWE-bench 团队开源的 **[`mini-swe-agent`](https://github.com/swe-agent/mini-swe-agent)** 核心智能体类仅有 **约 100 行 Python 代码**，砍掉了所有自定义虚拟文件查看器、AST 编辑器、复杂多角色状态图，**唯一暴露给大模型的工具只有标准 `subprocess.run`（纯 Bash）**，却在 SWE-bench Verified 上取得 **>74%** 的高分，追平甚至击败众多代码量数百倍的重型框架。这给 2026 年自建或选型 Agent 提供了三条反直觉的底层启示：
+1. **工具表面越贴近预训练原生分布，摩擦越低**：前沿模型在海量人类终端记录与脚本上训练，对 `grep`、`sed`、`python3 -c`、`git diff`、`pytest` 的参数肌肉记忆远强于某家框架自创的私有 JSON Patch Schema；少一层私有包装就少一层参数转义错误。
+2. **无状态同步执行消除了虚拟状态失步**：早期 SWE-agent 的有状态自定义界面（ACI）需维护当前行游标与打开文件栈，一旦压缩或重试极易出现“模型以为在第 50 行、实际在第 120 行”；`mini-swe-agent` 每步都是独立无状态子进程，磁盘与退出码即唯一真相。
+3. **生产短板与“收官宽限轮（Grace Turn）”改造**：`mini-swe-agent` **不内置原生上下文压缩**，且对输入预算／步数硬截断极其敏感——正如 [02 §1 Kimi K3.1 Pro 审计实验](../02-models-and-cost.md) 所记录，8 次运行中有 **4 次已写出能通过测试的有效补丁，却因触及 `mini-swe-agent` `2.4.6` 的输入预留检查被提前截停而未能正常交接（0/8 提交）**。在自建沙盒内复刻其极简纯 Bash 核心循环时，务必在预算耗尽前保留**独立门禁快照捕获**，避免有效补丁因缺少最后一句提交口令而作废：
+
+```python
+"""Minimal stateless pure-Bash loop (mini-swe-agent pattern) with grace-capture fallback."""
+import re, subprocess
+from pathlib import Path
+
+BASH_BLOCK = re.compile(r"```bash\n(.*?)\n```", re.S)
+
+
+def run_minimal_bash_loop(call_llm, task: str, workdir: Path, max_steps: int = 15) -> dict[str, object]:
+  messages = [{"role": "user", "content": f"{task}\nReply with ONE ```bash block per step. Echo COMPLETE_TASK when tests pass."}]
+  for step in range(1, max_steps + 1):
+    reply = call_llm(messages)
+    messages.append({"role": "assistant", "content": reply})
+    m = BASH_BLOCK.search(reply)
+    if not m:
+      messages.append({"role": "user", "content": "Error: wrap exact shell command in a single ```bash block."})
+      continue
+    proc = subprocess.run(["/bin/bash", "-c", m.group(1)], cwd=workdir, text=True, capture_output=True, timeout=120)
+    obs = f"exit={proc.returncode}\n{(proc.stdout + proc.stderr)[-4000:]}"
+    if "COMPLETE_TASK" in proc.stdout and proc.returncode == 0:
+      return {"status": "submitted", "steps": step}
+    messages.append({"role": "user", "content": obs})
+  # Grace capture: never discard an already-green worktree patch on step-cap cutoff
+  diff = subprocess.run(["git", "-C", str(workdir), "diff"], text=True, capture_output=True).stdout
+  return {"status": "step_cap_with_patch" if diff.strip() else "exhausted", "steps": max_steps}
+```
+
+### 5.2 Qwen Code（`0.26.1+` / `sdk-ts v0.1.48`）：国内栈与长会话热控制
+
+[Qwen Code](https://github.com/QwenLM/qwen-code)（Apache-2.0，`31.2k`★，基于 Gemini CLI 早期架构深度演进并扩展出终端、桌面、Web 与 TypeScript SDK `v0.1.48`）在 `0.26.0`–`0.26.1`（[10-25 版本解析](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)及 [11-26 官方更新周报](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)）补齐了四项长程刚需：**Managed 会话默认子 Agent 委派、无需销毁重建当前会话即可热增删 MCP 服务、手动触发上下文压缩，以及跨会话派活与定时任务**。注意其内置 `auto skills` 与实验性 `Agent Teams` **默认关闭**，试用前须在 `.qwen/settings.json` 中显式开启（[核查记录](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）：
+
+```json
+{
+  "contextFileName": ["QWEN.md", "AGENTS.md"],
+  "experimental": {
+    "autoSkills": true,
+    "agentTeams": false
+  },
+  "mcpServers": {
+    "local-docs": {
+      "command": "node",
+      "args": ["./tools/docs-mcp.mjs"]
+    }
+  }
+}
+```
+
+**依据**：[`SWE-agent/mini-swe-agent` 官方仓库](https://github.com/swe-agent/mini-swe-agent)、[Inspect SWE 参考文档](https://meridianlabs-ai.github.io/inspect_swe/reference/)、[Qwen Code 更新日志](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)与 [`0.26.1` 机制复盘](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)；核实 2026-12-08。
+
+## 6. `Roo Code v3.54.0` 归档下架后的安全清退与迁移指南
+
+**⛔ 这是一条安全合规红线，而非普通偏好选型：`RooCodeInc/Roo-Code` 已于 2026-05-15 发布末版 `v3.54.0` 后正式归档（GitHub `archived: true`）并从 VS Code Marketplace 与 Open VSX 下架。** 此前通过市场安装的约 **200 万份存量副本**不会自动卸载——它们每一份都是**握有开发者工作区完整文件读写与 Shell 命令执行权限、却永远不再接收任何 CVE 或提示注入修复补丁的高危驻留扩展**，且第三方镜像站已出现来源不明的同名重打包风险。
+
+### 三步安全清退与平滑接替操作手册
+
+1. **全团队终端盘点与策略封禁**：在所有开发机与远程开发容器执行扩展排查与卸载，并在企业 VS Code `extensions.allowed` 策略中拉黑 `RooVeterinaryInc.roo-cline`：
+
+```bash
+# 盘点是否仍残留停更的 Roo Code 扩展，命中即卸载
+if code --list-extensions | grep -qi '^RooVeterinaryInc\.roo-cline$'; then
+  code --uninstall-extension RooVeterinaryInc.roo-cline
+fi
+```
+
+2. **按存量资产选择三条官方／社区接替路线**：
+
+| 你的迁移优先级 | 接替目标（2026-12 稳定版） | 配置兼容度与必须知晓的代价 |
+|---|---|---|
+| **零成本保留重度定制的 `.roomodes` 与 `.roo/` 目录** | **Zoo Code `v3.98.3`**（Roo 官方 README 指引的社区继任分支） | 原生直读 `.roomodes` 与 `.roo/` 规则并支持导入 Roo 导出的设置 JSON；需自行持续跟踪该社区分支的维护活跃度 |
+| **回归最大活跃上游生态，兼顾 CLI 与 TypeScript SDK** | **Cline `v4.1.28`**（Roo 最初 Fork 的上游母项目，Apache-2.0） | 社区基数最大、发版密集；不读取 `.roomodes`（需迁为 `.clinerules`／`AGENTS.md`），且其 JetBrains 插件闭源、CLI 默认自动批准需单锁 |
+| **用一份配置文件横跨 VS Code + JetBrains + 终端 CLI** | **Kilo Code `v7.8.40`**（MIT，Anaconda 旗下） | 单份 `kilo.jsonc` 跨三端同步且直连 Ollama／LM Studio／vLLM；不导入 Roo 自定义 modes，且关闭 VS Code 遥测不会联动关闭其 JetBrains 插件或 CLI 遥测 |
+
+3. **遥测收口与双轮改稿验收**：上述三款替代品**默认均开启遥测**——在 VS Code `settings.json` 中设 `"telemetry.telemetryLevel": "off"` 可统一静默三款 VS Code 扩展，但若同时安装了对应 CLI 或 Kilo JetBrains 插件，必须在各自配置文件中单独关闭遥测，随后用同一真实需求跑完“初改 + 二改 + 门禁全绿”方可视为迁移收口。
+
+<a id="共同注意事项"></a>
 <a id="来源"></a>
 
-**依据**： HN 原帖、Systima 历史实验（2026-07）； 采用边界（2026-10-15 核实）。
-
-## 评估一个开源 Agent 的清单
-
-1. **维护状态**：最近提交、发版节奏、issue 响应（Aider 已经明显放缓）；
-2. **安全默认值**：各项目不同，默认是否沙箱、是否逐步审批、是否默认开启遥测（DeepSeek Harness 桌面版默认开启）；上手前先看配置；
-3. **开放格式支持**：AGENTS.md、Agent Skills、MCP，决定你的配置能不能带走；
-4. **非交互模式**：能否在 CI 里无头运行并返回清楚的退出码；
-5. **用你自己的 5–10 个真实任务试**：同一个模型在不同 harness 里的表现差距可能很大，只有自己的任务能说明问题（方法见 [09 第 3 节](../09-review-and-quality.md#3-给自己的-ai-配置做评估)）。
+**依据**：[`RooCodeInc/Roo-Code` 归档状态核查](https://github.com/RooCodeInc/Roo-Code)、[Roo Code 停更后三路接替深度对比（2026-11-30）](https://particula.tech/blog/roo-code-vs-cline-vs-kilo-code)、[Systima Token 开销实测边界](https://systima.ai/blog/claude-code-vs-opencode-token-overhead)（2026-07 历史版本快照，不直接外推 V2 成本）、[HN 本地模型日常编码长帖](https://news.ycombinator.com/item?id=48542100)及 [09 §3 评估方法](../09-review-and-quality.md#3-给自己的-ai-配置做评估)；全页复核 **2026-12-08**。

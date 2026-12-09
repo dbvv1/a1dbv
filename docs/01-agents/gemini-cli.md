@@ -1,142 +1,259 @@
 # Gemini CLI 与 Antigravity
 
-> 评级：🧪 **有条件试用**（已有可用 API／企业合同路径）；个人新接入另评估 Antigravity CLI。历史范围见[研究记录](../research/2026-10-12-community-source-records.md#gemini-页历史页头)。
+> 评级：🧪 **有条件试用**（已有付费 API／Vertex AI／存量企业合同路径）；个人消费者新接入另评估 Antigravity CLI。历史范围见[研究记录](../research/2026-10-12-community-source-records.md#gemini-页历史页头)。
 
 <a id="5-适用场景"></a>
 
 ## 30 秒结论
 
-**✅ 已有 Gemini CLI 认证有效、能完成修改和验收，就保留；需要迁移时，以原任务跑通为终点。** 先核认证、目标模型支持与合同，再选交互入口。
+- **✅ 默认做法**：已有付费 `GEMINI_API_KEY`、Vertex AI 或存量企业合同且当前任务能跑通验收时，保留 **`@google/gemini-cli`（截至 2026-12-08 稳定版 `v0.73.0`）**；直接选用 **Gemini 4 Hydrogen／Neon／Carbon** 新三档模型，开启项目级 `.gemini/settings.json` 沙箱、受控 MCP 工具白名单与纯 JSON Hook 守卫，并用 `--output-format json` 接入确定性流水线。
+- **⛔ 反模式与撤回条件**：严禁继续依赖已于 2026-06-18 停服的旧个人免费登录额度做团队预算，或在新脚本硬编码将于 **2026-12-15 下架重定向**的 `gemini-4-argon`；严禁对外部 MCP 服务盲设 `"trust": true` 或在 Hook 脚本 `stdout` 打印非 JSON 调试杂音（会导致解析失败并**默认降级放行 Allow**）。若迁往 Antigravity CLI 后丢失必需 Hook、MCP 结构化返回或中断续接能力，立即退回有效 API 路径。
 
-| 当前需要 | 选择 | 接收时看什么 |
+| 当前场景与约束 | 2026-12 默认选择 | 验收标准与退回条件 |
 |---|---|---|
-| 已有可用 API／企业合同路径 | 保留能覆盖任务的 Gemini CLI | 缺运行证据时补 profile、日志与实际页面；消费者入口变更不要求所有用户迁移 |
-| 个人用户新接入 Google 编码工具 | 👀 评估 Antigravity CLI 的资格、费用与配置适配 | 旧个人免费路径及额度不再作为采用或预算依据 |
-| 需要人直接调试、逐段改稿 | 试 IDE 交互面 | 必需工具、数据通路与原验收都能保留；换界面本身不是质量升级 |
-| 需要脱离本机，或关机后继续执行 | 另核获准远程执行环境 | 执行主机、数据与验收可达性；Remote Control 仍依赖主机 |
-| 多模态任务 | 核实际模型、输入支持与额度 | 客户端实际可用性，而不是旧“1M 上下文”规格 |
+| 付费 API / Vertex AI / 存量企业合同下的终端与 CI 任务 | 保留 **Gemini CLI `v0.73.0`** + `gemini-4-neon`（均衡）或 `gemini-4-carbon`（深推理） | 核 `/memory show` 指令装载、沙箱实际读写网边界与退出码（`0`/`1`/`42`/`53`）；未针对 Gemini 4 调优的场景不拿 CLI 表现代替模型上限 |
+| 个人消费者账号新接入 Google 官方编码栈 | 👀 评估 **Antigravity CLI** 的订阅资格、模型适配与配置迁移 | 走完「配置导入 → Hook 触发落盘 → MCP 内容可见 → 跨会话续接」全链原任务；只导入成功不算迁移完成 |
+| 需要脱离本机或关机后持续执行 | 部署在获准云端 Runner / 容器沙盒中跑无头模式 | 确认 `GEMINI_CLI_TRUST_WORKSPACE=true` 与凭据注入范围；Antigravity Remote Control 仍依赖宿主机开机在线 |
 
-Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体验。新入口丢失必要能力或原验收时，回到仍有效的旧路或暂停迁移。以下按任务条件展开：
+**依据**：[Gemini CLI 官方文档](https://geminicli.com/docs/)、[`google-gemini/gemini-cli` `v0.73.0` Releases](https://github.com/google-gemini/gemini-cli/releases)、[消费者过渡至 Antigravity 公告](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)；核实 **2026-12-08**。
 
 ## 当前最高水平
 
-**把运行证据接到修改和接收，比迁完配置更重要。** Google Antigravity 团队 10-13 生产复盘自报用 YouTube profile 定位性能问题；独立项目 claude-mem 的迁移故障及 9–10 月后续修订，则暴露了“配置存在、安装测试通过，真实宿主仍失败”的问题。可以借用前者的证据驱动改稿，并用后者的真实触发、持久化与后续读取检查迁移结果。
+**把真实运行证据接到改稿与门禁闭环，比单纯搬迁配置文件更决定成败。** Google Antigravity 团队 [10-13 生产复盘](https://www.antigravity.google/blog/gemini-4-argon-in-google-antigravity)展示了直接喂入 YouTube 生产性能 profile 定位瓶颈的证据驱动改稿；而社区开源项目 [`claude-mem` 的跨宿主迁移故障（#4057）](https://github.com/thedotmack/claude-mem/issues/4057)及 9–10 月连续补丁则揭示了典型陷阱——**配置文件语法合法、安装单测全绿，在真实宿主会话启动时仍因事件名与注入时机差异静默失效**。
 
-**原有任务继续用已验收的 CLI；需要 Gemini 4 及后续模型时，先重新核客户端适配。** Gemini CLI 官方在稳定版 v0.68.0 中明确，其执行框架未针对 Gemini 4+ 调优，不应用它的表现代表 Gemini 模型的基准能力。企业合同或付费 API 接入有效，也不等于目标模型已在该认证路径启用；先核具体入口的模型支持与组织准入，不以改模型字符串或换客户端代替确认。
+**模型适配边界必须先核实再投入**：Gemini CLI 官方自稳定版 [`v0.68.0` README](https://github.com/google-gemini/gemini-cli/blob/5a5c7180ff3f0a02511f54b54db7f228d4982a30/README.md#L13-L25) 及文档顶栏明确声明，Gemini CLI 的旧执行循环尚未针对 Gemini 4 Neon／Argon 做专门提示与工具调优（官方推荐需要 Gemini 4 原生调优体验的用户评估 Antigravity）；同时[企业组织模型准入反馈（#30125）](https://github.com/google-gemini/gemini-cli/issues/30125)表明，付费 API／Vertex 合同有效不代表新模型已在所在组织策略下放行，切换前先跑单次连通与工具回读探针。
 
-CLI、IDE、多任务桌面是不同交互面，原生契约足够时沿用原生；必要迁移先验证原任务、必需工具与中断续接。
+**依据**：[Antigravity 10-13 复盘](https://www.antigravity.google/blog/gemini-4-argon-in-google-antigravity)、[`v0.68.0` 固定 README](https://github.com/google-gemini/gemini-cli/blob/5a5c7180ff3f0a02511f54b54db7f228d4982a30/README.md#L13-L25)、[`#30125`](https://github.com/google-gemini/gemini-cli/issues/30125)、[`claude-mem #4057`](https://github.com/thedotmack/claude-mem/issues/4057)及[研究记录](../research/2026-10-12-community-source-records.md#p85gemini入口与迁移接收)；核实 2026-12-08。
 
-**模型适配依据**：一手 [v0.68.0 README 的范围声明](https://github.com/google-gemini/gemini-cli/blob/5a5c7180ff3f0a02511f54b54db7f228d4982a30/README.md#L13-L25)；[企业用户的模型接入请求](https://github.com/google-gemini/gemini-cli/issues/30125)说明后端支持与组织批准仍是实际问题，不代表所有 API 用户均不可用。核实 2026-11-11。
+<a id="1-基本情况"></a>
 
-**依据**：一手团队自报——[Google Antigravity 10-13 生产复盘](https://www.antigravity.google/blog/gemini-4-argon-in-google-antigravity)；独立维护反例——[claude-mem 迁移故障](https://github.com/thedotmack/claude-mem/issues/4057)及后续修订；比较范围见[研究记录](../research/2026-10-12-community-source-records.md#p85gemini入口与迁移接收)。核实 2026-10-22。
+## 1. 基本情况与认证路径分流
 
-## 1. 基本情况
+Gemini CLI 以 Apache-2.0 协议开源（GitHub `109.8k`★），安装命令为 `npm install -g @google/gemini-cli`。截至 **2026-12-08**，最新稳定版为 **`v0.73.0`**（预览分支 `v0.74.0-preview.0` 已同步推进多阶段 Node 22 干净容器沙箱镜像瘦身 `#30601` 并默认剥离沙箱内全局 `npm`/`npx` `#30672`）。`v0.70`–`v0.73.0` 落地了多项关键安全与工程加固：
+- **策略与 Hook 防绕过加固**：引入 `re2js` 线性时间正则引擎消除策略匹配 ReDoS；修复带前置环境变量赋值（如 `FOO=1 BAR=2 rm -rf ...`）的 Hook／策略命令名归一化（`#30448`）；补齐对 `sh -c`、命令替换等 shell 包装器的策略穿透检查（`#30451`）。
+- **扩展与远程鉴权收紧**：扩展安装与升级强制展示完整权限与内容知情同意（`#30441`）；`a2a-server` 强制 Bearer Token 鉴权；修复 Windows `cmd.exe`／PowerShell 路径转义与异步解析故障（`#30334`、`#30390`），并为联网搜索增加硬超时与中止即停重试保护（`#30415`）。
 
-Gemini CLI 开源（Apache-2.0，`109.8k` stars），安装命令为 `npm install -g @google/gemini-cli`。截至 **2026-12-08**，GitHub 最新版本已推进至 **`v0.73.0`**：`v0.70`–`v0.73` 补齐了 `re2js` 线性时间策略正则匹配、带前置环境变量赋值的 Hook 命令名归一化（`#30448`）、针对 shell 包装器与命令替换的策略穿透检查（`#30451`）、扩展安装／升级全内容知情同意（`#30441`）、`a2a-server` Bearer Token 强制鉴权以及 Windows `cmd.exe`／PowerShell 路径引用与异步语法解析修复（`#30334`、`#30390`）；用法与更新日志见 [geminicli.com/docs](https://geminicli.com/docs/changelogs/)。
+**认证路径与模型换代核查表（动手前先对号入座）：**
 
-**日常与非交互起步配置（搭配 Gemini 4 新三档，避开将于 12-15 下架的 `gemini-4-argon`）：**
+| 认证／模型维度 | 2026-12 已核实契约 | 工程动作建议 |
+|---|---|---|
+| 个人 Google 账号登录（Code Assist for Individuals / Google One AI Pro & Ultra） | 自 **2026-06-18** 起在 Gemini CLI 停止服务（[消费者弃用公告](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)） | 个人订阅用户迁往 Antigravity CLI；切勿将其误读为整个 Gemini CLI 或 API Key 停服 |
+| 付费 `GEMINI_API_KEY` / Vertex AI | 正常持续支持；免费层额度不按历史消费者活动页承诺 | 明确绑定计费项目配额；**避开将于 2026-12-15 下架并自动重定向至 `gemini-4-carbon`（`$4/$20`）的 `gemini-4-argon`**，显式指定 `gemini-4-hydrogen`（`$1.5/$7.5`）、`gemini-4-neon`（`$3/$15`）或 `gemini-4-carbon` |
+| Code Assist Standard / Enterprise | 自 **2026-10-09** 起停止新购（[企业日落说明](https://docs.cloud.google.com/gemini/docs/codeassist/sunset)），存量合同期内继续支持 | 存量企业席位核对续约截止日与 Vertex 迁移窗口，无需因个人版停服仓促断流 |
 
-```bash
-# 1. 指定高性价比日常模型或深度推理模型运行无头检查
-GEMINI_API_KEY="$YOUR_KEY" gemini -m gemini-4-neon -p "运行 pytest 并仅针对失败断言给出最小修复 diff"
+**依据**：[`google-gemini/gemini-cli` Releases](https://github.com/google-gemini/gemini-cli/releases)、[Gemini CLI Changelogs](https://geminicli.com/docs/changelogs/)、[Gemini API 定价与弃用表](https://ai.google.dev/gemini-api/docs/pricing)；核实 2026-12-08。
 
-# 2. 启用沙箱隔离并恢复最近一次活跃会话（v0.72+）
-gemini -s -m gemini-4-carbon --resume latest
-```
+## 2. `.gemini/settings.json` 实战配置、Hooks 协议与 MCP 白名单
 
-项目级 `.gemini/settings.json` 建议显式声明上下文文件名并锁住受信 MCP 服务，不开启全局自动批准：
+### 2.1 七层配置优先级与生产级 `settings.json` 模板
+
+[官方配置参考](https://geminicli.com/docs/reference/configuration/)规定配置按从低到高 7 层合并覆盖：① 应用硬编码默认值 → ② 系统默认文件（Linux `/etc/gemini-cli/system-defaults.json`、macOS `/Library/Application Support/GeminiCli/system-defaults.json`）→ ③ 用户全局 `~/.gemini/settings.json` → ④ **项目级 `.gemini/settings.json`** → ⑤ 系统强制覆盖 `/etc/gemini-cli/settings.json` → ⑥ `.env`／环境变量（注意项目 `.env` 会自动过滤 `DEBUG` 等干扰变量，而 `.gemini/.env` 不过滤）→ ⑦ 命令行启动参数。**特例**：Hooks 的优先顺序为「项目 `.gemini/settings.json` > 用户 `~/.gemini/settings.json` > 系统 `/etc/gemini-cli/settings.json` > 已安装扩展」。
+
+以下为可直接放入项目根目录 `.gemini/settings.json` 的生产级最小权限配置（通过官方 Schema 校验）：
 
 ```json
 {
-  "contextFileName": ["GEMINI.md", "AGENTS.md"],
+  "$schema": "https://raw.githubusercontent.com/google-gemini/gemini-cli/main/schemas/settings.schema.json",
+  "context": {
+    "fileName": ["GEMINI.md", "AGENTS.md"]
+  },
   "sandbox": true,
-  "checkpointing": { "enabled": true }
+  "checkpointing": {
+    "enabled": true
+  },
+  "advanced": {
+    "excludedEnvVars": ["DEBUG", "DEBUG_MODE", "AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN"]
+  },
+  "mcpServers": {
+    "repo-sqlite": {
+      "command": "uvx",
+      "args": ["mcp-server-sqlite", "--db-path", "./artifacts/metrics.db"],
+      "cwd": ".",
+      "timeout": 30000,
+      "trust": false,
+      "env": {
+        "SQLITE_READONLY": "1",
+        "APP_ENV": "${APP_ENV}"
+      },
+      "includeTools": ["read_query", "list_tables", "describe_table"],
+      "excludeTools": ["write_query", "create_table", "drop_table"]
+    }
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|write_file|replace",
+        "hooks": [
+          {
+            "name": "guard-sensitive-paths",
+            "type": "command",
+            "command": "python3 \"$GEMINI_PROJECT_DIR/.gemini/hooks/guard_tool.py\"",
+            "timeout": 5000,
+            "description": "拦截锁定目录写入与危险带前缀环境变量的破坏性 shell 命令"
+          }
+        ]
+      }
+    ]
+  }
 }
 ```
 
-**先确认自己走哪条认证路径，再决定保留或迁移。**
+### 2.2 Hooks 十一类生命周期事件、Golden Rule 陷阱与前缀归一化
 
-| 路径 | 已核状态 | 怎么决定 |
+Gemini CLI 的 [Hooks 引擎](https://geminicli.com/docs/hooks/)在 Agent 循环内**同步阻塞执行**，共暴露 11 个挂载点：
+- **会话与上下文级**（`matcher` 为**精确字符串**，如 `"startup"`、`"resume"`、`"clear"`）：`SessionStart`（仅建议型注入 `additionalContext`，不可阻断启动）、`SessionEnd`、`PreCompress`（压缩前保存关键状态）、`Notification`。
+- **回合与模型请求级**：`BeforeAgent`（校验／增强用户提示，设 `decision: "deny"` 或退出码 `2` 中止回合且不入历史）、`AfterAgent`（检查最终产出决定重试或停机）、`BeforeModel`（可改写 `llm_request` 或直接注入合成 `llm_response` 跳过大模型调用）、`AfterModel`（脱敏响应）。
+- **工具过滤与执行级**（`matcher` 为**正则表达式**，如 `"write_.*|replace"`）：`BeforeToolSelection`（动态裁剪候选工具表以省 token）、`BeforeTool`（校验参数、阻断高危调用）、`AfterTool`（执行后跑单测或隐藏敏感输出）。
+
+**三条必须死守的 Hook 工程契约**：
+1. **Golden Rule（stdout 零杂音铁律）**：Hook 通过 `stdin` 读 JSON、`stdout` 回传单个 JSON 对象。**只要 `stdout` 混入任何一行非 JSON 文本（如 shell 启动脚本里的 `echo`），解析即宣告失败，且 CLI 会默认降级为“放行（Allow）”并把整段输出当普通 `systemMessage`！** 所有调试日志必须重定向至 `stderr`（`>&2`）。
+2. **退出码三态语义**：退出码 `0` 优先用于正常逻辑裁决（含返回 `{"decision": "deny", "reason": "..."}` 的显式业务拦截）；退出码 **`2`** 为最高优系统级紧急阻断（System Block），直接中止目标动作并以 `stderr` 作为拒绝原因；**其他非零退出码（如 `1` 或脚本崩溃）仅打印非致命 Warning 并按原参数继续放行**！
+3. **环境变量前缀归一化与项目指纹**：攻击或误生成命令常写为 `ENV_A=1 /bin/sh -c "rm -rf ..."`，`v0.73.0`（`#30448`／`#30451`）已在内核策略层剥离前置赋值并穿透包装器，但自写 `BeforeTool` 脚本仍须解析完整命令串而非只切第一个空格词；此外项目级 Hook 变更命令或名称后（如 `git pull`），Gemini CLI 会校验指纹失效并重新弹出不可信脚本告警。
+
+可落盘 `.gemini/hooks/guard_tool.py` 的最小自防卫脚本（异常时主动以退出码 `2` 闭锁，防非零退出码 `1` 漏放）：
+
+```python
+#!/usr/bin/env python3
+"""Fail-closed BeforeTool hook for Gemini CLI v0.73.0+."""
+import json, re, shlex, sys
+
+LOCKED_PREFIXES = (".gemini/", ".git/", "tests/locked/")
+DANGEROUS_BINS = {"rm", "mkfs", "dd", "shutdown"}
+
+
+def strip_env_assignments(tokens: list[str]) -> list[str]:
+  idx = 0
+  while idx < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx]):
+    idx += 1
+  return tokens[idx:]
+
+
+def main() -> int:
+  try:
+    event = json.load(sys.stdin)
+    tool = str(event.get("tool_name", ""))
+    args = event.get("tool_input") or {}
+    path = str(args.get("file_path") or args.get("path") or "")
+    if any(path.lstrip("./").startswith(p) for p in LOCKED_PREFIXES):
+      json.dump({"decision": "deny", "reason": f"Locked path blocked: {path}"}, sys.stdout)
+      return 0
+    cmd = str(args.get("command", ""))
+    if cmd and "shell" in tool:
+      core = strip_env_assignments(shlex.split(cmd))
+      if core and core[0].rsplit("/", 1)[-1] in DANGEROUS_BINS and "-rf" in core:
+        json.dump({"decision": "deny", "reason": f"Destructive command blocked: {cmd}"}, sys.stdout)
+        return 0
+    json.dump({"decision": "allow"}, sys.stdout)
+    return 0
+  except Exception as exc:
+    sys.stderr.write(f"guard_tool_fatal_block: {exc}\n")
+    return 2  # Exit 2 forces critical System Block instead of non-fatal warning
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
+```
+
+### 2.3 MCP Server 信任边界与环境变量净化
+
+在 [`mcpServers` 配置](https://geminicli.com/docs/tools/mcp-server/)（支持 `command` Stdio、`url` SSE、`httpUrl` Streamable HTTP）中：
+- **严控 `trust` 与工具暴露面**：`trust` 默认为 `false`（每次工具调用走确认策略）；设为 `true` 将跳过该服务器全部确认提示（扩展清单 `gemini-extension.json` 内被强制禁止声明 `trust`）。务必配合 `includeTools` 白名单与 `excludeTools` 黑名单（**`excludeTools` 优先级高于 `includeTools`**）裁剪掉删库／写生产接口；子 Agent 还可在 Markdown frontmatter 中用 `mcp_repo-sqlite_*` 通配符做二次收窄。
+- **环境净化与未信任工作区闭锁**：Gemini CLI 默认执行环境变量净化（Sanitization），**不会把宿主 Shell 的全量敏感环境变量传给扩展或 MCP 子进程**，仅保留 `HOME`、`PATH`、`TMPDIR` 等基础安全项及 `mcpServers.<name>.env`（或扩展 `settings[].envVar`）显式映射的变量。自 `v0.59.0+` 起，未通过目录信任的工作区一律采取 fail-closed 策略过滤项目级 `mcpServers`，并内置了 MCP OAuth 元数据发现阶段的 SSRF 拦截（`#29081`）。
+
+**依据**：[Gemini CLI Hooks 文档](https://geminicli.com/docs/hooks/)、[Hooks Reference](https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md)、[MCP Server 配置规范](https://geminicli.com/docs/tools/mcp-server/)、[Extension Reference](https://geminicli.com/docs/extensions/reference/)；核实 2026-12-08。
+
+## 3. 沙箱模式对比、`GEMINI.md` 模块化加载与恢复边界
+
+<a id="沙箱启用与隔离范围"></a>
+
+### 3.1 沙箱启用与 macOS Seatbelt / Docker 容器深度对比
+
+**🧪 默认安装下完整进程沙箱并未开启，自动批准开关也不提供任何 OS 层隔离；保护宿主机必须显式启用 `-s`／`"sandbox": true` 并核对环境变量覆盖。**
+
+| 对比维度 | macOS Seatbelt（`sandbox-exec`） | 容器沙箱（Docker / Podman，`GEMINI_SANDBOX=docker`） |
 |---|---|---|
-| Code Assist individuals、Google AI Pro／Ultra 的 Google 账号登录 | 这条 Gemini CLI 消费者服务自 2026-06-18 停止 | 新个人接入评估 Antigravity CLI；停用范围不是全部 Google 登录、CLI 或 API |
-| Gemini／Enterprise Agent Platform API key | 迁移公告明确保留付费 API key 接入；免费 API key 不能按旧额度页保证 | 先核实际 key 的资格与费用；Vertex AI 按所用项目核资格、额度和计费 |
-| Code Assist Standard／Enterprise | 自 2026-10-09 停止新购，已有订阅按合同继续支持；续订／加席另有截止日期 | 已有用户按合同和企业弃用说明核对，不因消费者路径停止一律迁移 |
+| **隔离粒度与默认策略** | 宿主机进程级策略文件；默认 **`permissive-open`**（仅限制写入在项目及少数临时目录，但**允许广域读盘与出网**）；可选 `restrictive-open` 或 `strict-open` 收紧读盘；`v0.59+` 默认封锁容器 runtime socket 防借 Docker 逃逸（`#28935`） | 独立容器文件系统与网络空间，默认拉取官方 `gemini-cli-sandbox`（Node.js 22 干净运行时） |
+| **全局工具链与依赖坑点** | 直接复用宿主机已安装的 Python、Rust、`npm`、`npx` 等编译链 | **默认沙箱镜像不含全局预装的 `npm` 或 `npx`**（`#30672` 进一步固化）；依赖 `npx` 启动的 Stdio MCP 或构建流需自建项目级沙箱 `Dockerfile` 显式安装 |
+| **内置浏览器探针（`browser_agent`）** | 强制覆写为 `isolated` + `headless` 无头模式，规避 Seatbelt 对持久化 Chrome Profile 目录的写权限冲突 | 容器内无 Chrome，默认禁用；须在宿主机开 `google-chrome --remote-debugging-port=9222`，设 `sessionMode: "existing"`、`allowedDomains` 并以 `GEMINI_SANDBOX=docker SANDBOX_PORTS=9222 gemini` 转发（**端口 `9222` 当前硬编码不可改**） |
+| **配置覆盖与信任边界** | 环境变量 `GEMINI_SANDBOX` 可覆盖命令行 `-s`，启动后须核实底栏沙箱指示；不可信目录阻止写 workspace 配置，但 user scope 仍需防越界修改 | 适合在 CI 或放开免审批波次时锁死整进程（含 Hook 与本地 MCP 子进程）；结合 [HarnessSecurity-Bench](https://arxiv.org/html/2610.07639v1) 实测，收紧 profile 后须同跑合法构建与越权负例，防安全策略把正常测试一并掐死 |
 
-**依据**：官方 [v0.65.0 发行页](https://github.com/google-gemini/gemini-cli/releases/tag/v0.65.0)、[消费者弃用说明](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)、[迁移公告](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/)、[企业弃用说明](https://docs.cloud.google.com/gemini/docs/codeassist/sunset)；保留或迁移为本仓采用判断。核实 2026-10-22。
+### 3.2 `GEMINI.md` 三层扫描与 `@file.md` 模块化导入
 
-## 2. 功能面（`docs/cli/` 目录）
+[上下文加载器](https://geminicli.com/docs/cli/gemini-md/)每轮都会把已装载的 `GEMINI.md` 全文拼入提示词前缀——写得越臃肿，常驻 token 税与注意力稀释越重：
+1. **三层合并顺序**：① 全局 `~/.gemini/GEMINI.md` → ② 工作区祖先链（从当前目录向上扫描至 `.git` 根目录，按从顶向下顺序拼接）→ ③ **子目录 JIT 按需扫描**（当工具访问某子目录文件时，自动加载该路径至受信根之间的局部 `GEMINI.md`）。在 `settings.json` 设 `"context": { "fileName": ["GEMINI.md", "AGENTS.md"] }` 即可直接复用仓内共享的 `AGENTS.md`。
+2. **`@path` 模块化导入（Memory Import Processor）**：支持在主 `GEMINI.md` 中用相对或绝对路径按模块拆分规范，避免维护千行单文件：
 
-| 要找哪类能力 | 文档中的入口 |
-|---|---|
-| 任务与交互 | ACP 模式、无头模式、Plan 模式、语音模式、模型路由（model routing） |
-| 项目知识与扩展 | `GEMINI.md`、`.geminiignore`、Skills（含编写指南与最佳实践）、自定义命令、Hooks、Extensions |
-| 会话与项目状态 | auto memory（带“收件箱”审阅流程）、checkpointing 与 rewind、git worktrees、token 缓存 |
-| 执行边界 | [沙箱](#沙箱启用与隔离范围)、受信任目录 |
+```markdown
+# 项目核心工程约束
+- 所有提交前必须通过 `python3 scripts/check_offline.py` 离线门禁。
+@./docs/conventions/testing-gates.md
+@./docs/conventions/security-redlines.md
+```
 
-### 沙箱启用与隔离范围
+3. **装载审计命令**：在交互会话中执行 `/memory show` 打印模型实际看到的完整拼接文本与来源分隔符，修改导入文件后执行 `/memory reload` 热刷新并检查底栏计数。
 
-**🧪 保护主机资源前，核实际生效的读、写和网络范围，再选沙箱后端。** v0.65.0（`6006c14a`）固定源码显示，完整进程沙箱和工具级沙箱仍默认未启用；自动审批另管动作许可，不提供 OS 隔离。
+<a id="恢复范围"></a>
 
-| 要核的配置 | 会改变使用选择的事实 |
-|---|---|
-| 完整进程沙箱 | 环境变量能覆盖 `-s`，检查最终生效配置，不只看启动参数 |
-| macOS Seatbelt | 默认 `permissive-open` 允许广泛文件读取和网络访问，另有明确拒绝项；启用后仍须核具体范围 |
-| 工具级隔离 | 与完整进程沙箱分别核查，其他版本按对应实现确认 |
-| 不可信目录设置写入失败 | v0.65.0 阻止 workspace 设置写入，user scope 仍可写，整个工作树并非只读；先核 scope、信任来源及谁有权决定本次配置生效，不默认改全局或提高信任来绕过 |
+### 3.3 恢复范围与会话续接
 
-**保留必要审批，并同时验合法任务与越权路径。** HarnessSecurity-Bench 在固定 GLM-5.2 下比较 harness 设置，限制可能同时阻断正常任务与攻击；全部拒绝也交不了任务。按任务最小授予能力，保住合法任务的验收，而不是为吞吐一律自动批准。
-
-**依据与范围**：一手固定源码／测试定义及[文档冲突、隔离反例](../research/2026-10-12-community-source-records.md#gemini沙箱启用与有效边界)；另参 [HarnessSecurity-Bench](https://arxiv.org/html/2610.07639v1)。核实 2026-10-22。
-
-### 恢复范围
-
-**🧪 先选要撤回什么，再用对应恢复入口。**
-
-| 目标 | 入口与范围 |
-|---|---|
-| 只撤回编辑工具产生的改动 | 原生 `/rewind` |
-| 回到项目快照 | checkpointing 的 `/restore`（默认未启用）；它修改实际项目工作树，不只撤 Agent 的编辑 |
-
-混有人工作业、shell 改动或忽略文件时，先核恢复范围并保留原有 Git／备份。迁移前核对这些差异，不能只比较是否都有“回滚”功能。
-
-**依据**：一手固定实现与本仓采用判断，见[固定恢复链](../research/2026-10-12-community-source-records.md#gemini编辑记录撤回与项目快照恢复)。核实 2026-10-22。
-
-## 3. 会话续接与版本接收
-
-**✅ 升级后先恢复原会话，核历史和工具结果，再接原验收。** v0.65.0 修复了恢复响应去重、快速退出保留历史、取消工具写入终止记录。这些改变会话记录，`/rewind` 与 `/restore` 的文件恢复范围仍按上一节判断。
-
-**中断后先核业务实际状态，再决定重试。** 取消标记或命令返回空白，都不足以判断外部动作没发生。Gemini MCP 包装器的早期迁移含输出恢复与重调路径，经兼容层遇空输出时尤其要核已有结果；原生输出稳定后退出临时兼容层，避免为旧 bug 永久增加一层。
-
-**依据**：一手 v0.65.0 源码／测试见[版本复核](../research/2026-10-12-community-source-records.md#p85当前发行与接收边界)；旧版实现见 [Gemini MCP 包装器早期迁移](https://github.com/jamubc/gemini-mcp-tool/commit/4657eb9515288d8fb1262b25e9d01bfe76502d6c)，重试与退出条件为经验性维护判断。核实 2026-10-22。
-
-## 4. Antigravity
-
-**👀 个人新接入或必要迁移时，先核资格、费用与必需功能，再试 Antigravity CLI。** 官方提供部分配置与插件兼容路径；接收目标是原工作流继续成立，而不只是成功导入。
-
-### 迁移配置：逐项核实际加载
-
-**导入前先审认证迁移范围。** 确认后再按下表迁移，并核实际加载与功能。
-
-| 要迁的内容 | 按文档处理 | 完成后核什么 |
+| 恢复动作 | 入口命令 | 实际作用范围与踩坑边界 |
 |---|---|---|
-| 扩展与全局配置 | 选择需要导入的内容；活动 token 会迁入系统 keyring | 核实际加载、必要工具和授权 |
-| 项目 Skills | `.gemini/skills/` 调整到 `.agents/skills/` | 目标入口实际可用 |
-| MCP | 改用独立配置，转换部分远程地址字段 | 必需工具的数据通路与返回内容 |
-| API key | 显式设置 `modelProvider`，仅保留原环境变量不够 | 当前认证路径有效 |
+| 仅撤回内置编辑工具产生的改动 | `/rewind` | 只回退 CLI 编辑工具记录的文件修改，**不撤销 `run_shell_command` 脚本写入、外部 API 副作用或人工手改** |
+| 恢复整个项目工作树快照 | `/restore`（需预先开启 `checkpointing.enabled`） | 直接改写实际项目工作树文件（含非 Agent 编辑的同路径变更）；混有人工未提交改动时务必先 `git stash` 或建分支 |
+| 跨进程恢复最近会话 | `gemini -s --resume latest` | `v0.65.0+` 已修复恢复响应去重与取消工具记录；若中断发生在外部写操作途中，恢复前先按 [20 §9](../20-codex-long-horizon.md#9-超时后动作究竟发生了吗) 只读核对远端实际状态 |
 
-**依据**：[官方迁移文档](https://antigravity.google/docs/cli/gcli-migration)及 [API key 路径](https://antigravity.google/docs/cli/install/#using-a-gemini-api-key)，采用条件为本仓判断；核实 2026-10-22。
+**依据**：[Gemini CLI Configuration & Sandboxing](https://geminicli.com/docs/reference/configuration/)、[Subagents & Browser Sandbox](https://geminicli.com/docs/core/subagents/)、[`GEMINI.md` 官方指南](https://geminicli.com/docs/cli/gemini-md/)及本仓[沙箱与恢复源码核查](../research/2026-10-12-community-source-records.md#gemini沙箱启用与有效边界)；核实 2026-12-08。
 
-### 接收迁移：让原任务走完整条链
+## 4. 无头 JSON 流水线集成（Headless CI / 波次调用）
 
-**扩展要验真实触发、解析、持久化和下一会话读取。** Agent 核这条链，人接收原功能。claude-mem 先后修过 hooks 文件位置、schema 与事件假设，10-19 又修会话开始注入；因此分别核源码、分发包和实际配置，不照抄旧事件表。这个维护案例用于核迁移，无额外记忆需求就不安装它。
+在 CI 或 [20 章波次运行器](../20-codex-long-horizon.md)中调用 Gemini CLI 时，通过 `-p`（`--prompt`）配合 `--output-format json`（单对象含 `response`、`stats`、`error`）或 `--output-format stream-json`（JSONL 流式事件：`init`、`message`、`tool_use`、`tool_result`、`error`、`result`）获取机器可解析回执，并**严格按官方四类专用退出码分流**（[Headless Reference](https://geminicli.com/docs/cli/headless/)）：
+- `0`：正常完成（仍须校验下游测试门禁退出码与落盘原件，防后台尾窗截断导致 JSON 残缺，见本仓 [`gemini-background-output` 实验](../../experiments/gemini-background-output/README.md)）；
+- `1`：API 调用失败或一般运行时错误（走有限退避或对账）；
+- **`42`**：输入或 CLI 参数非法（立即终止流水线报配置错误，严禁重试）；
+- **`53`**：达到最大轮数上限（Turn limit exceeded，触发波次拆分或熔断封存）。
 
-**MCP 返回成功时，再核模型能否读到内容。** 独立桌面报告 #953 在 2.12.2／Gemini 3.8 Flash High 中复现：structured-only 结果不可见，文本／两者并存可见。issue 关闭是转交桌面团队，修复状态仍未由此证明。可借相同输入检查返回语义；这是桌面报告，不是 CLI 已复现缺陷，不据此改所有服务端。
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-**关机后要继续执行，另选获准远程环境。** Remote Control 的交互连接随进程结束，daemon 可在主机开机时运行，二者仍依赖那台主机。先核执行位置及数据、验收可达性；浏览器能连接不代表执行迁到了云上。
+OUT_JSON="$(mktemp)"
+trap 'rm -f "$OUT_JSON"' EXIT
 
-**依据**：一手维护修订——[claude-mem 10-19 会话开始注入](https://github.com/thedotmack/claude-mem/commit/9e4f313a89236f7fb593a639a77ee02e21e94469)；一手用户复现——[独立桌面报告 #953](https://github.com/google-antigravity/antigravity-cli/issues/953)；官方 [Remote Control 生命周期](https://antigravity.google/docs/remote-control)。接收与撤回为经验性判断；核实 2026-10-22。
+set +e
+GEMINI_CLI_TRUST_WORKSPACE=true gemini -s \
+  -m gemini-4-neon \
+  --output-format json \
+  -p "修复失败的单元测试并运行 pytest -q，仅做最小代码变更" >"$OUT_JSON"
+rc=$?
+set -e
+
+case "$rc" in
+  0)
+    jq -e '.error == null and (.response | length > 0)' "$OUT_JSON" >/dev/null
+    jq '{tokens: .stats, summary: (.response | .[0:200])}' "$OUT_JSON"
+    ;;
+  42) echo "FATAL: 参数或提示输入非法 (exit 42)，停止重试" >&2; exit 42 ;;
+  53) echo "HALTED: 触达轮数上限 (exit 53)，转入下一波次拆解" >&2; exit 53 ;;
+  *)  echo "ERROR: 运行或 API 异常 (exit $rc)" >&2; exit "$rc" ;;
+esac
+```
+
+## 5. Antigravity 迁移逐项验收表
+
+个人用户或需 Gemini 4 原生桌面多任务体验迁往 [Antigravity CLI](https://antigravity.google/docs/cli/gcli-migration) 时，**配置导入成功绝不等于迁移完成**，必须按下方五项清单逐条实跑原任务验收：
+
+| 迁移检查项 | 官方转换规则 | 必跑验收命令／判据（任一不过即暂停切换） |
+|---|---|---|
+| **1. 认证与 Keyring 凭据** | 导入向导将活动 OAuth token 迁入系统 Keyring；使用 API Key 须显式配置 `modelProvider`（仅留环境变量不生效） | 新开无缓存终端执行最小只读查询，核计费归属、目标 Gemini 4 型号响应与配额扣减正常 |
+| **2. 项目 Skills 目录迁移** | 原 `.gemini/skills/` 调整至开放标准路径 `.agents/skills/` | 触发一项依赖仓内自定义 Skill 的任务，确认正文被实际按需读取而非仅列出名称 |
+| **3. Hooks 触发与跨轮持久化** | 独立核对目标版本的事件名、配置文件位置与会话注入时机（吸取 [`claude-mem` `9e4f313a`](https://github.com/thedotmack/claude-mem/commit/9e4f313a89236f7fb593a639a77ee02e21e94469) 修会话开始注入的教训） | 故意构造一次违规写入触发阻断，再验证合法状态落盘后在**下一新开会话**能完整读回 |
+| **4. MCP 返回内容可见性** | 迁移至独立 MCP 配置文件并转换远程端点字段 | 实调每个必需 MCP 工具并让模型复述返回字段；警惕桌面端 [#953](https://github.com/google-antigravity/antigravity-cli/issues/953) 曾复现的 `structured-only` 结果对模型不可见盲区（必要时保留 text 双轨返回） |
+| **5. 远程控制（Remote Control）存续边界** | [Remote Control](https://antigravity.google/docs/remote-control) 仅提供远程交互附着，daemon 仍跑在原开发机上 | 测试断开浏览器／锁屏与合盖休眠：合盖关机后必须仍能跑的任务一律改放云端沙盒，不把浏览器可连误当成云托管 |
+
+**依据**：[Antigravity 官方迁移指南](https://antigravity.google/docs/cli/gcli-migration)、[API Key 安装说明](https://antigravity.google/docs/cli/install/#using-a-gemini-api-key)、[Remote Control 文档](https://antigravity.google/docs/remote-control)、[`antigravity-cli #953`](https://github.com/google-antigravity/antigravity-cli/issues/953) 与 [`claude-mem` 修复提交](https://github.com/thedotmack/claude-mem/commit/9e4f313a89236f7fb593a639a77ee02e21e94469)；核实 2026-12-08。
 
 ## 来源
 
-- [gemini-cli README](https://github.com/google-gemini/gemini-cli)、[docs/changelogs](https://github.com/google-gemini/gemini-cli/tree/main/docs/changelogs)
-- [接入变更与迁移证据](../research/2026-10-12-community-source-records.md#gemini接入资格与-antigravity-迁移)（含旧页面冲突与未验证范围）
+- [`google-gemini/gemini-cli` GitHub 仓库与 `v0.73.0` Releases](https://github.com/google-gemini/gemini-cli/releases)、[官方文档站](https://geminicli.com/docs/)
+- [Configuration Reference](https://geminicli.com/docs/reference/configuration/)、[Hooks Guide](https://geminicli.com/docs/hooks/)、[MCP Server Reference](https://geminicli.com/docs/tools/mcp-server/)、[Headless Reference](https://geminicli.com/docs/cli/headless/)、[`GEMINI.md` Context Hierarchy](https://geminicli.com/docs/cli/gemini-md/)
+- [消费者停服说明](https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals)、[企业 Code Assist 日落说明](https://docs.cloud.google.com/gemini/docs/codeassist/sunset)、[本仓接入与沙箱源码核查记录](../research/2026-10-12-community-source-records.md#gemini接入资格与-antigravity-迁移)

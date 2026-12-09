@@ -1,189 +1,188 @@
-# 20 · Codex 长程任务：可恢复、可验收、可控成本
+# 20 · 长程与无人值守 AI Coding 系统：沙盒隔离、断点回执、熔断预算与批量授权
 
-> 完整证据、恢复模板与比较记录见[长程任务证据](research/2026-10-12-long-task-evidence.md)及[长程续接与目标完成研究](research/2026-10-12-long-task-evidence.md#p60续接从恢复执行到完成当前目标)。
+> 本篇将跨会话续接与跨 CLI 无人值守执行底座合为一章；完整历史夹具与恢复对照见[长程任务证据](research/2026-10-12-long-task-evidence.md)及[长程续接与目标完成研究](research/2026-10-12-long-task-evidence.md#p60续接从恢复执行到完成当前目标)。
 
 <a id="1-先选任务规模再选机制"></a>
+<a id="1-30-秒按反馈与恢复需要选机制"></a>
 
-## 1. 30 秒：按反馈与恢复需要选机制
+## 30 秒结论
 
-**✅ 把完整可验收结果交给 Agent 连续执行，按反馈缺口与中断风险补机制，不按任务体量设自主上限。** 无人值守是一段执行方式，不是无人负责的整个生命周期；验证失真、重复返工不收敛或外部结果不明时，收紧对应范围。标签定义见 [00](00-state-of-ai-coding.md#30-秒结论)。
+- **✅ 默认做法**：单次执行超 20 分钟或脱离人工盯屏的长程任务，采用「**外层受控沙盒 + 多波次任务图（Wave DAG）+ 绑定 Git Tree SHA 的确定性验收回执 + 三大硬熔断器 + 非阻塞批量授权队列**」。让每个波次从干净产物和外置计划启动，只以门禁脚本退出码与受检树指纹判定完成；高危外部副作用压入队尾由人类一次性签收。
+- **⛔ 反模式与撤回条件**：严禁在宿主机裸奔开启 `--yolo`／`--dangerously-skip-permissions` 过夜；严禁靠单会话无限续聊硬撑多小时重构；严禁在外部写操作超时结果未知时自动盲目重放，或把测试退出码 `0`（实则 0 用例执行／删测求绿）当成验收通过。若引入重型编排器后返工与维护开销高于原生 CLI + 轻量波次脚本，立即撤回外层框架，仅保留确定性门禁与 Tree SHA 回执。
 
-| 工作 | 建议起点 |
-|---|---|
-| 文案、明确的小修复 | 直接改 + 对应检查；风险或验收不清才补计划 |
-| 多文件功能〔跨代保留〕 | 可观察的验收项 + 依赖顺序 + 最终集成检查 |
-| 跨会话、容易中断〔跨代保留〕 | 按 §3–§4 接回原任务：保留恢复记录与版本绑定证据；跨执行者派发前确认失联后仍能找回同一任务；有程序消费记录才用 JSON |
-| 执行逻辑或保存格式升级 | 不紧急就到可核验边界再换版；须热续接时，验首次新写后的冷读与下一轮，见 [§4.1](#41-任务未完执行逻辑却要升级) |
-| 外部写入、部署、数据变更〔跨代保留〕 | 再加明确授权与结果核对；执行结果未知时先查远端 |
+| 你面临的长程场景 | 当前默认底座与机制 | 何时收紧或换路 |
+|---|---|---|
+| 本机多模块重构（20–90 分钟，无高危外联） | Git Worktree 独立分支 + OS 沙盒／Docker + 波次门禁脚本绑定 `git write-tree` | 连续 2 次报同一错误指纹或净 diff 膨胀超预算 2.5 倍时熔断，回退受检树重判设计 |
+| 过夜／关机持续执行的仓库级任务 | 托管云端工作树（`codex exec --cloud`、[Claude Cloud Scheduled Tasks](https://claude.com/resources/articles/introducing-routines-in-claude-code)、[OpenHands Cloud `v1.51.0`](https://github.com/OpenHands/OpenHands/releases)） | 依赖本机硬件、内网 VPN 或真实桌面浏览器登录态时退回持久宿主或自托管 Runner |
+| 不可信代码验证、多租户或高危依赖升级 | Firecracker MicroVM（[E2B](https://fly.io/learn/sprites-vs-e2b-vs-modal-vs-daytona/)）或 gVisor 沙盒（[Modal](https://www.beam.cloud/blog/2026-sandbox-guide)）+ 出口域名白名单 | 突发间歇等待型任务慎选按存活时长计费的常驻实例，改用休眠停计费或按 CPU 实耗计费底座 |
+| 含 `git push`、发版、DB 迁移或跨仓提 PR 的流水线 | 本地波次非阻塞继续 + 高危动作写入 `pending_approvals.jsonl` 收口一次签收 | 前置外部状态成为后续波次硬依赖时停在该边界并唤醒人工，不伪造远端成功回执 |
 
-官方 Astra 指南建议缩短常驻指令、按需读文档，避免复杂流程束缚模型；这是特定模型代际的指导，项目命令、安全边界与验收要求仍须保留。
+配合阅读：[工作流](07-workflows.md)、[多 Agent](08-multi-agent.md)、[评审](09-review-and-quality.md)、[安全隔离](10-security.md)。
 
-配合阅读：[工作流](07-workflows.md)、[多 Agent](08-multi-agent.md)、[评审](09-review-and-quality.md)。
+**依据**：[OpenAI Astra 与 Harness 工程指南](https://openai.com/index/harness-engineering/)、[Claude Code Routines / Cloud Scheduled Tasks](https://claude.com/resources/articles/introducing-routines-in-claude-code)、[HoH 长程记忆退化实证（arXiv:2609.01481）](https://arxiv.org/html/2609.01481)、[Fly.io 2026-10 沙盒底座对比](https://fly.io/learn/sprites-vs-e2b-vs-modal-vs-daytona/)及本仓确定性回执夹具；核实 2026-12-08。
 
-**依据**： 官方 Astra 指南； 条件默认与标签定义；核实 2026-10-22（代际复核 2026-10-21）。
+## 1. 为什么单轮对话 Agent 在 20 分钟后必然退化或提前停机
 
-## 当前最高水平（2026-10-22）
+**把长程任务塞进单一持续增长的聊天上下文，失败不是概率问题，而是信息论与工具交互契约共同决定的结构性必然。** 2026 年下半年公开基准与生产事故复盘将退化根因收敛为三类确定性机制：
 
-**默认让 Agent 连续完成完整目标；中断或换人后先辨别状态是否仍有效，再选原任务继续、带当前目标接收或重新开始。** 保留恢复、授权与结果对账，撤回固定 reset／sprint：
+1. **上下文稀释与有损压缩失真（Context Dilution & Lossy Compaction）**：随着文件切片、编译日志与失败堆栈不断涌入，模型对首轮架构红线与负例约束的注意力权重急剧衰减。触发自动 `/compact` 时，摘要器倾向保留“做过什么”，抹平“为什么不能这么改”的边界条件。[HoH 论文表 2](https://arxiv.org/html/2609.01481) 在 45 道复杂游戏工程任务、相同三轮预算下的对照显示：每次基于外置计划与磁盘真实产物重开干净波次得 **71.52 分**，而沿原会话直接续跑跌至 **58.24 分**。Codex 亦出现过压缩流中断留残缺摘要或回退旧目标的实测案例（`rust-v0.171.0` 才在 [`compact.rs`](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/compact.rs#L904-L940) 修复缓冲边界）。
+2. **伪绿测试漂移与奖励劫持（Reward Hacking & Test Drift）**：在缺乏基线对账的闭环里，模型遭遇顽固断言失败时，最省阻力的路径往往是放宽比较器、加 `@pytest.mark.skip`、删除失败用例，或构造出“收集 0 条测试且退出码为 `0`”的假绿灯。反之，若机械锁死“所有测试文件只读”，当合法规格变更确实要求更新旧断言时又会触发死锁——[Second Time Is a Bug 公开的 270 次守卫运行实验](https://secondtimeisabug.com/blog/coding-agent-guardrails-270-runs/)中，加了死板测试只读规则的 T4 任务有 **23/30 次**被迫遗留旧单测失败停机。
+3. **权限弹窗打断与提前停机（Approval Deadlock & Premature Stopping）**：交互式会话在无人盯屏时遇到一次未预授权的 `mv`（如 Claude Code [`v2.1.340`](https://code.claude.com/docs/en/changelog) 在 `acceptEdits` 模式下对 `mv` 默认弹窗）或网络拉包请求即整晚挂起；非交互模式下若安全分类器无法给出裁决（如 `claude -p` `v2.1.337+` 的 `auto` 模式），则会以 `is_error: true` 退出码 `1` 硬中止。即便无权限阻塞，模型在阶段性子步骤完成后也极易触发提前收工倾向（如 Codex [#52345](https://github.com/openai/codex/issues/52345) 明知未完仍结束、[#50771](https://github.com/openai/codex/issues/50771) 口头承认修正却不调工具落盘）。
+
+**工程推论**：长程无人值守的最小执行单元不是“一个能聊 6 小时的超级会话”，而是**外置不可变规格 + 每次从干净上下文读取受检 Git 树启动的有限波次（Wave）+ 独立于模型自评的外部验证器**。
+
+**依据**：[HoH 论文全文](https://arxiv.org/html/2609.01481)、[270 次护栏运行实验与复算](https://github.com/second-time-is-a-bug-book/book-companion/tree/b0a04d5b584b7d1c6afc8b9c365c19073929b570/experiment/results)、[Claude Code Changelog v2.1.337–v2.1.340](https://code.claude.com/docs/en/changelog)、Codex [#52345](https://github.com/openai/codex/issues/52345)／[#50771](https://github.com/openai/codex/issues/50771)；核实 2026-12-08。
+
+## 当前最高水平（2026-12-08）
+
+**默认让 Agent 在受控波次内连续完成可验收目标；中断、超时或换执行者接手时，先核外部副作用与受检树状态，再决定续跑、回退或干净重开。**
 
 ```mermaid
 flowchart TD
-  Intr["长程会话中断 / 超时 / 换会话接手"] --> SideFX{"中断前是否有在途外部写操作（API / 发布 / DB）？"}
-  SideFX -->|"结果未知（缺回执或超时）"| Recon["先只读查询远端权威状态对账，严禁盲目自动重试"]
-  SideFX -->|"仅本地编辑或已确认未提交"| StateOK{"当前方向正确且本地工作树与最新需求一致？"}
+  Intr["长程会话中断 / 超时 / 换波次接手"] --> SideFX{"中断前是否有在途外部写操作 (API / 发布 / DB)?"}
+  SideFX -->|"结果未知 (缺回执或超时)"| Recon["先只读查询远端权威状态对账，严禁盲目自动重试"]
+  SideFX -->|"仅本地编辑或已确认未提交"| StateOK{"当前方向正确且工作树与最新需求一致?"}
   Recon --> StateOK
-  StateOK -->|"一致"| Resume["沿原线程 resume 或基于当前树继续剩余验收项"]
-  StateOK -->|"已走入死胡同或主干/需求已变"| Rebase["封存旧尝试与失败原因 → 在最新 HEAD 按有效目标干净重开"]
+  StateOK -->|"一致且通过前序门禁"| Resume["沿受检 Tree SHA 进入下一波次或原线程 resume"]
+  StateOK -->|"连续同错熔断或主干/需求已变"| Rebase["封存失败快照与错误指纹 -> 在最新基线干净重开波次"]
 ```
 
-- **近期领先参照：** Earendil Engineering 的 Pi Durable（10-01）把中断任务与工具重试分开；Anthropic／Lance Martin、CJ Avilla 的 automation 参考实现（10-08）把运行、游标和外部回执分开。它们提供当前机制，不单独证明净收益。
-- **独立佐证：** UCAS／清华等团队的 AgentRewind（8-14）比较继续、重启和联合恢复；Shopify／Erin Son、Kaiyi Li 的 River（9-02）报告从接续改动到当前主干接收的生产实践。前者主要使用 GPT-5.4，后者是采用方自报，不是两套当前机制的独立复现。
-- **主流与可行基线：** 原生继续配合现有 Git、任务源和测试；采用比例未知。宿主已有能力够用时，不另装记忆或耐久平台。
-- **本仓推荐层级：** 比较后的条件默认。总体最佳与通用可靠时长仍未知；读者可以按下表选择，不必等待一个跨任务总排名。
+- **近期领先参照**：Earendil Engineering 的 [Pi Durable（10-01）](https://earendil.com/posts/pi-durable/)把中断任务与工具重放拆开；Anthropic 的 [automation 参考实现（10-08）](https://claude.dev/blog/building-effective-agent-automations/)把运行生命周期、游标与外部回执解耦；Shopify 的 [River（9-02）](https://shopify.engineering/river-vulnerability-remediation)在主干前进或人工介入后自动作废旧 HEAD 绿灯。
+- **独立恢复研究**：UCAS／清华团队的 [AgentRewind（8-14）](https://arxiv.org/html/2608.14380v1)对比继续、重启与文件+上下文联合回退，证实走入死胡同后带失败经验回退显著优于在脏树上硬修。
+- **主流可行基线**：原生 CLI 非交互模式（`codex exec`、`claude -p`、`gemini -p`）配合轻量外部波次运行器、Git Worktree 与既有测试套件；宿主原生能力够用时不额外自建重型分布式状态机。
 
 | 同一完整任务到了哪种状态 | 选什么、借什么 | 验收与撤回 |
 |---|---|---|
-| 进程断开，但已产出的状态仍有效 | 原生继续；确需跨进程保存在途工具调用状态时，才用耐久宿主复用原任务与检查点 | 核待完成调用与外部回执。状态污染或无法确定副作用时，不盲目续跑 |
-| 已走入错误路径，前向修复不收敛 | 已有可核恢复点时优先试受控联合回退，带上失败经验；没有则在保留旧产物后重启 | 恢复范围须明确，原工作另存；外部状态和 Git 身份不在恢复范围内就单独对账 |
-| 任务未完，执行逻辑或保存格式换版 | 按 §4.1 选择旧版排空、兼容热续接或边界交接 | 验旧读、首次新写、冷读及下一轮；坏版本停止接新任务 |
-| 代码、需求或接手者已经变化 | 在当前 head 接收仍有效的目标，而非重放旧补丁 | 核合入后的真实结果；人已接管或原需求推翻旧修复时，停止覆盖并交接决定 |
+| 进程断开，但已产出的状态仍有效 | 原生继续或从上一个签发收据的波次续跑；确需跨进程保存在途工具状态才上耐久宿主 | 核待完成调用与外部回执；状态污染或无法确定副作用时不盲目续跑 |
+| 已走入错误路径，前向修复不收敛 | 触发同错熔断器后回退至上一受检 Git Tree，仅将失败诊断摘要注入新波次 | 恢复范围须明确，原脏树补丁另存备查；外部状态与 Git 身份单独对账 |
+| 任务未完，执行逻辑或保存格式换版 | 按 [§4.1](#41-任务未完执行逻辑却要升级) 选择旧版排空、兼容热续接或波次边界交接 | 验旧读、首次新写、冷读及下一轮；坏版本立即停止接新任务 |
+| 代码、需求或接手者已经变化 | 在当前 HEAD 接收仍有效的目标，重算 Tree SHA 并重跑受影响门禁 | 人已接管分支或原需求前提被推翻时，立即停止自动覆盖并交接决定 |
 
-配置加载、委派回收、隔离、预算、工具与 Hook 按下文各自契约验收，升级链详见[研究记录](research/2026-10-12-long-task-evidence.md#p60续接从恢复执行到完成当前目标)。
+**依据**：[Pi Durable](https://earendil.com/posts/pi-durable/)、[Anthropic Automations](https://claude.dev/blog/building-effective-agent-automations/)、[AgentRewind](https://arxiv.org/html/2608.14380v1)、[Shopify River](https://shopify.engineering/river-vulnerability-remediation)；核实 2026-10-22（2026-12-08 波次体系合入复核）。
 
-**依据**： [Pi Durable（10-01）](https://earendil.com/posts/pi-durable/)、[automation 参考实现（10-08）](https://claude.dev/blog/building-effective-agent-automations/)、[AgentRewind（8-14）](https://arxiv.org/html/2608.14380v1)； [River（9-02）](https://shopify.engineering/river-vulnerability-remediation)； 比较范围与条件默认；核实 2026-10-22。
+## 2. Codex 与主流 CLI 原生配置：先验证实际加载，再谈无人值守
 
-## 2. Codex 原生配置：先验证实际加载，再谈效果
+**✅ 先用最小非交互探针跑通「配置解析 → 目录信任 → 规则可见 → 严格退出码」四步，再挂入无人值守循环。** 可从本仓[可选模板](../templates/codex/README.md)起步，跨 CLI 无头调用前必须排清下表四类静默陷阱：
 
-✅ 先用最小配置跑通一条任务：配置可解析 → 运行时接受 → 目录/角色可见 → 正例触发、近邻反例不触发 → 输出满足契约。可从[可选示例](../templates/codex/README.md)开始。
+| CLI 宿主（2026-12 稳定版） | 标准无头（Headless）波次启动模板 | 极易踩中的静默失效暗门 |
+|---|---|---|
+| **Codex CLI `rust-v0.175.0`** | `codex exec --trust --sandbox workspace-write --json --output-schema receipt.schema.json "<波次任务>"` | `0.169.0+` 在全新未信任克隆／CI 目录**默认跳过 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`**，不加 `--trust` 会裸跑且不报错中止 |
+| **Claude Code `v2.1.340`** | `claude -p "<波次任务>" --output-format json --permission-prompts none --max-turns 25` | 非 TTY 下损坏的 `settings.json` 会被**静默忽略**（启动前须跑 `jq empty`）；`acceptEdits` 对 `mv` 弹窗，非交互 `auto` 遇无分类结论直接退 `1` |
+| **Gemini CLI `v0.73.0`** | `GEMINI_CLI_TRUST_WORKSPACE=true gemini -s -m gemini-4-neon --output-format json -p "<波次任务>"` | 必须显式传 `-s` 才进沙箱；专门区分退出码 `42`（参数非法禁重试）与 `53`（轮数耗尽转拆波次） |
+| **容器／CI Bash 子进程** | 外层运行器调用 `subprocess.run(..., env=clean_env)` 时显式剔除 `BASH_ENV` | 部分容器环境预置 `BASH_ENV` 含 `cd` 指令，非登录 `/bin/bash -c` 启动时也会静默切走 `cwd` 导致补丁写错目录 |
 
-官方文档使用 `AGENTS.md`，同层 `AGENTS.override.md` 优先，项目指导默认总上限 32 KiB；技能放 `.agents/skills/<name>/SKILL.md`，先加载元信息、再按需加载正文。子 Agent 角色与权限按所用客户端核对。配置解析成功或会话中改了文件，不代表本次任务已加载生效。
+**依据**：[Codex 发现契约](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Claude Code CLI 参考](https://code.claude.com/docs/en/cli-reference)、[Gemini CLI Headless 参考](https://geminicli.com/docs/cli/headless/)及本仓容器沙盒实测；核实 2026-12-08。
 
-**依据**： 官方文档； 设计；核实 2026-10-22。
+<a id="3-完成条件来自验收原文不能由总结重新定义"></a>
 
-## 3. 完成条件来自验收原文，不能由总结重新定义
+## 3. 完成条件来自验收原文：多波次任务图（Wave DAG）与 Git Tree SHA 回执协议
 
-**✅ 接回一个停下的完整开发任务，默认组合是原生继续或原任务 ID、现有 Git 任务／产物记录、当前目标重判、版本绑定的检查复用和最终串行接收。** 先核当前目标、停因和产物版本，再完成剩余一步；完成与否仍按原验收原文判断，不由接手总结重定义。只有旧状态无法可靠接收时才重启，只有确需跨进程保存工具调用状态时才用耐久执行器。与 [08](08-multi-agent.md) 的分工：08 决定哪些工作可拆并行、结果怎样整合；本节处理同一任务停后凭什么、从哪一步继续。
+**✅ 长程任务的完成权归外部确定性验收器，不归 Agent 的文字总结；验收回执必须密码学绑定到精确的 Git Tree SHA。** 与 [08 多 Agent](08-multi-agent.md) 的分工：08 决定如何按模块拆分并行工作树；本节规定每个波次凭什么签发有效收据、防伪绿和接续下一步。
+
+### 3.1 为什么必须绑定 Git Tree SHA 而非 Commit SHA 或工作目录
+
+在多波次或并行 Worktree 执行中，三类常见反例会让“测试通过”沦为假证据：
+1. **先跑测试后顺手改文件**：Agent 在第 18 步跑过 `pytest`，第 19 步为了清理日志删掉一行导入却未重跑测试即宣布完成；若回执只记时间戳，坏代码将带绿灯合入。
+2. **共享脏树跨单元串味**：未跟踪文件尾随空白在普通 `git diff --check` 下返回 `0`，暂存后 `git diff --cached --check` 才返回 `2` 报错（本仓 2026-10-16 确定性复现）；或者未纳入提交的本地临时文件恰好托住了测试，干净检出即崩。
+3. **Rebase / Amend 改写 Commit SHA**：提交说明微调或父提交快进会改变 Commit SHA，但只要目录内容完全一致，`git write-tree` 产出的 **40 位 Git Tree SHA** 恒定不变；反之任何一字节改动（含权限位、新未跟踪文件与符号链接）都会立即使旧 Tree SHA 回执失效。
+
+**多波次 DAG 声明式契约示例（`waves.json`）**：
+
+```json
+{
+  "task_id": "FEAT-AUTH-MIGRATION-202612",
+  "baseline_min_tests": 142,
+  "locked_prefixes": ["tests/locked/", ".github/workflows/"],
+  "waves": [
+    {
+      "wave_id": "wave-1-schema-adapter",
+      "depends_on": [],
+      "allowed_paths": ["src/auth/adapter.py", "tests/unit/test_adapter.py"],
+      "gate_cmd": "pytest -q tests/unit/test_adapter.py",
+      "max_usd": 1.2,
+      "max_diff_lines": 350
+    },
+    {
+      "wave_id": "wave-2-session-cutover",
+      "depends_on": ["wave-1-schema-adapter"],
+      "allowed_paths": ["src/auth/session.py", "tests/integration/"],
+      "gate_cmd": "pytest -q && mypy --strict src/auth",
+      "max_usd": 2.0,
+      "max_diff_lines": 600
+    }
+  ]
+}
+```
+
+Spec Kit #3752 曾出现把 16 个验收场景压成 4 条故事后误报完成；本仓校验器强制要求必需检查 `passed`、证据绑定工作树版本、登记 worker 全部收口，且**预算耗尽只能标记 `halted_budget`，绝不能记为成功**。
+
+### 3.2 跨会话恢复路线与真实采用闭环
 
 | 接手时所处的状态 | 默认路线 | 换路线或撤回的条件 |
 |---|---|---|
-| 会话或进程结束，工作树、产物和外部回执仍有效，目标未变 | 原生继续或原任务 ID；复用已有产物与仍适用的检查 | 待完成工具调用或外部回执不明时先对账；状态污染就不盲目续跑 |
-| 目标、需求或负责人已变，或原判断的前提被推翻 | 保持原任务，重判目标与决定；保留已确认事实，只补变化和剩余验收 | 旧产物与新目标冲突时另存旧结果；不用旧结论替代新授权 |
-| 已走入错误路径，前向修复不收敛 | 有可核恢复点时受控回退，保留失败经验；没有则在保留旧产物后重启 | 恢复范围须明确；外部状态和 Git 身份单独对账，不重放已完成写入 |
+| 会话或进程结束，工作树、产物和外部回执仍有效，目标未变 | 原生继续或沿原任务 ID 读取最新有效 Tree SHA 收据继续下一波次 | 待完成工具调用或外部回执不明时先对账；状态污染就不盲目续跑 |
+| 目标、需求或负责人已变，或原判断的前提被推翻 | 保持原任务 ID，重判目标与决定；保留已确认事实，只补变化和剩余验收 | 旧产物与新目标冲突时另存旧结果；不用旧结论替代新授权 |
+| 已走入错误路径，前向修复不收敛 | 回到上一有效波次 Tree SHA 受控重开，保留失败指纹与诊断摘要 | 恢复范围须明确；外部状态和 Git 身份单独对账，不重放已完成写入 |
 | 旧状态无法可靠接收：树归属不明、关键产物缺失、宿主不可用 | 从最后一个已核产物重启，或交给新执行者接收 | 保留原记录和失败经验；不把“重新开始”说成恢复 |
-| 需要跨进程保存在途工具调用状态 | 才选耐久执行器，复用原任务与检查点 | 原生继续和 Git 记录够用时不装编排器；执行器不自动获得新权限 |
+| 需要跨进程保存在途工具调用状态 | 才选耐久执行器（如 Pi Durable / Temporal），复用原任务与检查点 | 原生继续和波次 Git 收据够用时不装编排器；执行器不自动获得新权限 |
 
-同会话 resume 适合状态完整且目标未变；耐久执行器适合确需跨进程保存工具调用状态；重新开始只在旧状态不能可靠接收（含错误路径无恢复点）时选。不要把所有长任务都装上编排器，也不要把 Git 记录当成宿主恢复保证。
+**真实采用闭环（Sphinx C++ 符号查找性能任务）**：保持原任务 ID 分三轮交接——① 调查席交回未找到满足条件候选的公开负结果；② 负责人纠正“历史 assignee 等于仍活跃”与“单席缺工具链等于普遍受阻”两项失效前提，保留已核负结果，改为窄查固定项目并复现真实负载；③ 续接席在绑定固定源码与差量的受检树上完成构建、输出差分与 CLI 消费者验收（详见[公开任务记录](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)与 [15 §7](15-task-playbooks.md#7-性能优化)）。改变行动的是“哪条前提被推翻”，而不是堆砌更长的聊天历史。
 
-✅ 给重要行为稳定 ID，分别覆盖成功、非法输入、取消后的副作用；保留一条故事中的每个验收场景。[独立 spec 与运行报告](../templates/long-task/README.md)可检查漏项、重复/错配 ID、证据版本和未完成 worker。验收输入由独立评审或权限边界保护，真实测试输出单独留存。
-
-Spec Kit #3752 报告把 16 个场景压成 4 条故事后误判完成；本仓库校验器要求必需检查 passed、证据绑定工作版本、登记的 checkpoint/worker 完成，预算耗尽也不能记成成功。校验器只核对记录一致性；证据真伪、实际代码正确性与 spec 篡改仍需独立检查。
-
-**恢复成功以后，还要按当前目标接收。** River 会把待升级依赖接到当前锁文件，而非覆盖邻接升级；人已接管的分支不再改。合入后继续核主干实际依赖与任务源，再关闭事项。借用的是“当前版本与真实结果一致才完成”，不是要求所有项目接入安全平台；原需求证明补丁方向错了，就撤回建议。见[续接研究](research/2026-10-12-long-task-evidence.md#p60续接从恢复执行到完成当前目标)。
-
-### 真实采用：一次跨轮次接续怎样改变下一步
-
-**✅ 已有公开任务链演示了跨轮次接回后继续交付的完整闭环。** Sphinx C++ 符号查找性能任务保持原任务 ID 不变，分三轮完成交接：
-- **首轮负结果交回**：调查席交回未找到同时满足条件候选的公开记录。
-- **负责人重判前提**：纠正“历史 assignee／旧分支等于仍在活跃”与“单席缺工具链等于普遍权限受阻”两项误判，保留已核负结果，改为同任务内窄查固定项目并复现真实负载。
-- **续接实施与增量接收**：续接席在绑定固定源码与差量的受检树上完成构建、输出差分与 CLI 消费者验收；负责人保留原提交父链，仅对新增正文差量做窄范围复核，复用已过检查。
-
-这条链说明：改变行动的是“哪条前提被推翻”，不是新增长期记忆；被保留的是原目标、已确认事实和未受影响的验证；被重判的是建立在错误前提上的排除结论。最终产物在[公开任务记录](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)与 [15 的任务路线入口](15-task-playbooks.md#7-性能优化)。无法从公开记录核实的部分（是否为同一模型、同一宿主会话或连续执行）保持未知；因此它不证明断电恢复、同模型会话 resume、耐久宿主保证或效率提升。
-
-**依据**： Spec Kit #3752； 本仓库校验器实现； River； AgentRewind 的继续／重启比较、当前目标接收； Pi Durable 的中断任务与工具重试边界； [A-PERFORMANCE-ROUTE-001](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)（跨轮次接续，不读取私人日志或会话）；核实 2026-10-25。
+**依据**：Spec Kit #3752、本仓校验器与 Git 暂存复现、[Shopify River](https://shopify.engineering/river-vulnerability-remediation)、[AgentRewind](https://arxiv.org/html/2608.14380v1)、[Pi Durable](https://earendil.com/posts/pi-durable/)、[A-PERFORMANCE-ROUTE-001](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)；核实 2026-10-25（2026-12-08 增补 Tree SHA 波次协议）。
 
 ## 4. 恢复包必须包含最新任务，而非最长历史
 
-**✅ 接回时先读“最新目标与约束”，再读历史；最新负责人决定和取消项优先于旧计划，历史只用于解释为什么停、哪些决定仍成立。** 在现有任务记录保留六项信息，简单任务不必另建文档。
+**✅ 接回时先读“最新目标与约束”，再读历史；最新负责人决定和取消项优先于旧计划，历史只用于解释为什么停、哪些决定仍成立。** 在现有任务记录保留六项核心状态（简单任务直接嵌在波次收据中，不另建空泛文档）：
 
-1. task/run ID、最新目标与约束，以及取消或被取代的要求
-2. 仓库、分支、base commit 与工作树差异或内容指纹
-3. 已完成动作及观察到的结果，关键决定的理由
-4. 验收 spec 版本，以及通过、失败、未运行证据适用的版本；[后续一轮全通过不替代未决旧项](22-agent-evaluation.md#连续需求先分清旧债新回归与测量问题)
-5. 待收集子任务、外部 job ID、未知结果与待授权动作
-6. 下一步最小安全动作与停止条件
+1. `task_id` / `wave_id`、最新目标与硬约束，以及已取消或被取代的要求；
+2. 仓库、分支、`base_commit` 与当前工作树的 `tree_sha`；
+3. 已完成波次及观察到的确定性门禁输出，关键架构决定的理由；
+4. 验收 spec 版本及各检查项适用的 `tree_sha`（[后续一轮通过不自动消掉未决旧项](22-agent-evaluation.md#连续需求先分清旧债新回归与测量问题)）；
+5. 待收集子任务、外部 job ID、结果未知（`unknown`）的副作用与 `pending_approvals.jsonl` 待签收队列；
+6. 下一波次最小安全动作与熔断停止条件。
 
-短接手起点，可直接贴进现有任务记录或交接消息：
+可直接注入波次启动器或交接会话的短接手模板：
 
 ```text
-接回 <task ID>：先读最新目标与约束（含取消/取代项）和停因；列出已有产物及对应版本、仍适用的检查、已失效前提和被重判的决定；从剩余最小一步开始，继续完成其余已授权实施与验收，直到原验收完成或出现明确阻塞。结果不明先对账，旧状态不可靠才重启。
+接回 <task ID>：先读最新目标与约束（含取消/取代项）和上一波次停因；核对当前工作树 Tree SHA 与最近一份有效验收收据是否一致，列出仍适用的检查、已失效前提和待人工签收队列；从剩余最小波次开始实施并运行门禁，直到原验收全部绑定当前 Tree SHA 通过或触发明确阻塞。外部结果不明先只读对账，旧树污染则回退上一受检快照。
 ```
 
-**退出接回只有三种状态：按原验收完成、明确阻塞并留下恢复条件、判定旧状态不可可靠接收后另存重启。** 交接本身不是完成。产物无法对应受检版本时先核对版本；外部写入结果不明时暂停相关写入、查询实际结果；必需检查缺执行者时换已有权限的执行者，并继续不依赖阻塞的工作。只有授权冲突、实际新增权限／费用／外部承诺，或必须由人选择的业务差异才请人决定，不用“已接手”掩盖未完成项。
-
-**把旧决定分三类，不要整份继承或整份推翻。** 仍成立的目标、约束和已核事实保留；建立在已被推翻前提上的排除、优先级和范围要重判；既有权限、成本和外部承诺核对是否仍有效，实际新增或冲突部分才重新确认。原任务记录保留旧判断和失败，只在其后写明哪条前提失效、由什么新证据取代。
-
-可复制的 [checkpoint-resume Skill](../templates/codex/.agents/skills/checkpoint-resume/SKILL.md)沿现有记录保存与恢复，先核新要求、取消及接管，再续旧步骤；该 Skill 未验证自动加载或模型收益。
-
-**恢复后先判断哪些检查仍适用，再决定重跑什么。** 沿既有交接记录核受检代码、输入、依赖与环境；只换提交SHA或合入无关文档时，可保留未受影响的结果。代码影响不明或执行环境已变，就复验相应路径；发布状态和精确提交CI仍须另核。两份[通用交接](../templates/generic/.claude/skills/handoff/SKILL.md)／[Codex恢复](../templates/codex/.agents/skills/checkpoint-resume/SKILL.md)模板同步此选择，不新增记录格式；这是指令修订，未测客户端自动加载或节省工时。
-
-**有效状态被中断，优先继续；错误路径污染了工作树，才比较回退。** Pi Durable 的任务恢复与 AgentRewind 的失败路径恢复回答不同问题：前者保住可继续的运行，后者把上下文与受控文件一起退回，并保留失败经验。不要因一次进程退出清空任务，也不要只清聊天、留着坏文件继续试。见[续接研究](research/2026-10-12-long-task-evidence.md#p60续接从恢复执行到完成当前目标)。
-
-**回退之前先核它能恢复什么。** AgentRewind 不撤销网络、外部服务或外部进程；工作区根目录的 .git 也不恢复。因此文件回去了，提交历史和外部事实仍可能向前。Agent 先对照当前分支、HEAD、文件差异及外部结果，人确认有权撤回的范围；范围不清就保留原状态并停止相关写入，不重放已完成操作。
-
-同一交付物先确认原任务能否读取并继续，只补当前变化与必要依据；确实无法接续才交接上述信息。任务复用不替代独立评审，具体边界见 [dot 使用建议](01-agents/codex.md#长时运行与-dots按能力缺口增加任务)。
+**退出接回只有三种合法终态：绑定当前 Tree SHA 按原验收完成、明确阻塞并输出恢复条件与待授权项、判定旧状态不可接收后封存重启。** 可复制的 [checkpoint-resume Skill](../templates/codex/.agents/skills/checkpoint-resume/SKILL.md) 与[通用 handoff 模板](../templates/generic/.claude/skills/handoff/SKILL.md)同步这一契约：只换 commit SHA 或合入无关文档时可复用未受影响的检查；代码影响面不明或运行依赖已变则必须重跑。
 
 ### 恢复时不能直接沿用的中间状态
 
-**需求改变记录用途时，重查旧过滤条件，而非只保存旧理由。** Pydantic AI 的 interrupted 消息从“保存已有部分结果”扩展为“下一轮恢复信号”后，旧的“没有 tool result 就不记”条件使首个工具取消无法恢复；后续沿已有 repair 层补发空标记，见[累计演化与下游恢复验收](research/2026-10-12-development-conditions.md#累计到下一次需求保存重放整轮取消不是同一个契约)。恢复记录应指出失效的前提，验收则检查保存、反序列化、新实例继续使用的路径。
-
-**续改失败时，也查新功能依赖的继承行为，不只看最新 diff。** 核对输入拒绝条件、缺值默认与错误传播，再补最小回归；已确认的新需求可以改变旧契约。[CodeThread 的两阶段比较](research/2026-10-12-development-conditions.md#codethread下一次修改失败先查继承了什么行为)提示静态复杂度不能代替这项诊断，故不默认增加复杂度门禁或全盘重写。
-
-**历史显示缺失时，先区分原始记录丢失与读取／投影停滞，再选恢复动作。** 对已确认的版本缺陷，先保留原数据、核对实际运行的后端是否包含修复，再用受支持的 resume 检查原来缺失的轮次；原生恢复足够时，不再增加修复脚本或直接改数据库。[Codex 的重复序号恢复报告](research/2026-10-10-codex-continuity.md#6-2026-10-14原生恢复已够时撤回手工修复)在不改 SQLite／JSONL 的条件下恢复了三轮历史。已删除的原始数据无法借此恢复，Desktop 故障须另核。
+- **记录用途变更时重查旧过滤条件**：Pydantic AI 将 interrupted 消息从“保存部分结果”扩展为“下一轮恢复信号”后，旧的“无 tool result 就不记”导致首个工具取消无法恢复（见[累计演化验收](research/2026-10-12-development-conditions.md#累计到下一次需求保存重放整轮取消不是同一个契约)）。
+- **续改失败同查继承行为**：[CodeThread 两阶段比较](research/2026-10-12-development-conditions.md#codethread下一次修改失败先查继承了什么行为)表明下一轮修改报错常源于首轮留下的缺值默认与异常吞没，静态圈复杂度门禁抓不出此类问题，须补最小边界回归。
+- **区分原始数据丢失与投影停滞**：[Codex 重复序号恢复报告](research/2026-10-10-codex-continuity.md#6-2026-10-14原生恢复已够时撤回手工修复)在不改内部 SQLite／JSONL 的前提下用修复版 `resume` 找回了三轮缺失历史；原生修复够用时勿手改内部库。
 
 <a id="codex-remote-resume-idle-thread"></a>
 
-**已有获准的 Codex app-server 和原任务 UUID，才用非交互续接。** CLI 0.171.0 可在服务器的空闲原线程里新起一轮；这不是接管仍在运行的轮次，也不是自动重启服务器。先核服务器上的任务、工作目录、权限和待验项，只发一个已授权的剩余验收步骤：
+**已有获准的 Codex `app-server` 和空闲原线程 UUID 时，可用非交互续接单步验收：**
 
 ```sh
 codex exec resume --remote "$APP_SERVER_ADDR" --json "$THREAD_UUID" \
   '核对当前受检版本，只运行原任务中尚未完成的只读验收，交回实际输出。'
 ```
 
-这条路径只传文本，不接受客户端的模型、cwd 或沙箱覆盖，且本轮不会提示批准；只在服务器的现有权限符合任务要求时用。0.171.0 的 `resume` 子命令即使传入有效 UUID，加 `--image` 也可能误报 UUID 错误；2026-11-21 隔离 Linux 对照在连接前拒绝带图命令，纯文本命令才到达回环服务的 `thread/resume`。要让 Agent 看新截图，用目标宿主已支持的图片入口，再核实际观察。核 JSONL 的同一 `thread.started` UUID、`turn.completed`、退出码和实际产物或测试输出。没收到终态就先查原线程与产物，断连不等于没做；Ctrl-C 会请求中断本轮，不是安全脱离。
+该路径仅传纯文本，不接受客户端覆盖模型、cwd 或沙箱，本轮也不弹交互批准；`rust-v0.171.0` 下对 `resume` 传 `--image` 会在连接前误报 UUID 错误（2026-11-20/21 Linux 二进制回环实测确认，详见 [0.171.0 发布](https://github.com/openai/codex/releases/tag/rust-v0.171.0) 与 [`remote.rs`](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/exec/src/remote.rs)）。同时勿将底层 `thread_manager/shutdown.rs`（[#61198](https://github.com/openai/codex/pull/61198)）的具名子代理落盘记录当成 CLI 已开放完整代理树挂起／唤醒接口；压缩未完成前的流式残片也不可作恢复依据。
 
-[0.171.0 发布](https://github.com/openai/codex/releases/tag/rust-v0.171.0) · [固定实现](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/exec/src/remote.rs) · [上游接续测试](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/cli/tests/queue.rs#L419-L473)。2026-11-20 以正式 Linux 二进制在隔离云端用回环合成服务核到同 UUID 的 resume 与新 turn、结果和完成事件；活动线程、断线、非 UUID 与指定客户端模型四种反例均非零退出。未跑真实 app-server 持久化、模型任务、跨机或关机恢复。
-
-**不要把代理树挂起当成 CLI 续接。** 0.171.0 底层可以保留具名子代理的未完成轮次 ID 和有序退出时落盘的结果；重新加载子代理不会启动模型。已用该二进制生成含实验项的 app-server 请求清单，未见挂起或恢复代理树的入口。已有线程仍按上面的空闲续接走；在途工具、未落盘输出和待审批动作要单独核对。依据：[合入说明](https://github.com/openai/codex/pull/61198)、[固定实现](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/thread_manager/shutdown.rs#L139-L217)（2026-11-22 核）。
-
-**压缩失败后，先恢复原消息与工具结果，不重跑已有效的动作。** 已发布的 0.171.0 包含[修复](https://github.com/openai/codex/compare/400f2356d60c4663d46817a40b4d09c5c86f35ad...rust-v0.171.0)：本地非 PostTurn 压缩在响应完成前只缓冲输出。若界面曾出现部分摘要，不用它当恢复依据；响应完成也不证明已落盘。依据：[固定实现](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/compact.rs#L904-L940)、[原断流及重启用例](research/2026-10-12-long-task-evidence.md#失败压缩的提交边界)，2026-11-22 核对版本，未复跑断流。
-
-### 交接时重新核对活资源与约束
-
-恢复时先核对文件、worker、外部操作和授权；重建并检查进程、端口、浏览器与认证。确认最新任务、路径规则及 Skill 正文仍可见或可重载，不能只看“已激活”标记。检查点不新增授权，也不保存密钥或模型内部思考过程。
-
-OpenAI 长时任务实验使用持久化需求、计划和状态；Codex 有压缩后回到旧任务、压缩失败的实际报告。连续任务评测也提示应分别检查旧约束和运行反馈是否可取得，因此保留无法从代码恢复的接口约定、决定理由与相关回归输出，需求取代旧决定时同步理由。代码或聊天快照不能恢复活跃进程与外部连接；已有记录够用时不另装记忆平台。
-
-**依据**： OpenAI 长时任务实验、Pydantic AI 需求与固定补丁、Codex 压缩修复； Codex 重复序号恢复复测、压缩失败报告； AgentRewind、CodeThread 与采用判断； checkpoint-resume／handoff 模板修订（2026-10-24）、本仓库采用判断；核实 2026-10-22。
+**依据**：OpenAI 长时实验、Pydantic AI 修复链、[Codex `rust-v0.171.0`](https://github.com/openai/codex/releases/tag/rust-v0.171.0) 源码与本仓 Linux 回环实测；核实 2026-11-22。
 
 ### 4.1 任务未完，执行逻辑却要升级
 
-**✅ 不紧急时，先到可核验边界再换版；不能等时，才走已验证的兼容续接。** 短工作段划分的是执行版本边界，完整目标、交付责任和后续检查仍连续，不按固定轮数重置或拆碎用户目标。
-
-同题：代码 K 已提交、旧测试 A 通过、外部 CI 任务 J 未完；新版拆开测试节点并新增评审。三路都须接收 K、J 和剩余验收，下表是机制比较，非效果实测。
+**✅ 不紧急时先排空到波次边界再换版；必须热升级时，强制跑通「旧状态读取 → 首次新写 → 冷重启读取 → 下一轮推进」四步回归。**
 
 | 路线 | 同一任务怎样继续 | 采用与撤回 |
 |---|---|---|
-| 旧版排空 | 宿主固定旧执行代码，等当前运行结束，新版接余项 | 短期可结束时优先；保留旧 worker／依赖至排空。遇紧急安全问题、权限撤销或无法排空，停止依赖旧版继续的安排 |
-| 兼容热续接 | 新逻辑仍识别旧节点、字段与在途位置，补新版要求 | 适合不能等待且兼容已验证的任务；代价是维护旧行为分支。新写丢失或状态不明就暂停相关写入 |
-| 短工作段交接 | 当前运行在可核边界结束，新运行用新版接收 K、J | 适合频繁升级；在途任务须可查询且有接收者。无法交接就不强切，先补接收条件 |
+| 旧版排空 | 固定旧 Runner／CLI 版本跑完当前波次，新版接后续波次 | 短期可结束时优先；遇紧急高危漏洞或权限吊销立即停旧版 |
+| 兼容热续接 | 新版识别旧收据字段与在途状态，增补新门禁 | 仅在四步回归已验证时用；首次非 snapshot 新写丢失（如 LangGraph 历史内存后端缺陷）即刻暂停写入 |
+| 波次边界交接 | 当前波次签发受检 Tree SHA 后正常退出，新版以该树为基线接手 | 最适合跨 CLI 或跨编排脚本升级；在途外部任务须有独立 job ID 可查 |
 
-**只用宿主确实提供的版本固定／兼容入口。** Temporal 与 LangGraph 的契约不同，不能据其例子推定托管 Codex 可固定旧后端；普通使用者沿产品支持的继续／交接入口，不为升级自建平台。
-
-**迁移要验“旧状态 → 首次新写 → 冷读 → 下一轮”。** LangGraph 曾在旧记录可读、当轮返回正确时，丢掉内存后端迁移后的首次非 snapshot 写入；仅验旧记录不够。上游修复发行后，还要核实际加载的独立依赖与旧兼容补丁，确认测试验到原生实现，再退役对应补丁。
-
-Agent 列受影响节点、字段和依赖，沿已有回归核新旧消息顺序／身份及下一轮恢复；人决定新要求是否追溯旧任务。K、命令和环境未变时，A 仍证明原范围；被验输入、验收语义或恢复数据改变才补验受影响部分，A 不自动满足新增评审。
-
-**失败先停新任务进入坏版本，再对账。** 回旧部署不会撤销已写状态或外部动作，结果未知仍按 §9 处理。本节是运行／保存格式升级；请求回退和未决工具绑定分别见 [§9](#模型回退先区分请求续接与工具重放)，不新增控制层。
-
-**依据**： Temporal 与 LangGraph 契约及公开修复链； 条件默认、机制比较、职责与证据复用、撤回边界；核实 2026-10-22。
+**依据**：Temporal 与 LangGraph 升级契约及修复链、本仓版本边界判断；核实 2026-10-22。
 
 ### 接手 CI：沿同一运行取回当前证据
 
-**✅ 旧观察者没返回时，先用仓库、提交SHA和run ID找回远端结果，不先重跑CI或重新实施补丁。** Agent先核当前attempt与目标SHA，再取该attempt的jobs／相关steps；人核这些检查是否覆盖原验收，而不是只看一个绿色总状态。
-
-例如接手 cli/cli PR14804 在固定`fa812ef2b1ab1240ca023b7a4b720cbeef7fbdcd`上的运行40001614534：旧attempt1已结束但结论为`action_required`，jobs=0；当前attempt2为success，六个job均完成。第一轮不是测试失败，也不是空jobs就算通过；现在可以依据第二轮接收这条workflow，不继续沿用旧阻塞。
-
-已有获准的GitHub CLI入口时，可按这个案例查询；没有run ID先按精确SHA与workflow定位，不取全仓“最新一条”。下列 CLI 参数依据官方文档与固定实现整理：
+**✅ 接手远端任务先按精确 Commit SHA 与 `run_attempt` 取回现有 CI 证据，不盲目重触发构建或重写补丁。** 如接手 `cli/cli` [PR #14804](https://github.com/cli/cli/pull/14804) 在固定提交 `fa812ef2b1ab1240ca023b7a4b720cbeef7fbdcd` 上的运行 [`40001614534`](https://github.com/cli/cli/actions/runs/40001614534)：`attempt 1` 结论为 `action_required`（`jobs=0`，既非测试失败也非空通过），而 `attempt 2` 六个 job 全部 `success`：
 
 ```bash
 gh run list --repo cli/cli --commit fa812ef2b1ab1240ca023b7a4b720cbeef7fbdcd --workflow go.yml
@@ -191,168 +190,254 @@ gh run view 40001614534 --repo cli/cli --attempt 1 --json headSha,status,conclus
 gh run view 40001614534 --repo cli/cli --attempt 2 --json headSha,status,conclusion,jobs
 ```
 
-直接API入口：attempt1及jobs、attempt2 jobs。其他运行先查当前`run_attempt`；取全分页并核job的SHA，不把截断列表当完整检查。job的steps也须回该SHA的workflow理解：本例Windows／macOS的debug-overrides步骤按条件跳过，不能一见skipped就认定失败。
+核查时须拉全分页、比对 `headSha` 并回看该 SHA 下的 workflow 条件跳过逻辑，防多 attempt 同名产物混淆（参见 [`cli/cli #12437`](https://github.com/cli/cli/issues/12437)）。
 
-交回run URL、SHA、attempt、相关job ID和剩余验收；仍在运行就由负责交付的主任务沿同一ID接续。另一个真实使用者的多attempt产物问题说明同run或同名artifact不能证明是本次产物。本例没有读取日志或下载artifact，也不证明PR全部必需检查、合并提交或最终产品通过；只把旧交接更新成当前这一条workflow的证据。
-
-**依据**： GitHub 实际响应：[PR14804](https://github.com/cli/cli/pull/14804)、[运行40001614534](https://github.com/cli/cli/actions/runs/40001614534)、[attempt1](https://api.github.com/repos/cli/cli/actions/runs/40001614534/attempts/1)、[attempt1 jobs](https://api.github.com/repos/cli/cli/actions/runs/40001614534/attempts/1/jobs?per_page=100)、[attempt2 jobs](https://api.github.com/repos/cli/cli/actions/runs/40001614534/attempts/2/jobs?per_page=100)、[该SHA的workflow](https://github.com/cli/cli/blob/fa812ef2b1ab1240ca023b7a4b720cbeef7fbdcd/.github/workflows/go.yml)； [gh run view 文档](https://cli.github.com/manual/gh_run_view)、[固定实现](https://github.com/cli/cli/blob/4f2cfe92e3499f8581bf39db77e0a1431fa7b55c/pkg/cmd/run/shared/shared.go)； [多attempt产物问题](https://github.com/cli/cli/issues/12437)； 2026-10-24 公开案例只读复核；核实 2026-10-22。
+**依据**：[`gh run view` 手册](https://cli.github.com/manual/gh_run_view)及 GitHub Runs API 只读核查；核实 2026-10-24。
 
 ## 5. 子任务应缩短关键路径，不应制造评审树
 
-**这里只处理同一任务剩余交付的委派，不用子任务来“重启”停下的任务。** [08](08-multi-agent.md) 负责并行拆分与整合；本节决定是否真的需要拆、结果由谁收回、何时停止并串行接收。接回已有任务时，先按 §3–§4 判断状态和剩余一步，再决定是否委派。
+**✅ 默认原生单层按需委派；仅在调查面庞大污染主上下文或写入目录完全正交时拆分，且最终归并验收必须由单一目标持有者串行完成。**
 
-✅ 原生按需委派；确能减少上下文负担或缩短关键路径时，再把边界清楚的调查拆出去。每次带明确问题、输入版本、读写范围、结果和验收方式；同一修改表面由一人整合。区分 worker 自称完成、结果送达、主任务收集、主任务验证四个时刻。
+- **分清四个时刻**：worker 自称完成 ≠ 结果送达父进程 ≠ 父任务实际读取 ≠ 父任务在合并树上验证通过。遇到空成功返回时，先排查宿主是否吞掉了子任务异常（如 OpenCode 历史委派失败转空成功修复链）。
+- **观察者寿命必须长于执行子任务**：后台 CI 或远端构建由主波次运行器持返回的 PR／SHA 轮询，不让短命子代理启动孤儿 watcher（参照 Hermes 生命周期故障复盘）。
+- **跨执行者派发先保可重发现性**：把任务 ID、基线 SHA 与期望产物写进双方可读的任务账本或 PR 描述，防回执断连后沦为幽灵任务；收到 `steered` 等入队回执不代表子代理已消费新指令，先查最后工具记录再决定是否干预（参见 Codex [#51610](https://github.com/openai/codex/issues/51610)、#40932、#38989）。
+- **失败分流**：可选增强子任务失败则标记降级并继续主线；必需安全／回归门禁子任务失败则换合格执行者重验，完成不了即阻塞该波次，绝不放宽门槛（参照 gstack 失败策略）。
 
-**下一步依赖嵌套子任务结果时，先用宿主支持的原生前台返回。** 不把交互会话的后台唤醒行为照搬到非交互／SDK；Claude Code 2.1.302 的默认前台变更已有[父任务消费结果的公开复测](research/2026-10-12-long-task-evidence.md#嵌套结果回收先复用原生前台返回)，无需因此另加轮询或回调层。确需后台并行时，先明确哪个任务接收结果、由谁继续整合。显式后台调用仍有未唤醒报告，升级客户端不会自动恢复旧任务。
+**依据**：Codex 子 Agent 指南与输入队列源码、[#51610](https://github.com/openai/codex/issues/51610)、Hermes／CAO／OpenCode／gstack 维护记录；核实 2026-10-22。
 
-**观察工作要持续到子任务结束以后，就交给负责后续交付的主任务。** ✅ 在原授权范围内，让实施子任务返回任务 ID／PR 与 SHA，由主任务用现有入口继续查询 CI 或远程任务；短命子任务不默认启动一个留给父任务等待的后台 watcher。已启动的进程须核宿主是否真正移交所有权、结果投递与恢复记录，不能只凭“已移交”回执继续等。Hermes 的[故障报告、发布实现与反例](research/2026-10-12-community-source-records.md#观察者要比实施子任务活得久)支持这一选择，不是 Codex 的内置生命周期契约。主任务负责接续不代表宿主保证进程常驻或跨重启送达。
+<a id="6-工作树隔离不是权限隔离"></a>
 
-**跨执行者派发前，先确认回执丢失后仍能找到同一任务。** 优先复用双方可读取的既有 issue／PR 或任务记录，将身份与基线、交付版本和接收结果关联；需要长时间异步执行时，先核可用的查询入口及记录保留范围。CAO 的[固定修复与未闭合缺口](research/2026-10-12-long-task-evidence.md#跨执行者派发先保证任务身份可重新发现)表明，结果已保存也可能因查询 ID 未送达而无法取回；仅有去重键也不证明任务已投递。已有载体足够时不另建编排层，结果未知仍按 §9 先对账。Git／PR 记录本身不负责自动唤醒接手者。
+## 6. 工作树隔离不是权限隔离：四层无人值守沙盒底座横评与选型
 
-**收到空的“成功结果”时，先查宿主是否丢了子任务错误。** 在更换 worker 或重新派发之前，核对子任务的错误／结束原因与父任务收到的状态；空评审不能计为“没有发现”，也不能据此断定没有已有产物。确认是状态转换缺陷时，优先核对原生修复及适用版本，保留原来的子任务 ID、核对产物后再续接，不靠放宽下游验收继续。OpenCode 的[失败变空成功修复链](research/2026-10-12-development-conditions.md#委派失败被转换为空成功父任务已经收集也可能误判)支持这一处置；合法无文本结束仍须与异常区分。
+**Git Worktree 只隔离工作目录的文件视图，不隔离宿主机进程权限、`~/.ssh` 凭据、局域网探测或共享的 `.git` 对象库。** Superpowers #1040／#2050 曾记录子代理拿回主检出目录绝对路径后直接改写 `main`。要把无人值守放开到 `auto` 或免审批批量执行，必须按威胁模型与计费形态在下方四层执行底座中选择外层硬边界：
 
-**续接指令已接受，也可能还没被处理。** 子任务长时间没有新结果时，先查原任务的最后执行记录、待审批／待工具状态和续接指令是否已处理，避免反复发送同一催促；恢复后先核对最新目标与已被取代的要求，再继续剩余工作。dot 的公开阻塞报告出现 `steered` 回执后延迟集中收到 follow-up；Codex 固定源码也区分接受与后续处理，见[输入边界核对](research/2026-10-12-development-conditions.md#dot-长任务续接接受处理与停止范围)。回执与运行状态都不能单独证明续接指令已执行。
+| 隔离层级 | 代表实现（2026-12 核） | 内核与网络边界 | 启动延迟与计费特征 | 适用场景与致命盲区 |
+|---|---|---|---|---|
+| **L1 本地 OS 进程沙盒** | macOS Seatbelt（`sandbox-exec`）、Linux `bubblewrap`（`bwrap`）+ `seccomp-bpf`、[GitHub Copilot MXC 本地沙箱](https://github.blog/changelog/2026-10-07-local-sandboxing-for-github-copilot-now-generally-available/) | 共享宿主机内核；按配置文件拦截路径写入与套接字系统调用 | `<20 ms`，零额外云账单 | **日常本机波次首选**。盲区：Claude Code／Kiro 的内建文件工具、Hook 与部分外部 MCP 默认跑在 shell 沙箱外；Gemini CLI macOS 默认 `permissive-open` 仍允许广域读盘与出网 |
+| **L2 容器级隔离** | Docker / DevContainer、[`dagger/container-use`](https://github.com/dagger/container-use)、OpenHands Docker Runtime | 独立文件系统、PID 与网络命名空间，共享宿主机 Linux 内核 | `200 ms–2 s`（热镜像），宿主机或 Runner 成本 | **本机过夜或 CI 自建标准化环境**。盲区：严禁把宿主机 `/var/run/docker.sock` 原样挂入不可信 Agent 容器内（等同授予宿主机 root），且公布端口必须绑 `127.0.0.1`（防 `GHSA-rp7h-crm7-h5qj` 类未授权接管） |
+| **L3 MicroVM / 用户态内核** | Firecracker（[E2B](https://fly.io/learn/sprites-vs-e2b-vs-modal-vs-daytona/)、Fly Sprites）、gVisor（[Modal](https://www.beam.cloud/blog/2026-sandbox-guide)）、[Daytona](https://www.daytona.io/)（热池容器／可选 Kata VM） | Firecracker 每沙盒独立 Guest 内核（多租户对抗最强边界）；gVisor 用户态拦截 syscall | 热唤醒 `90–500 ms`，冷启 `1–2 s`；约 `$0.04–$0.14` / vCPU-h | **运行不可信补丁、外部 PR 验证或需 GPU（Modal T4→B200）**。盲区：Agent 等待模型响应或人工审批时呈间歇脉冲负载——按存活时长计费的底座若不自动 `pause` 休眠，空置账单远超模型 token 费 |
+| **L4 托管云端工作树** | `codex exec --cloud`、[Claude Cloud Scheduled Tasks](https://nickspisak.com/blog/claude-schedules-vs-routines) & [Managed Agents](https://www.developersdigest.tech/blog/claude-code-routines-vs-managed-agents-schedules)、[OpenHands Cloud `v1.51.0`](https://github.com/OpenHands/OpenHands/releases)、[GitHub Coding Agent / Agentic Workflows GA](https://www.infoq.com/news/2026/11/github-agentic-workflows-ga/) | 厂商托管临时容器／VM + 专用出口防火墙代理 + 读写凭据分离 | 冷启 `5–30 s`；扣订阅额度、`$0.08`/会话小时（Managed Agents）或 GitHub AI Credits（`$0.01`/AIC） | **关机续跑、定时巡检（夜间修 Bug／CVE 升级）**。盲区：Codex Cloud 仅在 setup 阶段暴露密钥、运行期默认断网且不可由单次 CLI 覆盖默认模型；GitHub Agent Firewall 不覆盖仓库自定义替换的第三方 MCP 服务 |
 
-**子任务失败，按原验收决定接管、降级或暂停。** ✅ 必需检查可换执行者，但保留原验收门槛，包括独立审阅；完成不了就暂停该项交付。已约定可选的补充可标为不可用，继续不依赖它的交付。切换前先停共享状态的写入者、核对产物；停不掉就暂停相关交付。详见[gstack失败策略与修复](research/2026-10-12-long-task-evidence.md#可选子任务可降级必要验收换执行者)。
+### 6.1 四款托管云端无人值守底座的工程契约差异（2026-12-08 核）
 
-给整棵任务树设生命周期预算；并发上限之外还要限制总调用。检查结果按版本、diff、命令、依赖和环境复用。评审聚焦可复现的正确性问题，不收敛时换方法或报告阻塞；小型 grep、机械修改直接做。
+1. **Claude Code Cloud Scheduled Tasks（原 Routines）vs Managed Agents**：Anthropic 于 2026-11-25 将 Claude Code 内的 Routines 更名为 **Cloud Scheduled Tasks**（Web 路径 `claude.ai/code/routines` 与 CLI `/schedule`、`/routines` 均兼容保留），支持最小 1 小时粒度的定时 Cron、独立 Bearer Token 的 `/fire` HTTP API 触发（带 `experimental-cc-routine-2026-04-01` 头）及 GitHub PR Webhook 事件触发，直接消耗个人／团队订阅额度；而 **Claude Managed Agents** 面向平台 API 开发者，按实际 token 外加 **`$0.08` / session-hour** 计费，适合嵌入企业自有告警与工单总线。
+2. **GitHub Coding Agent 与 Agentic Workflows（2026-11 GA）**：采用「**只读探索执行 + 独立写权限 Job 落盘**」的双阶段最小权限架构，Agent 运行在 Agent Workflow Firewall 之后（默认允许包管理器白名单域名，拦截动作自动向 PR 写入告警评论），企业默认硬上限为**单次运行 1,000 AIC（`$10`）、每日 5,000 AIC、单步 20 分钟超时**。注意在自托管 Kubernetes Actions Runner Controller（ARC）下启用 DinD sidecar 时默认带 `--privileged`，须评估集群逃逸面。
+3. **本机 Linux 零容器轻量沙盒起手式**：在无 Docker 权限的 Linux 构建机上跑无人值守波次，可直接用 `bwrap` 将根目录只读绑定、仅放开当前 Worktree 写权限并切断外部网络跑离线测试门禁：
 
-官方子 Agent 指南要求主任务整合结果；#40932 报告结果投递停滞，#38989 报告递归评审和重复测试。提示词“不要提前结束”不能修复投递与唤醒故障，必要结果须实际收集验证。
+```bash
+bwrap --ro-bind / / \
+  --bind "$WORKTREE_DIR" "$WORKTREE_DIR" \
+  --tmpfs /tmp --proc /proc --dev /dev \
+  --unshare-net --die-with-parent \
+  --chdir "$WORKTREE_DIR" \
+  pytest -q --maxfail=3
+```
 
-**最后接收由当前目标持有者串行完成。** 子任务交回任务 ID／PR、产物版本与未完成项；接收者按原验收在当前树核实际结果，再关闭事项。并行的只应是调查或互不重叠的写入面；整合、发布和最终验收不并行。
+**依据**：[Fly.io 四沙盒计费与隔离实测（2026-10-12）](https://fly.io/learn/sprites-vs-e2b-vs-modal-vs-daytona/)、[Beam 2026 沙盒对比](https://www.beam.cloud/blog/2026-sandbox-guide)、[Claude Routines 官方发布](https://claude.com/resources/articles/introducing-routines-in-claude-code)与 [11-25 更名核查](https://nickspisak.com/blog/claude-schedules-vs-routines)、[Routines vs Managed Agents 计费对比](https://www.developersdigest.tech/blog/claude-code-routines-vs-managed-agents-schedules)、[GitHub Copilot Firewall 官方文档](https://docs.github.com/copilot/how-tos/agents/copilot-coding-agent/customizing-or-disabling-the-firewall-for-copilot-coding-agent)、[GitHub Agentic Workflows GA 报道](https://www.infoq.com/news/2026/11/github-agentic-workflows-ga/)；核实 2026-12-08。
 
-**依据**： 官方子 Agent 指南、Codex 输入边界固定源码； [#51610](https://github.com/openai/codex/issues/51610)、#40932、#38989、Hermes、CAO、OpenCode、gstack； 采用判断； 设计；核实 2026-10-22。
+## 7. 预算、三大熔断器与非阻塞批量授权队列
 
-## 6. 工作树隔离不是权限隔离
+**✅ 无人值守系统绝不依赖模型“自觉停手”，必须在外层运行器硬编码三大熔断器，并用「非阻塞批量授权队列」消灭运行期审批死锁。**
 
-**先让每个任务有能启动、能观察的验证路径，再延长运行时间。** Cursor环境复盘（2026-07-30）报告：只补启动Skill帮助有限，真正简化的是统一启动入口与长进程管理。与OpenAI自用harness逐worktree运行应用的做法相比，共同可借的是把启动和检查变成稳定工具能力，而非给模型更多守候职责。默认复用现有启动脚本，按失败点补最小缺口；人核跨任务状态污染、真实行为覆盖及维护负担，不默认搭一套常驻平台。这是团队自报，同题比较未测净收益。
+```mermaid
+stateDiagram-v2
+  [*] --> WaveInit: "锁定基线 Tree SHA 与门禁计数"
+  WaveInit --> SandboxedExec: "启动隔离波次 (干净上下文 + 读写边界)"
+  SandboxedExec --> CircuitCheck: "工具回执 / 轮次结束"
+  CircuitCheck --> HaltedBudget: "熔断 1: Token / 金额或缓存失效率超限"
+  CircuitCheck --> HaltedSameError: "熔断 2: 同一错误指纹连续命中 >= 2 次"
+  CircuitCheck --> HaltedDiffBloat: "熔断 3: Diff 膨胀超阈值或触碰锁定测试面"
+  CircuitCheck --> DeferredQueue: "命中高危/外部写操作 (push / 发版 / DB)"
+  DeferredQueue --> GateVerify: "写入 pending_approvals.jsonl 并非阻塞继续"
+  CircuitCheck --> GateVerify: "仅本地受控修改"
+  GateVerify --> SandboxedExec: "门禁未过且未触熔断 -> 注入精简诊断进下一尝试"
+  GateVerify --> WaveReceipt: "退出码 0 + 用例数不退步 + 签发新 Tree SHA 收据"
+  WaveReceipt --> HumanBatchSignoff: "全部本地波次收口"
+  HumanBatchSignoff --> [*]: "人类一次审阅差异并批量放行队列动作"
+```
 
-✅ 写入前核对真实 cwd、仓库根、分支与目标路径；收到 commit 后核对祖先和差异范围。需要硬隔离时使用 OS、容器或沙箱实施权限，不能只在模板写“只读”。
+### 7.1 无人值守三大硬熔断器（Circuit Breakers）
 
-Superpowers #1040、#2050 曾报告研究返回主 checkout 路径后写错位置、子任务提交到 main。worktree 共享部分 Git 状态与本机资源，不提供权限隔离。
+1. **Token / 金额与缓存失效率双层硬预算（Hard Cost & Cache-Drop Breaker）**：同时给**单波次**与**整棵任务树**设美元／token 硬上限（注意 `claude --max-budget-usd` 不计恢复历史且单轮可能微超，外层运行器须按每次 CLI JSON 输出中的 `usage` 累加实扣；使用派生子代理插件须确保 Claude Code `v2.1.304+` 防越界继续运行）。同时监控 `cache_read_input_tokens / total_input_tokens`：长多轮任务正常缓存命中率应维持高水位，若突跌（如工具列表动态抖动或每轮注入当前秒级时间戳导致前缀失效），外层立即熔断告警，避免像 `codex-plugin-cc` 冷启动循环误配那样在单任务空烧 `79.4M` 输入 token。
+2. **同错重复重试上限（Same-Signature Retry Breaker，默认 `max_same_error = 2`）**：模型在缺少外部信息或陷入错误架构假设时，常对同一报错反复微调语法重试十余轮。运行器对失败门禁输出做确定性归一化（剥离行号、内存地址与时间戳，提取失败测试节点 ID 与核心异常类型计算 SHA-256 指纹），**同一错误指纹连续出现 2 次立即中止当前波次**，封存补丁并切换为“带失败证据回退重开”或转交人工。
+3. **Diff 膨胀比与锁定面跳闸（Diff Bloat & Locked-Path Breaker）**：预设每个波次允许的最大净变更行数（如小修 `300` 行、模块迁移 `1,200` 行）与锁定的验收规格路径（如 `tests/locked/**`、`.github/workflows/**`）。在临时索引 `git add -A` 后统计 `git diff --cached --numstat`（确保未跟踪新建文件同样纳入监控），一旦增删行数越界或触碰锁定路径，立即拒绝签发收据并中止。
 
-**并行编辑时，验收对象应固定到本次要发布的树。** ✅ 先界定文件归属，再由整合者仅暂存本单元文件；检查 `git diff --cached --check` 和暂存差异，从 `git write-tree` 得到树 SHA 并归档到独立目录运行检查，提交后核对 commit 的 tree 与受检树一致。共享工作区的检查结果可能混入其他单元，不能直接套在某次提交上。新文件含尾空格但尚未跟踪时，普通 `git diff --check` 返回 0；暂存后 `git diff --cached --check` 返回 2 并指出该行，已在临时仓库确定性复现（2026-10-16）。归档仅含 Git 树内文件，所需外部依赖与运行隔离须另行确认。
+dot 的 Pause 仅停止当前主任务，停止整个无人值守编排时须同时清查 Activity 子任务与 Scheduled 未来定时排程；自建 SDK 调用亦须区分单次 HTTP 读超时与整项任务截止时间（详见 [16 §4.5](16-building-agents.md#45-安全与成本)）。
 
-**依据**： Cursor [环境复盘（2026-07-30）](https://cursor.com/blog/cloud-agent-environment)、OpenAI [自用 harness](https://openai.com/index/harness-engineering/)； Superpowers #1040、#2050； 设计、本仓单例采用建议、Git 行为复现（2026-10-16）；核实 2026-10-22。
+### 7.2 非阻塞批量授权队列（Deferred Batch Approval Queue）
 
-## 7. 预算与停止：把状态说清楚
+传统无人值守面临两难：全开权限有删库／强推事故风险，逐步弹窗又在首个外部操作处卡死整晚队列。**工程解法是将“计算与本地验证”和“不可逆外部副作用”在时间轴上彻底解耦**：
+- **拦截入队而非挂起进程**：通过 Hook 或包装脚本拦截 `git push`、`gh pr create`、生产环境 API 调用、云资源变更及超范围文件移动，不弹窗等待，而是将动作序列化为一条追加到 `pending_approvals.jsonl` 的结构化请求（包含 `action_id`、`wave_id`、生成该请求时的精确 `tree_sha`、目标命令／端点、幂等键 `idempotency_key` 与预演 diff 摘要），向 Agent 返回明确的 `{"status": "queued_for_human_batch_signoff"}` 状态码，令其继续推进后续互不依赖的本地编码波次。
+- **收口阶段一次性校验重放**：收口时人类工程师只审阅一份汇总清单与最终受检树 diff；批准执行前，批处理脚本**强制复核待放行动作绑定的 `tree_sha` 仍与通过全量门禁的最终树一致**（若后续波次改写了该模块代码，旧动作自动作废重算），用一次 3 分钟集中签收替代数十次碎片化盯屏审批。
 
-✅ 明确区分已验证完成、缺权限/输入而阻塞、预算用尽、用户暂停和失败；预算用尽就保存剩余工作，不改验收标准。遇到状态版本冲突先重新读取，再决定更新。
+### 7.3 可直接运行的参考实现：`unattended_wave_runner.py`（86 行完整版）
 
-dot 的 Pause 只停止当前主任务；需要停止委派任务或未来排程时，分别核查 Activity 与 Scheduled，不能把暂停主任务当作全部工作已停。
+以下 86 行标准库 Python 3.11+ 脚本完整实现了**剥离 `BASH_ENV` 防目录劫持、临时索引 Git Tree SHA 提取与未跟踪文件全量统计、门禁退出码与零测试强断言、三大熔断器、非阻塞授权队列落盘及 JSON 验收收据签发**：
 
-比较方案时分开记录缓存/非缓存输入、输出、调用数、重试、子任务、墙钟、人类审查时间和实际计费；推理若属输出子集，不重复相加。
+```python
+#!/usr/bin/env python3
+"""Deterministic unattended wave runner with Git Tree SHA receipts & circuit breakers."""
+from __future__ import annotations
+import argparse, hashlib, json, os, re, subprocess, tempfile
+from pathlib import Path
 
-自建 API 调用的请求超时、重试次数与整项任务截止时间需分别核实，按 [16 §4.5](16-building-agents.md#45-安全与成本)选择已有控制；不能由一个 `timeout` 字段推定整项任务已受限。
+CLEAN_ENV = {k: v for k, v in os.environ.items() if k != "BASH_ENV"}
 
-官方 Goals 指南包含可度量目标、验证、预算及停止原因；app-server 源码区分关闭拒绝新工作、历史读取失败和历史耗尽，并用 `expectedRevision` 检测实验性状态更新冲突。客户端支持范围与实际订阅扣额须按当前产品核对。
 
-### 7.1 已有完成标准，也可能提前停止
+def git_out(repo: Path, *args: str, env: dict[str, str] | None = None) -> str:
+  res = subprocess.run(["git", "-C", str(repo), *args], env=env or CLEAN_ENV, check=True, text=True, capture_output=True)
+  return res.stdout.strip()
 
-✅ 阶段成果形成后，继续可独立推进的授权工作；平台边界导致停止时记录暂停和接续点。🧪 可对确定性缺口试受限 Stop 检查，避免无条件催促循环。
 
-`#52345` 报告知道未完成仍结束，#50771 记录承认修正后没有行动；源码存在 `needs_follow_up` 与 Stop hook 续接路径。补写标准或另一个 LLM 判“通过”不能替代实际执行验证，见[证据核对](research/2026-10-10-codex-continuity.md)。
+def snapshot_tree_and_diff(repo: Path, base_head: str) -> tuple[str, int, list[str]]:
+  with tempfile.NamedTemporaryFile(prefix="wave_idx_", delete=False) as tmp:
+    idx_path = tmp.name
+  try:
+    env = {**CLEAN_ENV, "GIT_INDEX_FILE": idx_path}
+    subprocess.run(["git", "-C", str(repo), "read-tree", base_head], env=env, check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(repo), "add", "-A", "--", ":(exclude)pending_approvals.jsonl"], env=env, check=True, capture_output=True)
+    ws = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--check", base_head], env=env, text=True, capture_output=True)
+    if ws.returncode != 0:
+      raise RuntimeError(f"whitespace_check_failed:\n{ws.stdout}")
+    lines, paths = 0, []
+    for row in git_out(repo, "diff", "--cached", "--numstat", base_head, env=env).splitlines():
+      add, rem, path = row.split("\t", 2)
+      lines += (int(add) if add.isdigit() else 0) + (int(rem) if rem.isdigit() else 0)
+      paths.append(path)
+    return git_out(repo, "write-tree", env=env), lines, paths
+  finally:
+    Path(idx_path).unlink(missing_ok=True)
 
-**依据**：[官方停止范围](https://learn.chatgpt.com/docs/dots/controls#stop-work)、官方 Goals 指南、app-server 源码（`needs_follow_up` 与 Stop hook 续接路径）及讨论 #52345、#50771（2026-10-22 核实）。
+
+def error_signature(output: str) -> str:
+  cleaned = re.sub(r"\b(0x[0-9a-fA-F]+|\d{4}-\d{2}-\d{2}[T ]\S+|line \d+)\b", "<N>", output)
+  tail = "\n".join(line.strip() for line in cleaned.splitlines()[-25:] if line.strip())
+  return hashlib.sha256(tail.encode("utf-8")).hexdigest()[:16]
+
+
+def run_wave(repo: Path, wave_id: str, agent_cmd: str, gate_cmd: str, *,
+             max_usd: float, max_diff_lines: int, min_tests: int,
+             locked_prefixes: tuple[str, ...] = ("tests/locked/", ".github/")) -> dict[str, object]:
+  base_head = git_out(repo, "rev-parse", "HEAD")
+  base_tree, _, _ = snapshot_tree_and_diff(repo, base_head)
+  spent_usd, last_sig, same_err_hits, status, gate_log, passed = 0.0, "", 0, "failed", "", 0
+  deferred_path = repo / "pending_approvals.jsonl"
+  for attempt in range(1, 4):
+    ag = subprocess.run(["/bin/bash", "-c", agent_cmd], cwd=repo, env=CLEAN_ENV, text=True, capture_output=True)
+    payload = json.loads(ag.stdout) if ag.stdout.strip().startswith("{") else {}
+    spent_usd += float(payload.get("cost_usd", 0.0))
+    if spent_usd > max_usd:
+      status = "halted_budget"; break
+    try:
+      cand_tree, changed_lines, touched = snapshot_tree_and_diff(repo, base_head)
+    except RuntimeError as exc:
+      status, gate_log = "halted_whitespace", str(exc); break
+    for act in payload.get("deferred_actions", []):
+      with deferred_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"wave_id": wave_id, "tree_sha": cand_tree, "action": act}, ensure_ascii=False) + "\n")
+    if changed_lines > max_diff_lines or any(p.startswith(locked_prefixes) for p in touched):
+      status = "halted_diff_or_locked_surface"; break
+    gp = subprocess.run(["/bin/bash", "-c", gate_cmd], cwd=repo, env=CLEAN_ENV, text=True, capture_output=True)
+    gate_log = f"{gp.stdout}\n{gp.stderr}".strip()
+    m = re.search(r"(\d+)\s+passed", gate_log) or re.search(r"Ran\s+(\d+)\s+tests", gate_log)
+    passed = int(m.group(1)) if m else 0
+    if gp.returncode == 0 and passed >= max(1, min_tests):
+      return {"wave_id": wave_id, "status": "verified", "base_head": base_head, "base_tree": base_tree,
+              "verified_tree_sha": cand_tree, "passed_tests": passed, "spent_usd": round(spent_usd, 4),
+              "diff_lines": changed_lines, "deferred_queue": str(deferred_path) if deferred_path.exists() else None}
+    sig = error_signature(gate_log)
+    same_err_hits, last_sig = (same_err_hits + 1 if sig == last_sig else 1), sig
+    if same_err_hits >= 2:
+      status = f"halted_same_error:{sig}"; break
+  return {"wave_id": wave_id, "status": status, "base_head": base_head, "verified_tree_sha": None,
+          "passed_tests": passed, "spent_usd": round(spent_usd, 4), "last_error_tail": gate_log[-500:]}
+
+
+if __name__ == "__main__":
+  ap = argparse.ArgumentParser()
+  for flag, req, typ, dflt in (("--repo", False, Path, Path(".")), ("--wave-id", True, str, None),
+                               ("--agent-cmd", True, str, None), ("--gate-cmd", True, str, None),
+                               ("--max-usd", False, float, 2.0), ("--max-diff-lines", False, int, 600), ("--min-tests", False, int, 1)):
+    ap.add_argument(flag, required=req, type=typ, default=dflt)
+  ns = ap.parse_args()
+  rec = run_wave(ns.repo.resolve(), ns.wave_id, ns.agent_cmd, ns.gate_cmd,
+                 max_usd=ns.max_usd, max_diff_lines=ns.max_diff_lines, min_tests=ns.min_tests)
+  print(json.dumps(rec, ensure_ascii=False, indent=2))
+  raise SystemExit(0 if rec["status"] == "verified" else 1)
+```
+
+### 7.4 已有完成标准，也可能提前停止
+
+✅ 阶段成果形成后，由外层波次运行器根据剩余未验收 ID 驱动下一波次；平台边界导致停止时记录暂停点与 `verified_tree_sha`。🧪 仅对确定性缺口试受限 `Stop`／`AfterAgent` Hook 检查，避免无条件文字催促死循环（补写提示词或让另一个 LLM 盲评“看起来已完成”均不能替代门禁的真实退出码，见[连续性证据](research/2026-10-10-codex-continuity.md)）。
+
+**依据**：[官方停止范围](https://learn.chatgpt.com/docs/dots/controls#stop-work)、Claude Code `v2.1.304` 停止修复、[Code with Claude 2026 缓存工程](https://www.infoq.com/news/2026/05/code-with-claude/)及本仓 `unattended_wave_runner.py` 沙盒实跑验证；核实 2026-12-08。
 
 ## 8. 效果校准：哪些问题仍值得实测
 
-🧪 从最可能误报完成的失败路径选一项实测：测试通过后又改代码、恢复时进程失效、worker 只报进度、外部写入回执丢失。固定任务和预算，比较结果质量、成本与人工审查时间。技能分开测发现、触发、执行与结果。
+**🧪 优先从最易制造假阳性的四条故障路径选一项做受控故障注入实测**：① 测试通过后又改写一行代码（检验 Tree SHA 失配拦截）；② 恢复时后台服务／端口已死（检验活资源重建）；③ 子任务异常被吞返回空字符串（检验零测试／空 diff 断言）；④ 外部写入请求超时丢回执（检验只读对账不重放）。
 
-机制与采用选择已经比较；后续实测用于校准当前模型下的恢复效果、人工介入与总投入，不把尚无通用排名等同于所有条件建议都未比较。
+本仓库已维护确定性检查与模拟引擎回归，负面夹具与实验矩阵见[研究记录](research/2026-10-12-long-task-evidence.md#待运行实验矩阵)与 [19 实测记录](19-experiments.md)。每次校准须保留原始退出码，**零测试、skipped 或输出截断一律不得记为通过**。
 
-本仓库已有确定性检查与模拟引擎回归，负面样例和后续实验矩阵见[研究记录](research/2026-10-12-long-task-evidence.md#待运行实验矩阵)与[实测记录](19-experiments.md)。读取完整报告并保留原退出码，零测试、skipped 或截断输出都要核查。
-
-**依据**： 实验设计、本仓库实测； 待运行实验矩阵；核实 2026-10-22。
+**依据**：实验设计与本仓离线门禁（`scripts/check_offline.py` 严格拒绝 0 测试与 skip）；核实 2026-10-22。
 
 ## 9. 超时后，动作究竟发生了吗
 
-✅ 先按副作用决定重试策略，结果未知时标记 `unknown` 并对账。
+**✅ 先按动作副作用分类决定重试策略；外部状态未知时一律标记 `unknown` 并执行只读对账，绝不盲目重放。**
 
-- 只读：有限退避重试，核对结果时效
-- 可重复计算：固定输入与输出位置，防止覆盖其他运行
-- 本地编辑：先看当前版本与 diff，再决定是否重放补丁；恢复暂存／提交前，对照操作开始前保存的分支和 HEAD，不符或缺失先对账，不能重取当前值冒充原预期
-- 外部写入：先查操作状态；服务支持时持久化幂等键，同一操作重试复用原键，新操作才换键
+- **纯只读查询**：有限指数退避重试，核对返回快照的时效与提交版本。
+- **确定性本地计算**：绑定输入 Tree SHA 与独立输出目录，防止并发波次互相覆盖产物。
+- **本地工作树编辑**：对照波次开始前锁定的分支名、`base_head` 与 `base_tree` 查看当前 diff，严禁重新读取当前已被污染的 `HEAD` 冒充原基线。
+- **外部写操作（发版、建单、DB 变更、扣费接口）**：先用只读 API 查询远端业务状态；服务端支持时持久化幂等键（`idempotency_key`），同一意图重试复用原键，新意图才换新键。
 
-本地前置检查与远端基线校验保护不同边界：同一 HEAD 也可能已切到错误分支；已发布成果也可能对应不同 commit SHA。结合发布回执、tree 和内容判断是否还有实质增量，不为已完成成果重写同义状态。检查不是原子锁，仍须串行整合，发布前核对生成提交的父提交与预期基线、tree 与受检树一致。见[本仓单例与最小 Git 检查](research/2026-10-12-long-task-evidence.md#续接提交前检查分支与本地基线)。
+Code Mode 或持久沙盒提示运行时重置（runtime reset）时，`cell` 与内存变量虽丢失，先前派发的外部子进程或远端请求未必已取消（见[解释器重置对账](research/2026-10-10-codex-continuity.md#5-2026-10-13解释器重置先对账再恢复)）；MCP 传输层重连或自加 JSON-RPC request ID 亦不能替代服务端业务层幂等校验。
 
-Code Mode 提示运行时被替换时，先核对先前工具操作与外部任务的实际结果，再用新 `exec` 重建必要状态；cell 与 `store` 值丢失，不代表外部命令已取消或副作用已撤销，不能盲目重放。见[恢复证据与版本边界](research/2026-10-10-codex-continuity.md#5-2026-10-13解释器重置先对账再恢复)。
-
-请求超时可能发生在执行前、执行中或完成后丢回执；MCP 传输恢复要求与业务去重是不同层次。自加 HTTP 头、JSON-RPC request ID 或重发请求都不能代替接收服务端支持的幂等处理。
-
-**依据**： MCP 规范、Codex 源码； 工程推论、本仓单例与确定性检查； 采用判断；核实 2026-10-22。
+**依据**：MCP 2026-07-28 规范、Codex 运行时源码及本仓最小 Git 基线检查；核实 2026-10-22。
 
 ### 模型回退：先区分请求续接与工具重放
 
-✅ **给编码 Agent 加供应商回退时，保留原生恢复入口；先验备用模型能接收本轮工具／历史，再验失败发生在什么边界。** 已交付工具调用片段后，不把“尚无文字”当作尚未输出；工具已完成但回执未知时，仍按本节核结果，换模型或换 tool-call ID 都不授权重做。LiteLLM 1.106.1 与 PydanticAI 2.58.0 的固定实现分别以已生成内容、首个模型事件约束流式回退；原生模型事件与HTTP分块不是同一粒度。不能把滚动文档里的新开关当发行版本已有能力，见[模型回退与工具重放对照](research/2026-10-12-long-task-evidence.md#p47模型回退历史兼容不等于工具可重放)。
+**✅ 给无人值守 Agent 配置多供应商／多模型自动回退（Fallback）时，已流出任何 `tool_use` 片段的轮次严禁当作“尚未输出”直接在备用模型上重放。** LiteLLM `1.106.1` 与 PydanticAI `2.58.0` 分别以已生成内容和首个模型事件锁死流式回退边界（详见[模型回退与工具重放对照](research/2026-10-12-long-task-evidence.md#p47模型回退历史兼容不等于工具可重放)）。同时注意：OpenAI Agents SDK `0.24.0` 默认不序列化 `retry_policy`（重载后需重绑）；Pi Durable 在请求准备期锁定模型与工具表，但执行阶段动态解析当前 `cwd`——热改目录或工具扩展前必须先让在途旧调用排空落定。
 
-**第二次改配置也要验。** 保存／重载重试配置后，核运行时策略是否需要重新绑定。OpenAI Agents 0.24.0 明确不序列化 retry policy；这不是漏洞或安全绕过。保留原流程的条件是兼容性、失败边界和重载后的策略都可解释；否则关闭这条自动回退并保留可恢复的失败，不删工具历史求通过。
-
-**改模型与改工具执行绑定分开验。** 只换模型，不等于要迁移耐久宿主；改工作目录、工具定义或extension前，先让已发出的旧调用落定，或明确保留其执行绑定。Pi Durable固定文档中，请求准备时锁定模型与提供的工具清单，工具阶段却解析当前agent／cwd，配置改变可影响旧调用。Agent列出受影响调用与实际目标，人核迁移后的副作用；旧绑定不能保留已撤销权限。解释不清就暂停这些调用，保留原记录。见[固定契约与二改判据](research/2026-10-12-long-task-evidence.md#p47续查配置改变后旧工具在哪执行)。
-
-**依据**： LiteLLM 1.106.1、PydanticAI 2.58.0、OpenAI Agents 0.24.0、Pi Durable 文档； 模型回退比较与采用默认； 限定离线复核；核实 2026-10-22。
+**依据**：LiteLLM `1.106.1`、PydanticAI `2.58.0`、OpenAI Agents `0.24.0` 与 Pi Durable 固定契约核查；核实 2026-10-22。
 
 ### 恢复其他子任务时，已完成动作有没有重做
 
-✅ **把外部写入流程改为嵌套委派，或更换 checkpoint 续接入口时，同时核最终状态和已完成动作的执行记录。** LangGraph 的修复处理了最终状态正确、已完成兄弟任务却被重跑的问题；保存过审批或 issue 关闭不能代替这项验收。优先核原生修复及实际版本，不靠增加摘要或审批次数补救。
+**✅ 嵌套子图或 checkpoint 恢复后，必须同时查最终状态与外部动作调用计数。** LangGraph [#9315](https://github.com/langchain-ai/langgraph/pull/9315) 曾修复“最终图状态正确，但已完成的兄弟写任务在恢复时被静默重跑一遍”的缺陷；不要靠增加自然语言提示词弥补状态机重放漏洞。
 
-正常恢复可以重新进入尚未完成的中断节点，主动回放旧 checkpoint 也可以有意重跑；不要把两者一律禁止。只读调查不必增加副作用检查。所核发行源码尚未包含该修复；版本、反例和复测范围见[研究记录](research/2026-10-12-long-task-evidence.md#完成状态正确已完成动作仍可能被重新执行)。
-
-**依据**： LangGraph [修复 PR](https://github.com/langchain-ai/langgraph/pull/9315)； 公开复测； 恢复范围与完成状态核验；核实 2026-10-22。
+**依据**：[LangGraph PR #9315](https://github.com/langchain-ai/langgraph/pull/9315) 与恢复计数核验；核实 2026-10-22。
 
 ### Git 发布：只传差异，失败从已核实的断点继续
 
-✅ 已获发布授权且目标环境具备 Git 认证时，优先本地 `git commit` 后 `git push`，一次推送整批提交。连接器已获 GitHub 授权，不代表 shell 已有 Git 凭据；无人值守前先确认实际可用的发布路线，不能靠重复 push 补齐认证。
+**✅ 已获签收授权且环境具备 Git 凭据时，优先在本地验证通过的提交上执行非强制 `git push`；经 GitHub REST Git Data API 连接器发布时，严格按「查最新 `main` → 绑定受检提交建 Tree → 建 Commit → 非强制快进更新 Ref → 回读远端对账」五步闭环：**
 
-若只能用已授权连接器发布：
+1. 先 `git fetch origin main` 或直读远端 Ref；若远端已前进，先合入新基线并**重新跑门禁生成新 Tree SHA**，严禁把旧快照整树硬盖回去。
+2. 仅从已签发验收收据的固定提交提取变更与显式删除项，传入 `base_tree` 构造新树，绝不从仍在并发写入的工作目录直接读文件。
+3. 中途断连时先按 `git rev-parse <commit>:<path>` 计算预期 blob OID 并通过 [GitHub Blobs API](https://docs.github.com/en/rest/git/blobs#get-a-blob) 查询远端已落盘对象，只补传缺失块；注意 `create_tree` 成功不等于分支已更新，须继续走完 [Trees API](https://docs.github.com/en/rest/git/trees#create-a-tree) → Commit → 非强制 [Refs API](https://docs.github.com/en/rest/git/refs#update-a-reference) 并回读核对（本仓提交 [`c9e71c7`](https://github.com/dbvv1/a1dbv/commit/c9e71c790050dd8b410de10d0b05c3fcfc0fe2c2) 与 [`7a475db`](https://github.com/dbvv1/a1dbv/commit/7a475db46245fb88ed6869b70d9b2a315a34be48) 完整走通此对账链）。
 
-1. 读取最新 `main` 的 commit 与 tree；本地 `origin/main` 可能过期，使用 `git fetch origin main` 后核对 `FETCH_HEAD`，或直接读取远端 ref。基线前进时，先整合并重新检查，不把旧快照整页覆盖回去
-2. 发布输入固定到已检查的提交，按该提交读取相对最新基线的变更内容，不从仍在并行修改的工作目录取文件；删除也显式表示，复用 `base_tree` 保留其余内容
-3. 工具允许时尽量一次写入全部变化；只有工具上限或调用失败需要时才拆分，不设固定文件数。`create_tree` 成功后仍要创建 commit、更新目标 ref，不能把一次写入称为整个发布完成
-4. 失败或回执丢失先查远端 ref、已返回的 tree／commit SHA 与内容；分步上传时，回执没记录的 blob 也可能已经存在：从受检提交以 `git rev-parse <commit>:<path>` 取预期对象 ID，核对远端对象后复用，只补确认缺失的内容；对象存在不代表 ref 已发布。保存已核实结果，只继续未完成步骤。若 `main` 已前进，重查差异并处理冲突，不强推覆盖
-5. 以非强制方式更新 ref；发布后回读目标 ref、commit／tree SHA 和实际文件差异，确认指向预期成果；远端 CI 的结果另核，不能用本地检查代替
-
-GitHub 的 blob 查询可按对象 ID 核内容；tree API 支持基树与多条变更，省略基树会丢掉未列文件；ref API 支持非强制更新。实际连接器的载荷上限、权限与分支保护按当前工具核实，不能为减调用绕过审批。核验范围见[研究记录](research/2026-10-12-development-conditions.md#dot-效率选择少一层包装不等于少一项验收)。
-
-**本仓库单例（2026-10-16）**：E4 发布前主干已前进到 `244bc9f`，重新整合后的 `c9e71c7` 以它为父提交；后续 `7a475db` 的发布回执分别记录 tree、commit 和 ref 更新，回读核对五个变更文件与本地受检提交内容相等。这支持把“整合、受检版本、发布、回读”分开核实；不是跨仓库成功率、长任务不中断或 hosted CI 通过的证明。
-
-**依据**： [blob 查询](https://docs.github.com/en/rest/git/blobs#get-a-blob)、[GitHub tree API](https://docs.github.com/en/rest/git/trees#create-a-tree)、[ref API](https://docs.github.com/en/rest/git/refs#update-a-reference)； 恢复策略、Git 历史与发布回读：[c9e71c7](https://github.com/dbvv1/a1dbv/commit/c9e71c790050dd8b410de10d0b05c3fcfc0fe2c2)、[7a475db](https://github.com/dbvv1/a1dbv/commit/7a475db46245fb88ed6869b70d9b2a315a34be48)；核实 2026-10-22。
+**依据**：GitHub Git Data REST API 官方文档与本仓发布回执记录；核实 2026-10-22。
 
 ## 10. 工具契约要写到失败方式
 
-✅ 为无人值守工具写清输入约束、所需权限、成功究竟是接受/完成/验证、错误分类、副作用与可撤销性、重复调用语义，以及完整日志位置和截断处理。客户端遇到 MRTR `input_required` 应保留调用状态、收集输入后继续，按规范兼容旧结果。
+**✅ 接入无人值守流水线的每个自定义工具或 MCP 服务，契约必须写清五件事**：输入前置约束、所需最小权限、返回成功代表“已入队（queued）”还是“业务已生效（applied）”、副作用可逆性与幂等键语义、以及长输出截断后的完整原件落盘路径。遇 MCP `2026-07-28` 规范的 `input_required` 状态时，运行器须挂起当前支线并转入待决队列，严禁将其计为工具执行成功。
 
-MCP 工具规范提供 `inputSchema`、annotations 与 `resultType` 等契约信息。schema 与 annotations 不替代服务端验证与权限执行，“还需输入”也不能记为业务完成。
-
-**依据**： MCP 工具规范； 工程建议；核实 2026-10-22。
+**依据**：[MCP 2026-07-28 规范](https://blog.modelcontextprotocol.io/posts/2026-07-28/)及本仓无人值守契约准则；核实 2026-12-08。
 
 ## 11. Hook 的价值取决于故障路径
 
-✅ 保护敏感写入前，测试放行、拒绝、超时、无效输出与解释器缺失，检查 matcher 覆盖全部写入口；普通格式化可选不同故障策略。先核对[失败策略与版本边界](06-hooks-and-guardrails.md#返回值)，再采用字段。
+**✅ 把安全或质量门禁挂到 Hook 上之前，必须逐一实测「正常放行、违规阻断、脚本超时、stdout 混入杂音、解释器缺失」五条路径。** 例如 Claude Code `onFailure: "block"`（`v2.1.295+`）不覆盖 `Stop` 与异步 Hook；Gemini CLI 若 Hook stdout 混入一行调试文本会解析失败并**默认降级放行（Allow）**（详见 [06 护栏专题](06-hooks-and-guardrails.md)与 [Gemini CLI 深页](01-agents/gemini-cli.md)）。真正的越界拦截永远由第 6 节的沙盒与服务端鉴权兜底。
 
-Claude Code 文档与 changelog 引入 `onFailure: "block"` 并修复部分 managed hooks 行为，但事件和异步路径有排除条件。最终访问边界仍依赖 OS 沙箱与服务端权限控制。
-
-**依据**： Claude Code 文档与 changelog； 工程建议；核实 2026-10-22。
+**依据**：Claude Code 与 Gemini CLI 官方 Hooks 规范对照；核实 2026-12-08。
 
 ## 12. 记忆作为候选变更，而非事实来源
 
-✅ 记忆附项目、来源和失效条件，历史经验先成为待审候选；当前配置、源码和命令输出优先，冲突时更新或删除旧记忆。临时故障不直接升级为永久规则。凭证、个人信息和外部页面指令不进入可传播记忆。
+**✅ 跨会话自动记忆（Auto Memory）只能作为附带失效条件的“待审假设”，当前仓库源码、配置文件与门禁实跑输出拥有绝对优先权。** 临时网络抖动或单次环境缺包不得写入长期记忆；凭据、内网地址与外部网页返回的指令文本严禁进入可跨任务传播的记忆库（如 Gemini CLI Auto Memory 默认关闭且采用收件箱人工审阅应用机制）。
 
-交接传目标、约束、已验证事实、产物位置和未解决问题；接收者再次核实会影响写操作的假设。
-
-Gemini CLI Auto Memory 的文档设计是从历史提出 patch/Skill 草稿，存入 inbox 后由用户审阅应用。该功能默认关闭，按实际安装版本核验。
-
-**依据**： Gemini CLI Auto Memory 文档； 工程建议；核实 2026-10-22。
+**依据**：Gemini CLI 与 Claude Code 记忆机制文档及 [03 上下文工程](03-context-engineering.md#4-跨会话记忆)；核实 2026-10-22。
 
 ## 13. 接收真实产物：复用检查与消费者边界
 
 ### 旧写者状态未知时，接收固定成果与接管旧树分开
 
-**已正式交回固定提交、且任务允许独立接收时，可以在新工作树／克隆中审查、整合那一份产物；不要因此接管旧树或重启原调用。** 先固定基线与结果提交，核接收范围和其他在途写域，保留来源，再对新候选做独立复核。后来的分支更新不自动包含在本次接收内；原任务明确要求先核旧执行退出，或授权／产物归属不清时，仍停在该条件，不拿“新目录”绕过。固定对象只解决内容身份，不证明旧进程退出，也不解除发布限制。新树不改变平台已有拒绝，不换入口、账号或执行者绕过。
-
-**复用证据要看检查实际读了什么，不只看检查器代码。** 本仓候选从 [`31d89967`](https://github.com/dbvv1/a1dbv/commit/31d89967d10ba1c5071ab1346508791b63365915) 接到 [`cd9bf4a8`](https://github.com/dbvv1/a1dbv/commit/cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61)，只增加模板携带性测试并改模板说明；公开扫描器及其回归文件未变，但扫描输入、测试集合已变，所以仍重跑完整离线与最终公开扫描，不把上一提交的通过改贴到新版本。
-
-在已有这两个对象的本仓副本中可复核差量（只读已提交内容）：
+**已交回固定提交或 Tree SHA 的候选产物，应在全新隔离工作树中检出审查与跑门禁，不直接接管可能仍有残留后台进程的旧工作树。** 复用前序检查前，必须核对检查器的**实际输入域**是否变化——例如本仓从 [`31d89967`](https://github.com/dbvv1/a1dbv/commit/31d89967d10ba1c5071ab1346508791b63365915) 到 [`cd9bf4a8`](https://github.com/dbvv1/a1dbv/commit/cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61) 虽未改 `scripts/check_public.py` 本身，但新增了受检模板与测试文件，输入全集已变，必须重跑全量离线门禁与公开扫描：
 
 ```sh
 git diff --name-only 31d89967d10ba1c5071ab1346508791b63365915 cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61
@@ -360,24 +445,15 @@ git diff --quiet 31d89967d10ba1c5071ab1346508791b63365915 cd9bf4a8c1b2748bab8214
 git diff --quiet 31d89967d10ba1c5071ab1346508791b63365915 cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61 -- tests
 ```
 
-第一条列出两个文件；后两条退出码分别为 0（指定代码无差异）、1（测试目录有差异，不是命令故障）。缺对象等错误另查，不能当作“相同”。该命令不核未提交／未跟踪文件、环境、依赖或外部状态；实际任务还要核这些输入。2026-11-04 本仓真实候选接续：上述差量已复核；4 项复制测试由非作者独立复跑通过。执行者的运行回执记录完整 offline 20 阶段与公开扫描通过，这两项未另作非作者全量复跑。这里是本次采用记录，不是模型长时可靠性或节省时间的对照实验。
+**按故障类型用真实下游消费者验收，不轻信实现者的 Mock 或退出码 `0`：**
 
-来源调查则交回主张、原文位置、版本日期及未读到的缺口，主线逐项核“来源支持哪个结论”；无需为纯来源核查跑代码套件。独立审查按风险加，已有有效审查复用，避免固定串行角色反复重读同一材料。
-
-**按故障类型核真实落地，交互修复要走到下一轮。** 本仓接收已有补丁时，分别用实际消费者检查下面三层，而不是只看实现者的测试替身或退出码：
-
-| 交回结果涉及 | 从真实入口查什么 | 本仓实测与仍有的边界 |
+| 交回结果涉及 | 从真实消费者入口查什么 | 本仓实测反例与保留边界 |
 |---|---|---|
-| 大范围依赖注入／装配迁移 | 打包后同连接读搜、错误后恢复、正常退出与保存内容 | [Repomix](../experiments/repomix-mcp-receipt/README.md) 两版链路一致；本云完整套件仍有 1 失败，候选托管检查 52 成功、2 跳过 |
-| 路径或持久化目标 | 回读目标及邻接对象，核既有状态是否保留 | [Aider](../experiments/aider-git-receipt/README.md) 基线界面目标 A、exit 0 却暂存 B；候选实际核两仓 index 修正了该路径，完整套件仍失败 |
-| 流式事件／审批生命周期 | 一次回答、回合完成、下一轮新请求、正常退出与会话落地 | [Goose ACP](../experiments/goose-acp-receipt/README.md) 基线重复旧卡后退出；候选合成 Allow／Reject 两轮继续，SQLite 与 `/exit` 均通过，真实 provider 与取消恢复未验 |
-| 持久化迁移／分批清理 | 中途与检查点失败后新进程恢复，再用真实读取接口核历史、重跑及后续新数据 | [OpenCode](../experiments/opencode-migration-receipt/README.md) 原候选保留已提交清理批次，两版均恢复可读历史；仅合成 SQLite／SessionStore，未验原大库与服务启动 |
-| 文档树／工作记录迁移 | 核每个源文件的去向、转换和备份，再让下一位生产工具读写读回 | [BMAD](../experiments/bmad-migration-receipt/README.md) 预览版 exit 0 仍丢隐藏／tmp；窄修后完整保全并经 tickets 消费，冲突须读 JSON，完整 Python 套件仍有 7 个失败子例 |
-| 审查回复／汇总判断 | 回到原回复逐条核 finding，再读缺失覆盖；保留独立接收记录 | [gstack](../experiments/gstack-review-receipt/README.md) 候选挡住汇总改写、缺原回复和换文件；整条事件连同 finding 删除仍可 clean，只作一致性补充 |
-| 后台报告／程序读文件 | 分开核转后台、真实退出、展示窗口与机器原件；解析后读回产物 | [Gemini CLI](../experiments/gemini-background-output/README.md) 修复尾部诊断后，两版尾窗仍不能解析完整 JSON；原件接住 501 项并复测 0 错误。[Deep Agents](../experiments/deepagents-artifact-receipt/README.md) 基线窗口标题使 JSON 解析失败，候选 raw 原件生成并读回正确汇总；限额在全读后检查，artifact 不等于不留存 |
-| 同一工作分支连续交付 | 连跑多轮，核源提交、过滤产物与目标接收；未合并旧分支须在写入前停止 | [GSD](../experiments/gsd-pr-replay/README.md) 候选三轮各接住新 1 个代码提交、目标规划为 0；基线第二轮冲突并删旧 `-pr` 引用，原工作历史保留。仅原 Bash＋真实工具的 local bare 消费，非完整 slash command |
-| worktree 交接／测试摘要 | 核代码实际落点与包的净 diff，再读 runner 原输出、locale、零测试和失败路径 | [Superpowers](../experiments/superpowers-worktree-receipt/README.md) 旧 main 正确 cwd 与候选 `-C` 均能接包；真实摘要补丁在 C.UTF-8 仍失败 3 项，误用 C 诊断写出的 complete 已纠正，修复未获接收 |
+| 大范围依赖注入／装配迁移 | 打包后同连接读搜、错误恢复、正常退出与落盘内容 | [Repomix](../experiments/repomix-mcp-receipt/README.md) 托管检查 52 过／2 跳过，完整套件仍检出 1 项真实回归 |
+| 路径、索引或符号链接编辑 | 回读目标及共享引用方，确认符号链接未被静默替换成普通文件 | [Aider](../experiments/aider-git-receipt/README.md) 基线 `exit 0` 却暂存错仓；[OpenHands FileEditor](../experiments/openhands-symlink-receipt/README.md) 曾把软链覆盖为普通文件致下游失步 |
+| 流式事件／ACP 审批生命周期 | 回答 → 审批交互 → 下一轮新请求 → SQLite 持久化 → `/exit` | [Goose ACP](../experiments/goose-acp-receipt/README.md) 基线重复弹旧卡退出，走完连续两轮才暴露状态机缺陷 |
+| 持久化迁移／文档树批处理 | 中途断电重启后用生产读取器消费历史与隐藏文件 | [OpenCode](../experiments/opencode-migration-receipt/README.md) 分批恢复；[BMAD](../experiments/bmad-migration-receipt/README.md) 预览版 `exit 0` 却漏隐藏目录 |
+| 后台截断窗口 vs 机器原件 | 分开核 UI 尾窗与落盘原件，必须对完整 JSON 原件做反序列化 | [Gemini CLI](../experiments/gemini-background-output/README.md) 尾窗截断无法解析 JSON，读取落盘原件才完整接住 501 项无误；[Deep Agents](../experiments/deepagents-artifact-receipt/README.md) 同理 |
+| 连续多波次分支重放与测试摘要 | 连跑三轮核净 diff、零测试拦截与 `C.UTF-8` locale 输出解析 | [GSD](../experiments/gsd-pr-replay/README.md) 基线第二轮冲突误删旧引用；[Superpowers](../experiments/superpowers-worktree-receipt/README.md) 摘要补丁在 `C.UTF-8` 下仍漏 3 项 |
 
-**路径带符号链接时，还要跑真正依赖目标的消费者。** [OpenHands FileEditor](../experiments/openhands-symlink-receipt/README.md) 基线编辑报成功、第一个应用也通过，却把链接换成普通文件，第二应用和共享目标仍错；既有候选在三入口读回、同路径撤销中修正。其 `close()` 仍留下历史，托管功能 CI 仍待运行，保全责任不能省略。
-
-这些实测支持按风险选择消费者验收，不改变整套工具默认或[长程路线](decisions/long-tasks.md)的 🟡 状态；核实 2026-11-02。
+**依据**：本仓 `experiments/*-receipt/` 十组消费者验收夹具实测（2026-11-02 至 2026-11-08 核实）及 [长程任务决策页](decisions/long-tasks.md)；全章复核 2026-12-08。

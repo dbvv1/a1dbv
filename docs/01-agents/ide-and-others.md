@@ -2,131 +2,262 @@
 
 ## 30 秒结论
 
-**✅ 保留已能完成任务的入口，缺哪层就补哪层。** 只缺多会话整理，先把原 CLI 放进终端工作台；需要审计划、看 diff 或交互调试，保留有效的 IDE 集成；只关项目窗口，先核现有宿主能否继续；要关闭本机后仍执行，才考虑另一台持续运行的主机或云端，并确认所需工具不依赖本机客户端。
+- **✅ 默认做法**：将**编辑器审阅界面**与**底层 Agent 执行架构（Harness）**解耦选型——已有顺手的 CLI（Codex / Claude Code / OpenCode）时，只缺多会话管理就用 Zed Terminal Threads，需要内联 Diff 审阅就走 **Zed ACP（`v1.31+`）** 或 **VS Code Agent Host（`1.148`）**；需要“独立云环境 + 实时浏览器可视化验证”再按需启用 **Grok Build（原 Cursor）Cloud Agents** 或 **Devin Desktop（原 Windsurf，`v3.15.14+`）**。
+- **⛔ 反模式与撤回条件**：严禁因品牌改名、侧栏花哨功能或“支持 ACP / Worktree / 规格文档”就整套推翻已能稳定验收的工作流；严禁在不知晓 **VS Code Copilot Worktree 默认开启 `Allow all`** 或 **JetBrains 内置集成忽略 `.aiignore`** 的前提下直接跑含敏感配置的任务。迁移后只要在「执行位置、审批拦截、上下文装载、当前树接收」任一环退步，立即退回原 CLI。
 
-**⛔ 不因“后台、worktree、自托管、支持 ACP”就整套迁移。** 先核实际执行主机、必要审批、失败恢复与最终验收；其中一项不满足，就保留原路或缩小委派。
-
-Agent 负责在目标入口完成同一任务并交回改动、检查与未完成项；人核实际文件状态、必要权限和可体验结果。换面板不能补足缺失的运行环境，也不自动保留原 CLI 的全部能力。
-
-## 当前最高水平
-
-**近期领先机制是持久宿主、可运行环境和可接收的工作状态，而不是统一赢家。** VS Code [8-26 Agent Host](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)把会话生命周期移出单个窗口；Cursor [7-30 工程复盘](https://cursor.com/blog/cloud-agent-environment)先简化启动和长期进程，再接浏览验证。Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp)独立展示跨 harness 整理与上下文接续。
-
-| 主要选择 | 近期领先替代与反例 | 本仓决定 |
+| 你当前的核心缺口 | 2026-12 默认组合 | 关键边界与撤回条件 |
 |---|---|---|
-| 原 CLI、IDE 原生还是 ACP | Zed 分离整理层；Spotify 跨 harness 工作台；Thoughtworks 保留 IDE 监督的采用观察 | 只缺整理不换 harness；需要编辑器监督才试集成，逐项验能力对等 |
-| 本地窗口、持久宿主还是云端 | VS Code Agent Host；Cursor 运行环境；独立 Monzo 任务环境 | 先区分关窗口与关主机；必要工具仍依赖客户端时保留该客户端 |
-| 并行副本与权限怎样组合 | VS Code 分聊天、worktree、权限与 sandbox；Copilot worktree 有自动批准边界 | 隔离代码与授权分开验；不能为并行便利丢掉任务要求的人工门禁 |
-| 怎样减少确认而不失控 | Kiro 本地命令隔离与云端限制；作者 headless 修复后恢复受阻的反例 | 先核实际覆盖和正常／恢复路径；不靠全局跳过批准修集成问题 |
-| 接续聊天还是回退实现 | ACP 协商恢复能力；Kiro rewind／checkpoint；Zed 不同历史路径 | 迁移前验内容与文件，不把侧栏条目当完整接续 |
-| 何时接收与合入 | Cursor 可运行演示；Shopify River 当前 head、人工接管及撤回 | 接最终树和原验收；证据过期或已有人接管就停止对应自动动作 |
-| 规格流程与中文入口值不值得换 | Kiro 规格修订；既有跨地区资格与权限核查 | 只为具体需求／能力缺口试用；中文入口同题最优与整体迁移收益仍未覆盖 |
+| 保留原生 CLI 能力与计费，仅补多会话并排与结构化 Diff 审阅 | **Zed `v1.31+`**（Terminal Threads 或 `agent_servers` ACP 接入） | ACP 历史加载与工具审批卡取决于双端协商（先测拒绝与取消）；Zed Skills 不向外部 ACP 进程生效 |
+| 关掉单个编辑器窗口后会话不断，或跨 DevContainer / SSH 续跑 | **VS Code `1.148` Agent Host** + `@github/copilot` CLI `v1.0.121`（或 Claude/Codex 宿主） | Worktree 模式须手工收紧默认 `Allow all`；关宿主机仍会中断本地 Agent Host 及窗口扩展贡献工具 |
+| 需要预置全栈环境、内嵌持久态浏览器点选 DOM 或远程异步出 PR | **Grok Build**（`.cursor/environment.json`）或 **Devin Desktop `v3.15.14+`**（Browser tab + Devin Bots） | Grok Build 自托管 Runtime 推理仍在云端（非全离线）；指定云 build 时锁定旧环境快照，改配置后须重建 |
 
-Anthropic [9-23 真实 Chrome 复盘](https://claude.dev/blog/how-we-made-claude-ai-faster/)提示 headless 检查可能漏掉真实客户端变化；需要这类反馈时先补观察。详细证据与负结果见[P86研究](../research/2026-10-12-community-source-records.md#p86ide入口从功能清单到执行与接收)。
+**依据**：各 IDE 官方架构博客、ACP v1 规范、发行日志与本仓 [P86 证据记录](../research/2026-10-12-community-source-records.md#p86ide入口从功能清单到执行与接收)；核实 **2026-12-08**。
 
-## 迁移前验四件事
+<a id="当前最高水平"></a>
 
-1. **执行在哪里**：关闭项目窗口、退出应用、断开客户端和关闭主机分别会怎样；构建、浏览器、私网与设备是否仍可达。
-2. **审批怎样生效**：核目标 harness、工作区和组织策略；既验正常修改，也验出错后的诊断与获准恢复。
-3. **接续什么状态**：聊天内容、代码分支、未提交文件和外部动作分别确认；多个会话是否正在改同一份代码。
-4. **接收什么结果**：看实际 diff、未跟踪文件、当前 head 的检查及真实体验；Agent 的完成自报只作线索。
+## 当前最高水平：四层解耦与可接收的工作状态
 
-同一任务小范围试换即可复用既有检查；必要能力缺失就退回原路，获准修复后再验。
+**2026 年下半年 IDE 演进的最大增量不是“谁家的聊天框更好看”，而是编辑器 UI、持久会话宿主、Agent Harness 循环与隔离运行环境四层彻底解耦。** VS Code [8-26 Agent Host 架构](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)通过 AHP 协议把会话移出单窗口扩展进程；Zed 与 JetBrains Junie 全面拥抱开放 [Agent Client Protocol（ACP）](https://agentclientprotocol.com/protocol/v1/session-setup)；Grok Build（原 Cursor）[7-30 云环境复盘](https://cursor.com/blog/cloud-agent-environment)与 Anthropic [9-23 真实 Chrome 性能复盘](https://claude.dev/blog/how-we-made-claude-ai-faster/)则证明把真实客户端渲染与长进程管理做成确定性底座，远比堆砌提示词有效；Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp) 更展示了企业内部跨多种 Harness 的统一会话编排。
 
-<a id="cursor"></a>
+```mermaid
+flowchart TB
+  UI["1. 编辑器交互与审阅层: Zed UI / VS Code 窗口 / JetBrains Air / Devin Desktop"] -->|"ACP (stdio JSON-RPC) 或 AHP 状态同步"| Host["2. 会话宿主与路由层: Zed ACP Client / VS Code Agent Host 守护进程"]
+  Host -->|"独立进程生命周期与自有认证"| Harness["3. Agent Harness 循环层: Claude Code / Codex CLI / OpenCode / Copilot SDK / Junie"]
+  Harness -->|"受控工具调用与环境探针"| Env["4. 执行与验证环境层: 本地 Worktree + OS 沙盒 / DevContainer / 云端 VM + 真实浏览器"]
+```
 
-## Grok Build（原 Cursor）
+| 架构决策点 | 2026-12 领先参照与真实反例 | 本仓工程裁决 |
+|---|---|---|
+| 原生 CLI、Terminal 托管还是 ACP 协议接入 | Zed 区分 Terminal Threads 与 External Agents；部分早期客户端存在 ACP 审批卡漏弹（`#62788`） | 只缺窗口整理先用 Terminal Threads（100% 保原 CLI 行为）；需逐块审 Diff 再接 ACP 并实测审批阻断 |
+| 关窗口续跑 vs 关本机续跑 | VS Code `1.129`–`1.148` Agent Host（支持防休眠与 SSH/DevContainer）；Grok Build / Monzo 独立云任务环境 | 只关项目窗口选本地持久 Agent Host；合盖关机必须推进选云端或远端 SSH 宿主，并剥离窗口端依赖工具 |
+| 并行 Worktree 与权限如何叠加 | VS Code Copilot Worktree 会话默认 `Allow all`；同树多聊天／fork 不隔离落盘文件 | **代码隔离与权限放行必须拆开核验**；严禁为了并行开树顺带把人工安全门禁一并豁免 |
+| 规格驱动（Spec-Driven）与跨表面回退 | AWS Kiro `1.x` 统一 `.kiro/hooks/*.json`，但 IDE checkpoint 不跟踪 bash/MCP 改动且云会话无逐改审批 | 规格文档仅在跨多步对齐契约时启用；回退一律以 Git 暂存／提交树为准，不轻信 IDE 侧栏撤回按钮 |
 
-**🧪 需要独立执行环境与实时运行反馈时再启用 Cloud Agents，不为侧栏或品牌更名盲目迁移。** SpaceX 收购后 Cursor 已更名为 **Grok Build**（`cursor.com` 仍作为入口保留），2026 年 11–12 月关键进展如下：
-- **OpenAI 供模恢复并扩至 Astra（2026-12-02）**：OpenAI 曾计划于 11-12 终止供模并作临时顺延，最终于 **2026-12-02** 与 SpaceX 签署[新供模协议](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)，保留 OpenAI 模型接入并向更多开发者与企业开放 **`gpt-6.2-astra`**。
-- **Live Apps 与 Grok Voice（2026-11-05/06）**：[11 月更新](https://cursor.com/changelog)支持由 Cloud Agent 一键脚手架、建 Postgres、挂组织 SSO 并托管发布内部工具，同时上线基于 Grok Voice 的双向实时语音督导（开启 Privacy Mode 时零数据留存）。
-- **CLI 安全与沙箱收紧**：[近期发行说明](https://cursor.com/docs/release-notes)将 Linux 登录凭据迁入系统 Keyring（Windows 可设 `CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`）、强制校核安装包 SHA-256、默认禁止同用户进程附加 CLI 调试器（需显式 `CURSOR_AGENT_ALLOW_PROCESS_INSPECTION=1`），并在 Linux 沙箱支持 `"privateTmp": true` 隔离每工作区 `/tmp` 及 `CURSOR_LOGIN_SHELL=0` 跳过登录脚本污染 `PATH`。
+**依据**：[VS Code Agent Host 架构](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)、[Cursor 云环境复盘](https://cursor.com/blog/cloud-agent-environment)、[Spotify Xirp](https://portal.spotify.com/blog/introducing-xirp)、[Anthropic Chrome 复盘](https://claude.dev/blog/how-we-made-claude-ai-faster/)；核实 2026-12-08。
 
-### 远程执行与自托管边界
+<a id="迁移前验四件事"></a>
 
-- **按执行缺口迁移**：[Navan 客户案例](https://cursor.com/pt-BR/blog/navan)从依赖桌面常开转向自托管执行；[Monzo Chip](https://monzo.com/blog/building-agent-chip) 同样围绕独立任务环境、受控访问与工程师接收建设入口。
-- **自托管的数据边界**：[运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)仅将 checkout 与工具执行放到自有硬件，agent loop 与推理仍在云端，不满足“全部数据不出域”要求。
-- **机器池运维成本**：My Machines 与 Team Pools 需自行承担在线率、镜像与重置维护；托管环境够用时不自建机器池。
+## 迁移前验四件事（跨宿主四项对等性实测清单）
 
-**依据**：[OpenAI × SpaceX 12-02 协议更新](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)、[Cursor Changelog](https://cursor.com/changelog)、[Cursor Release Notes](https://cursor.com/docs/release-notes)（2026-12-05 核实）；运行位置文档、Navan 与 Monzo 复盘（2026-10-22 核实）。
+把日常工作从已验证 CLI 迁入任何 IDE 面板、ACP 宿主或云工作台前，**用同一个带负例的小真实任务逐项跑完下方四项对等性测试，任一不达标即退回**：
 
-## Devin Desktop（合并原 Windsurf）
-
-**🧪 需要“本地编辑器 + 多会话自主推进 + 内嵌浏览器核验”合一时可评估 Devin Desktop（`v3.15.14+`），已有稳定 CLI 工作流不必迁入。**
-
-- **产品线合并**：Cognition 已将原 Windsurf IDE 整合进 [Devin Desktop](https://docs.devin.ai/desktop/changelog)（`v3.14`–`v3.15.14`，2026-11 至 12-03），统一承载 Devin Cloud、**Devin Local**、多工作树 Cascade Agent 与 Agent Command Center 多标签页。
-- **Devin Bots 与内嵌浏览器门禁**：`v3.14`（11-17）上线按结果目标跨会话持续执行的 **Devin Bots**；`v3.15.14`（11-25）新增持久 Cookie 与 DOM 选区发送的内置 **Browser tab**，并于 12-02 支持团队管理员按域名白名单限制预览与访问范围；Devin Local 跨工作区挂载外部 git worktree 需经显式审批。
-
-**依据**：[Devin Desktop Changelog](https://docs.devin.ai/desktop/changelog)（2026-12-05 核实）。
-
-## JetBrains（IntelliJ / Rider / PyCharm…）
-
-**🧪 需要 IDE 语义、调试和审查时先保留现有工程入口，分清 AI Chat 集成、ACP 与独立插件。**
-
-- **接入路径差异**：[Claude Agent](https://www.jetbrains.com/help/ai-assistant/claude-agent.html) 与独立 Claude Code Beta 插件分属不同路径；[ACP 文档](https://www.jetbrains.com/help/ai-assistant/acp.html)仍列 WSL 不支持，其他入口按各自契约核对。
-- **自动上下文与 `.aiignore`**：当前 [Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html) 与 Claude 集成默认只传当前文件与选区（非全部打开文件），且均不遵循 `.aiignore`；依赖 `.aiignore` 隔离敏感文件时勿直接迁入。
-- **运行时与引擎工程**：认证与命令边界见[既有接入核查](../research/2026-10-12-community-source-records.md#jetbrains同名-agent-不等于原-cli-环境)；C#／Unity 项目沿用已能编译验证的 IDE，详见 [Unity 条件起点](../../domains/game-dev/unity/README.md#一页纸推荐2026-12)。
-
-**依据**： JetBrains AI Assistant／ACP 官方文档； 路径与数据边界核查；核实 2026-10-22。
-
-## VS Code + GitHub Copilot（CLI / App / VS Code）
-
-**✅ 已有 VS Code 工作流可先保留；是否用 Copilot、Claude 或 Codex 另核 harness 与有效策略。**
-
-- **跨窗口与主机条件**：[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) 支持跨窗口接续，但本地模式仍要求应用和主机运行，客户端贡献的工具会随断开失效。
-- **Worktree 默认审批风险**：[审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确 Copilot harness 的 Worktree sessions 默认启用 Allow all；需人工门禁的任务勿直接选用，sandbox 也不覆盖全部工具。
-- **多会话同树冲突**：[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许同一工作树开多个聊天，fork 对话也不自动隔离代码；并行修改前须先核分支与工作树。
-
-<a id="copilot接入与治理边界"></a>
-
-### Copilot CLI（`v1.0.121`）与治理边界
-
-- **独立终端 Agent 与交互入口**：旧 `gh copilot` 扩展已退役，独立包 `@github/copilot`（截至 2026-12-04 达 **`v1.0.121`**，需 Node.js 22+）与云端 Coding Agent 共用同一套 harness 并内置 GitHub MCP；11–12 月新增 `/code`（在 VS Code 打开当前会话）、统一 `/settings` 搜索面板与托管仓库默认开启的 `tgrep` `/index`。
-- **多模型选择器与 AI Credits 计费**：内置模型覆盖 **Claude Fable 5.2、GPT-6.2 Astra、GPT-6.1 Terra、Gemini 4 Hydrogen**，统一按 GitHub AI Credits（`$0.01/credit`，Pro `$10/月` 含 1,500 credits）扣减；其内部组合 Copilot Fusion 在 [Terminal-Bench 4.1](https://www.tbench.ai/) 录得 `71.2%`。
-- **沙箱网络与子进程控制**：`v1.0.109`–`v1.0.121` 支持按 IPv4/IPv6 CIDR 配置主机允许／拒绝列表、`sandbox.userPolicy.network.extraCaCertificates` 信任企业 TLS 代理证书、`features.browserUse` 禁用内置浏览器操控，以及一键阻断派生子进程的开关。
-- **资格、落盘与回退边界**：Free、BYOK 与企业托管资格不同（见[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围)）；VS Code [Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下编辑直接落盘，pending／Keep 仅为审阅标记，checkpoint 不撤销外部副作用。
-
-**依据**：`@github/copilot` npm 发行记录（`v1.0.121`，2026-12-04）、[Terminal-Bench 4.1](https://www.tbench.ai/)（2026-12-05 核实）；VS Code Agent Host、审批与代码审阅文档（2026-10-22 核实）。
-
-## Kiro（AWS）
-
-**🧪 规格有助于跨步骤保留决定时采用，不把三份文档当目标。**
-
-- **规格同步**：原生需求／设计／任务及 Sync Files 在实现出现新约束后仍须回核代码与检查；额外文档不改变决定时退回短说明（见[规格修订核查](../research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界)）。
-- **云会话门禁**：[云会话](https://kiro.dev/docs/cloud-sessions/)由服务端克隆仓库、不上传本地副本，但当前不支持 Supervised 或逐修改批准；需人工逐改确认时保留本地路径。
-- **本地沙箱范围**：[10-14 工程说明](https://kiro.dev/blog/local-sandboxing/)与[沙箱契约](https://kiro.dev/docs/sandbox/)仅覆盖 shell 子进程（stdio MCP 需另启包装，内建文件工具与远程 MCP 不在列），状态显示 Unavailable 时无隔离。
-- **rewind 与 checkpoint**：[能力表](https://kiro.dev/docs/checkpoints/)中 IDE 提供 checkpoint（回文件与上下文，不跟踪 bash／MCP 改动且可能覆盖后续人工编辑），CLI 提供 rewind（仅分叉对话，checkpoint 为 v2 实验项），Web／Mobile 均不支持；异步任务另须预演故障恢复（参见[headless 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
-
-**依据**： Kiro 云会话、沙箱与 checkpoints 文档（10-21 更新）； 9 月 headless 实验； 门禁与回退边界；核实 2026-10-22。
+| 对等性维度 | 必做实测动作与探测方法 | 常见隐性退化（命中即判不合格） |
+|---|---|---|
+| **1. 执行位置与断连存续** | 启动一个 60 秒测试命令，依次测试：① 关闭当前项目窗口；② 退出 IDE 主程序；③ 断开内网／本机休眠 | 误把本地 Agent Host 或 Remote Control 当云端托管（关机即停）；或关窗口后客户端扩展注册的自定义工具直接报 `tool not found` |
+| **2. 有效审批与自动放行暗门** | 让 Agent 尝试一次受控越界动作（如修改锁定配置、`mv` 文件或发起未授权外联），观察是否准确弹出审批卡或按退出码 `2` 硬阻断 | 迁入 VS Code Copilot Worktree 后静默变成 `Allow all`；Kiro 云会话无逐改 Supervised 模式；ACP 客户端漏渲染审批请求致会话假死 |
+| **3. 指令、忽略规则与 MCP 装载** | 在 `AGENTS.md` 放一条独特口令、在 `.aiignore`／`.gitignore` 放一个哨兵假敏感文件，让 Agent 自报已读规则并尝试检索目录 | JetBrains 内置 Codex／Claude 集成无视 `.aiignore` 读取敏感文件；Zed Skills 未传入外部 ACP 进程，或 Zed 与原生 CLI 双重转发同一 MCP 造成工具重名冲突 |
+| **4. 落盘语义、回退与结果接收** | 让 Agent 连续改两处文件并调一次 bash 生成产物，点面板的 Revert／Undo，再用 `git status --ignored` 与当前 HEAD 门禁复核 | VS Code 编辑早已直接落盘（Pending 只是 UI 标记）；IDE checkpoint 撤回了源文件却留下 bash 生成的脏产物与外部副作用；[Shopify River](https://shopify.engineering/river-vulnerability-remediation) 式 rebase 后旧 HEAD 绿灯未作废 |
 
 <a id="zed"></a>
 
-## Zed（`v1.31.0`）
+## Zed（`v1.31+`）与 ACP（Agent Client Protocol）完整接入契约
 
-**🧪 只缺会话整理，先试 Terminal Threads；需要结构化编辑／审查才试 ACP（截至 2026-12-02 稳定版 `v1.31.0`，GitHub `96.4k` stars）。**
+**🧪 只缺多终端会话排布先用 [Terminal Threads](https://zed.dev/docs/ai/terminal-threads)；需要编辑器内多文件 multibuffer 逐块审阅补丁且保留自有 Agent 订阅／API 时，采用 Zed `v1.31.0+`（2026-12-02 发布，`96.4k`★）的 ACP 外部 Agent 架构。**
 
-- **Terminal Threads**：[终端线程](https://zed.dev/docs/ai/terminal-threads)仅由 Zed 整理窗口，认证、模型、工具和指令仍归原 CLI；关闭线程不进 Zed Thread History，需按原 CLI 方式恢复。
-- **ACP 协商与审批**：[ACP v1 会话规范](https://agentclientprotocol.com/protocol/v1/session-setup)中历史加载为可选能力，[权限调用](https://agentclientprotocol.com/protocol/v1/tool-calls)亦依赖客户端实现（如 [#62788](https://github.com/zed-industries/zed/issues/62788) 在 1.15.0／macOS 12.3 报告审批卡缺失仍 Open）；接入后须先在测试任务跑通审批、取消与继续。
-- **历史落盘分路**：native-agent 退出落盘与 Terminal Threads 的 CLI 历史互不互通，详见[采用与维护链](../research/2026-10-12-community-source-records.md#p82独立层的采用与维护责任)。
+### 1. 编辑器 UI 与外部 Agent 进程解耦边界
 
-**依据**： Zed 文档与 ACP v1 规范； Zed #62788； 整理层与协议边界；核实 2026-10-22。
+根据 [Zed External Agents 官方契约](https://zed.dev/docs/ai/external-agents)与 [ACP v1 规范](https://agentclientprotocol.com/protocol/v1/session-setup)（`v1.5.0` 起已废弃旧 ACP 扩展包，统一转向内置 **ACP Registry** 与 `agent_servers` 自定义进程）：
+- **归属外部 Agent Harness 进程（Zed 不接管、不加收费用）**：模型与供应商路由、登录态／订阅扣额（如 ChatGPT Plus/Pro 登录、Claude 订阅、OpenCode Go 额度）、以及原生 `AGENTS.md`／`CLAUDE.md` 与原生 Agent Skills。
+- **不跨 ACP 边界生效的 Zed 本地项**：Zed Agent Profiles 与 Zed Skills **不会**注入外部 ACP 线程；Terminal Threads 关闭后也不进 Zed Thread History，须按原 CLI `resume` 恢复。
+- **MCP 转发与权限双重门**：Zed 配置的 MCP 服务器可通过 ACP 转发给外部 Agent，同时外部 Agent 也会读取自身原生 MCP 配置——若工具缺失或重复出现，需双端同时核查；工具审批由 ACP [`tool-calls` 权限协商](https://agentclientprotocol.com/protocol/v1/tool-calls)与原生权限共同决定（历史版本如 [#62788](https://github.com/zed-industries/zed/issues/62788) 曾报告特定系统下审批卡未渲染，首次接入务必跑一次拦截自检，并用命令面板 `dev: open acp logs` 查看双向 JSON-RPC 报文）。
+
+| 接入模式（Zed `v1.31+`） | 认证与计费归属 | 原生 `AGENTS.md` / Skills | 结构化 multibuffer Diff 审阅 | 历史落盘与恢复方式 |
+|---|---|---|---|---|
+| **Terminal Threads** | 100% 原 CLI 自管 | 100% 原 CLI 原生加载 | 无（纯终端交互流） | 不进 Zed Thread History，回原 CLI `--resume` |
+| **ACP External Agents** | 外部 Agent 子进程自管 | 外部 Agent 原生加载（Zed Skills 不生效） | ✅ 原生编辑器 Diff 审阅与行级拒绝 | 视外部 Agent 是否实现 ACP 历史可选能力及导入归档 |
+| **Zed Native Agent** | Zed 托管计划或 BYOK | 读取 Zed Rules / Zed Skills | ✅ 原生编辑器 Diff 审阅 | 退出落盘至 Zed 本地 Thread History |
+
+### 2. `~/.config/zed/settings.json` 完整 ACP 接入配置
+
+除了一键从 ACP Registry 安装 Claude Agent、Codex CLI、Gemini CLI、Copilot 外，可在 `~/.config/zed/settings.json` 的 `agent_servers` 下精确声明自定义或固定参数的 ACP 进程（涵盖 OpenCode、JetBrains Junie CLI 及内网自定义 Harness）：
+
+```json
+{
+  "agent_servers": {
+    "opencode-local": {
+      "type": "custom",
+      "command": "opencode",
+      "args": ["acp"],
+      "env": {
+        "OPENCODE_CONFIG_DIR": "./.opencode"
+      }
+    },
+    "junie-acp": {
+      "type": "custom",
+      "command": "junie",
+      "args": ["--acp", "true"],
+      "env": {}
+    },
+    "enterprise-harness": {
+      "type": "custom",
+      "command": "node",
+      "args": ["./tools/acp-bridge/index.mjs", "--acp", "--strict-approvals"],
+      "env": {
+        "LOG_LEVEL": "warn"
+      }
+    }
+  }
+}
+```
+
+**依据**：[Zed ACP Client](https://zed.dev/acp/editor/zed)、[Zed External Agents 文档](https://zed.dev/docs/ai/external-agents)、[Zed All Settings 参考](https://zed.dev/docs/reference/all-settings)、[ACP v1 规范](https://agentclientprotocol.com/protocol/v1/session-setup)及 [#62788](https://github.com/zed-industries/zed/issues/62788)；核实 2026-12-08。
+
+## VS Code（`1.148` Agent Host）+ GitHub Copilot CLI（`v1.0.121`）
+
+**✅ 已有 VS Code 工程可利用 Agent Host 获得跨窗口持久会话，但启用并行 Worktree 前必须先锁死审批与分支隔离。**
+
+### 1. Agent Host 持久进程架构与 Worktree 三大权限陷阱
+
+- **Agent Host（`1.129` 引入，`1.138`–`1.148` 扩展至远端）**：[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) 将 Copilot（基于 Copilot SDK）、Claude（基于 Claude Agent SDK）与 Codex 运行在独立于单窗口 Extension Host 的守护进程中，编辑器窗口通过 MIT 开源的 **Agent Host Protocol（AHP）** 订阅状态流；`1.138`/`1.139` 支持将宿主跑在 Dev Container、SSH、Tunnel 与 WSL 内；**`1.148`（2026-12-02）**将响应首字延迟追平旧架构 5% 以内，并新增 `sessions.keepAwakeWhileWorking`（默认外接电源时阻止关窗口后的系统空闲休眠，任务结束后释放）。**边界**：本地模式下退出整个 VS Code 应用或宿主机断电仍会终止运行，且依赖原前端窗口注册的扩展工具会随窗口关闭掉线。
+- **陷阱一：Worktree 会话默认 `Allow all`**：[官方审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确记载，Copilot Harness 在新建 [Worktree 会话](https://code.visualstudio.com/docs/agents/run/worktrees)中**默认启用 `Allow all` 自动放行**，且内置 sandbox 不覆盖全部工具——必须包含人工门禁的高风险仓库切勿直接以默认配置放跑。
+- **陷阱二：同树多会话与直接落盘**：[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许在同一工作目录开多条聊天（fork 对话亦不自动建新分支），并发写入会互相踩踏；同时 [Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下的编辑**直接写入磁盘真实文件**，界面上的 `Pending`／`Keep` 只是审阅标记，点撤回亦无法回滚已执行的终端命令或外部 API 副作用。
+
+<a id="copilot接入与治理边界"></a>
+
+### 2. Copilot CLI（`v1.0.121`）沙箱网络与多模型治理
+
+旧 `gh copilot` 扩展已彻底退役，由独立包 `@github/copilot`（截至 2026-12-04 稳定版 **`v1.0.121`**，需 Node.js 22+）与云端 Coding Agent 共用同一 Harness（内置 GitHub MCP、`/code` 一键拉起 VS Code 当前会话、统一 `/settings` 与托管仓默认开启的 `tgrep` `/index`）：
+- **模型矩阵与 AI Credits**：内置支持 **Claude Fable 5.2、GPT-6.2 Astra、GPT-6.1 Terra、Gemini 4 Hydrogen**，按 GitHub AI Credits（`$0.01/credit`，Pro `$10/月` 含 1,500 credits）统一扣减；内部编排模式 Copilot Fusion 在 [Terminal-Bench 4.1](https://www.tbench.ai/) 录得 `71.2%`。
+- **企业网络 CIDR 与子进程封锁（`v1.0.109`–`v1.0.121`）**：支持基于微软 MXC 的跨平台 OS 本地沙箱（企业托管策略可强制锁死），可按 IPv4/IPv6 CIDR 配置出网允许／拒绝列表、信任企业 TLS 代理根证书并关闭内置浏览器操控：
+
+```json
+{
+  "sessions.keepAwakeWhileWorking": "externalPower",
+  "features": {
+    "browserUse": false
+  },
+  "sandbox": {
+    "enabled": true,
+    "blockChildProcesses": true,
+    "userPolicy": {
+      "network": {
+        "allowCidrs": ["10.20.0.0/16"],
+        "denyCidrs": ["169.254.169.254/32", "10.0.0.0/8"],
+        "extraCaCertificates": ["/etc/ssl/certs/corp-proxy-root-ca.pem"]
+      }
+    }
+  }
+}
+```
+
+**依据**：[VS Code Worktrees（12-02）](https://code.visualstudio.com/docs/agents/run/worktrees)、[VS Code 1.148 发行动态（12-02）](https://visualstudiomagazine.com/blogs/release-radar/2026/12/vs-code-1-148-speeds-up-agent-chat-and-expands-remote-workflows.aspx)、[Agent Host 与 AHP 剖析](https://dev.to/gabrielanhaia/vs-code-can-now-run-claude-and-codex-in-a-separate-agent-host-what-that-process-does-fod)、`@github/copilot` `v1.0.121` 发行记录与 [Terminal-Bench 4.1](https://www.tbench.ai/)；核实 2026-12-08。
+
+<a id="cursor"></a>
+
+## Grok Build（原 Cursor，2026-11-30 更名）
+
+**🧪 需要“云端独立全栈容器 + 浏览器可视化自验”时启用 Cloud Agents，不为品牌更名或语音侧栏盲目切换主力工具。**
+
+- **SpaceX 整合更名与 OpenAI `gpt-6.2-astra` 供模恢复**：继 2026 年 8 月完成收购后，SpaceX 于 **2026-11-30** 将 Cursor 正式更名为 **Grok Build**（含桌面 IDE 与内置原 Agent Harness 的终端产品 **Grok Build TUI**，`cursor.com` 仍保留跳转兼容，套餐 Free 至 Ultra `$200/月`，第三方模型按 API 目录价另计）。OpenAI 曾拟于 11-12 断供，最终于 **2026-12-02** 与 SpaceX 签署[新供模协议](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)，不仅保留既有接入，还向开发者与企业开放了 **`gpt-6.2-astra`**。
+- **云端环境契约（`.cursor/environment.json`）与浏览器验证回路**：其云端底座围绕“一键拉起长进程 + 真实浏览器截图与交互验证”构建（11 月新增一键建 Postgres + 组织 SSO 托管内部工具的 Live Apps 及 Privacy Mode 零留存的 Grok Voice 实时语音督导）。**高频排障盲区**：自 10-19 环境变更起，无预设环境的新任务读取仓库已提交的 `.cursor/environment.json`；但**一旦任务指定了既有 build ID，将严格沿用该 build 冻结的旧快照配置**，修改仓库内的 `environment.json` 不会生效，必须显式触发新环境构建：
+
+```json
+{
+  "install": "npm ci && npx playwright install --with-deps chromium",
+  "start": "npm run dev -- --host 127.0.0.1 --port 3000",
+  "ports": [3000],
+  "terminals": [
+    { "name": "dev-server", "command": "npm run dev -- --host 127.0.0.1 --port 3000" }
+  ],
+  "sandbox": {
+    "privateTmp": true
+  }
+}
+```
+
+- **自托管 Runtime 数据边界与本机 CLI 加固**：[Self-Hosted Runtime](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)（如 [Navan](https://cursor.com/pt-BR/blog/navan) 采用模式）仅将代码检出与工具执行留在自有机器池，**Agent 循环编排与模型推理仍在云端**，不能满足“代码片段零出域”的绝密合规要求（机器池还需承担镜像重置运维）。本地 CLI 近期已将 Linux 凭据迁入系统 Keyring（Windows 可设 `CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`）、强校安装包 SHA-256、默认阻断同用户 `ptrace` 进程调试附加（需显式 `CURSOR_AGENT_ALLOW_PROCESS_INSPECTION=1`），并支持 Linux 沙箱 `"privateTmp": true` 与 `CURSOR_LOGIN_SHELL=0` 防登录脚本污染 `PATH`。
+
+**依据**：[OpenAI × SpaceX 12-02 协议公告](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)、[Cursor → Grok Build 变更核查（12-06/07）](https://nimbalyst.com/blog/cursor-is-now-grok-build/)、[Cursor Changelog](https://cursor.com/changelog)、[Release Notes](https://cursor.com/docs/release-notes)及 [自托管运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)；核实 2026-12-08。
+
+## Devin Desktop（合并原 Windsurf，`v3.15.14+`）
+
+**🧪 需要“本地编辑器 + 多工作树异步面板 + 带持久登录态的内嵌浏览器 DOM 选区投递”一体化体验时评估 Devin Desktop；纯终端重度用户无需迁入。**
+
+- **Windsurf 并入与双模工作台**：Cognition 已将原 Windsurf IDE 彻底整合为 **[Devin Desktop](https://docs.devin.ai/desktop/changelog)**（2026-11 至 12-03 推进至 `v3.14`–`v3.15.14`，套餐 Free / Pro `$20/月` 起），在同一 Agent Command Center 看板内统一调度 **Devin Local**、**Devin Cloud** 与多工作树 Cascade Agent（注：其使用自有 Harness，不直接运行原生 Claude Code 或 Codex 循环）。
+- **Devin Bots 与受控 Browser Tab**：`v3.14`（11-17）引入跨会话持续追踪结果目标的 **Devin Bots**；`v3.15.14`（11-25）内置支持持久 Cookie 与一键截取 DOM 选区发给 Agent 的 **Browser tab**，并于 12-02 补齐企业管理员**预览与访问域名白名单**策略；Devin Local 跨工作区挂载外部 Git Worktree 强制要求人工显式批准。
+
+**依据**：[Devin Desktop Changelog](https://docs.devin.ai/desktop/changelog)（2026-12-05 核实）。
+
+<a id="jetbrainsintellij--rider--pycharm"></a>
+
+## JetBrains（IntelliJ / Rider / PyCharm…）+ Air / Junie / ACP
+
+**🧪 重度依赖 C#／Java／Kotlin 强语义重构、断点调试与 Unity／Unreal 引擎联调的工程，保留 JetBrains IDE 主场，但必须分清 Air（Junie）、AI Chat 内置集成与 ACP 三条截然不同的数据边界：**
+
+1. **Junie Legacy 退役与全新内置 Air 工作台（重要迁移节点）**：JetBrains Marketplace 已正式公告，独立 **Junie Legacy 插件将于 `2027-01-07` 在 2026.2／2026.3 上停止运行**，全面迁入 2026.3 默认内置的多 Agent 工具窗口 **Air**（[Junie Marketplace 迁移公告](https://plugins.jetbrains.com/plugin/26104-junie-the-ai-coding-agent-by-jetbrains/)）。仓库内 `.junie/` 规范与账号计划原样继承；Air 支持跨多 Worktree 并行跑多个 Junie 会话（每会话独立展示变更与成本，并可利用 IDE 原生静态检查做行级批注返修），且为前沿模型默认开启 **Eco mode**（高阶模型写计划、廉价模型跑构建；复杂跨模块任务若构建阶段频繁走偏，建议手动关闭 Eco mode）。
+2. **Junie CLI 的双向 ACP 能力与 WSL 补齐**：[Junie CLI（2026-11-27 文档）](https://junie.jetbrains.com/docs/junie-cli-acp.html)现支持作为标准 ACP Server 接入外部编辑器，同项目打开 JetBrains IDE 时还可在会话中执行 `/ide` 检查并调用 IDE 编译器与检查器诊断：
+
+```bash
+# 以 ACP 协议启动 Junie CLI 并验证当前版本与 IDE 桥接状态
+junie --version
+junie --acp true
+```
+
+`263.2144.30`（11-18）已补齐 **Junie ACP 对 WSL 项目的支持**，而通用 [AI Assistant ACP 客户端文档](https://www.jetbrains.com/help/ai-assistant/acp.html)中的其他外部 Agent 在 WSL 下仍列不支持，混用前须单测。
+3. **致命数据边界：内置 Codex／Claude 集成忽略 `.aiignore`**：当前 AI Assistant 内置的 [Codex](https://www.jetbrains.com/help/ai-assistant/codex-agent.html) 与 [Claude Agent](https://www.jetbrains.com/help/ai-assistant/claude-agent.html) 集成默认仅自动附带当前活动文件与选区，且**二者均不遵循 `.aiignore` 过滤规则**——依靠 `.aiignore` 隔离密钥或专有代码的仓库切勿直接混用，应改走受控 CLI 或外层沙盒。Unity／C# 编译验证路线详见 [Unity 领域入口](../../domains/game-dev/unity/README.md#一页纸推荐2026-12)。
+
+**依据**：[Junie for ACP Clients（11-27）](https://junie.jetbrains.com/docs/junie-cli-acp.html)、[Junie → Air 迁移说明（11-18）](https://plugins.jetbrains.com/plugin/26104-junie-the-ai-coding-agent-by-jetbrains/)、JetBrains AI Assistant Codex／Claude／ACP 官方文档；核实 2026-12-08。
+
+## AWS Kiro（`1.x` Spec-Driven Hooks 与沙箱边界）
+
+**🧪 仅当跨步骤特性确实受益于「需求 → 设计 → 任务列表」显式同步与事件触发护栏时采用 Kiro，不把凑齐三份 Markdown 规格当成交付目标。**
+
+- **IDE `1.x` 与 CLI V3 统一的 `.kiro/hooks/*.json`（v1 Schema）**：Kiro `1.0+` 废弃了旧 `.kiro.hook` 表单格式，改为跨 IDE／CLI／Kiro Crew 通用的独立 JSON 文件（支持项目级 `.kiro/hooks/*.json` 与全局 `~/.kiro/hooks/*.json` 并行触发）。其中 `PreToolUse`、`UserPromptSubmit` 与 **`PreTaskExec`（规格子任务启动前）**三类 PascalCase 触发器支持**命令退出码 `2` 硬阻断**（其余非零退出码仅记为运行错误而不拦截）：
+
+```json
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "block-env-and-verify-spec-task",
+      "trigger": "PreToolUse",
+      "matcher": "write|edit|bash",
+      "action": {
+        "type": "command",
+        "command": "python3 ./scripts/kiro_pre_tool_guard.py"
+      }
+    },
+    {
+      "name": "typecheck-after-ts-save",
+      "trigger": "PostFileSave",
+      "matcher": "\\.(ts|tsx)$",
+      "action": {
+        "type": "command",
+        "command": "npx tsc --noEmit"
+      }
+    }
+  ]
+}
+```
+
+配套 `scripts/kiro_pre_tool_guard.py` 通过读取 `stdin` 会话上下文并以退出码 `2` 拦截 `.env` 或锁定规格目录篡改：
+
+```python
+#!/usr/bin/env python3
+import json, sys
+
+payload = json.load(sys.stdin)
+raw_str = json.dumps(payload)
+if ".env" in raw_str or "tests/locked/" in raw_str:
+  sys.stderr.write("Blocked by Kiro v1 PreToolUse policy: protected target.\n")
+  raise SystemExit(2)  # Exit code 2 enforces hard block in Kiro 1.x
+```
+
+- **必须看清的三条隔离与回退短板**：① [本地沙箱契约](https://kiro.dev/docs/sandbox/)仅包裹 **shell 子进程**（stdio MCP 需另配包装，**内建文件读写工具与远程 MCP 完全在沙箱外**，且状态栏显示 `Unavailable` 时为零隔离）；② [云会话](https://kiro.dev/docs/cloud-sessions/)由服务端直接克隆远端仓库，**不支持 Supervised 逐改人工批准**；③ [Checkpoints 能力表](https://kiro.dev/docs/checkpoints/)中 IDE checkpoint 不追踪 bash／MCP 写入且会覆盖后续人工手改，CLI `rewind` 仅分叉聊天记录（Web／Mobile 均无），异步 CI 故障恢复须完全依赖 Git（参见 [headless CI 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
+
+**依据**：[Kiro Hooks v1 官方文档（11-15 更新）](https://kiro.dev/docs/hooks/)、[What's New in 1.0 Hooks](https://kiro.dev/docs/ide/whats-new-v1/hooks/)、[Local Sandboxing](https://kiro.dev/blog/local-sandboxing/)、[Cloud Sessions](https://kiro.dev/docs/cloud-sessions/)、[Checkpoints](https://kiro.dev/docs/checkpoints/)；核实 2026-12-08。
 
 ## 国内工具（面向中文开发者）
 
-🧪 **先按地区、账号和必要功能核资格，再比较续费价与额度。** 免费额度、试用和首期优惠不代表持续工作成本；不满足目标功能或额度需求时，撤回仅凭低标价的选择。具体订阅边界与来源见[来源与未决范围](../research/2026-10-12-community-source-records.md#国内工具订阅入口与持续成本)。
+**🧪 先核所在地区账号资格、续费实价与只读／沙箱契约真实性，不被首月促销价或同名模式误导；国内高性价比主力替代路线仍是「Claude Code / OpenCode 等成熟 Harness + 国产模型 Coding Plan API」（详见 [02 §4](../02-models-and-cost.md#4-国内-coding-plan)）。**
 
-| 入口 | 先核什么 | 不满足时怎么办 |
+| 入口 | 动手前必核边界 | 不满足时的退路 |
 |---|---|---|
-| Trae、Qoder／通义灵码、Kimi Code | 地区、账号类型、存量／新套餐及实际 Code 权益；资格和续费回[原核查](../research/2026-10-12-community-source-records.md#国内工具订阅入口与持续成本)及[02](../02-models-and-cost.md#4-国内-coding-plan) | 不把同名、相同 Credits 或首月价当跨区等价；先保留已有合格入口 |
-| CodeBuddy | CN IDE 的 Ask／Plan、插件 Craft 和 CLI `plan` 分开核；CLI 计划模式不保证只读 | 需要只读规划时选确实符合边界的模式，见[原契约核查](../research/2026-10-12-community-source-records.md#codebuddy入口与计划权限) |
-| Qwen Code | 自选服务商、工具协议及维护成本 | 回[开源 Agent](open-source-agents.md)比较，不因免费或同模型就换入口 |
-
-> 国内另一条常见路线是：**Claude Code / OpenCode 这类 harness + 国产模型的 Coding Plan**（GLM、Kimi、MiniMax 等提供与 Anthropic 兼容的接口）。见 [02 模型与成本](../02-models-and-cost.md#4-国内-coding-plan)。
-
-## 接收与长期维护
-
-**把“可演示”接到当前代码上。** [Shopify River](https://shopify.engineering/river-vulnerability-remediation)（2026-09-02）在 rebase 后作废旧 head 绿灯、遇人工接管即交回维护者，并撤回前提不成立的补丁。迁移入口时保留原任务的测试、真实使用路径与后续二改要求，综合适配、等待、人工复核与返工决定去留；新入口未补足缺口或维护负担抵消收益即撤回。
+| Trae、Qoder／通义灵码、Kimi Code | 国内外版本账号隔离、新老套餐实际前沿模型配额及超额降级策略（见[订阅核查](../research/2026-10-12-community-source-records.md#国内工具订阅入口与持续成本)） | 不将相同 Credits 面值跨区折算；保留已有能跑通验收的 CLI |
+| CodeBuddy | 区分 CN IDE 的 Ask／Plan、插件 Craft 与 CLI `plan`——**其实测 CLI `plan` 模式并不保证系统级只读**（[契约核查](../research/2026-10-12-community-source-records.md#codebuddy入口与计划权限)） | 需严格只读调查时用受 OS 沙盒保护的只读工作树 |
+| Qwen Code | 开源 Apache-2.0 多端入口，`auto skills` 与 `Agent Teams` 默认关闭需显式开启 | 详细配置与 SDK 边界回 [开源 Agent 深页](open-source-agents.md) 横评 |
 
 ## 来源
 
-本页决定性原文、作者、时间、读取范围和被排除的评测，集中见[P86证据记录](../research/2026-10-12-community-source-records.md#p86ide入口从功能清单到执行与接收)。套餐、模型与一般工作流分别回[02](../02-models-and-cost.md)、[01总览](README.md)和[20](../20-codex-long-horizon.md)，避免在入口页维护第二份名单。
+- 综合证据链与排除项：[本仓 P86 IDE 执行与接收证据记录](../research/2026-10-12-community-source-records.md#p86ide入口从功能清单到执行与接收)、[Shopify River 生产修复复盘](https://shopify.engineering/river-vulnerability-remediation)
+- 各宿主一手文档：[Zed External Agents](https://zed.dev/docs/ai/external-agents) · [ACP v1 规范](https://agentclientprotocol.com/protocol/v1/session-setup) · [VS Code Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) & [Worktrees](https://code.visualstudio.com/docs/agents/run/worktrees) · [OpenAI × SpaceX Cursor/Grok Build 协议](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/) · [Devin Desktop Changelog](https://docs.devin.ai/desktop/changelog) · [Junie ACP](https://junie.jetbrains.com/docs/junie-cli-acp.html) · [Kiro Hooks v1](https://kiro.dev/docs/hooks/)
