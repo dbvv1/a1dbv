@@ -718,63 +718,90 @@ if __name__ == "__main__":
 | **4. 三层明度构图与 `4:1:2` 布光** | 全屏五颜六色，战斗中第一眼找不到敌人和掩体 | 背景、地面与交互角色饱和度处于同一量级 | 地面与远景饱和度压低 `30%–45%` 并叠加大气散射退晕；角色与交互物保留高对比轮廓光（主光 : 补光 : 轮廓光 ≈ `4 : 1 : 2`） |
 | **5. 锁曝光标尺 + 色调映射预筛** | 转视角忽明忽暗，高光惨白断层或全屏蒙灰纱 | 自动曝光漂移，或切换 `AgX`／`Khronos PBR Neutral` 后未压低环境漫射 | 调光期锁死固定曝光，并用同机位 `P5` 黑电平与 `RMS` 对比度脚本门禁拦截发灰（见上节实测） |
 
-### 可直接接入资产入库流水线的反照率去光与 PBR 明度合法化脚本
+### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-当使用 AI 生成地表、墙面或道具漫反射贴图时，先用下方 `delight_and_legalize_albedo.py` 剥离大尺度烘焙阴阳面并钳制物理反照率区间，再送入法线／粗糙度派生环节：
+**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅适用于单一均质材质的无缝平铺地表／墙面／岩石 AI 生成漫反射贴图**（剥离文生图附带的单侧斜射假阴影）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应中性灰 `sRGB 34..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
 ```python
 #!/usr/bin/env python3
-"""delight_and_legalize_albedo.py —— 剥离 AI 贴图烘焙假阴阳面并强制对齐 PBR 非金属物理反照率区间。"""
+"""delight_and_legalize_albedo.py —— 线性光空间保色度匀光与 PBR 非金属反照率亮度合法化（仅限单材质平铺贴图）。"""
 import json
 import sys
 from PIL import Image, ImageFilter
 
 
-def delight_albedo(in_path: str, out_path: str, srgb_min: int = 34, srgb_max: int = 216) -> dict:
+def _srgb_to_lin(c: int) -> float:
+    v = c / 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _lin_to_srgb(v: float) -> int:
+    v = max(0.0, min(1.0, v))
+    s = 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1.0 / 2.4)) - 0.055
+    return int(round(max(0.0, min(255.0, s * 255.0))))
+
+
+_LUT_LIN = [_srgb_to_lin(i) for i in range(256)]
+
+
+def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
     img = Image.open(in_path).convert("RGB")
-    # 用大核高斯模糊提取烘焙在图里的低频假光照包络，做除法匀光保留中高频材质肌理
     low_freq = img.filter(ImageFilter.GaussianBlur(radius=max(16, min(img.size) // 16)))
     src_px = img.load()
     lf_px = low_freq.load()
     w, h = img.size
 
-    lum_sum = 0.0
-    for px_y in range(h):
-        for px_x in range(w):
-            r, g, b = lf_px[px_x, px_y]
-            lum_sum += 0.2126 * r + 0.7152 * g + 0.0722 * b
-    mean_lum = max(1.0, lum_sum / (w * h))
+    lf_y = [[0.0] * w for _ in range(h)]
+    y_sum = 0.0
+    for py in range(h):
+        for px in range(w):
+            lr, lg, lb = lf_px[px, py]
+            yv = 0.2126 * _LUT_LIN[lr] + 0.7152 * _LUT_LIN[lg] + 0.0722 * _LUT_LIN[lb]
+            lf_y[py][px] = yv
+            y_sum += yv
+    mean_y = max(1e-4, y_sum / (w * h))
 
     out = Image.new("RGB", (w, h))
     out_px = out.load()
     clamped_dark = 0
     clamped_bright = 0
 
-    for y in range(h):
-        for x in range(w):
-            sr, sg, sb = src_px[x, y]
-            lr, lg, lb = lf_px[x, y]
-            local_lum = max(24.0, 0.2126 * lr + 0.7152 * lg + 0.0722 * lb)
-            gain = (mean_lum / local_lum) ** 0.65  # 0.65 指数去光：消除重阴影同时保留固有色深浅
-            nr = int(round(sr * gain))
-            ng = int(round(sg * gain))
-            nb = int(round(sb * gain))
-            if min(nr, ng, nb) < srgb_min:
+    for py in range(h):
+        for px in range(w):
+            sr, sg, sb = src_px[px, py]
+            rl, gl, bl = _LUT_LIN[sr], _LUT_LIN[sg], _LUT_LIN[sb]
+            local_env = max(0.008, lf_y[py][px])
+            gain = max(0.55, min(1.85, (mean_y / local_env) ** 0.65))
+            rl, gl, bl = rl * gain, gl * gain, bl * gain
+
+            # 按线性亮度 Y 等比缩放而非逐通道硬截断，确保高饱和固有色色相零偏移（如纯红保持 RGB(255,0,0)）
+            y_cur = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
+            if y_cur < y_min:
                 clamped_dark += 1
-            if max(nr, ng, nb) > srgb_max:
+                if y_cur > 1e-6:
+                    s = y_min / y_cur
+                    rl, gl, bl = rl * s, gl * s, bl * s
+                else:
+                    rl = gl = bl = y_min
+            elif y_cur > y_max:
                 clamped_bright += 1
-            out_px[x, y] = (
-                max(srgb_min, min(srgb_max, nr)),
-                max(srgb_min, min(srgb_max, ng)),
-                max(srgb_min, min(srgb_max, nb)),
-            )
+                s = y_max / y_cur
+                rl, gl, bl = rl * s, gl * s, bl * s
+
+            peak_ch = max(rl, gl, bl)
+            if peak_ch > 1.0:
+                y_t = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
+                t = max(0.0, min(1.0, (1.0 - y_t) / max(1e-6, peak_ch - y_t)))
+                rl, gl, bl = y_t + t * (rl - y_t), y_t + t * (gl - y_t), y_t + t * (bl - y_t)
+
+            out_px[px, py] = (_lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl))
 
     out.save(out_path)
     total = w * h
     return {
         "input": in_path,
         "output": out_path,
-        "mean_srgb_luma_before": round(mean_lum, 2),
+        "mean_linear_luma_before": round(mean_y, 4),
         "dark_clamped_ratio": round(clamped_dark / total, 4),
         "bright_clamped_ratio": round(clamped_bright / total, 4),
     }
@@ -782,7 +809,7 @@ def delight_albedo(in_path: str, out_path: str, srgb_min: int = 34, srgb_max: in
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        print("Usage: python3 delight_and_legalize_albedo.py <raw_ai_albedo.png> <clean_pbr_albedo.png>", file=sys.stderr)
+        print("Usage: python3 delight_and_legalize_albedo.py <raw_tile_albedo.png> <clean_pbr_albedo.png>", file=sys.stderr)
         sys.exit(2)
     res = delight_albedo(sys.argv[1], sys.argv[2])
     print(json.dumps(res, ensure_ascii=False, indent=2))

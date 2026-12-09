@@ -853,6 +853,9 @@ sample_moves = {
 
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
     errors: list[str] = []
+    # 构建有向硬直压制图：任何「命中帧差 >= 下一招起手帧 且 击退 < 1.0m」的自然衔接或命中取消边均记入图中
+    stunlock_adj: dict[str, list[tuple[str, int]]] = {k: [] for k in moves}
+
     for name, m in moves.items():
         total = m["total_frames"]
         startup = m["startup_frames"]
@@ -870,7 +873,7 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         rem_recovery = total - a0
         on_hit_adv = m["hitstun_inflicted_frames"] - rem_recovery
         if on_hit_adv >= startup and m.get("pushback_meters", 0.0) < 1.0:
-            errors.append(f"{name}: 自循环帧差 +{on_hit_adv}f >= 起手 {startup}f 且击退不足 1m，构成单招无限硬直锁死")
+            stunlock_adj[name].append((name, on_hit_adv))
 
         for c in m.get("cancels", []):
             target = c["target"]
@@ -878,8 +881,25 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                 c_start = c["window"][0]
                 effective_adv = m["hitstun_inflicted_frames"] - max(0, c_start - a0)
                 nxt = moves[target]
-                if effective_adv >= nxt["startup_frames"] and target == name and m.get("pushback_meters", 0.0) < 1.0:
-                    errors.append(f"{name}->{target}: 取消帧差 +{effective_adv}f 形成零博弈无限连死")
+                if effective_adv >= nxt["startup_frames"] and m.get("pushback_meters", 0.0) < 1.0:
+                    stunlock_adj[name].append((target, effective_adv))
+
+    # 有向环路搜索（覆盖 A->A 单招自锁与 A->B->...->A 跨招式交替取消无限硬直环）
+    reported_cycles: set[tuple[str, ...]] = set()
+    for start in moves:
+        stack: list[tuple[str, list[str]]] = [(start, [start])]
+        while stack:
+            curr, path = stack.pop()
+            for nxt, adv in stunlock_adj.get(curr, []):
+                if nxt == start:
+                    min_idx = min(range(len(path)), key=lambda i: path[i])
+                    canon = tuple(path[min_idx:] + path[:min_idx])
+                    if canon not in reported_cycles:
+                        reported_cycles.add(canon)
+                        cycle_str = " -> ".join([*canon, canon[0]])
+                        errors.append(f"无限硬直锁死环路: {cycle_str} (末段帧差 +{adv}f >= 下一招起手且单步击退 < 1.0m)")
+                elif nxt not in path:
+                    stack.append((nxt, [*path, nxt]))
     return errors
 
 

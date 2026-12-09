@@ -518,6 +518,12 @@ flowchart LR
   UE --> GATE
 ```
 
+**Wwise `2026.1.3+` MCP 到引擎发声的四步闭环验收清单**（「未验证」：本仓无头 Linux 门禁未安装商业 Wwise Authoring 2026.1.3+ 桌面端与 UE 5.8 Wwise 插件，音频工作站接入时须按以下四步实跑核验）：
+1. 启动本机 Wwise Authoring 并开启 WAAPI／MCP 监听后，探测 `http://127.0.0.1:8099/mcp` 工具列表返回非空且工程处于已加载态；
+2. 通过 MCP 创建含 4 个微变体样本的 `Random Container`（启用 `Shuffle` 无放回模式与 Pitch Randomizer `±150 cents`）及对应 `Play_Footstep_Surface` Event；
+3. 生成目标平台 SoundBank，离线校验导出的 `SoundbanksInfo.json` 中该 Event GUID、媒体 `.wem` 引用完整且 `ffmpeg ebur128` 真峰值 `<= -1.0 dBTP`；
+4. 在引擎测试关卡调用 `PostEvent("Play_Footstep_Surface")` 并抓取 Profiler Capture Log，确认连续 8 次触发无 Error 且无相邻重复样本。
+
 ### 二、消灭「机关枪复读感」与「切歌撕裂感」的运行时核心实现
 
 无论使用中间件还是原生 WebAudio，以下三条听觉物理约束决定了玩家听到的是「精致反馈」还是「噪音轰炸」：
@@ -529,20 +535,38 @@ flowchart LR
 下面是一套零外部依赖、可直接用于 Web 游戏或作为引擎音频控制器参考的 TypeScript 实现：
 
 ```typescript
-// interactive_audio_director.ts —— 三层禁连抽复合拟音 + 小节节拍量化分轨配乐 + 瞬态侧链让位控制器
+// interactive_audio_director.ts —— Fisher-Yates 无放回洗牌袋三层拟音 + 同步起播节拍量化分轨配乐 + 瞬态侧链让位
 export type SurfaceKind = "concrete" | "metal" | "dirt";
 export type CombatMusicState = "explore" | "alert" | "combat";
 
-class NonRepeatingBag {
-  private lastIdx = -1;
+// 严格无放回洗牌袋：容量 N 的样本池每轮必须播完所有 N 个变体才重新洗牌，且跨轮次边界绝不连撞同一索引
+export class FisherYatesShuffleBag {
+  private deck: number[] = [];
+  private lastPicked = -1;
+  private lastCount = 0;
+
   pickIndex(count: number): number {
     if (count <= 1) return 0;
-    let idx = Math.floor(Math.random() * count);
-    if (idx === this.lastIdx) {
-      idx = (idx + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    if (count !== this.lastCount) {
+      this.deck = [];
+      this.lastPicked = -1;
+      this.lastCount = count;
     }
-    this.lastIdx = idx;
-    return idx;
+    if (this.deck.length === 0) {
+      this.deck = Array.from({ length: count }, (_, i) => i);
+      for (let i = count - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+      }
+      if (this.deck[this.deck.length - 1] === this.lastPicked) {
+        const swapIdx = Math.floor(Math.random() * (count - 1));
+        const top = this.deck.length - 1;
+        [this.deck[top], this.deck[swapIdx]] = [this.deck[swapIdx], this.deck[top]];
+      }
+    }
+    const picked = this.deck.pop()!;
+    this.lastPicked = picked;
+    return picked;
   }
 }
 
@@ -551,9 +575,10 @@ export class InteractiveAudioDirector {
   private readonly musicBus: GainNode;
   private readonly sfxBus: GainNode;
   private readonly stemGains: Record<"pad" | "perc" | "lead", GainNode>;
-  private readonly bags = new Map<string, NonRepeatingBag>();
+  private readonly bags = new Map<string, FisherYatesShuffleBag>();
   private readonly bpm: number;
-  private musicStartTime = 0;
+  private musicStartTime: number | null = null;
+  private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
   private lastThreatAtSec = -999;
 
@@ -576,7 +601,25 @@ export class InteractiveAudioDirector {
     for (const g of Object.values(this.stemGains)) g.connect(this.musicBus);
   }
 
-  // 三层复合拟音：0ms 瞬态 Click + 材质 Body + 空间 Tail，带禁连抽与 ±1.5 半音随机音高
+  // 同采样起点同步启动三轨循环分轨，为后续节拍量化推子切换建立真实相位零点 musicStartTime
+  startMusicStems(stems: Record<"pad" | "perc" | "lead", AudioBuffer>): void {
+    for (const old of this.activeStems) {
+      try { old.stop(); } catch { /* ignore already stopped */ }
+    }
+    this.activeStems = [];
+    const startAt = this.ctx.currentTime + 0.04;
+    this.musicStartTime = startAt;
+    for (const key of ["pad", "perc", "lead"] as const) {
+      const src = this.ctx.createBufferSource();
+      src.buffer = stems[key];
+      src.loop = true;
+      src.connect(this.stemGains[key]);
+      src.start(startAt);
+      this.activeStems.push(src);
+    }
+  }
+
+  // 三层复合拟音：0ms 瞬态 Click + 材质 Body + 空间 Tail，带无放回洗牌袋与 ±1.5 半音随机音高
   playLayeredImpact(
     transientPool: AudioBuffer[],
     bodyBySurface: Record<SurfaceKind, AudioBuffer[]>,
@@ -595,7 +638,7 @@ export class InteractiveAudioDirector {
       if (!layer.pool.length) continue;
       let bag = this.bags.get(layer.key);
       if (!bag) {
-        bag = new NonRepeatingBag();
+        bag = new FisherYatesShuffleBag();
         this.bags.set(layer.key, bag);
       }
       const buf = layer.pool[bag.pickIndex(layer.pool.length)];
@@ -624,8 +667,9 @@ export class InteractiveAudioDirector {
     g.exponentialRampToValueAtTime(1.0, now + attackSec + releaseSec);
   }
 
-  // 非对称威胁迟滞 + 下一拍量化平滑推子切换，杜绝进脱战临界点配乐抽搐
+  // 非对称威胁迟滞 + 基于真实分轨起播时钟 musicStartTime 的下一拍量化平滑推子切换
   updateCombatIntensity(threatScore: number): void {
+    if (this.musicStartTime === null) return;
     const now = this.ctx.currentTime;
     if (threatScore >= 0.6) this.lastThreatAtSec = now;
     const nextState: CombatMusicState =

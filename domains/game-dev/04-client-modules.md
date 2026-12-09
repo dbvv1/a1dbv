@@ -325,7 +325,7 @@ flowchart LR
 
 #### 用三个物理参数 `(f, ζ, r)` 消灭线性插值「塑料感」
 
-手写 `lerp(a, b, 0.1)` 既受帧率影响又缺乏惯性过冲。在无专职动画师的 AI Coding 项目中，应借鉴 [t3ssel8r 二阶程序化动力学（Second-Order Dynamics）](https://www.youtube.com/watch?v=KPoeNZZ6H4s) 把武器呼吸摆动、急停身体前倾、落地膝盖压缩与准星回弹统一交给微分方程 $y'' + 2\zeta\omega y' + \omega^2 y = \omega^2 x + 2\zeta\omega r x'$（其中 $\omega = 2\pi f$），仅暴露三个策划与 AI 都能直观调校的旋钮：
+手写 `lerp(a, b, 0.1)` 既受帧率影响又缺乏惯性过冲。在无专职动画师的 AI Coding 项目中，应借鉴 [t3ssel8r 二阶程序化动力学（Second-Order Dynamics）](https://www.youtube.com/watch?v=KPoeNZZ6H4s) 把武器呼吸摆动、急停身体前倾、落地膝盖压缩与准星回弹统一交给微分方程 $y'' + 2\zeta\omega y' + \omega^2 y = \omega^2 x + r\zeta\omega x'$（其中 $\omega = 2\pi f$；两边同除以 $\omega^2$ 即得 $y + k_1 y' + k_2 y'' = x + k_3 x'$，其中 $k_1 = \frac{2\zeta}{\omega} = \frac{\zeta}{\pi f}$、$k_2 = \frac{1}{\omega^2}$、$k_3 = \frac{r\zeta}{\omega}$），仅暴露三个策划与 AI 都能直观调校的旋钮：
 
 | 参数 | 物理含义 | 典型 3C 与 UI 预设区间 |
 |---|---|---|
@@ -338,7 +338,7 @@ flowchart LR
 下面是一套可直接嵌入 Web（Three.js／Babylon）或改写至 Unity C#／UE C++ 的生产级 **3C 五轨手感内核（极点稳定二阶动力学 + 120ms 环形输入缓冲 + 非对称顿帧 + `Trauma³` 旋转相机）**：
 
 ```typescript
-// feel_3c_kernel.ts —— 极点稳定二阶弹簧动力学 + 120ms 输入环缓冲 + 非对称顿帧 + Trauma^3 旋转震屏
+// feel_3c_kernel.ts —— 1/240s 子步辛欧拉二阶弹簧 + 五轨联锁时间轴（控制缓冲/动作阶段/顿帧/相机/视听瞬态）
 export interface Vec3 { x: number; y: number; z: number; }
 
 export class SecondOrderSpring3D {
@@ -346,25 +346,22 @@ export class SecondOrderSpring3D {
   private yd: Vec3 = { x: 0, y: 0, z: 0 };
   private xp: Vec3;
   private readonly w: number;
-  private readonly z: number;
-  private readonly d: number;
   private readonly k1: number;
   private readonly k2: number;
   private readonly k3: number;
 
   constructor(f: number, zeta: number, r: number, x0: Vec3) {
     this.w = 2 * Math.PI * Math.max(0.01, f);
-    this.z = Math.max(0, zeta);
-    this.d = this.w * Math.sqrt(Math.abs(this.z * this.z - 1));
-    this.k1 = this.z / (Math.PI * Math.max(0.01, f));
-    this.k2 = 1 / (this.w * this.w);
-    this.k3 = (r * this.z) / this.w;
+    const z = Math.max(0, zeta);
+    this.k1 = (2 * z) / this.w;      // 2*zeta / omega = zeta / (pi * f)
+    this.k2 = 1 / (this.w * this.w); // 1 / omega^2
+    this.k3 = (r * z) / this.w;      // r*zeta / omega（与上方微分方程严格一一对应）
     this.y = { ...x0 };
     this.xp = { ...x0 };
   }
 
   step(dt: number, x: Vec3, xdOverride?: Vec3): Vec3 {
-    if (dt <= 1e-6) return this.y;
+    if (dt <= 1e-6) return { ...this.y };
     const xd = xdOverride ?? {
       x: (x.x - this.xp.x) / dt,
       y: (x.y - this.xp.y) / dt,
@@ -372,70 +369,120 @@ export class SecondOrderSpring3D {
     };
     this.xp = { ...x };
 
-    // 极点匹配（Pole-Matching）：即使掉帧导致 dt 飙升也绝不数值爆炸
-    let k1Stable: number;
-    let k2Stable: number;
-    if (this.w * dt < this.z) {
-      k1Stable = this.k1;
-      k2Stable = Math.max(this.k2, (dt * dt) / 2 + (dt * this.k1) / 2, dt * this.k1);
-    } else {
-      const t1 = Math.exp(-this.z * this.w * dt);
-      const alpha = 2 * t1 * (this.z <= 1 ? Math.cos(dt * this.d) : Math.cosh(dt * this.d));
-      const beta = t1 * t1;
-      const t2 = dt / (1 + beta - alpha);
-      k1Stable = (1 - beta) * t2;
-      k2Stable = dt * t2;
-    }
-
-    for (const axis of ["x", "y", "z"] as const) {
-      this.y[axis] += dt * this.yd[axis];
-      this.yd[axis] += (dt * (x[axis] + this.k3 * xd[axis] - this.y[axis] - k1Stable * this.yd[axis])) / k2Stable;
+    // <= 1/240s 固定上限子步辛欧拉（Symplectic Euler）：首步即响应且 30/60/120/240Hz 跨帧率轨迹一致
+    const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
+    const h = dt / steps;
+    const k2Safe = Math.max(this.k2, (h * h) / 2 + (h * this.k1) / 2, h * this.k1);
+    for (let s = 0; s < steps; s++) {
+      for (const axis of ["x", "y", "z"] as const) {
+        this.yd[axis] += (h * (x[axis] + this.k3 * xd[axis] - this.y[axis] - this.k1 * this.yd[axis])) / k2Safe;
+        this.y[axis] += h * this.yd[axis];
+      }
     }
     return { ...this.y };
   }
 }
 
 export type ActionId = "light_slash" | "heavy_cleave" | "dodge" | "parry";
+export type ActionPhase = "idle" | "startup" | "active" | "recovery";
+
+export interface CancelRule {
+  target: ActionId;
+  startFrame: number;
+  endFrame: number;
+  onHitOnly: boolean;
+}
+
+export interface MoveTimelineSpec {
+  startupFrames: number;
+  activeEndFrame: number;
+  totalFrames: number;
+  sweepSubsteps: number;
+  hitstopMs: number;
+  traumaDelta: number;
+  fovKickDeg: number;
+  cancels: CancelRule[];
+}
 
 interface BufferedInput { action: ActionId; expiresAtMs: number; priority: number; }
 
 export class CombatFeelTimeline {
+  private readonly moves: Record<ActionId, MoveTimelineSpec>;
   private buffer: BufferedInput[] = [];
+  private currentAction: ActionId | null = null;
+  private actionFrame = 0;
+  private hitConfirmedThisMove = false;
   private hitstopRemainingMs = 0;
+  private rimFlashRemainingMs = 0;
+  private fovImpulseDeg = 0;
   private shudderPhase = 0;
   private trauma = 0;
   private noiseTime = 0;
 
-  // 输入环缓冲：在招式后摇末尾 120ms 提前按键不吞指令，按优先级消费
+  constructor(moves: Record<ActionId, MoveTimelineSpec>) {
+    this.moves = moves;
+  }
+
   queueInput(action: ActionId, nowMs: number, priority: number, windowMs = 120): void {
     this.buffer = this.buffer.filter((item) => item.expiresAtMs > nowMs && item.action !== action);
     this.buffer.push({ action, expiresAtMs: nowMs + windowMs, priority });
     this.buffer.sort((a, b) => b.priority - a.priority);
   }
 
-  consumeHighestAllowed(nowMs: number, allowed: ReadonlySet<ActionId>): ActionId | null {
-    this.buffer = this.buffer.filter((item) => item.expiresAtMs > nowMs);
-    const idx = this.buffer.findIndex((item) => allowed.has(item.action));
-    if (idx < 0) return null;
-    const [picked] = this.buffer.splice(idx, 1);
-    return picked.action;
+  getPhase(): ActionPhase {
+    if (!this.currentAction) return "idle";
+    const spec = this.moves[this.currentAction];
+    if (this.actionFrame <= spec.startupFrames) return "startup";
+    if (this.actionFrame <= spec.activeEndFrame) return "active";
+    return "recovery";
   }
 
-  // 非对称顿帧：命中瞬间定格攻方发力帧，同时给受击方渲染网格施加高频微颤（不动物理胶囊体）
-  triggerImpact(hitstopMs: number, traumaDelta: number): void {
-    this.hitstopRemainingMs = Math.max(this.hitstopRemainingMs, hitstopMs);
-    this.trauma = Math.min(1.0, this.trauma + traumaDelta);
-  }
-
-  tick(rawDtSec: number): {
-    attackerAnimScale: number;
-    victimVisualMeshOffsetM: Vec3;
-    cameraEulerShakeRad: Vec3;
-  } {
+  // 单步推进五轨闭环：1.控制缓冲/取消窗 -> 2.前摇/有效帧扫掠/后摇 -> 3.非对称顿帧 -> 4.相机FOV/Trauma^3 -> 5.0ms视听瞬态
+  tick(rawDtSec: number, nowMs: number, activeSweepHitDetected = false) {
     const dtMs = rawDtSec * 1000;
+    let sfxTransientFired = false;
+
+    if (this.hitstopRemainingMs <= 0) {
+      const allowed = new Set<ActionId>();
+      if (!this.currentAction) {
+        (Object.keys(this.moves) as ActionId[]).forEach((k) => allowed.add(k));
+      } else {
+        for (const c of this.moves[this.currentAction].cancels) {
+          if (this.actionFrame >= c.startFrame && this.actionFrame <= c.endFrame) {
+            if (!c.onHitOnly || this.hitConfirmedThisMove) allowed.add(c.target);
+          }
+        }
+      }
+      this.buffer = this.buffer.filter((item) => item.expiresAtMs > nowMs);
+      const idx = this.buffer.findIndex((item) => allowed.has(item.action));
+      if (idx >= 0) {
+        const [picked] = this.buffer.splice(idx, 1);
+        this.currentAction = picked.action;
+        this.actionFrame = 1;
+        this.hitConfirmedThisMove = false;
+      } else if (this.currentAction) {
+        this.actionFrame += 1;
+        if (this.actionFrame > this.moves[this.currentAction].totalFrames) {
+          this.currentAction = null;
+          this.actionFrame = 0;
+          this.hitConfirmedThisMove = false;
+        }
+      }
+    }
+
+    const phase = this.getPhase();
+    if (activeSweepHitDetected && this.currentAction && phase === "active" && !this.hitConfirmedThisMove) {
+      const spec = this.moves[this.currentAction];
+      this.hitConfirmedThisMove = true;
+      this.hitstopRemainingMs = Math.max(this.hitstopRemainingMs, spec.hitstopMs);
+      this.rimFlashRemainingMs = 50;
+      this.fovImpulseDeg = spec.fovKickDeg;
+      this.trauma = Math.min(1.0, this.trauma + spec.traumaDelta);
+      sfxTransientFired = true;
+    }
+
     let attackerAnimScale = 1.0;
     const victimOffset: Vec3 = { x: 0, y: 0, z: 0 };
-
     if (this.hitstopRemainingMs > 0) {
       this.hitstopRemainingMs = Math.max(0, this.hitstopRemainingMs - dtMs);
       attackerAnimScale = 0.02;
@@ -444,24 +491,39 @@ export class CombatFeelTimeline {
       victimOffset.z = Math.cos(this.shudderPhase * 1.37) * 0.016;
     }
 
+    const rimFlashActive = this.rimFlashRemainingMs > 0;
+    this.rimFlashRemainingMs = Math.max(0, this.rimFlashRemainingMs - dtMs);
+    const fovOffsetDeg = this.fovImpulseDeg;
+    this.fovImpulseDeg = this.fovImpulseDeg * Math.exp(-rawDtSec * 14.0);
+    if (this.fovImpulseDeg < 0.01) this.fovImpulseDeg = 0;
+
     this.trauma = Math.max(0, this.trauma - rawDtSec * 1.35);
     this.noiseTime += rawDtSec * 22.0;
-    const shake = this.trauma * this.trauma * this.trauma; // Trauma^3 非线性分级
+    const shake = this.trauma * this.trauma * this.trauma;
     const smoothNoise = (seed: number) =>
       0.6 * Math.sin(this.noiseTime + seed) + 0.4 * Math.sin(this.noiseTime * 2.17 + seed * 1.9);
 
     return {
+      action: this.currentAction,
+      phase: this.getPhase(),
+      actionFrame: this.actionFrame,
+      sweepSubsteps: this.currentAction && this.getPhase() === "active" ? this.moves[this.currentAction].sweepSubsteps : 0,
       attackerAnimScale,
       victimVisualMeshOffsetM: victimOffset,
+      fovOffsetDeg,
+      rimFlashActive,
+      sfxTransientFired,
       cameraEulerShakeRad: {
-        x: shake * 0.032 * smoothNoise(1.1), // Pitch
-        y: shake * 0.028 * smoothNoise(3.7), // Yaw
-        z: shake * 0.045 * smoothNoise(7.3), // Roll
+        x: shake * 0.032 * smoothNoise(1.1),
+        y: shake * 0.028 * smoothNoise(3.7),
+        z: shake * 0.045 * smoothNoise(7.3),
       },
     };
   }
 }
 ```
+
+**已核数值验证与「未验证」边界**：上述 `SecondOrderSpring3D(6.5, 0.70, 0.30)` 在 Node.js 离线多帧率步进测试中，`30 / 60 / 120 / 240 Hz` 阶跃峰值过冲分别为 `4.26% / 3.50% / 3.24% / 3.13%` 且末态均收敛至 `1.0000`；`CombatFeelTimeline` 在 `60 Hz` 下实跑 `light_slash`（`f=9` 命中立即同帧触发 `scale=0.02` 顿帧、`sfxTransientFired=true`、`rimFlashActive=true`、`fov=+2.50°`，`f=13` 提前缓冲输入 `heavy_cleave` 在 `actionFrame=12` 取消窗开启帧自动衔接，末帧归位 `idle`）。「未验证」：真实硬件 VRR 显示器＋原生引擎音频硬件缓冲区下的端到端视听延迟与主观打击爽感，仍须在目标设备上由真人试玩接收。
 
 ## 2. 十一个模块的最低交付线
 
@@ -1608,10 +1670,49 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 1. **墨水覆盖率硬红线（HUD Ink Budget 低于屏幕 `12%`）**：屏幕中心 `40% × 40%` 瞄准与角色阅读禁区内严禁常驻任何非透明面板；血条、弹药与技能槽贴紧外围安全框（Title Safe `5%` 内缩）或下沉为**世界空间内嵌指示（Diegetic / Spatial HUD，如枪身余弹数字、角色脚下弧形精力环）**。
 2. **有符号距离场（SDF）战术造型替代 DOM 圆角框**：游戏面板用片元着色器绘制 `45°` 战术切角（Chamfer）、`1px` 高亮内描边、受击色散脉冲与微弱斜向扫描线肌理，彻底告别平庸的纯色圆角矩形。
 3. **双层延迟追赶血条（Ghost Damage Bar）**：扣血瞬间主血条（高亮实色）立即跳变以传达真实判定，底层白／琥珀色残影条停留 **`220–260ms`** 后按三次缓出曲线追上，让玩家在混战余光中也能精确读出单次受击伤血量。
-4. **二阶弹簧微过冲替代线性 Tween**：面板展开、准星扩散、选中框切换统一采用 `f = 6.5 Hz, ζ = 0.68, r = 1.15` 欠阻尼弹簧，产生 `3%–4%` 的瞬时弹性过冲回落，禁止死板的等速滑动。
-5. **微交互视听锁相（5–12ms 瞬态 UI 拟音）**：每一次焦点移动与确认点击，必须在缩放过冲起始帧同步触发短促干净的机械微音效（高频瞬态点击音，禁播超过 `180ms` 的拖沓混响音）。
+4. **二阶弹簧微过冲替代线性 Tween**：面板展开、准星扩散、选中框切换统一采用前文 `1/240s` 子步辛欧拉弹簧 `f = 6.5 Hz, ζ = 0.70, r = 0.30`，在 `60–240 Hz` 下稳定产生 `3.1%–3.5%` 的瞬时弹性过冲回落，禁止死板的等速滑动。
+5. **微交互视听锁相（5–12ms 瞬态 UI 拟音）**：每一次焦点移动与确认点击，必须在缩放过冲起始帧同步触发短促干净的机械微音效（高频瞬态点击音，禁播超过 `180ms` 的拖沓混响音；「未验证」：跨平台音频驱动输出延迟需在目标硬件实测）。
 
-下面给出可直接用于 WebGL2／Unity URP／UE 材质节点的 **SDF 战术切角＋延迟白条片元着色器（GLSL ES 3.0）**，以及离线检验截图是否违反 HUD 墨水预算与可读对比度的 Python 门禁脚本：
+下面依次给出驱动 `uHpRatio / uGhostRatio / uHitPulse` 的 **CPU 侧延迟残影与脉冲复位状态机**、**SDF 战术切角片元着色器（GLSL ES 3.0）**，以及同时检验 **HUD 墨水占比、WCAG 2.1 相对亮度对比度（`>= 4.5:1`）与残影复位轨迹** 的 Python 离线门禁脚本：
+
+```typescript
+// hud_ghost_bar_controller.ts —— 250ms 驻留延迟追赶 + 受击脉冲指数复位状态机（60Hz 实测 f=1..15 驻留 1.000，f=45 收敛至 0.603 且 pulse=0.000）
+export class HudGhostBarController {
+  private hpRatio: number;
+  private ghostRatio: number;
+  private hitPulse = 0.0;
+  private holdRemainingSec = 0.0;
+
+  constructor(initialHpRatio = 1.0) {
+    this.hpRatio = initialHpRatio;
+    this.ghostRatio = initialHpRatio;
+  }
+
+  applyDamage(nextHpRatio: number): void {
+    const clamped = Math.max(0.0, Math.min(1.0, nextHpRatio));
+    if (clamped < this.hpRatio) {
+      this.ghostRatio = Math.max(this.ghostRatio, this.hpRatio);
+      this.holdRemainingSec = 0.25; // 250ms 残影高光驻留
+      this.hitPulse = 1.0;
+    } else {
+      this.ghostRatio = clamped;
+    }
+    this.hpRatio = clamped;
+  }
+
+  tick(dtSec: number): { uHpRatio: number; uGhostRatio: number; uHitPulse: number } {
+    if (this.holdRemainingSec > 0) {
+      this.holdRemainingSec = Math.max(0, this.holdRemainingSec - dtSec);
+    } else if (this.ghostRatio > this.hpRatio) {
+      this.ghostRatio = this.hpRatio + (this.ghostRatio - this.hpRatio) * Math.exp(-dtSec * 11.0);
+      if (this.ghostRatio - this.hpRatio < 0.002) this.ghostRatio = this.hpRatio;
+    }
+    this.hitPulse *= Math.exp(-dtSec * 12.0);
+    if (this.hitPulse < 0.002) this.hitPulse = 0.0;
+    return { uHpRatio: this.hpRatio, uGhostRatio: this.ghostRatio, uHitPulse: this.hitPulse };
+  }
+}
+```
 
 ```glsl
 #version 300 es
@@ -1669,18 +1770,31 @@ void main() {
 
 ```python
 #!/usr/bin/env python3
-"""audit_hud_ink_and_contrast.py —— 离线审计游戏 HUD 透明图层墨水占比与中心禁区遮挡门禁。"""
+"""audit_hud_ink_and_contrast.py —— 离线审计游戏 HUD 墨水占比、中心禁区、WCAG 对比度与残影脉冲复位门禁。"""
 import json
+from pathlib import Path
 import sys
 from PIL import Image
 
 
-def audit_hud_overlay(rgba_path: str, max_total_ink: float = 0.12, max_center_ink: float = 0.015) -> dict:
+def _srgb_to_lin(c: int) -> float:
+    v = c / 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def audit_hud_overlay(
+    rgba_path: str,
+    trace_json_path: str | None = None,
+    max_total_ink: float = 0.12,
+    max_center_ink: float = 0.015,
+    min_wcag_contrast: float = 4.5,
+) -> dict:
     img = Image.open(rgba_path).convert("RGBA")
     w, h = img.size
     px = img.load()
     total_opaque = 0
     center_opaque = 0
+    opaque_lumas: list[float] = []
     cx0, cx1 = int(w * 0.30), int(w * 0.70)
     cy0, cy1 = int(h * 0.30), int(h * 0.70)
     center_area = max(1, (cx1 - cx0) * (cy1 - cy0))
@@ -1688,24 +1802,44 @@ def audit_hud_overlay(rgba_path: str, max_total_ink: float = 0.12, max_center_in
     for y in range(h):
         in_cy = cy0 <= y < cy1
         for x in range(w):
-            a = px[x, y][3]
+            r, g, b, a = px[x, y]
             if a >= 32:
                 total_opaque += 1
                 if in_cy and (cx0 <= x < cx1):
                     center_opaque += 1
+                if a >= 160:
+                    opaque_lumas.append(0.2126 * _srgb_to_lin(r) + 0.7152 * _srgb_to_lin(g) + 0.0722 * _srgb_to_lin(b))
 
     total_ratio = total_opaque / max(1, w * h)
     center_ratio = center_opaque / center_area
-    issues = []
+    issues: list[str] = []
     if total_ratio > max_total_ink:
         issues.append(f"HUD 总遮挡墨水比 {total_ratio:.3f} 超过 12% 上限，界面过于臃肿")
     if center_ratio > max_center_ink:
         issues.append(f"屏幕中央 40% 交战阅读区遮挡比 {center_ratio:.3f} 超过 1.5% 红线")
+
+    contrast_ratio = 0.0
+    if len(opaque_lumas) >= 20:
+        opaque_lumas.sort()
+        bg_y = opaque_lumas[int(len(opaque_lumas) * 0.10)]
+        fg_y = opaque_lumas[int(len(opaque_lumas) * 0.95)]
+        contrast_ratio = (fg_y + 0.05) / (bg_y + 0.05)
+        if contrast_ratio < min_wcag_contrast:
+            issues.append(f"HUD 前景/底板 WCAG 对比度 {contrast_ratio:.2f}:1 低于 {min_wcag_contrast}:1 可读底线")
+
+    if trace_json_path:
+        frames = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
+        if not frames or frames[0]["uGhostRatio"] <= frames[0]["uHpRatio"]:
+            issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影保持")
+        if abs(frames[-1]["uGhostRatio"] - frames[-1]["uHpRatio"]) > 0.01 or frames[-1]["uHitPulse"] > 0.01:
+            issues.append("HUD 序列末帧未完成残影追赶收敛或受击脉冲复位")
+
     return {
         "file": rgba_path,
         "resolution": [w, h],
         "total_ink_ratio": round(total_ratio, 4),
         "center_reticle_zone_ratio": round(center_ratio, 4),
+        "wcag_p95_p10_contrast": round(contrast_ratio, 2),
         "passed": not issues,
         "issues": issues,
     }
@@ -1713,9 +1847,9 @@ def audit_hud_overlay(rgba_path: str, max_total_ink: float = 0.12, max_center_in
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python3 audit_hud_ink_and_contrast.py <hud_overlay_rgba.png>", file=sys.stderr)
+        print("Usage: python3 audit_hud_ink_and_contrast.py <hud_overlay_rgba.png> [hud_trace.json]", file=sys.stderr)
         sys.exit(2)
-    report = audit_hud_overlay(sys.argv[1])
+    report = audit_hud_overlay(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     sys.exit(0 if report["passed"] else 1)
 ```

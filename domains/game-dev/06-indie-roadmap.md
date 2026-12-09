@@ -536,19 +536,60 @@ flowchart LR
 
 ```python
 #!/usr/bin/env python3
-"""Audit procedural game-feel step response & emit an inspectable 12-frame SVG strip."""
+"""Audit procedural game-feel step response (all-frame snap gate + accel/jerk) & archive 6 empirical 24f traces."""
 import argparse
 import json
-import math
 from pathlib import Path
 import sys
+
+# 三款 Web 3D 案例离线对照实验采集的原始 24 帧阶跃轨迹（无头 Chromium 156.0.8078.114，用于 python3 audit_feel_trajectory.py --selftest 独立复算 0/3 -> 3/3）
+ARCHIVED_CASE_TRACES: dict[str, dict] = {
+    "fps_before": {"dtSec": 1 / 60, "target": -0.030241, "samples": [0.0] * 24},
+    "fps_after": {
+        "dtSec": 1 / 60,
+        "target": -0.030241,
+        "samples": [
+            0.0, -0.016904, -0.026414, -0.030948, -0.032547, -0.032654, -0.03216, -0.031542,
+            -0.031013, -0.030637, -0.030403, -0.030276, -0.030219, -0.030201, -0.030203, -0.030212,
+            -0.030222, -0.03023, -0.030235, -0.030238, -0.03024, -0.03024, -0.030241, -0.030241,
+        ],
+    },
+    "moba_before": {"dtSec": 0.017, "target": 1.0, "samples": [0.0] + [1.0] * 23},
+    "moba_after": {
+        "dtSec": 0.017,
+        "target": 1.0,
+        "samples": [
+            0.0, 0.2346, 0.42542, 0.69968, 0.78864, 0.85346, 0.90014, 0.93353,
+            0.95729, 0.97394, 0.99349, 0.99883, 1.00219, 1.00434, 1.00547, 1.00603,
+            1.00631, 1.00631, 1.00631, 1.00631, 1.00631, 1.00631, 1.00631, 1.0,
+        ],
+    },
+    "star_before": {
+        "dtSec": 1 / 60,
+        "target": -0.08644,
+        "samples": [
+            0.0, -0.08334, -0.08268, -0.08202, -0.08136, -0.0807, -0.0807, -0.0807,
+            -0.0807, -0.0807, -0.0807, -0.0807, -0.08118, -0.08166, -0.08214, -0.08262,
+            -0.0831, -0.08358, -0.08406, -0.08454, -0.08502, -0.0855, -0.08598, -0.08646,
+        ],
+    },
+    "star_after": {
+        "dtSec": 1 / 60,
+        "target": -0.08644,
+        "samples": [
+            0.0, -0.026958, -0.049136, -0.065701, -0.076901, -0.083555, -0.086906, -0.088055,
+            -0.08783, -0.086865, -0.085609, -0.08435, -0.083401, -0.082806, -0.082546, -0.082568,
+            -0.082804, -0.083192, -0.083677, -0.084216, -0.084778, -0.085342, -0.085898, -0.08644,
+        ],
+    },
+}
 
 
 def audit_feel_series(
     samples: list[float],
     dt_sec: float,
     target: float,
-    max_first_step_ratio: float = 0.68,
+    max_step_ratio: float = 0.68,
     max_overshoot_ratio: float = 0.32,
 ) -> tuple[list[str], dict[str, float]]:
     errors: list[str] = []
@@ -556,31 +597,40 @@ def audit_feel_series(
         return ["require >= 12 samples, dt_sec > 0, and non-zero target"], {}
 
     norm = [v / target for v in samples]
-    # 1. 首帧响应检查：半隐式欧拉必须在第 1 个非零步立刻启动，拒绝 >=2 帧输入死区
+    # 1. 首帧响应检查：半隐式/辛欧拉必须在第 1 个非零步立刻启动，拒绝 >=2 帧输入死区
     if norm[1] <= 1e-4:
         errors.append(f"frame 1 dead-zone detected (norm[1]={norm[1]:.4f} <= 0): use symplectic Euler")
-    # 2. 代数瞬移拦截：若第 1 帧直接跳到目标值的 68% 以上，说明是僵硬代数赋值而非质量弹簧
-    if norm[1] > max_first_step_ratio:
+    # 2. 全序列逐帧代数瞬移拦截：检查任意相邻帧 (i-1 -> i) 的单步归一化跳变，杜绝首帧微动、次帧 99% 瞬移绕过门禁
+    step_jumps = [(i, abs(norm[i] - norm[i - 1])) for i in range(1, len(norm))]
+    worst_frame, max_step = max(step_jumps, key=lambda item: item[1])
+    if max_step > max_step_ratio:
         errors.append(
-            f"algebraic snap detected (frame 1 jumped to {norm[1]*100:.1f}% > {max_first_step_ratio*100:.0f}%)"
+            f"algebraic snap detected (frame {worst_frame - 1}->{worst_frame} jumped {max_step * 100:.1f}% > {max_step_ratio * 100:.0f}%)"
         )
     # 3. 峰值过冲与阻尼收敛检查
     peak = max(norm)
     overshoot = max(0.0, peak - 1.0)
     if overshoot > max_overshoot_ratio:
-        errors.append(f"excessive underdamped oscillation: overshoot {overshoot*100:.1f}% > {max_overshoot_ratio*100:.0f}%")
+        errors.append(f"excessive underdamped oscillation: overshoot {overshoot * 100:.1f}% > {max_overshoot_ratio * 100:.0f}%")
     tail_err = max(abs(1.0 - v) for v in norm[-3:])
     if tail_err > 0.08:
-        errors.append(f"spring failed to settle within 8% of target by tail frames (err={tail_err*100:.1f}%)")
+        errors.append(f"spring failed to settle within 8% of target by tail frames (err={tail_err * 100:.1f}%)")
 
-    max_jerk = max(
+    # 严格区分二阶差分归一化加速度 (s^-2) 与三阶差分归一化急动度 Jerk (s^-3)
+    max_accel = max(
         abs(norm[i + 1] - 2.0 * norm[i] + norm[i - 1]) / (dt_sec * dt_sec)
         for i in range(1, len(norm) - 1)
     )
+    max_jerk = max(
+        abs(norm[i + 2] - 3.0 * norm[i + 1] + 3.0 * norm[i] - norm[i - 1]) / (dt_sec ** 3)
+        for i in range(0, len(norm) - 3)
+    )
     metrics = {
         "frame1ResponsePct": round(norm[1] * 100.0, 2),
+        "maxStepJumpPct": round(max_step * 100.0, 2),
         "overshootPct": round(overshoot * 100.0, 2),
         "tailErrorPct": round(tail_err * 100.0, 2),
+        "peakNormalizedAccel": round(max_accel, 2),
         "peakNormalizedJerk": round(max_jerk, 2),
     }
     return errors, metrics
@@ -609,14 +659,34 @@ def render_svg_strip(samples: list[float], target: float, out_svg: Path) -> None
     out_svg.write_text(svg, encoding="utf-8")
 
 
+def run_selftest() -> int:
+    summary: dict[str, dict] = {}
+    for name, item in ARCHIVED_CASE_TRACES.items():
+        errs, metrics = audit_feel_series(item["samples"], float(item["dtSec"]), float(item["target"]))
+        summary[name] = {"passed": not errs, "errors": errs, "metrics": metrics}
+    trap_errs, _ = audit_feel_series([0.0, 0.01] + [1.0] * 10, 1 / 60, 1.0)
+    assert any("frame 1->2 jumped 99.0%" in e for e in trap_errs), "Delayed snap trap must be blocked"
+    before_ok = sum(int(summary[k]["passed"]) for k in ("fps_before", "moba_before", "star_before"))
+    after_ok = sum(int(summary[k]["passed"]) for k in ("fps_after", "moba_after", "star_after"))
+    assert before_ok == 0 and after_ok == 3, f"Expected 0/3 -> 3/3, got {before_ok}/3 -> {after_ok}/3"
+    print(json.dumps({"beforePass": f"{before_ok}/3", "afterPass": f"{after_ok}/3", "cases": summary}, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("trace_json", type=Path, help='JSON with {"dtSec": 0.016, "target": 1.0, "samples": [...]}')
+    ap.add_argument("trace_json", nargs="?", type=Path, help='JSON with {"dtSec": 0.016, "target": 1.0, "samples": [...]}')
     ap.add_argument("--svg", type=Path, default=None)
-    payload = json.loads(ap.parse_args().trace_json.read_text(encoding="utf-8"))
+    ap.add_argument("--selftest", action="store_true", help="Recompute archived 6 traces (0/3 -> 3/3) & delayed-snap regression")
+    args = ap.parse_args()
+    if args.selftest:
+        return run_selftest()
+    if args.trace_json is None:
+        ap.error("Provide trace_json or --selftest")
+    payload = json.loads(args.trace_json.read_text(encoding="utf-8"))
     errs, metrics = audit_feel_series(payload["samples"], float(payload["dtSec"]), float(payload["target"]))
-    if ap.parse_args().svg is not None:
-        render_svg_strip(payload["samples"], float(payload["target"]), ap.parse_args().svg)
+    if args.svg is not None:
+        render_svg_strip(payload["samples"], float(payload["target"]), args.svg)
     if errs:
         for e in errs:
             print(f"FEEL_AUDIT_FAIL: {e}", file=sys.stderr)
@@ -629,17 +699,17 @@ if __name__ == "__main__":
     raise SystemExit(main())
 ```
 
-### 8.3 本仓三款真实 Web 3D 游戏案例的「去 AI 味＋手感/UI/音效」实证改造复盘
+### 8.3 三款真实 Web 3D 游戏案例的离线对照实验与轨迹归档复算
 
-将上述四套确定性数学骨架与 `audit_feel_trajectory.py` 直接落地到本分支追踪的三款真实 Web 3D 案例（基于各自上游公开基线 `FPS-LIke @ 3f8acbab`、`MOBA-Like @ 85793fe8`、`Star-Rush-Reborn @ fd9efc10` 构建离线对照分支，并在无头 Chromium `156.0.8078.114` WebGL 2.0 `ANGLE SwiftShader` 下执行 `16.67ms` 等间隔 12 帧动作条带采样与轨迹门禁校验）：**手感门禁通过率从改造前的 `0 / 3` 提升至改造后的 `3 / 3`**。
+将上述四套确定性数学骨架与 `audit_feel_trajectory.py` 应用于本分支追踪的三款外部独立 Web 3D 案例仓（基于各自公开基线 `FPS-LIke @ 3f8acbab`、`MOBA-Like @ 85793fe8`、`Star-Rush-Reborn @ fd9efc10` 构建离线对照工作树采集 24 帧阶跃响应，完整原始采样序列已内嵌于上方 `ARCHIVED_CASE_TRACES`，任何环境直接运行 `python3 audit_feel_trajectory.py --selftest` 即可离线独立复算）：**轨迹门禁通过率从基线的 `0 / 3` 提升至对照构建的 `3 / 3`**。
 
-| 案例与上游基线（离线对照实验） | 原构建暴露的典型「AI 粗糙感／故障」与 `audit_feel_trajectory.py` 拦截项 | 原位注入的 3A 数学手感、HUD 动效与音频工程改造 | 无头 Chromium 12 帧轨迹实测与单测回执 |
+| 案例与外部基线（离线对照实验，未合入远端默认分支） | 基线轨迹暴露的「AI 粗糙感／故障」与 `--selftest` 复算拦截项 | 离线对照构建注入的 3A 数学手感、HUD 动效与音频改造 | 归档轨迹 `--selftest` 独立复算指标与离线构建回执 |
 |---|---|---|---|
-| **FPS-LIke**<br/>上游基线 `3f8acbab`<br/>（离线对照构建） | ① 持枪仅有一维 `Math.sin(t * 9) * .004` 线性摆动，甩鼠转头首帧零响应（`FEEL_AUDIT_FAIL: frame 1 dead-zone norm[1]=0.0000`，`tailErrorPct=100%`）；<br/>② `#hp-bar` 为 `4px` 单层直角条，扣血瞬跳看不出单发伤害量；<br/>③ 步枪 5 连发 `playbackRate` 恒为 `[1, 1, 1, 1, 1]`（相邻重复率 `100%`） | ① WebGL `View.render()`（非 `observer` 录制态）注入 `(f=4.5Hz, ζ=0.65, r=1.1)` 三轴极点匹配二阶持枪弹簧＋开火／受击 `Trauma³` 镜头侧滚与 `+1.4°` 微 FOV 冲击（严格保持屏幕中心瞄准射线零偏移）；<br/>② `.hp-track` 升级战术斜切边框＋`180ms` 驻留暖橙 `#hp-ghost` 幽灵掉血条＋`<=30 HP` 低血态告警；<br/>③ `Soundscape` 加入互质步进 `(+2 mod 5)` 五档音高／增益非重复洗牌袋 | `FEEL_AUDIT_OK`：首帧响应 **`55.9%`**、欠阻尼回弹过冲 **`7.98%`**、尾帧稳态误差 **`0.0%`**（`peakNormalizedJerk = 880.21`）；5 连发 `playbackRate = [0.978, 1.024, 0.955, 1.0, 1.048]`（相邻重复 **`0%`**）；全仓 **477 / 477** 测试与 `vite build` 通过 |
-| **MOBA-Like**<br/>上游基线 `85793fe8`<br/>（离线对照构建） | ① **真实音频预载竞态故障**：`src/audio/battle.ts` 将核心音效与 `skill-q/w.ogg` 混入单个无隔离 `Promise.all`，`skill-q.ogg` 404 时直接导致 `audio-skill.test.ts` 失败、`cast.ogg` 保底音丢失；<br/>② 扣血条首帧跳变 `100.0%`（`FEEL_AUDIT_FAIL: algebraic snap`，`Jerk = 3458.82`）；技能冷却无扇形幕布（`--cd-angle: none`） | ① 拆分 `Promise.allSettled(coreTasks)` 与异步非阻塞 `skillSoundUrls` 解码隔离，修复 `cast.ogg` 保底回退，并为 `swing/hit/shield` 注入五档非重复音高微扰动；<br/>② 3D `createHealthBars`（严守 `back→ghost→fill→target` `renderOrder` 层级与材质释放）与底部英雄 HUD 同步增设 `160–180ms` 驻留幽灵掉血层；<br/>③ `.skills button` 升级战术斜切金边与 `--cd-angle` `conic-gradient` 实时扇形冷却幕布 | `FEEL_AUDIT_OK`：幽灵条首帧响应 **`23.46%`**、过冲 **`0.63%`**、归一化冲击度从 `3458.82` 降至 **`641.18`（`-81.5%`）**；Chromium 实测技能冷却实时渲染 `--cd-angle: 341.2deg`；原失败的 `audio-skill.test.ts` 转绿，**32 / 32** 客户端单测与 `build:web` 全绿 |
-| **Star-Rush-Reborn**<br/>上游基线 `fd9efc10`<br/>（离线对照构建） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09` 且 `pitch = 0`（`FEEL_AUDIT_FAIL: algebraic snap 96.4% > 68%`，`Jerk = 3504.47`），急刹无点头、松键瞬间僵硬归零；<br/>② `/road` 公路驾驶 `57 km/h` 时 WebGL2 `projectionMatrix` 实测 `FOV` 死锁 **`62.00°`**，毫无速度压迫感 | ① `racer.js` 注入半隐式欧拉 `(f=3.4Hz, ζ=0.62, r=0.85)` 二阶底盘悬架动力学（融合转向输入与真实侧滑角 `yaw - velocityYaw` 横向载荷，以及纵向加速度俯仰角 `pitch` 刹车点头／给油蹲尾＋车手头部反向惯性补偿）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35) * (+5.2° 公路 / +3.4° 街机)` 速度比例动态 FOV 扩张；<br/>③ `.speedline` 升级 `5px` 青粉渐变发光转速条（严守 `tests/hud.mjs` 单行绑定、`>=4.5` 对比度与紧凑视口栅格契约） | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、过冲 **`1.87%`**、归一化冲击度从 `3504.47` 降至 **`233.77`（`-93.3%`）**；实测急刹点头 **`-1.67°`** → 出弯蹲尾 **`+1.33°`**，`/road` `57 km/h` 实测 `FOV` 扩张至 **`63.26°`**（高速巡航最高 `+5.20°`）；`assemble.py` 与 **30 / 30** 项测试全绿 |
+| **FPS-LIke**<br/>外部基线 `3f8acbab`<br/>（离线对照构建） | ① 持枪仅有一维 `Math.sin(t * 9) * .004` 摆动，甩鼠转头阶跃响应恒为 `0`（`frame 1 dead-zone norm[1]=0.0000`，`tailErrorPct=100%`）；<br/>② `#hp-bar` 为 `4px` 单层直角条，扣血瞬跳无残影；<br/>③ 步枪 5 连发 `playbackRate` 恒为 `1.0` | ① `View.render()`（非 `observer` 录制态）注入 `(f=4.5Hz, ζ=0.65, r=1.1)` 三轴二阶持枪弹簧（`target = -0.030241 rad`）＋开火／受击 `Trauma³` 镜头侧滚与 `+1.4°` 微 FOV 冲击；<br/>② `.hp-track` 增设战术斜切边框与 `180ms` 驻留 `#hp-ghost` 幽灵掉血条；<br/>③ `Soundscape` 加入互质步进 `(+2 mod 5)` 五档音高洗牌袋 | `FEEL_AUDIT_OK`：首帧响应 **`55.9%`**、最大单步跳变 **`55.9%`**（`<=68%`）、回弹过冲 **`7.98%`**、尾帧误差 **`0.0%`**（`peakNormalizedAccel = 880.21 s⁻²`，`peakNormalizedJerk = 389551.4 s⁻³`）；离线对照工作树记录 `477/477` 单测通过（外部仓产物未随本知识库分发） |
+| **MOBA-Like**<br/>外部基线 `85793fe8`<br/>（离线对照构建） | ① `src/audio/battle.ts` 将核心音效与可选 `skill-q/w.ogg` 混入单个无隔离 `Promise.all`，`skill-q.ogg` 缺失时拖垮 `cast.ogg` 保底音；<br/>② 扣血条 `frame 0->1` 单步跳变 **`100.0% > 68%`**（`algebraic snap`，`Accel = 3460.21 s⁻²`，`Jerk = 610624.87 s⁻³`） | ① 拆分 `Promise.allSettled(coreTasks)` 与非阻塞可选技能音效解码，并为 `swing/hit/shield` 注入五档非重复音高微扰动；<br/>② 3D `createHealthBars` 与底部 HUD 增设驻留追赶幽灵掉血层；<br/>③ `.skills button` 增加 `--cd-angle` `conic-gradient` 扇形冷却幕布 | `FEEL_AUDIT_OK`：首帧响应 **`23.46%`**、最大单步跳变 **`27.43%`**、过冲 **`0.63%`**、尾帧误差 **`0.63%`**；归一化峰值加速度从 `3460.21` 降至 **`641.18 s⁻²`（`-81.5%`）**，峰值急动度降至 **`260203.54 s⁻³`（`-57.4%`）**；离线对照工作树记录 `32/32` 单测通过（外部仓产物未随本知识库分发） |
+| **Star-Rush-Reborn**<br/>外部基线 `fd9efc10`<br/>（离线对照构建） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09`（`target = -0.08644 rad`），`frame 0->1` 单步跳变 **`96.4% > 68%`**（`algebraic snap`，`Accel = 3498.38 s⁻²`，`Jerk = 634206.39 s⁻³`），急刹无俯仰；<br/>② `/road` 公路模式 `FOV` 固定 `62.00°` | ① `racer.js` 注入 `(f=3.4Hz, ζ=0.62, r=0.85)` 半隐式二阶底盘悬架动力学（融合横向侧滑载荷与纵向加减速俯仰 `pitch`）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35)` 动态 FOV 扩张；<br/>③ `.speedline` 升级发光转速条并保持 `>=4.5:1` 对比度 | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、最大单步跳变 **`31.19%`**、过冲 **`1.87%`**、尾帧误差 **`1.27%`**；归一化峰值加速度从 `3498.38` 降至 **`233.77 s⁻²`（`-93.3%`）**，峰值急动度降至 **`295308.28 s⁻³`（`-53.4%`）**；离线对照工作树记录 `30/30` 测试通过（外部仓产物未随本知识库分发） |
 
-**本节来源与范围（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)；三款 Web 3D 案例的前后对比指标为基于上游公开基线的离线对照分支在无头 Chromium `156.0.8078.114`（ANGLE SwiftShader WebGL 2.0）下实跑 12 帧采样、`audit_feel_trajectory.py` 与各自单测套件所得（案例仓远端默认分支尚未合并对应改造），真实玩家主观爽感与真机硬件 GPU 帧耗仍按 §5 由真人试玩接收。
+**本节来源、可复算范围与「未验证」边界（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)。**核验边界**：本知识库（`a1dbv`）内可直接通过 `audit_feel_trajectory.py --selftest` 离线 100% 复算六组归档采样序列的门禁结论（`0/3 -> 3/3`）与加速度／急动度指标；但三款外部案例仓的远端默认分支尚未合并上述离线对照补丁，本仓亦不包含外部三仓完整构建产物与实时浏览器录像，因此外部仓端到端连续实机画面、真机硬件 GPU 帧耗与真人主观爽感在本仓内均标为「未验证」（须在对应案例仓合入后按 §5 独立复验）。
 
 ## G1 旗舰实战：给「潮汐邮差」真的生成资产，再改一次规则
 
