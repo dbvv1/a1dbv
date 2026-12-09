@@ -34,12 +34,12 @@ claude --model claude-sonnet-5-5 --effort medium
 
 ## 按任务分配，而不是全员一起升档
 
-| 眼前的工作 | Codex 起点 | Claude Code 起点 | 保留这项选择的条件 |
-|---|---|---|---|
-| 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端选定的 effort（可用时） | Sonnet 5.5＋`medium` | 能按现有要求交付，检查与返工可接受 |
-| 跨文件审查、追调用链、查边界遗漏 | 同模型试 `high` | 同模型试 `high` | 找到更多可核实的问题或补足关键验证；协调器无需跟着升档 |
-| 架构取舍、跨模块疑难 bug、复杂重构 | GPT-6.2 Astra＋客户端选定的 effort（可用时）；试旧 GPT-6 Astra 才从 Light（`low`）起步 | Opus 5.5＋`medium`；重验证可试 `high` | 有明确的推理或质量需要，可以直接选，不必先用轻量模型失败一次 |
-| 明确的检索、提取、按既有模式批量小改 | Luna＋`high` | Haiku 5.5＋`medium` | 输出容易核对；发现遗漏或返工抵消节省就恢复原配置 |
+| 眼前的工作 | Codex 起点 | Claude Code 起点 | Gemini CLI / API 对照 | 保留这项选择的条件 |
+|---|---|---|---|---|
+| 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端默认 effort | Sonnet 5.5＋`medium` | Gemini 4 Neon（或低预算 Hydrogen） | 能按现有要求交付，检查与返工可接受 |
+| 跨文件审查、追调用链、查边界遗漏 | 同模型试 `high` | 同模型试 `high` | Gemini 4 Neon／Carbon 高思考预算 | 找到更多可核实的问题；协调器无需跟着升档 |
+| 架构取舍、跨模块疑难 bug、复杂重构 | GPT-6.2 Astra＋客户端默认 effort | Opus 5.5＋`medium`／`high`（极难开放题再按需评 Fable 5.2） | Gemini 4 Carbon（`gemini-4-argon` 12-15 起并入此档） | 有明确的推理或质量需要可直接选，不必先等轻量模型失败 |
+| 明确的检索、提取、按既有模式批量小改 | GPT-6 Luna＋`high` / GPT-6.1 Terra | Haiku 5.5＋`medium`（注意 `>100K` 输入阶梯涨价） | Gemini 4 Hydrogen | 输出易核对；发现遗漏或返工抵消节省就恢复原配置 |
 
 **先补缺上下文和有效检查，再判断能力缺口。** 子 Agent 也按任务难度选：探索未知根因、解决矛盾证据，不能仅因它是“子任务”就降档。在读取本地配置的 Codex 中，普通新子 Agent 以父级本轮的模型和 effort 为起点；调用没指定的项先查 `[agents]` 默认值，自定义角色的显式设置还能覆盖。调用或 `[agents]` 选了型号、两处都没设 effort 时，用该型号的默认档。给轻量任务单独分档时，同时指定 `gpt-6-luna` 与 `high`，不要只换型号。需要额外角色时用[原生委派](../08-multi-agent.md#6-操作手册从一个大任务到并行执行)，已有单 Agent 能完成的工作保持原样。
 

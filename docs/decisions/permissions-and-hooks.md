@@ -60,7 +60,11 @@ network_access = false
 }
 ```
 
-`acceptEdits` 也会自动批准工作目录及 `additionalDirectories` 内的 `rm`、`mv` 等常用文件系统命令；写受保护路径或被识别的 `rm`／`rmdir` 关键路径删除仍需询问。上例在缺必需沙箱依赖时退出，并禁止 unsandboxed retry。**先检查已有 `excludedCommands` 及其设置层**：有效条目可让命令直接在沙箱外运行，新增上面四项不会清空它们；沙箱为 admin-required 时，仓库设置里的排除项会被忽略，不能据此推断用户或托管层也没有排除项。
+**注意 `v2.1.340`（2026-12-08）对 `acceptEdits` 与 `auto` 的两项收紧**：
+- **`acceptEdits` 下 `mv` 改为每次询问**：旧版曾连带放行工作目录内的 `mv`，自 `v2.1.340` 起 `acceptEdits` 对每次 `mv` 默认弹窗确认；无头（`-p`）、后台与定时任务若在此模式下需要移动或重命名文件，必须在 `permissions.allow` 中显式加上 `"Bash(mv *)"`（写受保护路径或 `rm`／`rmdir` 关键路径删除同样继续询问）。
+- **`auto` 模式下浏览器／模拟器 MCP 动作优先服从安全分类器**：即便权限规则已对 Playwright 等 MCP 工具写了 `allow`，被安全分类器标记的高危点击动作在 `v2.1.340+` 仍会被阻断。
+
+上例在缺必需沙箱依赖时退出，并禁止 unsandboxed retry。**先检查已有 `excludedCommands` 及其设置层**：有效条目可让命令直接在沙箱外运行，新增上面四项不会清空它们；沙箱为 admin-required 时，仓库设置里的排除项会被忽略，不能据此推断用户或托管层也没有排除项。
 
 **验 Agent 的沙箱，别用自己手输的命令替代。** 用当前会话的 `/sandbox` 查看有效配置，再让 Claude 通过它的 Bash 工具执行无害检查。从 v2.1.260 起，手输的 `!` shell-mode 命令通常不在这道边界内；严格后台会话和启用子进程环境清理的 Linux 会话例外。依据：[Claude Code 严格沙箱](https://code.claude.com/docs/en/sandboxing#turn-off-the-retry-with-strict-sandbox-mode)（2026-11-21 核）。
 

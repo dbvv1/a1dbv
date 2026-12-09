@@ -49,7 +49,19 @@
 3. **按目标模板写可核的说明。** 一个 PR 说明问题、关键取舍、实际运行的命令／版本／结果及影响使用的风险；长日志按需链接。自己应能解释整个 diff，验证方法见[验证页](verification.md)。已有测试若版本与行为未变可复用；受变动影响的路径要补跑。项目要求完整检查时，定向通过和未选测试不能替代；环境无法执行就列出缺项，保持待验证，不把旧通过记录移作新版证据。
 4. **获准后投稿，并持续处理实际反馈。** 先查同题 PR，避免重复；读维护者意见再决定修正或解释，不让 Agent 自动接受每条评论。准入问题靠对应准入步骤解决，代码问题靠修复和测试解决；接收 PR、合并和后续维护是不同结果。
 
-**旧 PR 久未跟进，先在临时克隆试合并当前上游 SHA 与候选 SHA，不动原工作树。** 用 `git merge-tree --write-tree --name-only --no-messages <上游SHA> <候选SHA>`：0 表示这次 Git 试合并无冲突，不代表行为通过；1 表示冲突，首行是树对象，其后核路径，路径为空也不报通过；其他退出码先留原错误。要看诊断时去掉 `--no-messages`。该命令可写合成 Git 对象，不会改原检出或索引。
+**提交 PR 或跟进久置分支前，先跑一遍无损预检（不污染当前工作树与索引）：**
+
+```bash
+# 1. 拉取上游最新目标分支并检查空白字符 / 改动文件范围
+git fetch upstream main
+git diff --check upstream/main...HEAD
+git diff --stat upstream/main...HEAD
+
+# 2. 不动当前工作树，直接用 git merge-tree 探测与最新上游是否存在文本冲突（退出码 0=无冲突，1=有冲突并列出文件）
+git merge-tree --write-tree --name-only --no-messages upstream/main HEAD
+```
+
+注意：`git merge-tree` 退出 `0` 仅表示 Git 文本合并无冲突，不代表合并后编译或行为通过；退出 `1` 时首行输出合成树对象，其后列出冲突路径（需查看冲突细节时去掉 `--no-messages`）。
 
 [Memos #6502](https://github.com/usememos/memos/pull/6502) 在旧基线 `0bfa31e8` 上试合并退出 0；换到[固定上游 `f4c95eff`](https://github.com/usememos/memos/commit/f4c95effd686395cb4f6f3230a816ad5a1b40475) 与[同一候选 `00d21706`](https://github.com/dbvv1/memos/commit/00d217067504e2b912bfd418199eef69d23a3c6a) 后，Git 2.56.1 的 `--quiet` 仍退出 0；非静默命令退出 1，列出的 48 个冲突路径与临时树实际合并完全一致。此案不用静默状态代替冲突清单。2026-11-22 云端实跑，参照 [Git 手册](https://git-scm.com/docs/git-merge-tree#_exit_status)；未更新该 PR，也未续跑产品 QA。
 

@@ -4,6 +4,14 @@
 
 每篇答案页统一按三步组织：**一句话默认起点 → 可直接复制的起手提示词／命令／配置 → 升级条件与何时不适用**。
 
+```mermaid
+flowchart TD
+  Prob["当前卡在哪一类问题？"] -->|"刚配项目：规则不加载、档位太贵、权限总弹窗"| Setup["一、起步配置：instruction-files / model-roles / permissions-and-hooks"]
+  Prob -->|"正在写码：不知先不先规划、怎么自验、Agent 乱加兜底"| Exec["二、日常执行：planning-and-tests / verification / codex-overengineering"]
+  Prob -->|"任务变长：上下文糊了、想装 Skill、想评新模型、多代理续接"| Scale["三、扩展与长程：context-management / skills-and-plugins / tool-adoption / long-tasks"]
+  Prob -->|"存量演进：老产品改体验、跨版本大迁移、向上游开源提 PR"| Evolve["四、演进与投稿：product-improvement / migrations / upstream-contributions"]
+```
+
 ## 一、起步配置：指令、模型与权限边界
 
 | 你要解决的问题 | 答案页 | 默认起点 |
