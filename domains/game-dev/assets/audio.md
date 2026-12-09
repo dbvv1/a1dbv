@@ -486,6 +486,182 @@ Eleven Voice Library 无通知期音色可立即撤下，有通知期最长两�
 
 Fortnite 实际部署过 Flash v2.5 实时 Darth Vader 语音，Epic 公开说明遗产管理方参与；SAG-AFTRA 仍就劳动协商提出争议。它证明实际采用，不证明单人项目成本、v4 质量或声音权利只需一纸同意。情绪主导的关键剧情若反复重生仍不成立，应缩小配音范围或换方案。
 
+<a id="wwise-2026-mcp-layered-foley-and-beat-sync-music"></a>
+
+## 2026 中间件 AI 联调（Wwise 2026.1.3+ MCP）、三层复合拟音（Foley）与节拍量化交互配乐
+
+**✅ 游戏音效与配乐的「大作高级感」不靠抽更长的 AI 整段音频，而靠「拆层重组 + 防机关枪复读随机池 + 小节节拍量化过门 + 侧链闪避（Sidechain Ducking）」。** 2026 年下半年音频工具链最重要的工程突破是 **[Audiokinetic Wwise 2026.1.3 正式内置官方 MCP Server](https://www.audiokinetic.com/en/community/blog/introducing-audiokinetic-wwise-mcp/)**，使 Coding Agent 第一次能够跨越「音频工程」与「游戏引擎」双端自动完成事件架构接线。
+
+### 一、2026 四大游戏音频底座与 AI 自动化接入横评
+
+音频中间件一旦中途更换几乎等同重写全工程事件点（[2026 UE5 音频中间件对比](https://www.strayspark.studio/blog/wwise-fmod-metasounds-audio-middleware-comparison)），立项期应按团队规模与自动化入口一次定型：
+
+| 方案 | 最优适用场景 | AI Coding / MCP 自动化深度（2026-12 核实） | 商用门槛与红线 |
+|---|---|---|---|
+| **Wwise `2026.1.3+` / `2026.1.5`** | 3A／中大型多平台项目、复杂重型战斗混音与空间声学 | **官方内置 MCP Server**（底层桥接 WAAPI，监听本机 `127.0.0.1:8099/mcp`）；可与 Unreal MCP 双连，一条指令建齐 Bus、Switch/Random Container、RTPC、Event、SoundBank 与 `AkComponent` | 独立小预算免费档有资产数／预算上限，超限按商用授权计费；MCP 端口仅限本机回环开放 |
+| **FMOD Studio** | 独游／中型动作与叙事精品，直观时间轴与参数表 | 暂无官方内置 MCP，主要通过 Agent 编写 FMOD Studio JavaScript 脚本批量建 Event／导 GUID 表并在 C#／C++ 侧生成强类型包装类 | 满足独立营收门槛下具备免费独立许可（须按发行年度核对最新营收上限与署名要求） |
+| **UE5 MetaSounds** | 纯 Unreal 5.8 项目、强程序化合成音／武器机械分层 | 可通过 Unreal 5.8 实验性 MCP 或 Editor Python 批量装配节点参数与 `USoundSubmix` 动态侧链压缩，零第三方授权包袱 | 随引擎许可证内置，跨引擎（Unity／Web）不可迁移 |
+| **WebAudio 总线＋分轨引擎** | Web 3D／轻量跨端独立游戏 | Agent 可 100% 用 TypeScript 直接掌控 `AudioContext` 采样级时钟（`currentTime`）、双二阶滤波器与压缩器，零黑盒二进制 | 浏览器自动播放策略要求首次用户手势解锁 `AudioContext.resume()` |
+
+在 Codex CLI（`~/.codex/config.toml`）中接入官方 [Wwise 2026.1.5 MCP 文档](https://www.audiokinetic.com/en/public-library/2026.1.5_9357/?source=Help&id=wwise_mcp) 的最小配置如下（仅绑定本机回环）：
+
+```toml
+[mcp_servers.wwise]
+url = "http://127.0.0.1:8099/mcp"
+```
+
+```mermaid
+flowchart LR
+  AG["Claude Code / Codex\n双 MCP 协同会话"] -->|"127.0.0.1:8099/mcp (WAAPI)"| WW["Wwise 2026.1.3+ 工程\n建 Bus / Random Container / RTPC / SoundBank"]
+  AG -->|"Unreal MCP / Editor Python"| UE["UE 5.8 运行时接线\n挂载 AkComponent / PhysicalMaterial 表面映射"]
+  WW -->|"导出确定性 GUID / SoundBank"| GATE["离线门禁校验\nebur128 响度 + 事件无悬空引用回归"]
+  UE --> GATE
+```
+
+### 二、消灭「机关枪复读感」与「切歌撕裂感」的运行时核心实现
+
+无论使用中间件还是原生 WebAudio，以下三条听觉物理约束决定了玩家听到的是「精致反馈」还是「噪音轰炸」：
+
+1. **三层复合拟音（3-Layer Composite Foley）**：任何高频动作音（开火、挥刀、脚步）拆为 **`0–15ms` 瞬态脆响（Transient，保操作跟手感）+ 物理材质主体（Body，按脚下或受击面 `concrete/metal/dirt` 切换）+ 空间机械尾音（Tail，按室内外混响或距离衰减）**；同层至少准备 `4` 个微变体短样本，用**禁连抽洗牌袋（Non-Repeating Shuffle Bag）**配合 `±1.5` 半音（播放速率 `0.917–1.090`）与 `±1.8 dB` 随机微扰，彻底消灭单样本连续触发的「哒哒哒机关枪假音」。
+2. **纵向分轨（Vertical Stems）＋横向节拍量化（Beat-Quantized Transition）**：同一首战斗曲拆成同 BPM、严格零点对齐的 `AmbientPad`（常驻探索）、`TensionPerc`（接敌预警）与 `CombatLead`（高潮主奏）三轨同步静音领跑；状态切换**对齐到下一拍或下一小节边界**推子渐变，并施加**非对称迟滞（进战 `0.25s` 即响应，脱战需连续 `4.5s` 无威胁才回落）**，防止临界拉扯时音乐反复抽搐。
+3. **主次瞬态侧链让位（Sidechain Ducking）**：重击命中、角色受击警报或关键语音触发瞬间，在 `15ms` 内把配乐总线压低 `5.5 dB` 并在 `320ms` 内指数恢复，让鼓点再密也盖不住战斗关键提示。
+
+下面是一套零外部依赖、可直接用于 Web 游戏或作为引擎音频控制器参考的 TypeScript 实现：
+
+```typescript
+// interactive_audio_director.ts —— 三层禁连抽复合拟音 + 小节节拍量化分轨配乐 + 瞬态侧链让位控制器
+export type SurfaceKind = "concrete" | "metal" | "dirt";
+export type CombatMusicState = "explore" | "alert" | "combat";
+
+class NonRepeatingBag {
+  private lastIdx = -1;
+  pickIndex(count: number): number {
+    if (count <= 1) return 0;
+    let idx = Math.floor(Math.random() * count);
+    if (idx === this.lastIdx) {
+      idx = (idx + 1 + Math.floor(Math.random() * (count - 1))) % count;
+    }
+    this.lastIdx = idx;
+    return idx;
+  }
+}
+
+export class InteractiveAudioDirector {
+  private readonly ctx: AudioContext;
+  private readonly musicBus: GainNode;
+  private readonly sfxBus: GainNode;
+  private readonly stemGains: Record<"pad" | "perc" | "lead", GainNode>;
+  private readonly bags = new Map<string, NonRepeatingBag>();
+  private readonly bpm: number;
+  private musicStartTime = 0;
+  private desiredState: CombatMusicState = "explore";
+  private lastThreatAtSec = -999;
+
+  constructor(ctx: AudioContext, bpm = 124) {
+    this.ctx = ctx;
+    this.bpm = bpm;
+    this.musicBus = ctx.createGain();
+    this.sfxBus = ctx.createGain();
+    this.musicBus.connect(ctx.destination);
+    this.sfxBus.connect(ctx.destination);
+
+    this.stemGains = {
+      pad: ctx.createGain(),
+      perc: ctx.createGain(),
+      lead: ctx.createGain(),
+    };
+    this.stemGains.pad.gain.value = 0.85;
+    this.stemGains.perc.gain.value = 0.0;
+    this.stemGains.lead.gain.value = 0.0;
+    for (const g of Object.values(this.stemGains)) g.connect(this.musicBus);
+  }
+
+  // 三层复合拟音：0ms 瞬态 Click + 材质 Body + 空间 Tail，带禁连抽与 ±1.5 半音随机音高
+  playLayeredImpact(
+    transientPool: AudioBuffer[],
+    bodyBySurface: Record<SurfaceKind, AudioBuffer[]>,
+    tailPool: AudioBuffer[],
+    surface: SurfaceKind,
+    isHeavyHit: boolean,
+  ): void {
+    const now = this.ctx.currentTime;
+    const layers: Array<{ key: string; pool: AudioBuffer[]; delaySec: number; baseGain: number }> = [
+      { key: "tr", pool: transientPool, delaySec: 0.0, baseGain: isHeavyHit ? 1.0 : 0.78 },
+      { key: `body_${surface}`, pool: bodyBySurface[surface], delaySec: 0.004, baseGain: 0.88 },
+      { key: "tail", pool: tailPool, delaySec: 0.014, baseGain: isHeavyHit ? 0.65 : 0.35 },
+    ];
+
+    for (const layer of layers) {
+      if (!layer.pool.length) continue;
+      let bag = this.bags.get(layer.key);
+      if (!bag) {
+        bag = new NonRepeatingBag();
+        this.bags.set(layer.key, bag);
+      }
+      const buf = layer.pool[bag.pickIndex(layer.pool.length)];
+      const src = this.ctx.createBufferSource();
+      const gain = this.ctx.createGain();
+      const semitoneOffset = (Math.random() * 2 - 1) * 1.5;
+      const dbJitter = (Math.random() * 2 - 1) * 1.8;
+      src.buffer = buf;
+      src.playbackRate.value = Math.pow(2, semitoneOffset / 12);
+      gain.gain.value = layer.baseGain * Math.pow(10, dbJitter / 20);
+      src.connect(gain).connect(this.sfxBus);
+      src.start(now + layer.delaySec);
+    }
+
+    if (isHeavyHit) this.duckMusicForTransient(5.5, 0.015, 0.32);
+  }
+
+  // 关键打击／语音侧链让位：15ms 快速压低配乐总线，320ms 平滑回升
+  duckMusicForTransient(duckDb = 5.5, attackSec = 0.015, releaseSec = 0.32): void {
+    const now = this.ctx.currentTime;
+    const duckLinear = Math.pow(10, -duckDb / 20);
+    const g = this.musicBus.gain;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(duckLinear, now + attackSec);
+    g.exponentialRampToValueAtTime(1.0, now + attackSec + releaseSec);
+  }
+
+  // 非对称威胁迟滞 + 下一拍量化平滑推子切换，杜绝进脱战临界点配乐抽搐
+  updateCombatIntensity(threatScore: number): void {
+    const now = this.ctx.currentTime;
+    if (threatScore >= 0.6) this.lastThreatAtSec = now;
+    const nextState: CombatMusicState =
+      threatScore >= 0.6
+        ? "combat"
+        : now - this.lastThreatAtSec < 4.5 || threatScore >= 0.25
+          ? "alert"
+          : "explore";
+
+    if (nextState === this.desiredState) return;
+    this.desiredState = nextState;
+
+    const beatSec = 60 / this.bpm;
+    const elapsed = Math.max(0, now - this.musicStartTime);
+    const nextBeatTime = this.musicStartTime + Math.ceil(elapsed / beatSec) * beatSec;
+    const fadeSec = beatSec * 2;
+
+    const targets: Record<CombatMusicState, [number, number, number]> = {
+      explore: [0.85, 0.0, 0.0],
+      alert: [0.80, 0.75, 0.0],
+      combat: [0.75, 0.90, 0.95],
+    };
+    const [tPad, tPerc, tLead] = targets[nextState];
+    for (const [node, target] of [
+      [this.stemGains.pad, tPad],
+      [this.stemGains.perc, tPerc],
+      [this.stemGains.lead, tLead],
+    ] as const) {
+      node.gain.cancelScheduledValues(nextBeatTime);
+      node.gain.setValueAtTime(node.gain.value, nextBeatTime);
+      node.gain.linearRampToValueAtTime(target, nextBeatTime + fadeSec);
+    }
+  }
+}
+```
+
 ## 默认离线；运行时生成必须由玩法证明必要
 
 **✅ 离线预生成＋引擎运行时混音。** 简单合成音、变体选择和动态配乐不要求神经网络现场推理。只有开放对话、玩家命名等确需未知内容，才评估运行时 TTS；关键命中反馈、节奏判定和必达剧情不可依赖远程生成按时完成。
