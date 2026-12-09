@@ -88,6 +88,89 @@ capture.html?shot=gameplay&seed=1&input=march&t=18.8&frames=109&lighting=forest-
 
 **本节来源与范围**：Unity CLI 帧字段见 [CLI release notes](https://docs.unity.com/en-us/unity-cli/release-notes)，Input System 合成输入见 [Input testing](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/Testing.html)，UE 自动化与输入模拟见 [Automation Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)、[Automation Driver](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-driver-in-unreal-engine)，Roblox 试玩入口见 [Studio MCP](https://create.roblox.com/docs/studio/mcp)。引擎契约原核实 2026-10-15（UTC+8）。
 
+<a id="deterministic-sim-and-bot-contracts"></a>
+
+### 纯确定性 `src/sim` 门禁、类人受限代理与反透视契约
+
+**✅ 把权威规则做成零 DOM／零 Three.js 依赖的纯确定性 `src/sim/`，先在单进程几秒跑完多 seed 百场对局，再用受生理约束与视线遮挡约束的合成 Bot 验战术平衡。** `MOBA-Like`（30 Hz，`SeededRng` 状态纳入终局哈希，[`src/sim/runner.ts`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/sim/runner.ts#L25-L78) 单次跑通 200 局 0 异常、3 次回放一致 `a1afe49381f7dfa4`）与 `FPS-Like`（60 Hz 整数子步 `[0, 999]`，[`src/candidates/offline-training-v1/sim/game.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/sim/game.ts#L93-L164)）共享同一条架构铁律：**表现层只消费只读快照与按 `tick + ordinal` 去重的单步事件批，绝不反写模拟状态**。
+
+AI 编写射击或竞技试玩 Bot 时极易写出两类“假通过”作弊代码：① **全知零延迟转头**（直接读取 `GameState` 隐藏敌方坐标，单帧瞬转 180° 锁头，掩盖侧翼绕后与拉枪时间窗口）；② **贴图假烟雾与永久侦察**（烟雾只在 `src/render/` 画粒子贴图，`src/sim/` 射线未穿过烟幕球体，导致 AI 隔烟锁头；或侦察技能直接传敌方对象引用而非按 tick 过期的坐标快照）。以下 TypeScript 契约同时守住真烟幕遮挡、侦察过期、类人反应角速度限幅与热循环堆分配预算：
+
+```ts
+export interface Vec3 { x: number; y: number; z: number; }
+export interface SmokeSphere { center: Vec3; radius: number; spawnTick: number; expiresAtTick: number; }
+export interface ReconClue { targetId: string; lastKnownPos: Vec3; revealedAtTick: number; expiresAtTick: number; }
+
+/** 1. src/sim/ 线段-球体真烟幕视线阻断（防止“只有客户端粒子贴图”导致 AI 隔烟透视锁头） */
+export function isBlockedByActiveSmoke(
+  eyePos: Vec3, targetPos: Vec3, smokes: readonly SmokeSphere[], tick: number
+): boolean {
+  const dx = targetPos.x - eyePos.x, dy = targetPos.y - eyePos.y, dz = targetPos.z - eyePos.z;
+  const lenSq = dx * dx + dy * dy + dz * dz;
+  if (lenSq < 1e-9) return false;
+  for (const s of smokes) {
+    if (tick < s.spawnTick || tick >= s.expiresAtTick) continue;
+    const t = Math.max(0, Math.min(1, ((s.center.x - eyePos.x) * dx + (s.center.y - eyePos.y) * dy + (s.center.z - eyePos.z) * dz) / lenSq));
+    const cx = eyePos.x + t * dx - s.center.x, cy = eyePos.y + t * dy - s.center.y, cz = eyePos.z + t * dz - s.center.z;
+    if (cx * cx + cy * cy + cz * cz <= s.radius * s.radius) return true;
+  }
+  return false;
+}
+
+/** 2. 侦察线索按 tick 精确过期并深拷贝坐标，严禁向 Bot 暴露实时 Actor 引用 */
+export function getValidReconClues(clues: readonly ReconClue[], tick: number): ReconClue[] {
+  return clues
+    .filter(c => tick >= c.revealedAtTick && tick < c.expiresAtTick)
+    .map(c => ({ ...c, lastKnownPos: { ...c.lastKnownPos } }));
+}
+
+/** 3. 受人类生理约束的合成试玩 Bot（对比零延迟全知作弊 Bot：延迟环形缓冲 + 最大角速度限幅） */
+export class HumanConstrainedBot {
+  private readonly delayQueue: Array<number | null> = [];
+  currentYaw = 0;
+  constructor(
+    private readonly reactionTicks = 12,         // 60 Hz 下 200 ms 视觉反应延迟
+    private readonly maxTurnRadPerSec = 5.2,     // 人类手腕拉枪角速度上限 ~300°/s
+    private readonly aimJitterRad = 0.018
+  ) {}
+
+  step(dtSec: number, visibleTargetYaw: number | null, rng01: () => number): { yaw: number; fire: boolean } {
+    this.delayQueue.push(visibleTargetYaw);
+    const perceivedYaw = this.delayQueue.length > this.reactionTicks ? this.delayQueue.shift()! : null;
+    if (perceivedYaw === null) return { yaw: this.currentYaw, fire: false };
+
+    const desired = perceivedYaw + (rng01() * 2 - 1) * this.aimJitterRad;
+    let delta = Math.atan2(Math.sin(desired - this.currentYaw), Math.cos(desired - this.currentYaw));
+    const maxStep = this.maxTurnRadPerSec * dtSec;
+    delta = Math.max(-maxStep, Math.min(maxStep, delta));
+    this.currentYaw = Math.atan2(Math.sin(this.currentYaw + delta), Math.cos(this.currentYaw + delta));
+
+    const err = Math.abs(Math.atan2(Math.sin(perceivedYaw - this.currentYaw), Math.cos(perceivedYaw - this.currentYaw)));
+    return { yaw: this.currentYaw, fire: err < 0.045 };
+  }
+}
+
+/** 4. 主循环尾部帧耗（最近秩 P95/P99）与单步堆分配回归断言（抓出每帧 new Vector3 引起的 GC 毛刺） */
+export function assertSimLoopBudget(stepFn: (tick: number) => void, ticks = 3000, maxBytesPerTick = 256) {
+  for (let i = 0; i < 60; i++) stepFn(i); // JIT 预热
+  const durations: number[] = [];
+  const heap0 = process.memoryUsage().heapUsed;
+  for (let i = 0; i < ticks; i++) {
+    const t0 = performance.now();
+    stepFn(i + 60);
+    durations.push(performance.now() - t0);
+  }
+  const bytesPerTick = Math.max(0, process.memoryUsage().heapUsed - heap0) / ticks;
+  const sorted = [...durations].sort((a, b) => a - b);
+  const p95 = sorted[Math.ceil(0.95 * sorted.length) - 1]!;
+  const p99 = sorted[Math.ceil(0.99 * sorted.length) - 1]!;
+  if (bytesPerTick > maxBytesPerTick) {
+    throw new Error(`Hot-loop GC regression: ${bytesPerTick.toFixed(1)} B/tick > ${maxBytesPerTick} B/tick`);
+  }
+  return { p95Ms: p95, p99Ms: p99, bytesPerTick };
+}
+```
+
 ## 3. 一个真实案例：答对了，为什么还走不出去？
 
 Jeff Schomay 的 Crossword Dungeon 开发记录展示了适合状态接口的情境：网页、文字为主、回合制。他为现有游戏加 Node.js 外层，以文本呈现状态并发送合成事件，再让 Agent 建立指定情境的 fixture。正文保留的是作者公布的运行记录，不是本仓库复现。
@@ -119,6 +202,93 @@ Jeff Schomay 的 Crossword Dungeon 开发记录展示了适合状态接口的情
 Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订见本节末来源。
 
 **本节来源与范围**：暂停时钟见 Unity [timeScale](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-timeScale.html)、[unscaledDeltaTime](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Time-unscaledDeltaTime.html) 与 UE [FTickFunction](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Engine/FTickFunction)，输入路由见 Unity [UI support](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/UISupport.html)。重复进入部分含 Unity 6.3 [Domain Reloading](https://docs.unity3d.com/6000.3/Documentation/Manual/domain-reloading.html)／UE 5.8 [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) 官方契约及 Realm／NGO 维护记录，具体版本与修订见 [WP10 重复进入补研](../../docs/research/2026-10-14-game-wp10-client-modules.md#重复进入补研不要让编译刷新替你重置验收状态)。引擎契约原核实 2026-10-15（UTC+8）。
+
+<a id="viewmodel-pointerlock-and-ghost-isolation"></a>
+
+### 跨层状态污染回归：枪模摆动解耦、指针锁重入防走火与演示存档隔离
+
+**✅ 表现动画绝不参与弹道射线，异步焦点切换必须代数作废并清队列，自动演示局必须用单向粘滞来源位（Sticky `RunOrigin`）与玩家最佳存档硬隔离。** 三大网页 3D 案例在二改阶段暴露过三起极具代表性的跨层状态污染事故：
+
+1. **第一人称四段换弹与枪模摆动污染准星射线（`FPS-Like`）**：若把弹道射线绑在 1P Viewmodel 的枪口骨骼节点上，移动呼吸摆动（`sway`）或四阶段换弹（`lower` 压枪 → `magazine` 退装匣 → `grasp` 托护木 → `bolt` 拉栓归位）刚结束那一帧的插值残余就会偷偷掰歪玩家准星。[`FPS-Like` `render/weapon.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/render/weapon.ts#L39-L66) 将 `weaponMuzzle` 严格限定为曳光弹与枪口焰的视觉起点，权威命中射线在 [`sim/game.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/sim/game.ts#L135-L154) 始终从 `eye(actor)` 沿 `(shotYaw, shotPitch)` 发射；且回合进入 `phase === 'over'` 的首个 700 ms 结算尾窗必须立即将 `kick/flash` 归零并撤下 HUD `#reload` 进度条（见 [`B-FPS-TERMINAL-RELOAD-BROWSER-20261119`](../../docs/collaboration/local-jobs/B-FPS-TERMINAL-RELOAD-BROWSER-20261119.md)）。
+2. **Pointer Lock 异步竞态与失焦重入走火（`FPS-Like`）**：玩家按住左键连射时按 `Esc` 或切出窗口（`blur`/`visibilitychange`），浏览器释放鼠标锁与未决 `requestPointerLock()` Promise 的完成回调存在异步交错。[`input/controls.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/input/controls.ts#L17-L95) 用递增 `lockGeneration` 拒绝迟到锁定，并在解锁瞬间调 `clear()` 清空 `held`、`triggerHeld` 与 `queue`，同时压入零移动与停止交互命令，杜绝重回靶场第一帧自动走火或卡死平移。
+3. **竞速自动演示圈（`demoDriving`）污染玩家手跑最佳幽灵（`Star-Rush-Reborn`）**：在 [`race.js` 与 `ranking.js`](https://github.com/dbvv1/Star-Rush-Reborn/blob/fd9efc1069a89ce76a6ba4b817aae2ce4c2263ef/ranking.js#L6-L12) 原路径中，`saveFinishedRun()` 先于 `completeRaceFeatures()` 执行，且若仅在冲线那一刻检查 `!demoDriving`，玩家或自动化脚本只要在半圈开过自动演示、冲线前切回手跑，就会把机器跑出的高速圈覆盖进 `star-rush-best-reborn-road-v2-<track>`。正确做法是在起跑重置时绑定**单向粘滞 `RunOrigin` 锁存器**，并与指针锁重入清队一起固化为可离线执行的回归单测：
+
+```ts
+import assert from 'node:assert/strict';
+
+export type RunOrigin = 'manual' | 'attract_demo' | 'assisted_test';
+
+/** 1. 单向粘滞存档资格守卫：中途开过 1 帧自动演示再关掉，冲线时仍拒绝覆盖玩家最佳 Ghost */
+export class RunOriginSaveGuard {
+  private latchedOrigin: RunOrigin = 'manual';
+
+  startNewRun(initial: RunOrigin = 'manual'): void { this.latchedOrigin = initial; }
+
+  observeStep(state: { demoDriving: boolean; assistedHarness: boolean }): RunOrigin {
+    if (this.latchedOrigin === 'manual') {
+      if (state.demoDriving) this.latchedOrigin = 'attract_demo';
+      else if (state.assistedHarness) this.latchedOrigin = 'assisted_test';
+    }
+    return this.latchedOrigin;
+  }
+
+  finishGate(dnf: boolean): { persistRecord: boolean; persistGhost: boolean; status: string } {
+    if (dnf) return { persistRecord: false, persistGhost: false, status: 'skipped-dnf' };
+    if (this.latchedOrigin !== 'manual') {
+      return { persistRecord: false, persistGhost: false, status: `skipped-${this.latchedOrigin}` };
+    }
+    return { persistRecord: true, persistGhost: true, status: 'eligible-manual' };
+  }
+}
+
+/** 2. Pointer Lock 代数锁与失焦清队守卫（防止按住左键切出窗口再重入时自动走火） */
+export class PointerLockQueueGuard {
+  locked = false;
+  triggerHeld = false;
+  readonly heldKeys = new Set<string>();
+  readonly queue: Array<{ type: 'shoot' | 'move_zero' | 'interact_stop' }> = [];
+  private pending = false;
+  private generation = 0;
+
+  beginLockRequest(): number { this.clear(); this.pending = true; return ++this.generation; }
+
+  onPointerLockChange(canvasLocked: boolean, reqGen: number): 'locked' | 'rejected-stale' | 'unlocked' {
+    if (canvasLocked && (!this.pending || reqGen !== this.generation)) {
+      this.locked = false; this.clear(); return 'rejected-stale';
+    }
+    this.locked = canvasLocked;
+    if (!canvasLocked) { this.pending = false; this.clear(); return 'unlocked'; }
+    this.pending = false;
+    return 'locked';
+  }
+
+  pauseOrBlur(): void { this.pending = false; this.generation++; this.locked = false; this.clear(); }
+
+  private clear(): void {
+    this.heldKeys.clear(); this.triggerHeld = false; this.queue.length = 0;
+    this.queue.push({ type: 'move_zero' }, { type: 'interact_stop' });
+  }
+}
+
+/** 3. 回归单测契约：验证半程演示关停不写档、迟到锁被拒且扳机零残留 */
+export function verifyCrossLayerIsolationContracts(): void {
+  const saveGuard = new RunOriginSaveGuard();
+  saveGuard.startNewRun('manual');
+  saveGuard.observeStep({ demoDriving: true, assistedHarness: false });  // 前半圈开启自动试驾
+  saveGuard.observeStep({ demoDriving: false, assistedHarness: false }); // 冲线前切回手跑
+  assert.equal(saveGuard.finishGate(false).persistGhost, false);         // 必须拦截幽灵覆写
+  saveGuard.startNewRun('manual');
+  assert.equal(saveGuard.finishGate(false).persistGhost, true);          // 下一局纯手跑恢复可写
+
+  const lockGuard = new PointerLockQueueGuard();
+  const staleGen = lockGuard.beginLockRequest();
+  lockGuard.triggerHeld = true;
+  lockGuard.pauseOrBlur(); // 异步锁定返回前玩家按 Esc 或切走窗口
+  assert.equal(lockGuard.onPointerLockChange(true, staleGen), 'rejected-stale');
+  assert.equal(lockGuard.triggerHeld, false);
+  assert.equal(lockGuard.queue.some(cmd => cmd.type === 'shoot'), false);
+}
+```
 
 ## 5. 质量上限：可测的部分交给工具，体验取舍交给人
 
@@ -204,6 +374,28 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **失败反例与依据。** [《雪线回波》第 14 批](../../docs/collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)的静态高分漏过三人称俯仰反向、第一人称移动／开火／换弹故障，真人试玩后撤回通过结论。[Judging to Improve §3–4](https://arxiv.org/html/2606.20364v1#S3)的 100% 换序翻转来自特定七图家具网格设置，不是通用两图上限；[3D-DefectBench](https://arxiv.org/html/2607.10826v2#S5.SS4)与 [BlenderWorld](https://arxiv.org/html/2610.23986v1#S4.SS1)按各自任务使用多视角或有序帧。（2026-11-27 核实）。
 
+<a id="dual-stage-cloud-local-gpu-pipeline"></a>
+
+### 无 GPU 云端容器与本机真 GPU 的双段式门禁边界
+
+**✅ 把高频逻辑／构建／静态拓扑回归全量压在无 GPU 云端 Node 22 沙盒并发跑完，只把通过第一段的冻结 SHA 送进本机单槽硬件 GPU 做帧耗与同机位终审。** 在 `MOBA-Like`、`Star-Rush-Reborn` 与 `FPS-Like` 的长期无人值守迭代中，云端容器缺硬件 WebGPU／高吞吐光栅化（SwiftShader 软件 WebGL2 帧耗失真且曾报材质回退），而本机 Windows 桌面若并发拉起多个带窗口浏览器又会抢占显卡并触发 Win32 `requestPointerLock()` 锁死宿主机鼠标。双段式流水线彻底切清两者职责边界：
+
+```mermaid
+flowchart LR
+  A["Stage 1: 云端无 GPU 沙盒 (Node 22+ 并发)<br/>1. tsc --noEmit + 构建产物 SHA256 对齐<br/>2. npm run sim 多 seed 200 局回放哈希一致<br/>3. 离线关卡拓扑/TTFC + happy-dom 存档/输入契约<br/>4. SwiftShader 功能接线 smoke (仅证不崩，禁报帧率)"] --> B{"Stage 1 全绿且<br/>冻结精确 Git SHA?"}
+  B -->|否| X["云端直接打回修复<br/>不占本机 GPU 拍摄槽"]
+  B -->|是| C["Stage 2: 本机单槽真 GPU (RTX 5070 串行)<br/>1. 核对服务端实际返回 bundle SHA256<br/>2. 关截图/录屏跑 perf-only 整局连续 rAF P95<br/>3. 锁同机位与就绪状态拍原图 -> visual_pregate.py<br/>4. 代码隔离双序盲评 -> 真人键鼠试玩终裁"]
+```
+
+| 验收维度 | Stage 1：云端无 GPU 容器（允许证明什么） | Stage 2：本机单槽硬件 GPU（不可替代的终审） | 严禁越界的伪证反例 |
+|---|---|---|---|
+| **玩法模拟与 AI** | `npm run sim -- --games 200 --seed 1` 零死锁、3 次回放哈希一致、视线/烟幕不透视 | 无需重复跑纯 CPU 百场模拟 | 把模拟胜率 `50%` 当成玩家第一分钟看得懂技能 |
+| **前端接线与存档** | `happy-dom`/`jsdom` 验证 `RunOrigin` 隔离、改键持久化、服务路由字节 SHA256；SwiftShader 验页面零未捕获异常 | 真实浏览器点击锁定鼠标、`Esc` 退出恢复、真实材质槽激活上屏 | 拿 SwiftShader 或 Canvas2D 兼容回退截图宣称 PBR 质感或 60 FPS 达标 |
+| **帧时间与自动画质** | 热循环每 tick 堆分配上限（`<= 256 B/tick`）与 `AutoQualityGovernor` 离线状态机 240 项回归 | 关闭截图与录屏，单进程跑自然整局至结算尾窗，采原始前台 `rAF` P95／最长帧 | 边截图录屏边测帧耗（曾把 `33.4 ms` 拖成 `283.4 ms`），或过滤 `>=1 s` 卡顿 |
+| **画面与 3C 手感** | 离线贴图 KTX2 色彩空间检查、模型水密/材质槽预算检查 | 锁机位过 `visual_pregate.py`（含 `--pitch-sweep`）→ 非作者双序盲评 → 真人实玩签收 | 用虚拟 Pointer Lock 垫片通过代替真人鼠标瞄准与急停手感验收 |
+
+依据：[`B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029`](../../docs/collaboration/local-jobs/B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029.md) · [`B-STAR-AUTO-PACING-20261120`](../../docs/collaboration/local-jobs/B-STAR-AUTO-PACING-20261120.md) · [`demo-trial` 第 8–14 批真机记录](../../docs/collaboration/demo-trial-20261117.md#ninth-batch-snowline-aaa)（2026-12-08 核实）。
+
 ## 当前最高水平：保住旧体验，不能只看改进总分
 
 **✅ 默认沿用已有工程，补“真实动作路径＋必须保留条件”，不为评分换整套管线。** 试玩者／director 提供修改线索，独立评分裁判核对结果；反馈生成者不能凭自己的简报宣布放行。可以装入合法起始情境，但不能直接设成待验结果；动作须经过实际输入或明确的玩家级入口，并核可见游戏的同一状态。Thomas Ricouard 的 2026-09 实践把命名场景与着陆→步行→存档重载→起飞的真实行程分验；场景出现不等于行程走通。新增／替换动作和音效后，仍须在新版本重验旧关卡、引用与玩家反馈，不能让画面总分补偿旧关无法重开。
@@ -228,6 +420,6 @@ Realm 第二次启动挂起与 NGO 首次进入漏回调的具体版本及修订
 
 **本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
 
-[^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d712558e38913c57506906)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
+[^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d710a852f42c9f8bcf80968)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
 
 [^fresh-served-build]: [Star 候选构建与路由](https://github.com/dbvv1/Star-Rush-Reborn/blob/0405af62c8d1a099fd710a852f42c9f8bcf80968/build.mjs#L70-L76) 有改动，但该提交与父基线保留相同的已跟踪 Worker 和客户端。用固定源隔离重建后，直接调用新旧 Worker 的实际路由：新响应与对应新文件一致，旧 Worker 即使收到候选入口也不匹配新文件。此反例未启动浏览器，不能代替原现场构建记录或实际渲染。

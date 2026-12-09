@@ -1,6 +1,6 @@
 # 09 Web 渲染方案与资产解耦
 
-> 回答两个核心问题：**① 为什么网页 3D 游戏反复“越改越灰或沦为缝合怪”？② 3D 美术／动作如何与 Web 运行时解耦，并按画质目标选对 2026 Web 渲染管线？**
+> 回答两个核心问题：**① 为什么网页 3D 游戏反复“越改越灰或沦为缝合怪”？② 3D 美术／动作／战斗特效如何与 Web 运行时解耦，并按画质目标选对 2026 Web 渲染管线？**
 
 ## 1. 30 秒结论：网页画质弱，先查资产断代、光照标定与评估门禁
 
@@ -35,7 +35,7 @@
 
 ```mermaid
 flowchart LR
-  A["1. 上游现代资产与动作生产<br/>现代 PBR 角色/枪械/模块建筑<br/>(生成式 3D+Blender 重拓 / 合规扫描库)<br/>＋ 专用持枪战术动捕"] --> B["2. 引擎无关交付合同<br/>glTF 2.0 GLB（米制 Y-up）<br/>EXT_meshopt_compression + 量化<br/>KTX2 (BasisU) 纹理＋材质复用"]
+  A["1. 上游现代资产与动作生产<br/>现代 PBR 角色/枪械/模块建筑<br/>(生成式 3D+Blender 重拓 / 合规扫描库)<br/>＋ 专用持枪战术动捕"] --> B["2. 引擎无关交付合同<br/>glTF 2.0 GLB (米制 Y-up)<br/>EXT_meshopt_compression + 量化<br/>KTX2 (BasisU) 纹理＋材质复用"]
   B --> C["3. 可替换 Web 渲染底座<br/>Three WebGPU/TSL<br/>或 Babylon 9 / PlayCanvas"]
   C --> D["4. 四道视觉反负优化门禁<br/>锁同机位 → 像素预筛 →<br/>双序盲评 → 非补偿否决"]
 ```
@@ -45,9 +45,12 @@ flowchart LR
 
 <a id="tone-mapping-calibration"></a>
 
-## 5. 色调映射与后处理防发灰校准红线
+## 5. 色调映射、第 9 批“雪线缝合怪”机理与离线像素门禁
 
-**色调映射只决定高光滚落与色域映射规则，绝不能“直接换上 `AgX` 就以为更电影感”。**
+**色调映射只决定高光滚落与色域映射规则，绝不能“直接换上 `AgX` 就以为更电影感”。** 第 9 批《雪线回波》之所以在 `5,783,263` 三角面、`100.2 FPS`、零报错、自动通关全绿的前提下被真人一眼判负，根源是两层物理退步同时叠加却未被工程指标捕获：
+
+1. **资产年代与粗糙度响应断层（“缝合怪”成因）**：场景主体 80% 仍为平坦 `BoxGeometry`，却混入 2005 年代低模 `Rocketbox Military_Male_01`、Blender 硬粘的无贴图灰方块护肩／枪件、被放大到 `1.6 m` 的塑料质感探照灯，以及高精 Poly Haven 扫描岩壁；空手平民步态动捕强套双骨手腕 IK 后左肘外撇、枪身陷胸。高精局部件非但没有拉高总分，反而把相邻程序方块的廉价感衬托得更刺眼。
+2. **线性空间环境底光越界碰上 `AgX` 宽趾部曲线（P5 抬灰机理）**：`AgXToneMapping` 为保护高光不死白，压缩了中高频对比度斜率并放宽了暗部趾部（Toe）。当场景同时开启高 `HemisphereLight`、高 `environmentIntensity` IBL 与柔化暗隙的 `N8AO halfRes` 时，线性暗部辐照度被垫高至非零常数底，经 `AgX` 与 sRGB OETF 映射后，同机位阴影黑电平 `P5` 从 **`18.31` 暴涨至 `49.92`**（`+31.61`），深暗像素（`Y < 40`）占比从 **`19.85%` 坍塌到 `2.62%`**，`RMS` 亮度对比度跌去 **`32.33%`**（`50.7 → 34.31`），平均饱和度腰斩 **`45.01%`**（`0.2984 → 0.1641`），整幅冷暖光影退化为灰白雾纱。
 
 | 色调映射路线 | 适用场景 | 典型误用与防发灰校准规则 |
 |---|---|---|
@@ -55,7 +58,68 @@ flowchart LR
 | **`ACESFilmic`** | 强明暗反差、冷暖对撞强烈的硬朗战术／工业夜景与雪地日光场景 | 低饱和暗景易轻微压暗吃细节，禁止为此把环境底光硬抬到 `>0.4` |
 | **`AgXToneMapping`** | 高亮度色彩保持自然不偏色的宽动态 HDR 管线 | **严禁配合高强度 `HemisphereLight`＋高 `envIntensity`＋大半径屏幕 AO 直接套用**，否则会把暗部阴影黑电平抬灰（如第 9 批实测 `P5: 18.31 → 49.92`、`RMS: 50.7 → 34.31`） |
 
-**强制硬约束**：任何渲染后端、HDRI、AO 或 Tone Mapping 改动后，必须先运行 [`visual_pregate.py`](templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py) 对照旧基线同机位核对暗部底线、对比度与饱和度，未通过前不进入下一步优化（完整门禁流程见 [02 视觉反负优化四道门](02-verification-and-playtesting.md#visual-anti-regression-gates)）。
+**强制硬约束**：任何渲染后端、自定义 Shader、HDRI、AO 或 Tone Mapping 改动后，必须先跑 [`visual_pregate.py`](templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py) 与下方的离线异常像素预检脚本（完整门禁流程见 [02 视觉反负优化四道门](02-verification-and-playtesting.md#visual-anti-regression-gates)）。AI 没有眼睛，常把材质丢失的洋红（`#FF00FF`）、法线除零导致的 `NaN` 死黑块或未标定 Bloom 引发的全屏泛白放进交付物；以下 `numpy`/`Pillow` 自检脚本可在无头 CI 或提审前毫秒级阻断这四类事故：
+
+```python
+#!/usr/bin/env python3
+"""Offline render sanity & quantile pre-gate: magenta, NaN black blocks, whiteout, and P5 gray lift."""
+from __future__ import annotations
+import argparse, json, sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+def analyze_frame(rgb: np.ndarray, block: int = 8) -> dict[str, float]:
+    lum = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
+    magenta = (rgb[..., 0] > 240) & (rgb[..., 1] < 20) & (rgb[..., 2] > 240)
+    h, w, _ = rgb.shape
+    bh, bw = h // block, w // block
+    dead_blocks = 0.0
+    if bh > 0 and bw > 0:
+        zero_px = rgb[: bh * block, : bw * block].max(axis=-1) == 0.0
+        dead_blocks = float(zero_px.reshape(bh, block, bw, block).all(axis=(1, 3)).mean() * 100.0)
+    p5, p50, p95 = (float(np.percentile(lum, q)) for q in (5, 50, 95))
+    return {
+        "p5": round(p5, 2), "p50": round(p50, 2), "p95": round(p95, 2),
+        "rms": round(float(lum.std()), 2),
+        "magenta_pct": round(float(magenta.mean() * 100.0), 4),
+        "dead_black_block_pct": round(dead_blocks, 3),
+        "overexposed_pct": round(float((lum > 250.0).mean() * 100.0), 2),
+    }
+
+def evaluate_gate(cand_rgb: np.ndarray, base_rgb: np.ndarray | None = None) -> dict[str, object]:
+    cand = analyze_frame(cand_rgb)
+    reasons: list[str] = []
+    if cand["magenta_pct"] > 0.05:
+        reasons.append(f"missing_material_magenta: {cand['magenta_pct']}% > 0.05%")
+    if cand["dead_black_block_pct"] > 1.0:
+        reasons.append(f"nan_or_ssr_dead_black_blocks: {cand['dead_black_block_pct']}% > 1.0%")
+    if cand["overexposed_pct"] > 18.0:
+        reasons.append(f"fullscreen_overexposure_clip: {cand['overexposed_pct']}% > 18.0%")
+    report: dict[str, object] = {"candidate": cand}
+    if base_rgb is not None:
+        base = analyze_frame(base_rgb)
+        p5_lift = round(cand["p5"] - base["p5"], 2)
+        rms_drop = round(((base["rms"] - cand["rms"]) / max(base["rms"], 1e-6)) * 100.0, 2)
+        report["baseline"], report["deltas"] = base, {"p5_lift": p5_lift, "rms_drop_pct": rms_drop}
+        if p5_lift > 15.0:
+            reasons.append(f"p5_shadow_floor_gray_lift: +{p5_lift} > +15.0")
+        if rms_drop > 20.0:
+            reasons.append(f"rms_contrast_collapse: -{rms_drop}% > -20.0%")
+    report["verdict"], report["reasons"] = ("FAIL" if reasons else "PASS"), reasons
+    return report
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--candidate", type=Path, required=True)
+    ap.add_argument("--baseline", type=Path)
+    args = ap.parse_args()
+    c_arr = np.asarray(Image.open(args.candidate).convert("RGB"), dtype=np.float32)
+    b_arr = np.asarray(Image.open(args.baseline).convert("RGB"), dtype=np.float32) if args.baseline else None
+    out = evaluate_gate(c_arr, b_arr)
+    print(json.dumps(out, indent=2))
+    sys.exit(0 if out["verdict"] == "PASS" else 1)
+```
 
 <a id="webgpu-vs-webgl2-ab"></a>
 
@@ -135,3 +199,298 @@ export async function createWebGpuStage(canvas, scene, camera) {
 ```
 
 **依据**：[Three.js 官方 Migration Guide（2026-12-04 更新）](https://github.com/mrdoob/three.js/wiki/Migration-Guide)、[Three.js WebGPU Post-Processing `RenderPipeline` 指南](https://threejsresources.com/webgpu/post-processing)、[Khronos PBR Neutral 规范](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)；核实截至 2026-12-08。
+
+<a id="ai-technical-art-shaders"></a>
+
+## 9. 单人程序的 AI 技术美术：信号包络、TSL 战斗着色器与贴花隔离
+
+**✅ 给 AI 下达特效与 Shader 需求时，禁止写“更有打击感／更炫酷”，必须写成受时间包络、屏幕空间导数（`fwidth`）与色调映射豁免约束的数学函数。** 没有美术人员时，AI 生成的战斗 VFX 最常犯三类错误：① 用线性透明度渐变画半透明大圆盘，既糊又吞掉地面与角色轮廓；② 在复杂森林地表铺满高频噪点，同时又让技能预警圈走场景 `AgX`/`ACES` 色调映射，高光滚落把红蓝技能圈压成死灰；③ 用无过滤的体积贴花把地面 AoE 印到角色裤腿、第一人称枪管或薄墙背面。
+
+### 视觉直觉到确定性数学包络的翻译表
+
+| 战斗视觉阶段 | 直观体验目标 | AI 可精确实现的数学包络（归一化或真实秒 $t$） | 案例实证锚点 |
+|---|---|---|---|
+| **施法前摇预警（Windup）** | 危险边界第一帧即锁死真实判定半径，内部波前随蓄力加速逼近外圈 | 外环固定在 $r = 1$；内部填充半径 $r_{\text{fill}}(p) = p^2(3 - 2p)$（$p \in [0,1]$），命中帧恰好推满外环 | `MOBA-Like` Veyra R 预警圈需区分「持续毒潭」与「倒计时爆发」（[02 盲看预警试验](02-verification-and-playtesting.md#handling-regression)） |
+| **受击／开火瞬态冲击（Impulse）** | 极快起音（6–8 ms）抓眼球，随后指数平滑回落，无机械折返尖角 | $I(t) = (1 - e^{-t / \tau_{\text{atk}}}) \cdot e^{-t / \tau_{\text{dec}}}$（典型 $\tau_{\text{atk}} = 0.006\text{ s}$，$\tau_{\text{dec}} = 0.085\text{ s}$） | `FPS-Like` 枪口后坐恢复包络（[`render/weapon.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/render/weapon.ts#L45-L53)） |
+| **锐利抗锯齿 SDF 边界** | 俯视远景不断线、贴脸近看无马赛克，同时兼容浅色石路与深色草地 | 屏幕导数宽度 $w = \max(\text{fwidth}(d), \epsilon)$，`1 - smoothstep(0, w, abs(d) - thickness)`；外衬深暗描边、内嵌高亮边 | `MOBA-Like` 双极性弹体遮罩（[`render/effects.ts` `lancetMask`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/effects.ts#L10-L38)） |
+| **角色受击闪白（Rim Flash）** | 保留角色内部体积明暗，不糊成纯白剪影纸片 | 视图空间菲涅尔边缘 $F = (1 - \text{clamp}(\mathbf{N}_{\text{view}} \cdot \mathbf{V}_{\text{view}}, 0, 1))^{2.8}$，中心仅叠 $0.35 I(t)$、边缘叠 $1.2 I(t)$ | 兼容蒙皮网格且无需额外描边 Pass |
+| **阵亡退场消融（Dissolve）** | 尸体退出碰撞后干净退场，边缘带窄灼烧带，无半透明排序闪烁 | 3D 位置哈希噪声 $n(\mathbf{x}) \in [0,1)$ 与阈值 $u \in [0,1]$ 比较；窄带 $n \in [u - 0.05, u]$ 叠加自发光 | 配合 `alphaTest` 或短尾停清理（[`brief.md` `minionDied`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/docs/brief.md)） |
+
+### 地表“安静材质族”与后处理色调映射下的玩法提示保护
+
+`MOBA-Like` 在引入森林走道（`forest-lane-v1`）初期曾遭遇**复杂地表吞没技能指示器**的典型可读性退化：一旦地面贴图含高频黑白碎石噪点，且全屏 Bloom 扫过亮色石板，半透明预警圈立刻糊进背景。经 [`B-MOBA-QUIET-PAIR-20261112`](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 实测确立三条硬隔离防线：
+
+1. **地表低频化与漫反射明度封顶**：可行走主路（[`quiet-family.ts` `createLaneSurfaceTexture`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/quiet-family.ts#L20-L50)）禁用逐像素高频噪点，改用低频大块磨损石灰岩色板（主底色 `#c8bf98`，明度上限封顶在 sRGB `~0.82`，粗糙度 `>= 0.85`），并把立体地形起伏严格限制在模拟可行走带 `|z| <= 9 m`（`WALKABLE_HALF_DEPTH = 9`）之外。
+2. **玩法指示器豁免色调映射（`toneMapped: false`）＋双极性轮廓**：`AgX` 与 `ACESFilmic` 会把高饱和纯色高光向白色或中灰压缩。所有技能范围圈、弹道侧翼与瞄准线必须显式设置 **`material.toneMapped = false`**、**`depthWrite = false`**，并在外沿同时绘制窄暗边（在浅灰石路上分离）与高亮内环（在深绿林地上分离）。
+3. **泛光按图层白名单隔离**：如 [`selective-bloom.ts`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/selective-bloom.ts#L9-L36) 所示，仅将防御塔能量核心等发光体挂入 `CRYSTAL_BLOOM_LAYER = 1` 单独提取辉光，绝不对图层 `0` 的地表与角色跑低阈值全屏 Bright-Pass。
+
+### Three.js `r187` TSL 完整战斗着色器与贴花接收层隔离实现
+
+以下代码已在 `three@0.187.0` 严格模式下通过类型与节点图构建验证，涵盖**双极性抗锯齿扇形／圆环预警**、**受击 Fresnel 脉冲消融**与**防爬腿贴花池**：
+
+```ts
+import * as THREE from 'three/webgpu';
+import {
+  Fn, uv, uniform, color, float, vec2, vec3,
+  length, dot, max, clamp, oneMinus, pow, smoothstep, mix, fwidth,
+  normalView, positionViewDirection, positionWorld, sin
+} from 'three/tsl';
+import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
+
+/** 1. 双极性抗锯齿 SDF 扇形/圆环预警材质（豁免 AgX/ACES 压灰，兼顾浅色石路与深色林地） */
+export function createSkillTelegraphMaterial(teamHex = 0xf45b67) {
+  const uProgress = uniform(0.0);                   // [0, 1] 施法前摇进度
+  const uCosHalfAngle = uniform(Math.cos(Math.PI)); // 默认整圆；60° 锥形传 Math.cos(Math.PI / 6)
+  const uTeamColor = uniform(color(teamHex));
+  const uDarkBacking = uniform(color(0x14080c));
+
+  const material = new THREE.MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  material.toneMapped = false; // 核心防线：防止场景色调映射把高饱和警戒色压灰
+
+  material.colorNode = Fn(() => {
+    const p = uv().mul(2.0).sub(1.0);
+    const r = length(p);
+    const aaR = max(fwidth(r), float(0.006));
+    const outerDark = smoothstep(float(0.93), float(0.96), r);
+    const innerBright = smoothstep(float(0.89), float(0.92), r)
+      .mul(oneMinus(smoothstep(float(0.95), float(0.98), r)));
+    const eased = uProgress.mul(uProgress).mul(float(3.0).sub(uProgress.mul(2.0)));
+    const sweepFront = smoothstep(eased.sub(0.035), eased, r)
+      .mul(oneMinus(smoothstep(eased, eased.add(aaR), r))).mul(0.85);
+    const brightWeight = clamp(innerBright.add(sweepFront), 0.0, 1.0);
+    return mix(
+      mix(uTeamColor, uDarkBacking, outerDark.mul(0.78)),
+      mix(uTeamColor, vec3(1.0, 0.96, 0.92), 0.55),
+      brightWeight
+    );
+  })();
+
+  material.opacityNode = Fn(() => {
+    const p = uv().mul(2.0).sub(1.0);
+    const r = length(p);
+    const cosTheta = dot(p.div(max(r, float(1e-5))), vec2(0.0, 1.0));
+    const aaR = max(fwidth(r), float(0.006));
+    const aaA = max(fwidth(cosTheta), float(0.008));
+    const mask = oneMinus(smoothstep(float(1.0).sub(aaR), float(1.0), r))
+      .mul(smoothstep(uCosHalfAngle.sub(aaA), uCosHalfAngle.add(aaA), cosTheta));
+    const eased = uProgress.mul(uProgress).mul(float(3.0).sub(uProgress.mul(2.0)));
+    const rimAlpha = smoothstep(float(0.89), float(0.93), r).mul(0.80);
+    const fillAlpha = float(0.14).add(oneMinus(smoothstep(eased.sub(aaR), eased.add(aaR), r)).mul(0.30));
+    return mask.mul(clamp(max(rimAlpha, fillAlpha), 0.0, 0.94));
+  })();
+
+  return {
+    material,
+    setProgress: (p: number) => { uProgress.value = Math.max(0, Math.min(1, p)); },
+    setHalfAngleRad: (rad: number) => { uCosHalfAngle.value = Math.cos(Math.max(0.05, Math.min(Math.PI, rad))); },
+  };
+}
+
+/** 2. 角色受击 Fresnel 边缘冲击闪白 + 阵亡世界坐标噪声消融 */
+export function createHitFlashDissolveMaterial(baseHex = 0x4b5d6b) {
+  const uHitAgeSec = uniform(99.0); // 受击瞬间置 0，每帧累加 dt
+  const uDissolve = uniform(0.0);   // [0, 1] 消融阈值
+  const material = new THREE.MeshStandardNodeMaterial({ color: baseHex, roughness: 0.72, transparent: true });
+
+  material.emissiveNode = Fn(() => {
+    const t = max(uHitAgeSec, float(0.0));
+    const impulse = clamp(
+      float(1.0).sub(pow(float(2.7182818), t.negate().div(0.008)))
+        .mul(pow(float(2.7182818), t.negate().div(0.095))),
+      0.0, 1.0
+    );
+    const fresnel = pow(oneMinus(clamp(dot(normalView, positionViewDirection), 0.0, 1.0)), float(2.8));
+    const n = sin(dot(positionWorld, vec3(12.9898, 78.233, 37.719))).mul(43758.5453);
+    const noise01 = n.sub(n.floor());
+    const burn = smoothstep(uDissolve.sub(0.06), uDissolve, noise01)
+      .mul(oneMinus(smoothstep(uDissolve, uDissolve.add(0.015), noise01)));
+    return vec3(1.0, 0.95, 0.88).mul(float(0.35).add(fresnel.mul(0.85)).mul(impulse).mul(2.2))
+      .add(vec3(1.0, 0.42, 0.15).mul(burn.mul(3.0)));
+  })();
+
+  material.opacityNode = Fn(() => {
+    const n = sin(dot(positionWorld, vec3(12.9898, 78.233, 37.719))).mul(43758.5453);
+    return smoothstep(uDissolve, uDissolve.add(0.02), n.sub(n.floor()));
+  })();
+  return { material, uHitAgeSec, uDissolve };
+}
+
+/** 3. 投射贴花接收白名单与薄墙深度守卫（防技能圈爬角色裤腿、1P 枪身或穿透薄隔墙背面） */
+export function projectIsolatedDecal(
+  hitMesh: THREE.Object3D, hitPoint: THREE.Vector3, hitNormal: THREE.Vector3,
+  projectorDir: THREE.Vector3, width: number, material: THREE.Material
+): THREE.Mesh | null {
+  if (!(hitMesh instanceof THREE.Mesh) || hitMesh.userData.decalReceiver !== true) return null;
+  if (hitNormal.dot(projectorDir) > -0.35) return null; // 拒绝大掠射角竖向拉丝
+  const rot = new THREE.Euler().setFromQuaternion(
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), hitNormal)
+  );
+  // 深度严格卡在 <=0.05 m：本仓实测 0.20 m 投影盒会包进相邻薄墙反向平面（见 B-CORE-PROJECTED-DECAL-RECEIVER-SOURCES-20261115）
+  return new THREE.Mesh(new DecalGeometry(hitMesh, hitPoint, rot, new THREE.Vector3(width, width, 0.05)), material);
+}
+```
+
+> **跨引擎等价核心片段（Unity URP ／ Godot 4）**：同一套 SDF＋`fwidth` 扇形预警与接收层隔离可直接迁往原生引擎——
+> - **Unity URP HLSL**（Unlit Pass，关闭 Tonemapping 影响可走 UI/Overlay Camera 或 HDR 倍增前裁剪；Decal Projector 用 **`Rendering Layer Mask`** 仅勾选静态地面层，角色 SkinnedMeshRenderer 取消该 bit）：
+>   `float2 p = IN.uv * 2.0 - 1.0; float r = length(p); float aa = max(fwidth(r), 0.006); float cosA = dot(p / max(r, 1e-5), float2(0, 1)); float mask = (1.0 - smoothstep(1.0 - aa, 1.0, r)) * smoothstep(_CosHalf - aa, _CosHalf + aa, cosA);`
+> - **Godot 4 `shader_type spatial`**：声明 `render_mode unshaded, cull_disabled, depth_draw_never;`（`unshaded` 自动绕过场景光照，若开全屏 AgX/ACES 需控制发光幅值在 `[0, 1]` 线性域内）；贴花节点 `Decal` 将 **`cull_mask`** 设为仅匹配地面 `VisualInstance3D.layers`（例如 Layer 2），角色与武器留在 Layer 1，即可零代码杜绝贴花爬裤腿。
+
+依据：[`B-CORE-PROJECTED-DECAL-RECEIVER-SOURCES-20261115`](../../docs/collaboration/local-jobs/B-CORE-PROJECTED-DECAL-RECEIVER-SOURCES-20261115.md)（Three `DecalGeometry` 与 Babylon `decalBuilder` 接收裁剪核查）· [`MOBA-Like` `effects.ts`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/effects.ts) · [`selective-bloom.ts`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/selective-bloom.ts)（2026-12-08 核实）。
+
+<a id="gltfpack-ktx2-asset-pipeline"></a>
+
+## 10. 离线资产构建配方：Meshopt 几何量化与 KTX2 色彩空间防反转
+
+**✅ 漫反射／自发光走 `ETC1S + sRGB`，法线／金属粗糙度走 `UASTC + Linear + Zstd`；严禁对整包贴图无脑跑同一条压缩命令。** AI 编写资产构建脚本时最常踩两个隐蔽大坑：① 把切线空间法线贴图错标为 `sRGB` 或压成低码率 `ETC1S`，导致伽马非线性扭曲单位法线长度、表面高光碎裂成马赛克；② 看到教程有 `toktx --normal_mode` 就直接套进标准 glTF 管线——该参数会把法线 `XY` 重排进 `RGB + Alpha` 双通道并丢弃 `Z`，而 Three.js 标准 `MeshStandardMaterial` / `MeshStandardNodeMaterial` 默认读取三通道 `RGB` 法线而不做双通道 `Z` 重建，上屏瞬间整面受光塌陷。
+
+| 贴图语义槽位 | KTX2 编码格式 | 传输函数（OETF） | 压缩比／显存收益与必守防反转红线 |
+|---|---|---|---|
+| `baseColorTexture` / `emissiveTexture` | **BasisLZ / `ETC1S`**（近景英雄主角特写可升 `UASTC`） | **`sRGB`** | 磁盘体积小、GPU 实时转码 BC1/ETC2；漏标 `sRGB` 会令上屏固有色整体发白泛灰 |
+| `normalTexture` | **`UASTC`（Level 2–4）+ Zstd（`18`）** | **`Linear`** | GPU 转码 BC7/ASTC 4×4；**标准 glTF 禁用 `--normal_mode`**，且须统一 OpenGL `+Y` 朝上约定（DirectX `-Y` 法线须先翻转绿通道 G，否则凹凸受光方向上下颠倒） |
+| `metallicRoughnessTexture` / `occlusionTexture` | **`UASTC` + Zstd**（低频纯色块才试 `ETC1S`） | **`Linear`** | 属物理标量通道（G=Roughness, B=Metalness），错标 `sRGB` 会将 `0.5` 中等粗糙度压成 `~0.21` 塑料镜面 |
+
+可直接放入离线 `asset-pipeline/` 的批处理构建脚本（依赖 [`meshoptimizer` `gltfpack`](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md)、[`@gltf-transform/cli`](https://gltf-transform.dev/cli) 与 Khronos [`KTX-Software`](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html)；KTX-Software 4.3+ 新版推荐 `ktx create` 替代逐步弃用的 `toktx`）：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+# 用法: ./build_web_glb.sh raw/field-technician.glb dist/assets/field-technician.opt.glb
+IN_GLB="${1:?missing input .glb}"
+OUT_GLB="${2:?missing output .glb}"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+# 1. 限制单张贴图上限 2048，防止生成式 3D 导出的 4K 散图撑爆移动端/Web 显存
+gltf-transform resize "$IN_GLB" "$TMP_DIR/01_resized.glb" --width 2048 --height 2048
+
+# 2. 按语义槽位分流编码：法线与 ORM 强制走 UASTC (Linear 空间 + Zstd 超压缩)
+gltf-transform uastc "$TMP_DIR/01_resized.glb" "$TMP_DIR/02_uastc.glb" \
+  --slots "{normalTexture,occlusionTexture,metallicRoughnessTexture}" \
+  --level 2 --rdo --rdo-lambda 2.0 --zstd 18
+
+# 3. 漫反射与自发光走高压缩比 ETC1S (gltf-transform 按槽位自动锁定 sRGB 传输函数)
+gltf-transform etc1s "$TMP_DIR/02_uastc.glb" "$TMP_DIR/03_ktx2.glb" \
+  --slots "{baseColorTexture,emissiveTexture}" --quality 192
+
+# 4. Meshopt 几何顶点缓存重排 + 网格/骨骼动画量化压缩 (-cc 高压，-kn 保留挂载锚点命名节点)
+gltfpack -i "$TMP_DIR/03_ktx2.glb" -o "$OUT_GLB" -cc -kn
+
+# 附：独立散装 PNG 直转 KTX2（不经 GLB 时使用 KTX-Software 4.3+ ktx create 显式锁色彩空间）
+# 漫反射: ktx create --format R8G8B8A8_SRGB --encode basis-lz --generate-mipmap albedo.png albedo.ktx2
+# 法线图: ktx create --format R8G8B8A8_UNORM --assign-tf linear --encode uastc --uastc-quality 2 --zstd 18 --generate-mipmap normal_gl.png normal.ktx2
+```
+
+依据：[Khronos KTX Artist Guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md) · [`ktx create` 官方手册](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html) · [`gltfpack` 文档](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md) · 本仓 [`B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113`](../../docs/collaboration/local-jobs/B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113.md)（2026-12-08 核实）。
+
+<a id="auto-quality-hysteresis"></a>
+
+## 11. 滑动窗口 P95 滞回自动画质控制器（防档位闪烁）
+
+**✅ 自动画质（Auto Quality）必须基于原始前台 `rAF` 帧间隔的最近秩 P95 与非对称滞回死区（Hysteresis Deadband），严禁用单阈值平均 FPS 触发升降档。** 在 [`Star-Rush-Reborn` 自动画质复核](../../docs/collaboration/local-jobs/B-STAR-AUTO-PACING-20261120.md)中，朴素自动画质暴露出三类高频工程故障：① **乒乓闪烁**：高档 `24 ms` 降到中档变 `15.5 ms`，下一秒立刻升回高档再次卡顿，循环切换引发渲染目标重建闪烁（候选引入滞回与退避后，持续同负载下的失败升档从 `6` 次压至 `1` 次）；② **生命周期污染**：倒计时、结算弹窗或后台切回首帧混入采样窗，导致冷首局与热重开初始档位不一致；③ **像素预算倒挂**：高档锁 `DPR=1` 而低档漏限 `devicePixelRatio` 画出更多像素。
+
+以下零依赖 TypeScript 实现可直接接入 Web3D 主循环，内置像素单调性校验、非对称升降档窗口、乒乓失败指数退避与生命周期清窗契约：
+
+```ts
+export type QualityTierId = 'high' | 'medium' | 'low';
+
+export interface QualityTierSpec {
+  id: QualityTierId;
+  renderScale: number; // 强制单调递减：低档绝不能比高档画更多像素
+  shadowMapSize: number;
+  enableHalfResAO: boolean;
+  enableBloom: boolean;
+}
+
+export const DEFAULT_QUALITY_TIERS: readonly QualityTierSpec[] = [
+  { id: 'high', renderScale: 1.0, shadowMapSize: 2048, enableHalfResAO: true, enableBloom: true },
+  { id: 'medium', renderScale: 0.85, shadowMapSize: 1024, enableHalfResAO: false, enableBloom: true },
+  { id: 'low', renderScale: 0.67, shadowMapSize: 0, enableHalfResAO: false, enableBloom: false },
+];
+
+export class AutoQualityGovernor {
+  private tierIndex = 0;
+  private samples: number[] = [];
+  private slowStreak = 0;
+  private fastStreak = 0;
+  private lastSwitchWallMs = -Infinity;
+  private failedUpgradeCount = 0;
+  private upgradedFromIndex: number | null = null;
+
+  constructor(
+    private readonly tiers: readonly QualityTierSpec[] = DEFAULT_QUALITY_TIERS,
+    private readonly cfg = {
+      windowFrames: 90,          // 约 1.5 s 前台窗口
+      downgradeP95Ms: 22.0,      // P95 > 22.0 ms 连续 2 窗快速降档止损
+      upgradeP95Ms: 14.2,        // P95 < 14.2 ms 连续 5 窗才谨慎升档（60 Hz 锁帧 ~16.7 ms 稳留死区不乱跳）
+      downgradeWindows: 2,
+      upgradeWindows: 5,
+      baseCooldownMs: 4000,
+    }
+  ) {
+    for (let i = 1; i < tiers.length; i++) {
+      if (tiers[i]!.renderScale > tiers[i - 1]!.renderScale) {
+        throw new Error(`Invalid tier budget: ${tiers[i]!.id} renders more pixels than ${tiers[i - 1]!.id}`);
+      }
+    }
+  }
+
+  get currentTier(): QualityTierSpec { return this.tiers[this.tierIndex]!; }
+
+  /** 倒计时、暂停、document.hidden 或重开对局时调用：只清采样窗，不篡改已收敛档位 */
+  resetSamplingWindow(): void {
+    this.samples.length = 0;
+    this.slowStreak = 0;
+    this.fastStreak = 0;
+  }
+
+  /** 仅在局内前台运行态（running && !document.hidden）喂入未截断的原始 rAF 间隔 */
+  recordForegroundFrame(rawDeltaMs: number, wallNowMs: number): QualityTierSpec | null {
+    if (!Number.isFinite(rawDeltaMs) || rawDeltaMs <= 0) return null;
+    this.samples.push(rawDeltaMs); // 保留 >=1000 ms 真卡顿样本，不粉饰尾部毛刺
+    if (this.samples.length < this.cfg.windowFrames) return null;
+
+    const sorted = [...this.samples].sort((a, b) => a - b);
+    const p95 = sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(0.95 * sorted.length) - 1))]!;
+    this.samples.length = 0;
+
+    const cooldown = this.cfg.baseCooldownMs * Math.pow(2, Math.min(this.failedUpgradeCount, 3));
+    if (wallNowMs - this.lastSwitchWallMs < cooldown) return null;
+
+    if (p95 > this.cfg.downgradeP95Ms) {
+      this.slowStreak++;
+      this.fastStreak = 0;
+      if (this.slowStreak >= this.cfg.downgradeWindows && this.tierIndex < this.tiers.length - 1) {
+        if (this.upgradedFromIndex !== null) this.failedUpgradeCount++; // 升档后被打回，指数退避防闪烁
+        this.tierIndex++;
+        this.slowStreak = 0;
+        this.lastSwitchWallMs = wallNowMs;
+        return this.currentTier;
+      }
+      return null;
+    }
+
+    if (p95 < this.cfg.upgradeP95Ms) {
+      this.fastStreak++;
+      this.slowStreak = 0;
+      if (this.fastStreak >= this.cfg.upgradeWindows && this.tierIndex > 0) {
+        this.upgradedFromIndex = this.tierIndex;
+        this.tierIndex--;
+        this.fastStreak = 0;
+        this.lastSwitchWallMs = wallNowMs;
+        return this.currentTier;
+      }
+      return null;
+    }
+
+    this.slowStreak = 0;
+    this.fastStreak = 0;
+    return null;
+  }
+}
+```
+
+**注意事项**：在 60 Hz 垂直同步显示器上，即使低档 GPU 余量充足，浏览器 `requestAnimationFrame` 间隔仍稳定在 `~16.7 ms`（恰落在 `[14.2, 22.0] ms` 滞回死区内）；控制器保守停留在已降档位属于防止盲目回跳的预期行为，若需在 VSync 下探测升档余量，须结合 WebGPU `timestamp-query` 或 CPU `drawMs` 渲染提交耗时辅助判定，不能把 `16.7 ms` rAF 间隔误读为 GPU 满载。

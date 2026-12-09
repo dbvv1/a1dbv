@@ -33,14 +33,14 @@ Unity 默认也不是“ProBuilder 当前最好”。它适合场景内快速几
 
 ```mermaid
 flowchart LR
-  A[安全入口 / 看见目标] --> B[低压试一次机制]
-  B --> C{观察高台后选路线}
-  C --> D[直路：短 / 暴露]
-  C --> E[侧路：长 / 局部风险]
-  D --> F[组合遭遇 / 夺下高台]
+  A["安全入口 / 看见目标"] --> B["低压试一次机制"]
+  B --> C{"观察高台后选路线"}
+  C --> D["直路：短 / 暴露"]
+  C --> E["侧路：长 / 局部风险"]
+  D --> F["组合遭遇 / 夺下高台"]
   E --> F
-  F --> G[喘息 / 奖励 / 看见下一目标]
-  F --> H[开启回入口捷径]
+  F --> G["喘息 / 奖励 / 看见下一目标"]
+  F --> H["开启回入口捷径"]
 ```
 
 图是空间意图，不是自动成立的玩法。侧路必须改变接敌方向、资源或观察条件；如果只是多走一截同样的走廊，它没有选择价值。玩家可以跳过的奖励放在支路，关卡完成所需能力／任务条件不能因选路而永久错过。
@@ -126,6 +126,145 @@ Unity 需要改几何时从项目兼容的 `com.unity.probuilder` 与官方菜�
 
 依据与核实（2026-10-26）：[ProBuilder 固定源码与许可](https://github.com/Unity-Technologies/com.unity.probuilder/tree/4d190ef81b8d0b8db9970b2638450362309f3641)、[LDtk 固定样例和源码](https://github.com/deepnight/ldtk/tree/2b7b5512f2f88fa281cb6492debbb26ead7838d4)、[JSON 分层与外部关卡](https://ldtk.io/docs/game-dev/json-overview/)。LDtk 代码 MIT；样例美术不随代码许可自动转成项目素材。离线解析确认样例的语义与自动图块分列，不等于导入器、碰撞或寻路已通过。
 
+<a id="data-driven-encounter-schema-and-headless-validator"></a>
+
+### 数据驱动空间 Schema 与进 3D 前的无头拓扑／交火／掩体校验器
+
+**✅ 让 AI 改 3D 关卡前，先把墙体包围盒、出生点、目标点与装饰物退让禁区写成纯数据文件（如 [`FPS-Like` `content/map.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/content/map.ts) 或 [`MOBA-Like` `layout.json`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/quiet-family.ts#L2)），在进 3D 渲染前用无头脚本抓出死路、出生暴毙与假半身掩体。** AI 纯凭坐标数字摆白盒时，最常见的四类空间硬伤——胶囊体擦不过窄门、单通道缺绕后侧翼、开局 0 秒跨图对狙、以及半身掩体高度低于蹲姿头部——全部可以在零 GPU 环境下毫秒级静态证伪。
+
+用下方 Python 校验器直接扫描 `FPS-Like` 现行 `relay-yard-v1` 真实数据时，立刻抓出两条仅凭俯视图极易漏判的定量事实：① `center-dogleg`（`x ∈ [-1.1, 1.1]`）虽挡住了 $t = 0$ 出生点直视，但双方沿最短路侧移一步绕开折角后，中路在 **`1.33 s`**（按 `4.5 m/s` 计）即打通长视线，若设计预期为“3 秒观察铺垫”则需加宽中路折墙；② `site-cover` 顶高仅 `0.4 + 0.4 = 0.80 m`，低于 [`sim/bot.ts`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/sim/bot.ts#L62) 的蹲姿头部瞄准高度 `1.02 m`，只能挡胸腹而挡不住蹲姿爆头（将掩体顶高抬至 `1.15–1.25 m` 才能形成“蹲下全遮蔽、站起 `1.62 m` 可探头”的真半身掩体）：
+
+```python
+#!/usr/bin/env python3
+"""Headless 3D level layout validator: capsule reachability, flank redundancy, TTFC & crouch cover."""
+from __future__ import annotations
+from collections import deque
+import json, math, sys
+from typing import Any
+
+EYE_STAND_Y, EYE_CROUCH_Y = 1.62, 1.02
+
+def ray_hits_aabb(o: tuple[float, float, float], t: tuple[float, float, float], box: dict[str, Any]) -> bool:
+    tmin, tmax = 0.0, 1.0
+    c, h = box["center"], box["half"]
+    for axis, ov, tv in zip(("x", "y", "z"), o, t):
+        d, bmin, bmax = tv - ov, c[axis] - h[axis], c[axis] + h[axis]
+        if abs(d) < 1e-9:
+            if ov < bmin or ov > bmax:
+                return False
+        else:
+            t1, t2 = (bmin - ov) / d, (bmax - ov) / d
+            tmin, tmax = max(tmin, min(t1, t2)), min(tmax, max(t1, t2))
+            if tmin > tmax:
+                return False
+    return True
+
+def has_los(a: tuple[float, float, float], b: tuple[float, float, float], walls: list[dict[str, Any]]) -> bool:
+    return not any(ray_hits_aabb(a, b, w) for w in walls)
+
+def build_nav_grid(spec: dict[str, Any], cell: float = 0.5, radius: float = 0.45):
+    bx, bz = spec["bounds"]["x"], spec["bounds"]["z"]
+    nx, nz = int(round(2 * bx / cell)), int(round(2 * bz / cell))
+    grid = [[True] * nz for _ in range(nx)]
+    for ix in range(nx):
+        wx = -bx + (ix + 0.5) * cell
+        for iz in range(nz):
+            wz = -bz + (iz + 0.5) * cell
+            for w in spec["walls"]:
+                if w["center"]["y"] + w["half"]["y"] > 0.35 and (
+                    abs(wx - w["center"]["x"]) <= w["half"]["x"] + radius
+                    and abs(wz - w["center"]["z"]) <= w["half"]["z"] + radius
+                ):
+                    grid[ix][iz] = False
+                    break
+    return grid, nx, nz, -bx, -bz
+
+def bfs_shortest_path(grid: list[list[bool]], nx: int, nz: int, ox: float, oz: float, cell: float,
+                      start: dict[str, float], goal: dict[str, float]) -> list[tuple[float, float]] | None:
+    s = (max(0, min(nx - 1, int((start["x"] - ox) / cell))), max(0, min(nz - 1, int((start["z"] - oz) / cell))))
+    g = (max(0, min(nx - 1, int((goal["x"] - ox) / cell))), max(0, min(nz - 1, int((goal["z"] - oz) / cell))))
+    if not grid[s[0]][s[1]] or not grid[g[0]][g[1]]:
+        return None
+    q, prev = deque([s]), {s: None}
+    while q:
+        cx, cz = q.popleft()
+        if (cx, cz) == g:
+            pts, cur = [], g
+            while cur is not None:
+                pts.append((ox + (cur[0] + 0.5) * cell, oz + (cur[1] + 0.5) * cell))
+                cur = prev[cur]
+            return list(reversed(pts))
+        for dx, dz in ((1,0), (-1,0), (0,1), (0,-1), (1,1), (1,-1), (-1,1), (-1,-1)):
+            mx, mz = cx + dx, cz + dz
+            if 0 <= mx < nx and 0 <= mz < nz and grid[mx][mz] and (mx, mz) not in prev:
+                if dx != 0 and dz != 0 and (not grid[cx + dx][cz] or not grid[cx][cz + dz]):
+                    continue
+                prev[(mx, mz)] = (cx, cz)
+                q.append((mx, mz))
+    return None
+
+def validate_level(spec: dict[str, Any], speed_mps: float = 4.5, min_ttfc_s: float = 1.8, min_cover_pct: float = 20.0):
+    walls, atk, dfn, site = spec["walls"], spec["spawns"]["attack"], spec["spawns"]["defend"], spec["site"]
+    reasons: list[str] = []
+    if has_los((atk["x"], EYE_STAND_Y, atk["z"]), (dfn["x"], EYE_STAND_Y, dfn["z"]), walls):
+        reasons.append("spawn_to_spawn_exposed_at_t0")
+
+    grid, nx, nz, ox, oz = build_nav_grid(spec)
+    atk_path = bfs_shortest_path(grid, nx, nz, ox, oz, 0.5, atk, site)
+    dfn_path = bfs_shortest_path(grid, nx, nz, ox, oz, 0.5, dfn, site)
+    if not atk_path or not dfn_path:
+        return {"verdict": "FAIL", "reasons": ["objective_unreachable_from_spawn"]}
+
+    # 封锁主路中点后重跑 BFS，验证是否存在非重叠侧翼绕行路线
+    mid = atk_path[len(atk_path) // 2]
+    b_spec = {**spec, "walls": walls + [{"id": "_probe", "center": {"x": mid[0], "y": 1.5, "z": mid[1]}, "half": {"x": 2.0, "y": 1.5, "z": 2.0}}]}
+    b_grid, *_ = build_nav_grid(b_spec)
+    has_flank = bfs_shortest_path(b_grid, nx, nz, ox, oz, 0.5, atk, site) is not None
+    if not has_flank:
+        reasons.append("single_corridor_no_flank_route")
+
+    # 出生至首场视线接触耗时（Time-to-First-Contact）
+    dt, ttfc_s = 0.5 / max(speed_mps, 0.1), None
+    for i in range(max(len(atk_path), len(dfn_path))):
+        ax, az = atk_path[min(i, len(atk_path) - 1)]
+        dx, dz = dfn_path[min(i, len(dfn_path) - 1)]
+        if has_los((ax, EYE_STAND_Y, az), (dx, EYE_STAND_Y, dz), walls):
+            ttfc_s = round(i * dt, 2)
+            break
+    if ttfc_s is not None and ttfc_s < min_ttfc_s:
+        reasons.append(f"premature_time_to_contact: {ttfc_s}s < {min_ttfc_s}s")
+
+    # 目标点 6m 交战圈内蹲姿头部（1.02m）对防守架枪位的真实遮蔽率
+    anchor = (dfn["x"], EYE_STAND_Y, site["z"] + 3.2)
+    total, crouched_safe = 0, 0
+    for ix in range(nx):
+        for iz in range(nz):
+            wx, wz = ox + (ix + 0.5) * 0.5, oz + (iz + 0.5) * 0.5
+            if grid[ix][iz] and math.hypot(wx - site["x"], wz - site["z"]) <= 6.0:
+                total += 1
+                if not has_los((wx, EYE_CROUCH_Y, wz), anchor, walls):
+                    crouched_safe += 1
+    cover_pct = round(crouched_safe / max(total, 1) * 100.0, 1)
+    if cover_pct < min_cover_pct:
+        reasons.append(f"insufficient_crouch_head_cover: {cover_pct}% < {min_cover_pct}%")
+    return {"verdict": "FAIL" if reasons else "PASS", "ttfc_s": ttfc_s, "has_flank": has_flank, "crouch_cover_pct": cover_pct, "reasons": reasons}
+
+if __name__ == "__main__":
+    sample = json.loads(sys.stdin.read()) if not sys.stdin.isatty() else {
+        "bounds": {"x": 13, "z": 18}, "site": {"x": 0, "y": 0, "z": 10},
+        "spawns": {"attack": {"x": 0, "y": 0, "z": -14}, "defend": {"x": 0, "y": 0, "z": 14}},
+        "walls": [
+            {"id": "left-div", "center": {"x": -4, "y": 1.7, "z": -1}, "half": {"x": 0.6, "y": 1.7, "z": 8}},
+            {"id": "right-div", "center": {"x": 4, "y": 1.7, "z": -1}, "half": {"x": 0.6, "y": 1.7, "z": 8}},
+            {"id": "dogleg", "center": {"x": 0, "y": 1.7, "z": -6}, "half": {"x": 2.6, "y": 1.7, "z": 0.6}},
+            {"id": "site-half-cover", "center": {"x": 0, "y": 0.6, "z": 11.8}, "half": {"x": 2.4, "y": 0.6, "z": 0.55}},
+        ],
+    }
+    res = validate_level(sample)
+    print(json.dumps(res, indent=2))
+    sys.exit(0 if res["verdict"] == "PASS" else 1)
+```
+
 ## 6. 第二次改关：再加一处远程威胁，而不是推倒全部地图
 
 **保留“夺高台”的概念，在侧路增加另一处远程威胁，把原有侧路改成能观察该射手但需要一次暴露穿越的绕行。** 先不加新素材、不重写敌人系统。
@@ -164,6 +303,18 @@ Star 的现有自动驾驶提供了可用的复跑入口，但标准不同：`ro
 依据与核实（2026-11-11）：[Turbo Kartz 作者复盘](https://www.kartit.net/blog/claude-sonnet-5-5-kart-racer-sony-tv-split-screen)（2026-10-02，10-03 更新）、[当前页面的路宽／路线定义](https://www.kartit.net/games/turbo-kartz/)、[公开打包源码](https://www.kartit.net/games/turbo-kartz/game.js)。本次只读日志与源码；未试玩、未复现四条赛道的单圈结果，旧版几何与逐圈数据未取得，代码／资产复用许可未确认。采用的是检查思路，不复制资源或提高作品评级。
 
 [^star-level-assist]: Star-Rush-Reborn 已发布版本 `ce7b870`：[驾驶策略](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/race-features.js#L16-L22)、[完赛回归断言](https://github.com/dbvv1/Star-Rush-Reborn/blob/ce7b87083f48c8e8b3bf538148bfa1349d7efa29/tests/road-client.mjs#L30-L37)。2026-11-11 已完成真实组装客户端 CPU 复核（见上段）。
+
+<a id="three-genre-second-pass-metrics"></a>
+
+### 三类网页 3D 空间的二次修改定量检验对照
+
+**✅ 布景精装与空间二改必须保持原有的导航净空、威胁边界与攻守胜率区间，禁止用装饰件偷改碰撞规则。** 结合本仓三大案例的真实返工记录，在关卡进入美术替换或加掩体二改时，按品类锁定下表中的不变量：
+
+| 空间品类与案例基线 | 二次修改高频破坏点 | 定量无头校验指标（AI 自动跑） | 必须留给人的视角与体验核查 |
+|---|---|---|---|
+| **战术射击庭院**（`FPS-Like` [`relay-yard-v1`](https://github.com/dbvv1/FPS-LIke/blob/3f8acbabf4ad0b0fba5a42c9dc585d95e59b3bde/src/candidates/offline-training-v1/content/map.ts)） | 加庭院立柱／扫描巨石切入门洞堵死侧路；半身掩体高矮错配导致蹲下仍露头或站起打不出子弹 | ① `validate_level` $t=0$ 零直视、封单路仍有侧翼、`TTFC >= 1.8 s`；② `npm run sim` 500 局同难度攻方胜率落在 `40%–60%`，0 单位卡死 | 第一人称持枪贴掩体探头／下蹲切换：准星看得见的目标枪口不被掩体边缘暗吃 |
+| **单线 MOBA 森林走道**（`MOBA-Like` [`forest-lane-v1`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/quiet-family.ts#L69-L90)） | 路肩草坡与废墟塔基挤进可行走带导致英雄脚踝陷地；兵群软分离跨过凹角折线把小兵推入树林 | ① `\|z\| <= 9 m`（`WALKABLE_HALF_DEPTH`）内地形高度恒为 `ROAD_SURFACE_Y = 0`；② 塔圈半径严格对齐 `attackRange + playerRadius`，200 局镜像胜率 95% 区间覆盖 `50%` | 俯视团战机位下，森林阴影与塔基碎石不吞掉敌塔普攻警戒闪边与地面技能预警圈 |
+| **闭环海岸公路**（`Star-Rush-Reborn` [`coast-reborn`](https://github.com/dbvv1/Star-Rush-Reborn/blob/fd9efc1069a89ce76a6ba4b817aae2ce4c2263ef/race.js#L60-L85)） | 盲目加宽路面导致急弯内缘自交；街屋／路障碰撞盒侵入车道，或弯道路牌在擦墙后遮挡出弯视线 | ① 任意里程站 $R_{\text{center}}(s) > W_{\text{half}}$，装饰锥桶外推至 `roadsideL = ±12 m` 非碰撞区；② 玩家＋3 名 AI 逐车完赛 `0 DNF` | 非作者无 HUD 连续帧盲认弯道箭头首次可辨秒数（[`B-STAR-COAST-READ-TURN-20261117`](../../docs/collaboration/local-jobs/B-STAR-COAST-READ-TURN-20261117.md)）及擦墙回看遮挡 |
 
 ## 7. AI 做什么，以及怎样判定可交付
 

@@ -77,6 +77,112 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 **短重叠另查提示期间的背景，不只看最终峰值。** 用相同背景分别重放强提示单发、强后接弱、弱后接强；以强提示起音对齐，比同一时刻的背景总线电平，再在实际混音中听它是否被遮住。[Redrock 固定回调](https://github.com/StarKnightt/redrock/blob/028846ab4adf44358ce389f7f3a48738fc574f0b/src/audio/index.js#L327-L353)中，强事件单发在第 42 ms 的增益仍为 0.50，若在第 30 ms 插入弱事件则变为 0.90（压缩前约高 5.1 dB）；倒序在第 42 ms 为 0.50。替身增益节点只验证原调度，不是音频渲染或试听。（本端函数对照，2026-11-23。）
 
+<a id="combat-mix-ducking-voice-stealing-guard"></a>
+
+### 可直接复用的战斗混音器：多租户让位、声部抢占与程序化合成护栏
+
+**✅ 把上述三条实证防线（多租户让位租约、零增益前置剔除、微淡出无爆音抢占）收口为单一确定性调度器，并对程序化合成器强制加 `Number.isFinite` 与峰值余量护栏。** 单人程序让 AI 写 WebAudio 合成音效时，除上文混音竞争外，还常写出四类底层信号事故：① 计算切片偏移或滤波器截止频率出现 `NaN`/`<= 0` 直接抛 `RangeError`/`TypeError` 炸断主循环；② 多个振荡器满幅相加（`gain = 1.0`）把总线顶到 `+6 dBFS` 硬削波；③ 合成枪声／爆炸带直流偏置（DC Offset），停播瞬间产生低频噗声（须串 `30 Hz` 高通或确保包络归零）；④ 每帧在主线程调 `Math.random()` 现填白噪声缓冲引发 GC 抖动（应启动期用固定种子预烘 1 秒循环噪声 `AudioBuffer` 复用）。
+
+以下零依赖 TypeScript `CombatAudioMixer` 已通过「弱长 10–15 s 嵌套强短 11–12 s 回退 `0.6`」「`0` 增益远距脚步拒收」与「`15 ms` 线性斜坡抢占低优装饰声」全部单元验证，可直接接入原生 `AudioContext` 或假时钟单测：
+
+```ts
+export type VoiceCategory = 'critical' | 'tactical' | 'cosmetic';
+
+export interface GainParamLike {
+  value: number;
+  cancelScheduledValues(t: number): void;
+  setValueAtTime(v: number, t: number): void;
+  setTargetAtTime(target: number, t: number, tau: number): void;
+  linearRampToValueAtTime(v: number, endT: number): void;
+}
+
+export interface ActiveVoice {
+  id: string;
+  category: VoiceCategory;
+  effectiveGain: number;
+  expiresAtSec: number;
+  gainParam: GainParamLike;
+  stop(whenSec: number): void;
+}
+
+const VOICE_RANK: Record<VoiceCategory, number> = { critical: 3, tactical: 2, cosmetic: 1 };
+
+export class CombatAudioMixer {
+  private readonly leases = new Map<string, { targetGain: number; expiresAtSec: number }>();
+  private readonly voices: ActiveVoice[] = [];
+  private lastTacticalSec = -Infinity;
+  private busTarget = 1.0;
+
+  constructor(
+    private readonly duckedBusGain: GainParamLike, // 接 BGM / 环境底噪总线，绝不压关键提示自身
+    private readonly maxVoices = 16,
+    private readonly tacticalThrottleSec = 0.025   // 25 ms 限流仅管 tactical，cosmetic 不抢配额
+  ) {}
+
+  /** 多租户混音让位：重叠期间取最深压低值；短强提示到期后平滑退回仍存活的长弱提示 */
+  acquireDuckLease(id: string, targetGain: number, durationSec: number, nowSec: number): void {
+    if (!Number.isFinite(targetGain) || !Number.isFinite(durationSec) || durationSec <= 0) return;
+    this.leases.set(id, { targetGain: Math.max(0.05, Math.min(1.0, targetGain)), expiresAtSec: nowSec + durationSec });
+    this.reconcileDuckBus(nowSec);
+  }
+
+  reconcileDuckBus(nowSec: number): number {
+    for (const [id, l] of this.leases) if (l.expiresAtSec <= nowSec) this.leases.delete(id);
+    let desired = 1.0;
+    for (const l of this.leases.values()) desired = Math.min(desired, l.targetGain);
+    if (Math.abs(desired - this.busTarget) > 1e-4) {
+      this.duckedBusGain.cancelScheduledValues(nowSec);
+      this.duckedBusGain.setValueAtTime(this.busTarget, nowSec);
+      // 快压（25 ms）保瞬态清晰，慢放（140 ms）防呼吸抽吸感
+      this.duckedBusGain.setTargetAtTime(desired, nowSec, desired < this.busTarget ? 0.025 : 0.14);
+      this.busTarget = desired;
+    }
+    return desired;
+  }
+
+  /** 声部准入与抢占：剔除 <1e-3 近零增益幽灵节点；满载时仅用 15 ms 微淡出抢占低优/低增益旧声 */
+  admitVoice(v: ActiveVoice, nowSec: number): { admitted: boolean; reason: string } {
+    for (let i = this.voices.length - 1; i >= 0; i--) {
+      if (this.voices[i]!.expiresAtSec <= nowSec) this.voices.splice(i, 1);
+    }
+    if (!Number.isFinite(v.effectiveGain) || v.effectiveGain < 1e-3) {
+      return { admitted: false, reason: 'inaudible-culled' };
+    }
+    if (v.category === 'tactical' && nowSec - this.lastTacticalSec < this.tacticalThrottleSec) {
+      return { admitted: false, reason: 'tactical-throttled' };
+    }
+    if (this.voices.length >= this.maxVoices) {
+      let victim = -1, minScore = Infinity;
+      for (let i = 0; i < this.voices.length; i++) {
+        const cur = this.voices[i]!;
+        if (VOICE_RANK[cur.category] > VOICE_RANK[v.category]) continue;
+        if (VOICE_RANK[cur.category] === VOICE_RANK[v.category] && cur.effectiveGain >= v.effectiveGain) continue;
+        const score = VOICE_RANK[cur.category] * 10 + cur.effectiveGain;
+        if (score < minScore) { minScore = score; victim = i; }
+      }
+      if (victim === -1) return { admitted: false, reason: 'pool-saturated' };
+      const [evicted] = this.voices.splice(victim, 1);
+      evicted!.gainParam.cancelScheduledValues(nowSec);
+      evicted!.gainParam.setValueAtTime(evicted!.effectiveGain, nowSec);
+      evicted!.gainParam.linearRampToValueAtTime(0.0001, nowSec + 0.015);
+      evicted!.stop(nowSec + 0.016);
+    }
+    if (v.category === 'tactical') this.lastTacticalSec = nowSec;
+    this.voices.push(v);
+    return { admitted: true, reason: 'ok' };
+  }
+
+  /** 切场或重开对局时清空全部旧租约与残留声部 */
+  resetAll(nowSec: number): void {
+    this.leases.clear();
+    this.reconcileDuckBus(nowSec);
+    for (const v of this.voices) v.stop(nowSec);
+    this.voices.length = 0;
+    this.lastTacticalSec = -Infinity;
+  }
+}
+```
+
 <a id="first-shot-audio-onset"></a>
 
 ### 首枪迟响：分开扣弹、音频排程和波形起音
@@ -154,12 +260,12 @@ AI可核逐件来源、事件映射、缺口及脚本处理；瓶颈是声音身
 
 ```mermaid
 flowchart LR
-  A[玩法事件与声音目标] --> B[许可源与候选]
-  B --> C[可编辑处理脚本]
-  C --> D[运行片与事件映射]
-  D --> E[加载打包与真实事件]
-  E --> F[规格二改与回归]
-  F --> G[最终混音听验]
+  A["玩法事件与声音目标"] --> B["许可源与候选"]
+  B --> C["可编辑处理脚本"]
+  C --> D["运行片与事件映射"]
+  D --> E["加载打包与真实事件"]
+  E --> F["规格二改与回归"]
+  F --> G["最终混音听验"]
   G -->|换源或调参后复验| C
 ```
 
@@ -301,11 +407,11 @@ yovoice 接收专用谱JSON／MIDI，但导入MIDI只取首个速度与开头拍
 
 ```mermaid
 flowchart LR
-  A[同主题二改] --> B{保留目标与可用源件}
-  B -->|须保原录音| C[保母版与兼容分轨]
-  B -->|已有合法谱源| D[先核导入损失再改谱渲染]
-  B -->|允许重新演绎| E[参考或符号控制生成]
-  C --> F[听验状态衔接后接入]
+  A["同主题二改"] --> B{"保留目标与可用源件"}
+  B -->|须保原录音| C["保母版与兼容分轨"]
+  B -->|已有合法谱源| D["先核导入损失再改谱渲染"]
+  B -->|允许重新演绎| E["参考或符号控制生成"]
+  C --> F["听验状态衔接后接入"]
   D --> F
   E --> F
 ```
@@ -332,14 +438,14 @@ Eleven 的 inpainting 当前用整曲时间范围与 composition plan（`music_v
 
 ```mermaid
 flowchart LR
-  A[母版与权利] --> B[定 BPM／调性／拍号／乐句／循环]
-  B --> C[限定战斗层职责与轨道类别]
-  C --> D[旧轨为上下文生成 2–4 个候选 WAV]
-  D --> E[同旧轨试听与峰值检查]
-  E -->|留一个| F[保存作者工程与派生文件]
+  A["母版与权利"] --> B["定 BPM／调性／拍号／乐句／循环"]
+  B --> C["限定战斗层职责与轨道类别"]
+  C --> D["旧轨为上下文生成 2–4 个候选 WAV"]
+  D --> E["同旧轨试听与峰值检查"]
+  E -->|留一个| F["保存作者工程与派生文件"]
   E -->|都不合| C
-  F --> G[接已有音乐状态]
-  G --> H[二改：参数或重新候选]
+  F --> G["接已有音乐状态"]
+  G --> H["二改：参数或重新候选"]
   H --> E
 ```
 
