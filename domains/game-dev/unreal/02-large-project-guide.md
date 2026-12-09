@@ -111,6 +111,111 @@ UnrealEditor-Cmd.exe MyGame.uproject \
   - 头文件遵循 IWYU，前向声明优先，避免让编译时间膨胀。
 - 模板里的 [`ue-code-reviewer`](templates/.claude/agents/ue-code-reviewer.md) 子 Agent 按以上清单评审。
 
+### 8.1 离线判定「可走 Live Coding」还是「必须关编辑器全量 UBT」的静态检查器
+
+**Agent 在大型 UE 5.8 仓库里最昂贵的误操作，是在改了 `.h` 头文件里的 `UPROPERTY` / `UFUNCTION` / 虚函数表布局或 `.Build.cs` 模块依赖后仍然直接调 Live Coding，导致热补丁内存错位崩溃，或者把 `.generated.h` 插在别的 `#include` 前面引发整串 UHT 报错。**
+
+```mermaid
+flowchart TD
+    A["Agent 完成 C++ 代码修改"] --> B["运行 check_ue_diff_gate.py 扫描 git diff"]
+    B --> C{"触碰 .Build.cs / .uproject 或反射头文件布局?"}
+    C -- "否: 仅改 .cpp 函数体实现" --> D["编辑器开启时调 LiveCoding 编译验证"]
+    C -- "是: 含 UPROPERTY/UFUNCTION/类成员变动" --> E["禁止 Live Coding! 关闭编辑器执行完整 UBT 构建"]
+    D --> F["运行 Automation Spec 并校验 index.json total > 0"]
+    E --> F
+```
+
+在触发编译前自动路由并拦截 `.Build.cs` 模块环与 `.generated.h` 顺序错误的零依赖脚本（`scripts/check_ue_diff_gate.py`）：
+
+```python
+#!/usr/bin/env python3
+"""UE 5.8 编译前静态路由门禁：校验 .generated.h 末尾约束、.Build.cs 依赖环与 Live Coding 安全性。"""
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+REFLECTION_MACRO_RE = re.compile(r"\b(UCLASS|USTRUCT|UENUM|UPROPERTY|UFUNCTION|GENERATED_BODY)\b")
+INCLUDE_RE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.M)
+DEP_MODULE_RE = re.compile(r'(?:Public|Private)DependencyModuleNames\.(?:AddRange|Add)\s*\((.*?)\);', re.S)
+
+
+def check_generated_header_last(header_path: Path) -> list[str]:
+    txt = header_path.read_text(encoding="utf-8", errors="ignore")
+    includes = INCLUDE_RE.findall(txt)
+    gen_incs = [inc for inc in includes if inc.endswith(".generated.h")]
+    if not gen_incs:
+        return []
+    if len(gen_incs) > 1 or includes[-1] != gen_incs[0]:
+        return [f"{header_path}: '{gen_incs[0]}' MUST be the final #include in the header (found '{includes[-1]}' after it)"]
+    return []
+
+
+def check_build_cs_cycles(source_root: Path) -> list[str]:
+    graph: dict[str, list[str]] = {}
+    for bcs in sorted(source_root.rglob("*.Build.cs")):
+        mod_name = bcs.name[: -len(".Build.cs")]
+        txt = bcs.read_text(encoding="utf-8", errors="ignore")
+        deps = []
+        for block in DEP_MODULE_RE.findall(txt):
+            deps.extend(re.findall(r'"([A-Za-z0-9_]+)"', block))
+        graph[mod_name] = deps
+
+    errors, visiting, visited = [], set(), set()
+
+    def dfs(m: str):
+        visiting.add(m)
+        for d in graph.get(m, ()):
+            if d in graph:
+                if d in visiting:
+                    errors.append(f"Module dependency cycle in .Build.cs: {m} -> {d}")
+                elif d not in visited:
+                    dfs(d)
+        visiting.remove(m)
+        visited.add(m)
+
+    for mod in graph:
+        if mod not in visited:
+            dfs(mod)
+    return errors
+
+
+def classify_compile_route(repo_root: Path) -> dict:
+    changed = subprocess.check_output(["git", "diff", "--name-only", "HEAD"], cwd=repo_root, text=True).splitlines()
+    errors = []
+    src_dir = repo_root / "Source"
+    if src_dir.is_dir():
+        errors.extend(check_build_cs_cycles(src_dir))
+
+    requires_full_ubt = False
+    reasons = []
+    for rel in changed:
+        p = repo_root / rel
+        if rel.endswith((".Build.cs", ".Target.cs", ".uproject", ".uplugin")):
+            requires_full_ubt = True
+            reasons.append(f"{rel}: build/module manifest changed")
+        elif rel.endswith((".h", ".hpp")) and p.is_file():
+            errors.extend(check_generated_header_last(p))
+            requires_full_ubt = True
+            if REFLECTION_MACRO_RE.search(p.read_text(encoding="utf-8", errors="ignore")):
+                reasons.append(f"{rel}: reflected UHT header modified")
+            else:
+                reasons.append(f"{rel}: C++ header layout modified")
+
+    return {
+        "compile_route": "FULL_UBT_REBUILD" if requires_full_ubt else "LIVE_CODING_ELIGIBLE",
+        "reasons": reasons,
+        "errors": errors,
+    }
+
+
+if __name__ == "__main__":
+    res = classify_compile_route(Path(sys.argv[1]) if len(sys.argv) > 1 else Path("."))
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    sys.exit(1 if res["errors"] else 0)
+```
+
 ## 9. 哪些任务适合交给 AI
 
 | 很适合 ✅ | 需要人盯 ⚠️ | 不建议 ❌ |

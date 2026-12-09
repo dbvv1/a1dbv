@@ -236,6 +236,88 @@ RAAC 的反例中材料已找到，最后却漏交明确答案；EDR 显示过�
 
 来源： 本页 Skill／子 Agent／提示词设计；真实效果比较依 [22](22-agent-evaluation.md) 后续预注册，当前不执行；核实 2026-10-23。
 
+### 5.1 `Search-as-Code` 开源候选一手元数据探针与证据台账脚本
+
+**在做技术选型探索时，最容易踩的坑是只读了一篇半年前的推荐博文，没发现上游仓库早已 `archived=true`（归档停更）、许可证刚改成非商用，或最新 Release 停留在两年前。** 将正文第 2–3 步的 `Search-as-Code` 落成脚本：直接请求 [GitHub REST API](https://docs.github.com/en/rest/repos/repos) 提取候选仓库的一手存活态、许可证 SPDX、最近推送与 Release 标签，并自动剥离 URL 追踪参数生成结构化台账（`scripts/probe_oss_candidates.py`）：
+
+```mermaid
+flowchart LR
+    A["1. 定义决策卡与硬约束"] --> B["2. 正反双路检索 + 3A 公开工程信道"]
+    B --> C["3. Search-as-Code 脚本拉取一手 API / 源码台账"]
+    C --> D{"archived / 许可证冲突 / 缺一手反例?"}
+    D -- "命中硬伤" --> E["直接淘汰并记录放弃条件"]
+    D -- "硬条件可核" --> F["4-5. 收敛候选表 -> 五句话交接给编码 Agent 实测验收"]
+```
+
+```python
+#!/usr/bin/env python3
+"""Search-as-Code 选型探针：批量核验 GitHub 候选仓库归档状态、SPDX 许可证与最新 Release。"""
+import json
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+USER_AGENT = "Mozilla/5.0 (compatible; a1dbv-exploration-probe/1.0)"
+TRACKING_PARAMS = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "trk", "ref"}
+
+
+def clean_url(url: str) -> str:
+    sp = urllib.parse.urlsplit(url)
+    q = [(k, v) for k, v in urllib.parse.parse_qsl(sp.query) if k.lower() not in TRACKING_PARAMS]
+    return urllib.parse.urlunsplit((sp.scheme, sp.netloc, sp.path, urllib.parse.urlencode(q), sp.fragment))
+
+
+def fetch_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def probe_repo(owner_repo: str) -> dict:
+    meta = fetch_json(f"https://api.github.com/repos/{owner_repo}")
+    latest_tag, published_at = None, None
+    try:
+        rel = fetch_json(f"https://api.github.com/repos/{owner_repo}/releases/latest")
+        latest_tag = rel.get("tag_name")
+        published_at = rel.get("published_at")
+    except urllib.error.HTTPError:
+        pass
+
+    lic = (meta.get("license") or {}).get("spdx_id") or "NOASSERTION"
+    archived = bool(meta.get("archived"))
+    disabled = bool(meta.get("disabled"))
+    risk_flags = []
+    if archived or disabled:
+        risk_flags.append("ARCHIVED_OR_DISABLED_UPSTREAM")
+    if lic in {"NOASSERTION", "OTHER"}:
+        risk_flags.append("AMBIGUOUS_LICENSE_VERIFY_MANUALLY")
+
+    return {
+        "repo": owner_repo,
+        "source_tier": "[一手官方/API]",
+        "url": clean_url(meta.get("html_url", f"https://github.com/{owner_repo}")),
+        "stars": meta.get("stargazers_count"),
+        "license_spdx": lic,
+        "archived": archived,
+        "pushed_at": meta.get("pushed_at"),
+        "latest_release": latest_tag,
+        "release_published_at": published_at,
+        "risk_flags": risk_flags,
+    }
+
+
+if __name__ == "__main__":
+    targets = sys.argv[1:]
+    if not targets:
+        print("Usage: python3 probe_oss_candidates.py <owner/repo> [<owner/repo> ...]", file=sys.stderr)
+        sys.exit(2)
+    ledger = [probe_repo(t) for t in targets]
+    print(json.dumps(ledger, ensure_ascii=False, indent=2))
+```
+
+针对商业游戏与图形渲染的高上限公开资料检索，优先交叉核对 [SIGGRAPH Advances in Real-Time Rendering 历年公开讲义](https://advances.realtimerendering.com/)、[GDC Vault 公开技术演讲](https://gdcvault.com/)、[Epic Developer Community 官方技术博客](https://dev.epicgames.com/community/unreal-engine/learning)及 [Simon Willison 的 Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/)，确保每一条工程选型都能回溯到可独立验证的一手文本或代码。
+
 ## 当前最高水平：以决定和产物评价探索
 
 **采用领先机制：按事实缺口分配搜索，把原始支持带到综合端，再检查决定是否完成。** 现有 Agent 可以先承接这些机制，后续再按明确缺口选择框架。

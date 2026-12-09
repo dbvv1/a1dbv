@@ -129,6 +129,66 @@ Unity 6 的 GPU Resident Drawer、GPU 遮挡剔除用于大量物体的渲染。
 
 **AI 要点**：业务逻辑写在**不继承 MonoBehaviour 的纯 C# 类**里，Agent 就能写大量快速的 EditMode 测试。这是 Unity 项目“AI 友好化”最划算的一步（见 [02 第 4 节](02-large-project-guide.md#4-测试)）。
 
+### 10.1 三大高频灾难的一体化防呆样板（序列化改名 + 关闭 Domain Reload + 场景卸载取消）
+
+**Agent 在 Unity 6 项目里最常写出的隐蔽 Bug，往往同时踩中「改字段名丢 Inspector 配置」「关 Domain Reload 后第二次进 Play 静态事件翻倍」「切场景后异步任务继续写已销毁组件」三条红线。** 将下方合规写法作为仓库 `AGENTS.md` 的唯一标准参照：
+
+```csharp
+using System;
+using System.Threading;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+namespace MyGame.Combat
+{
+    public sealed class HitboxPresenter : MonoBehaviour
+    {
+        // 1. 重命名已序列化字段必须保留 FormerlySerializedAs，否则全工程 Prefab 覆盖值瞬间归零
+        [FormerlySerializedAs("baseDamage")]
+        [SerializeField] private float impactDamage = 25f;
+
+        [SerializeField] private ParticleSystem hitSparkPrefab;
+
+        // 2. 支持 Fast Enter Play Mode（关闭 Domain Reload）：静态缓存必须在 SubsystemRegistration 显式清零
+        private static int _activePresenterCount;
+        public static event Action<float> GlobalHitConfirmed;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _activePresenterCount = 0;
+            GlobalHitConfirmed = null;
+        }
+
+        private void OnEnable() => _activePresenterCount++;
+        private void OnDisable() => _activePresenterCount = Mathf.Max(0, _activePresenterCount - 1);
+
+        public async Awaitable PlayHitFeedbackAsync(GameObject victim)
+        {
+            // 3. 严禁对 UnityEngine.Object 使用 victim?.transform —— 必须触发 Unity 重载的 == 判死
+            if (victim == null || hitSparkPrefab == null) return;
+
+            var spark = Instantiate(hitSparkPrefab, victim.transform.position, Quaternion.identity);
+            GlobalHitConfirmed?.Invoke(impactDamage);
+
+            try
+            {
+                // 4. 绑定组件自带的 destroyCancellationToken，场景卸载或对象 Destroy 时立即中止后续帧回调
+                await Awaitable.WaitForSecondsAsync(0.35f, destroyCancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // 宿主已销毁，安全退出，切勿再触碰 this 或场景对象
+            }
+            finally
+            {
+                if (spark != null) Destroy(spark.gameObject);
+            }
+        }
+    }
+}
+```
+
 ## 11. 版本与路线（2026-10）
 
 - 当前长期支持版是 Unity 6.3 LTS；6.4 于 2026-03 发布；

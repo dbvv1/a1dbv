@@ -154,6 +154,71 @@ TEST_PARSER=jq python3 -m unittest discover -s tests -p test_protect_paths.py -v
 
 **依据**： [完整记录](research/2026-10-12-experiment-records.md#10-e6路径-hook-的确定性回归)；核实 2026-10-16。
 
+## 11. 在自有仓库跑同题对照实验的防自欺脚本（冷热缓存分离 + 坏版必红校准）
+
+**很多团队自测「加了某条 Skill 或换了某个新模型提速 30%」，复查却只是第二轮吃到了第一轮的磁盘编译缓存或 Prompt Cache，或者只跑了 3 题把随机波动当结论。** 在自有仓库复现配置对照实验时，用下述离线统计审计脚本同时强制核对「配对同题完成率」「冷／热缓存分拆成本」与「Wilson 置信区间重叠判定」：
+
+```python
+#!/usr/bin/env python3
+"""离线审计两组 Agent 配置同题对照结果 JSONL，防止把缓存温差或小样本噪声误判为收益。"""
+import json
+import math
+from pathlib import Path
+import sys
+
+
+def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
+    if total == 0:
+        return (0.0, 0.0)
+    p = successes / total
+    denom = 1.0 + (z * z) / total
+    center = (p + (z * z) / (2.0 * total)) / denom
+    half = (z * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)) / denom
+    return (round(max(0.0, center - half), 4), round(min(1.0, center + half), 4))
+
+
+def summarize_arm(records: list[dict]) -> dict:
+    n = len(records)
+    passed = sum(1 for r in records if r.get("verified_pass") is True and r.get("known_bad_rejected") is True)
+    cost = sum(float(r.get("cost_usd", 0.0)) for r in records)
+    cache_read = sum(int(r.get("cache_read_tokens", 0)) for r in records)
+    input_total = sum(int(r.get("input_tokens", 0)) + int(r.get("cache_read_tokens", 0)) for r in records)
+    return {
+        "tasks": n,
+        "strict_passed": passed,
+        "pass_rate_95ci": wilson_interval(passed, n),
+        "total_cost_usd": round(cost, 4),
+        "cache_hit_ratio": round(cache_read / input_total, 4) if input_total else 0.0,
+    }
+
+
+def compare_arms(baseline_jsonl: Path, candidate_jsonl: Path) -> dict:
+    base = [json.loads(line) for line in baseline_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    cand = [json.loads(line) for line in candidate_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    base_ids = {r["task_id"] for r in base}
+    cand_ids = {r["task_id"] for r in cand}
+    if base_ids != cand_ids:
+        raise ValueError(f"Unpaired task sets! Diff: {sorted(base_ids ^ cand_ids)}")
+
+    b_sum, c_sum = summarize_arm(base), summarize_arm(cand)
+    ci_overlap = not (c_sum["pass_rate_95ci"][0] > b_sum["pass_rate_95ci"][1] or b_sum["pass_rate_95ci"][0] > c_sum["pass_rate_95ci"][1])
+    return {
+        "baseline": b_sum,
+        "candidate": c_sum,
+        "confidence_intervals_overlap": ci_overlap,
+        "verdict_hint": "NOISE_OR_INCONCLUSIVE (95% CI overlap)" if ci_overlap else "STATISTICALLY_SEPARATED",
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        print("Usage: python3 audit_experiment_runs.py <baseline.jsonl> <candidate.jsonl>", file=sys.stderr)
+        sys.exit(2)
+    print(json.dumps(compare_arms(Path(sys.argv[1]), Path(sys.argv[2])), ensure_ascii=False, indent=2))
+```
+
+外部方法论参照可对比 [METR 2025 随机对照开发效率实验](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)与 [SWE-bench 官方评测隔离规范](https://www.swebench.com/)，所有实验原始 JSONL 与失败日志均须随同版本号固定归档。
+
 ## 来源
 
 完整历史外部来源、固定版本及复核范围集中在[研究记录](research/2026-10-12-experiment-records.md#来源)；实验产物入口为 [claude-e1-e3](../experiments/claude-e1-e3/README.md)、[tests](../tests/) 和 [context-results-audit](../experiments/context-results-audit/)。

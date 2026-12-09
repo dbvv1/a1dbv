@@ -179,6 +179,93 @@ public:
 
 **AI 要点**：让 Agent 给新模块**定义独立的日志分类**，以后排查问题时它可以只 grep 自己的分类，不用读整个日志。
 
+### 11.1 两大核心 C++ 防崩样板：异步软引用句柄所有权与服务端权威 RPC 校验
+
+**把「禁止裸 `LoadObject` 卡死主线程」「禁止裸 `UObject*` 被 GC 悬空」「禁止 `Server RPC` 不验输入直接扣血/发奖励」写成可直接放进模块源码的标准 C++ 契约，避免模型退回玩具教程写法：**
+
+```cpp
+// MyCombatAssetSubsystem.h — 由 WorldSubsystem 统一持有 FStreamableHandle 寿命并在销毁时安全取消
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Engine/StreamableManager.h"
+#include "MyCombatAssetSubsystem.generated.h"  // 严格保持为最后一个 include
+
+UCLASS()
+class MYGAME_API UMyCombatAssetSubsystem : public UWorldSubsystem
+{
+    GENERATED_BODY()
+
+public:
+    void PreloadWeaponImpactAsync(TSoftObjectPtr<UParticleSystem> EffectAsset, TWeakObjectPtr<AActor> Requester);
+    virtual void Deinitialize() override;
+
+private:
+    TMap<FSoftObjectPath, TSharedPtr<FStreamableHandle>> ActiveHandles;
+
+    // UPROPERTY + TObjectPtr 让 GC 明确追踪已加载的常驻缓存，杜绝野指针悬空
+    UPROPERTY(Transient)
+    TMap<FSoftObjectPath, TObjectPtr<UObject>> LoadedCache;
+};
+```
+
+```cpp
+// MyCombatAssetSubsystem.cpp — 异步回调先验弱指针与 World 存活，Deinitialize 统一释放句柄
+#include "MyCombatAssetSubsystem.h"
+#include "Engine/AssetManager.h"
+
+void UMyCombatAssetSubsystem::PreloadWeaponImpactAsync(
+    TSoftObjectPtr<UParticleSystem> EffectAsset,
+    TWeakObjectPtr<AActor> Requester)
+{
+    if (EffectAsset.IsNull()) return;
+    const FSoftObjectPath Path = EffectAsset.ToSoftObjectPath();
+    if (LoadedCache.Contains(Path) || ActiveHandles.Contains(Path)) return;
+
+    TWeakObjectPtr<UMyCombatAssetSubsystem> WeakThis(this);
+    TSharedPtr<FStreamableHandle> Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+        Path,
+        FStreamableDelegate::CreateLambda([WeakThis, Path, Requester]()
+        {
+            UMyCombatAssetSubsystem* Self = WeakThis.Get();
+            if (!IsValid(Self)) return;  // World 已卸载，安全放弃回调
+
+            if (TSharedPtr<FStreamableHandle>* Found = Self->ActiveHandles.Find(Path))
+            {
+                if (UObject* Asset = (*Found)->GetLoadedAsset())
+                {
+                    Self->LoadedCache.Add(Path, Asset);
+                }
+                Self->ActiveHandles.Remove(Path);
+            }
+            if (AActor* ValidRequester = Requester.Get(); IsValid(ValidRequester))
+            {
+                // 仅在请求 Actor 仍存活且未被 PendingKill 时触发业务表现
+            }
+        })
+    );
+    if (Handle.IsValid())
+    {
+        ActiveHandles.Add(Path, Handle);
+    }
+}
+
+void UMyCombatAssetSubsystem::Deinitialize()
+{
+    for (TPair<FSoftObjectPath, TSharedPtr<FStreamableHandle>>& Pair : ActiveHandles)
+    {
+        if (Pair.Value.IsValid())
+        {
+            Pair.Value->CancelHandle();
+        }
+    }
+    ActiveHandles.Empty();
+    LoadedCache.Empty();
+    Super::Deinitialize();
+}
+```
+
 ## 12. 版本与路线（2026-10）
 
 - **UE 5.8**（2026-06-17）是计划中的最后一个 UE5 大版本，重点是稳定和性能；内置实验性的 MCP 插件；

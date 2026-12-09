@@ -132,6 +132,75 @@ FBX 二改还须分别核旧 clip 设置与预期新增动作；改过导入属�
 
 官方 Sprite Smart 按矩形重叠复用旧对象，重排后可能保留 ID 却改变含义；仍须核对源语义、子资产、锚点及旧使用点。
 
+### 4.1 `Unity CLI 1.0` 无人值守门禁包装与字段所有权后处理器
+
+**不要让 Agent 直接裸调 `unity recompile` 后只看标准输出文字——必须按官方退出码契约（`0` 成功、`6` 基础设施错误、`7` Safe Mode / 无法连接、`8` 测试失败）分流，并在导入管线里守住「人工调过的 Pivot / Clip 事件不被重导入冲掉」的字段边界。**
+
+1. **带 Safe Mode 日志自动回退的 `Unity CLI 1.0` 门禁脚本（`scripts/unity_gate.sh`）**：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="${1:-.}"
+TEST_FILTER="${2:-}"
+LOG_PATH="${PROJECT_DIR}/Logs/ai-gate-editor.log"
+mkdir -p "${PROJECT_DIR}/Logs"
+
+set +e
+unity recompile "${PROJECT_DIR}" --format json > "${PROJECT_DIR}/Logs/recompile.json"
+RC=$?
+set -e
+
+if [ "${RC}" -eq 7 ]; then
+  echo "[FAIL] Unity Editor 处于 Safe Mode 或 Pipeline 未就绪 (exit=7)，回退执行离线 batchmode 抓取编译错误..." >&2
+  "${UNITY_EDITOR:-unity-editor}" -batchmode -nographics -quit -projectPath "${PROJECT_DIR}" -logFile "${LOG_PATH}" || true
+  grep -E "error CS[0-9]+:" "${LOG_PATH}" >&2 || tail -n 60 "${LOG_PATH}" >&2
+  exit 7
+elif [ "${RC}" -ne 0 ]; then
+  cat "${PROJECT_DIR}/Logs/recompile.json" >&2
+  exit "${RC}"
+fi
+
+FILTER_ARGS=()
+[ -n "${TEST_FILTER}" ] && FILTER_ARGS=(--filter "${TEST_FILTER}")
+unity test "${PROJECT_DIR}" --mode EditMode "${FILTER_ARGS[@]}" --output "${PROJECT_DIR}/Logs/editmode.xml"
+```
+
+2. **只管压缩规格、不冲掉人工 Pivot 与 FBX 动画事件的 `AssetPostprocessor` 范式**：
+
+```csharp
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// 仅对首次导入或纹理压缩预算字段施加强约束，绝不覆盖已有自定义 Sprite Pivot / FBX Clip Events。
+/// </summary>
+public sealed class ScopedAssetBudgetPostprocessor : AssetPostprocessor
+{
+    private const string CombatTexPrefix = "Assets/_Project/Art/Combat/";
+
+    private void OnPreprocessTexture()
+    {
+        if (!assetPath.StartsWith(CombatTexPrefix)) return;
+        var importer = (TextureImporter)assetImporter;
+        // 首次导入才写入默认类型与 Mip 策略；后续重生成 PNG 时保留设计师已调好的 spritePivot / spriteBorder
+        if (importer.importSettingsMissing)
+        {
+            importer.textureType = TextureImporterType.Default;
+            importer.mipmapEnabled = true;
+        }
+        var pcSettings = importer.GetPlatformTextureSettings("Standalone");
+        pcSettings.overridden = true;
+        pcSettings.maxTextureSize = Mathf.Min(pcSettings.maxTextureSize > 0 ? pcSettings.maxTextureSize : 2048, 2048);
+        pcSettings.format = TextureImporterFormat.BC7;
+        importer.SetPlatformTextureSettings(pcSettings);
+    }
+}
+#endif
+```
+
 ## 来源
 
 - [Unity-Technologies/unity-agent-plugin](https://github.com/Unity-Technologies/unity-agent-plugin)（`skills/unity-cli/SKILL.md` 与 `references/`）

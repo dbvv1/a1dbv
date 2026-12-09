@@ -134,6 +134,55 @@ Toolset Registry ← AllToolsets（或只启用需要的工具集插件）
 
 > ⚠️ 不要同时启用多个连接同一个编辑器的 MCP（官方 + 社区）：工具重复，Agent 容易选错，上下文也会膨胀。
 
+### 7.1 `UnrealEditor-Cmd` 批处理 Python 退出码守卫与 `index.json` 结果解析
+
+**UE 无头执行 Editor Python 脚本时，若脚本内部只调用 `unreal.log_error(...)` 而未显式抛出未捕获异常或非零 `sys.exit(1)`，进程可能以 `0` 退出造成 CI 假绿；同样，`Automation RunTest` 导出的 `Saved/Automation/Reports/index.json` 必须检查 `failed` 与实际执行用例数 `total > 0`（防止过滤词拼错跑了 0 个测试也退出 0！）。**
+
+可直接复用的 UE 5.8 自动化测试报告强校验器（`scripts/verify_ue_automation_report.py`）：
+
+```python
+#!/usr/bin/env python3
+"""强校验 Unreal Automation Report index.json：拦截 0 用例空跑假绿与失败项。"""
+import json
+from pathlib import Path
+import sys
+
+
+def verify_report(report_dir: Path, min_expected_tests: int = 1) -> int:
+    idx_path = report_dir / "index.json"
+    if not idx_path.is_file():
+        print(f"[ERROR] Missing UE automation report: {idx_path}", file=sys.stderr)
+        return 2
+
+    # UE 导出的 index.json 可能携带 UTF-8 BOM，必须使用 utf-8-sig 读取
+    data = json.loads(idx_path.read_text(encoding="utf-8-sig"))
+    succeeded = int(data.get("succeeded", 0)) + int(data.get("succeededWithWarnings", 0))
+    failed = int(data.get("failed", 0))
+    not_run = int(data.get("notRun", 0))
+    total = succeeded + failed + not_run
+
+    if total < min_expected_tests:
+        print(
+            f"[ERROR] Filter matched {total} tests (< {min_expected_tests}); check Automation RunTest filter spelling!",
+            file=sys.stderr,
+        )
+        return 3
+
+    failed_entries = [
+        {"name": t.get("fullTestPath"), "state": t.get("state"), "entries": t.get("entries", [])[:3]}
+        for t in (data.get("tests") or [])
+        if t.get("state") not in {"Success", "SuceededWithWarnings"}
+    ]
+    summary = {"total": total, "succeeded": succeeded, "failed": failed, "not_run": not_run}
+    print(json.dumps({"summary": summary, "failures": failed_entries}, ensure_ascii=False, indent=2))
+    return 1 if (failed > 0 or not_run > 0) else 0
+
+
+if __name__ == "__main__":
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("Saved/Automation/Reports")
+    sys.exit(verify_report(target))
+```
+
 ## 8. 二次资产导入：先定覆盖策略，再选 Agent 入口
 
 **✅ 批处理优先复用 Editor Python 与现有 importer；🧪 按目标格式评估 Interchange。** [官方 Interchange](https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine?lang=en-US)已有 pipeline stack、Python 示例与材料／骨架冲突预览。已有脚本足够就不自建 MCP，不因“支持自动化”重建被 Blueprint/场景引用的资产。
