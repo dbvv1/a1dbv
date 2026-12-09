@@ -756,15 +756,29 @@ def _lin_to_srgb_ceil(v: float) -> int:
     return max(0, min(255, bisect.bisect_left(_LUT_LIN, max(0.0, min(1.0, v)))))
 
 
+def _expected_rgb8_scanline_strides(w: int, h: int, interlace: int) -> list[int]:
+    if interlace == 0:
+        return [w * 3 + 1] * h
+    strides: list[int] = []
+    for x0, y0, dx, dy in ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)):
+        pw = (w - x0 + dx - 1) // dx if w > x0 else 0
+        ph = (h - y0 + dy - 1) // dy if h > y0 else 0
+        if pw > 0 and ph > 0:
+            strides.extend([pw * 3 + 1] * ph)
+    return strides
+
+
 def _validate_strict_8bit_srgb_png(png_path: str) -> None:
     data = Path(png_path).read_bytes()
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 33:
         raise ValueError(f"输入须为合法的 8 位真彩色 PNG 文件: {png_path}")
     pos = 8
     saw_ihdr = False
-    saw_idat = False
+    idat_phase = 0  # 0=before IDAT, 1=in contiguous IDAT run, 2=after IDAT run
+    idat_parts: list[bytes] = []
     saw_iend = False
-    forbidden_chunks = {b"iCCP", b"cICP", b"cHRM", b"eXIf", b"sBIT", b"tRNS"}
+    w_i = h_i = inter_m = 0
+    forbidden_chunks = {b"iCCP", b"cICP", b"cHRM", b"eXIf", b"sBIT", b"tRNS", b"PLTE"}
     while pos + 8 <= len(data):
         length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
         end_data = pos + 8 + length
@@ -774,6 +788,8 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
         expected_crc = struct.unpack(">I", data[end_data : end_data + 4])[0]
         if (zlib.crc32(ctype + payload) & 0xFFFFFFFF) != expected_crc:
             raise ValueError(f"PNG 块 {ctype!r} CRC 校验失败: {png_path}")
+        if ctype != b"IDAT" and idat_phase == 1:
+            idat_phase = 2
         if not saw_ihdr:
             if ctype != b"IHDR" or length != 13:
                 raise ValueError(f"PNG 首块须为 13 字节 IHDR: {png_path}")
@@ -784,24 +800,48 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
         elif ctype == b"IHDR":
             raise ValueError(f"非法重复 IHDR 块: {png_path}")
         elif ctype == b"IDAT":
-            if length > 0:
-                saw_idat = True
+            if idat_phase == 2:
+                raise ValueError(f"非法非连续 IDAT 块序列: {png_path}")
+            idat_phase = 1
+            idat_parts.append(payload)
         elif ctype in forbidden_chunks:
-            raise ValueError(f"拒绝携带透明通道或非标准色彩/位深元数据块 {ctype.decode('latin1')} 的 PNG: {png_path}")
+            raise ValueError(f"拒绝携带调色板/透明或非标准色彩/位深元数据块 {ctype.decode('latin1')} 的 PNG: {png_path}")
+        elif ctype in {b"gAMA", b"sRGB"} and idat_phase != 0:
+            raise ValueError(f"色彩块 {ctype.decode('latin1')} 必须位于 IDAT 之前: {png_path}")
         elif ctype == b"gAMA":
             if length != 4:
                 raise ValueError(f"非法 gAMA 块长度: {png_path}")
             gama_val = struct.unpack(">I", payload)[0]
             if not (44000 <= gama_val <= 47000):
                 raise ValueError(f"拒绝偏离 sRGB 的 gAMA={gama_val / 100000.0} (须在 [0.44, 0.47]): {png_path}")
+        elif ctype == b"sRGB":
+            if length != 1 or payload[0] not in (0, 1, 2, 3):
+                raise ValueError(f"非法 sRGB 渲染意图块: {png_path}")
         elif ctype == b"IEND":
             if length != 0 or end_data + 4 != len(data):
                 raise ValueError(f"非法 IEND 块或尾部附加字节: {png_path}")
             saw_iend = True
             break
         pos = end_data + 4
-    if not (saw_ihdr and saw_idat and saw_iend):
+    idat_raw = b"".join(idat_parts)
+    if not (saw_ihdr and idat_raw and saw_iend):
         raise ValueError(f"PNG 缺少完整 IHDR/IDAT/IEND 块结构: {png_path}")
+    strides = _expected_rgb8_scanline_strides(w_i, h_i, inter_m)
+    expected_len = sum(strides)
+    dec = zlib.decompressobj()
+    try:
+        scan = dec.decompress(idat_raw, expected_len + 1)
+        if not dec.eof:
+            scan += dec.flush(1)
+    except zlib.error as exc:
+        raise ValueError(f"PNG IDAT zlib 压缩流损坏: {png_path}") from exc
+    if not dec.eof or dec.unused_data or dec.unconsumed_tail or len(scan) != expected_len:
+        raise ValueError(f"PNG IDAT 压缩流未完整结束、存在尾随冗余数据或扫描线长度不匹配: {png_path}")
+    off = 0
+    for st in strides:
+        if scan[off] not in (0, 1, 2, 3, 4):
+            raise ValueError(f"PNG 扫描线滤波器字节非法 ({scan[off]}): {png_path}")
+        off += st
 
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
