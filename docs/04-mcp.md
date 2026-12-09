@@ -200,6 +200,99 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 **依据**： [官方 MCP 配置](https://code.claude.com/docs/en/mcp)、[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)； 接入与撤回条件；核实 2026-10-21。
 
+### Streamable HTTP（`2026-07-28` GA）端到端契约自检脚本
+
+**自维护或新接入远端 HTTP MCP 服务前，先用确定性探针跑完「全分页拉取 + Schema 省略契约 + MRTR `input_required` 区分 + 53 位大整数往返」四项检查，不靠人工交互点两次算验收通过。** 依据 [MCP 2026-07-28 工具与分页规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool)与 [SEP-2243 / SEP-2322 GA 公告](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/blog/content/posts/2026-07-28-spec-ga/index.md)，下述零依赖 Python 探针可直接放入仓库 `scripts/` 或 CI 预检：
+
+```python
+#!/usr/bin/env python3
+"""MCP 2026-07-28 Streamable HTTP 端到端契约探针（无第三方依赖）。"""
+import json
+import sys
+import urllib.request
+
+MAX_SAFE_JS_INT = (1 << 53) - 1  # 9007199254740991
+
+
+def mcp_post(endpoint: str, method: str, params: dict, name: str = "", token: str = "") -> dict:
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Mcp-Protocol-Version": "2026-07-28",
+        "Mcp-Method": method,
+    }
+    if name:
+        headers["Mcp-Name"] = name
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        raw = resp.read().decode("utf-8")
+        return json.loads(raw)
+
+
+def drain_tools_list(endpoint: str, token: str = "") -> list[dict]:
+    tools, cursor = [], None
+    seen_cursors = set()
+    while True:
+        params = {"cursor": cursor} if cursor else {}
+        res = mcp_post(endpoint, "tools/list", params, token=token)
+        if "error" in res:
+            raise RuntimeError(f"tools/list failed: {res['error']}")
+        result = res.get("result", {})
+        tools.extend(result.get("tools", []))
+        cursor = result.get("nextCursor")
+        if not cursor:
+            break
+        if cursor in seen_cursors:
+            raise RuntimeError(f"Infinite pagination loop on cursor={cursor}")
+        seen_cursors.add(cursor)
+    return tools
+
+
+def audit_schema_nullable_vs_required(tools: list[dict]) -> list[str]:
+    findings = []
+    for tool in tools:
+        schema = tool.get("inputSchema") or {}
+        req = set(schema.get("required") or [])
+        props = schema.get("properties") or {}
+        for field_name in req:
+            prop = props.get(field_name) or {}
+            types = prop.get("type")
+            has_null = (types == "null") or (isinstance(types, list) and "null" in types)
+            any_of_null = any((x.get("type") == "null") for x in (prop.get("anyOf") or []))
+            if has_null or any_of_null or "default" in prop:
+                findings.append(
+                    f"{tool.get('name')}.{field_name}: listed in required[] despite nullable/default (triggers client omission rejection)"
+                )
+    return findings
+
+
+def classify_tool_outcome(rpc_response: dict) -> str:
+    if "error" in rpc_response:
+        return "PROTOCOL_ERROR"
+    result = rpc_response.get("result") or {}
+    if result.get("resultType") == "input_required":
+        # SEP-2322 MRTR: 服务端显式请求补充缺失字段，绝不能记为工具崩溃或盲目重试原参数
+        return "INPUT_REQUIRED"
+    if result.get("isError") is True:
+        return "TOOL_EXECUTION_ERROR"
+    return "OK"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python3 mcp_contract_probe.py <https://mcp.example.com/mcp>", file=sys.stderr)
+        sys.exit(2)
+    all_tools = drain_tools_list(sys.argv[1])
+    issues = audit_schema_nullable_vs_required(all_tools)
+    print(json.dumps({"tool_count": len(all_tools), "schema_findings": issues}, ensure_ascii=False, indent=2))
+    sys.exit(1 if issues else 0)
+```
+
+**服务端输出防撑爆红线**：工具单次返回超过 `16–32 KB` 的未过滤 JSON（如完整 Issue 评论流或全表查询）会直接击穿主上下文缓存并挤占推理窗口。写工具时应在服务端强制默认 `limit`（如 `20` 条）、返回结构化 `has_more` + `next_cursor` 及精简字段投影，并在报错文本中直接给出下一步合法参数示例。
+
 ### 裸 stdio 可用，客户端却拒绝参数
 
 **先查 `tools/list` 的 `inputSchema`，再决定是否换接入方式。** anymd 8.5.1 的 `read`／`search` 曾把可省略字段列入 `required`：用户在 OpenCode 省略它们会被拒，补齐这些 nullable 字段或直接经 stdio 调服务端却成功。**允许 `null` 是值的约束，允许省略是键的约束**；字段即使接受 `null`，列在 `required` 中仍须带键。

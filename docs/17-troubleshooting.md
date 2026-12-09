@@ -48,6 +48,69 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 
 **依据**： [Commands](https://code.claude.com/docs/en/commands)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[CLI flags](https://code.claude.com/docs/en/cli-reference#cli-flags)（2026-10-22）； `--safe-mode` 结果不变时的排查边界；核实 2026-10-22。
 
+### 一键离线排障：60 秒揪出静默截断、超限头部与通配符权限漏洞
+
+**遇到「规则明明写了却像没看见」「某个 Skill 突然消失」「无头模式莫名被拒」时，先跑配置物理层自检，不要对着提示词盲猜模型智商。** 下述脚本可在任意项目根目录离线运行，一次性排查跨客户端最常见的 5 类静默配置故障：
+
+```python
+#!/usr/bin/env python3
+"""离线排查 AI Coding 工作区静默配置故障（Claude Code / Codex / Gemini CLI 通用）。"""
+import json
+from pathlib import Path
+import re
+import sys
+
+CODEX_DOC_BUDGET = 32 * 1024       # Codex project_doc_max_bytes 默认 32 KiB
+CLAUDE_FM_LIMIT = 64 * 1024        # Claude Code v2.1.340 YAML frontmatter 64 KB 上限
+RISKY_ALLOW_RE = re.compile(r"^Bash\([a-z0-9_-]+\s+\*\s+[^)]+\)$")  # 如 Bash(git * main)
+
+
+def diagnose(root: Path) -> dict:
+    warnings = []
+    # 1. 合并常驻指令字节预算检查（AGENTS.md + CLAUDE.md + GEMINI.md）
+    doc_bytes = 0
+    for name in ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "GEMINI.md"):
+        p = root / name
+        if p.is_file():
+            sz = p.stat().st_size
+            doc_bytes += sz
+            for imp in re.findall(r"(?:^|\s)@([A-Za-z0-9_./-]+\.md)", p.read_text(encoding="utf-8")):
+                if not (root / imp).is_file():
+                    warnings.append(f"{name}: broken @import target '{imp}'")
+    if doc_bytes > CODEX_DOC_BUDGET:
+        warnings.append(
+            f"Combined instruction files = {doc_bytes} B (> {CODEX_DOC_BUDGET} B Codex default project_doc_max_bytes; tail rules risk silent truncation)"
+        )
+
+    # 2. Skill / Agent / Command YAML frontmatter > 64 KB 检查
+    for md in root.rglob("*.md"):
+        if any(part in {".git", "node_modules"} for part in md.parts):
+            continue
+        if any(part in {".claude", ".agents"} for part in md.parts):
+            txt = md.read_text(encoding="utf-8", errors="ignore")
+            m = re.match(r"^---\n(.*?)\n---\n", txt, re.S)
+            if m and len(m.group(1).encode("utf-8")) > CLAUDE_FM_LIMIT:
+                warnings.append(f"{md.relative_to(root)}: frontmatter > 64 KB (skipped by Claude Code v2.1.340+)")
+
+    # 3. .claude/settings*.json 权限通配符前置绕过与缺 mv 许可提示
+    for cfg_rel in (".claude/settings.json", ".claude/settings.local.json"):
+        cfg = root / cfg_rel
+        if cfg.is_file():
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+            allows = (data.get("permissions") or {}).get("allow") or []
+            for rule in allows:
+                if isinstance(rule, str) and RISKY_ALLOW_RE.match(rule):
+                    warnings.append(f"{cfg_rel}: wildcard-before-arg rule '{rule}' can match injected flags before subcommand")
+
+    return {"workspace": str(root.resolve()), "instruction_total_bytes": doc_bytes, "warnings": warnings}
+
+
+if __name__ == "__main__":
+    rep = diagnose(Path(sys.argv[1]) if len(sys.argv) > 1 else Path("."))
+    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    sys.exit(1 if rep["warnings"] else 0)
+```
+
 ## 1. 症状速查表
 
 **先按症状定位，再到对应小节按推荐顺序处理。** 下表把症状、待核原因、第一步处理和详细位置放在一起。

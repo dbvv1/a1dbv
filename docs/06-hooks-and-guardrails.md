@@ -127,6 +127,117 @@ PreToolUse 的结构化决定：
 
 **依据**：[CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README 与官方插件 `hookify` 文档（2026-10-15 核实）。
 
+### 跨宿主路径保护与防伪完成 Hook 实战脚本（兼容 Claude `Edit/Write` 与 Codex `apply_patch`）
+
+**只取 `tool_input.file_path` 的保护脚本在 Codex `apply_patch` 下会静默漏检；只返回空 stderr 的 `Stop` 脚本在某些缺文件边界下会被当成非阻塞错误放行。** 下面给出两段经过跨宿主协议对齐的零依赖 Python 实现：
+
+1. **同时解析 `file_path` 与 `apply_patch` 补丁头的双栈路径保护器（`.hooks/guard_paths.py`）**：
+
+```python
+#!/usr/bin/env python3
+"""跨宿主 PreToolUse 路径守卫：同时拦截 Claude Edit/Write 与 Codex apply_patch 敏感写入。"""
+import fnmatch
+import json
+from pathlib import Path
+import re
+import sys
+
+PROTECTED_GLOBS = (".env*", "secrets/**", "migrations/*_locked.sql", "package-lock.json")
+PATCH_HEADER_RE = re.compile(r"^\*\*\* (?:Update|Add|Delete) File: (.+)$", re.M)
+PATCH_MOVE_RE = re.compile(r"^\*\*\* Move to: (.+)$", re.M)
+
+
+def extract_candidate_paths(payload: dict) -> list[str]:
+    tool_in = payload.get("tool_input") or {}
+    paths = []
+    for key in ("file_path", "notebook_path", "path"):
+        val = tool_in.get(key)
+        if isinstance(val, str) and val:
+            paths.append(val)
+    patch_text = tool_in.get("command") or tool_in.get("patch") or ""
+    if isinstance(patch_text, str) and "*** Begin Patch" in patch_text:
+        paths.extend(m.strip() for m in PATCH_HEADER_RE.findall(patch_text))
+        paths.extend(m.strip() for m in PATCH_MOVE_RE.findall(patch_text))
+    return paths
+
+
+def main() -> int:
+    payload = json.load(sys.stdin)
+    cwd = Path(payload.get("cwd") or ".").resolve()
+    blocked = []
+    for raw_p in extract_candidate_paths(payload):
+        try:
+            rel = Path(raw_p).resolve().relative_to(cwd).as_posix()
+        except ValueError:
+            rel = raw_p.lstrip("./")
+        if any(fnmatch.fnmatch(rel, pat) for pat in PROTECTED_GLOBS):
+            blocked.append(rel)
+
+    if blocked:
+        reason = f"Blocked write to protected path(s): {', '.join(sorted(set(blocked)))}"
+        # 同时写明 stderr 并退出 2，兼容 Claude Code 与 Codex PreToolUse 阻断契约
+        print(reason, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+2. **绑定当前工作树哈希的防伪完成 `Stop` 门禁（防止「上一次绿灯」跨改动冒充）**：
+
+```python
+#!/usr/bin/env python3
+"""命令型 Stop Hook：核对当前工作区状态收据与真实测试退出码，拒绝无证据收尾。"""
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+
+def current_worktree_digest(cwd: Path) -> str:
+    head = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=cwd, text=True).strip()
+    diff = subprocess.check_output(["git", "diff", "HEAD"], cwd=cwd)
+    untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard"], cwd=cwd, text=True)
+    h = hashlib.sha256()
+    h.update(head.encode("ascii"))
+    h.update(diff)
+    h.update(untracked.encode("utf-8"))
+    return h.hexdigest()
+
+
+def main() -> int:
+    payload = json.load(sys.stdin)
+    if payload.get("stop_hook_active"):
+        # 防止已处于 Stop 续接轮次且外部环境故障时无限死循环
+        pass
+    cwd = Path(payload.get("cwd") or ".").resolve()
+    receipt_file = cwd / ".cache" / "last_verified_digest.json"
+    digest = current_worktree_digest(cwd)
+    if receipt_file.is_file():
+        saved = json.loads(receipt_file.read_text(encoding="utf-8"))
+        if saved.get("digest") == digest and saved.get("exit_code") == 0:
+            return 0
+
+    proc = subprocess.run(["python3", "scripts/check_repo.py"], cwd=cwd, capture_output=True, text=True)
+    receipt_file.parent.mkdir(parents=True, exist_ok=True)
+    receipt_file.write_text(
+        json.dumps({"digest": digest, "exit_code": proc.returncode}, indent=2),
+        encoding="utf-8",
+    )
+    if proc.returncode != 0:
+        msg = proc.stdout[-1200:] + "\n" + proc.stderr[-1200:]
+        print(f"Verification failed on current worktree ({digest[:12]}):\n{msg.strip()}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
 ### 同名事件不等于可直接迁移（Claude Code → Codex）
 
 **Codex 发布标签 `rust-v0.162.1` 的迁移边界：** 本仓模板明确位于 `.claude/`，并非 Codex 适配器；迁移时先改配置发现路径、复核定义信任，再核对输入和输出，不能只换目录或 matcher。

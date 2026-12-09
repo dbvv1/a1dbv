@@ -63,6 +63,76 @@ skill-name/            # 目录名必须与 name 字段一致
 
 **依据**： Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)； 选择重点；核实 2026-10-22。
 
+### 离线预检：在入库前拦截超限 Frontmatter、断链与不可移植字段
+
+**团队共享或跨客户端复用 Skill 目录前，用一条离线脚本同时锁死规范命名、`v2.1.340` 的 64 KB YAML 头部硬上限、按需引用文件存在性及宿主专有字段审计。** 下述零依赖脚本不依赖 PyYAML，可直接加入仓库 CI：
+
+```python
+#!/usr/bin/env python3
+"""离线校验 Agent Skills 目录契约与跨宿主可移植性风险。"""
+from pathlib import Path
+import json
+import re
+import sys
+
+NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+MAX_FRONTMATTER_BYTES = 64 * 1024  # Claude Code v2.1.340 硬上限
+HOST_SPECIFIC_KEYS = {"allowed-tools", "hooks", "context", "agent", "model", "user-invocable"}
+
+
+def check_skill_dir(skill_dir: Path) -> dict:
+    errors, portability_notes = [], []
+    skill_md = skill_dir / "SKILL.md"
+    if not skill_md.is_file():
+        return {"skill": str(skill_dir), "errors": ["missing SKILL.md"], "portability_notes": []}
+
+    raw = skill_md.read_bytes()
+    text = raw.decode("utf-8")
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+    if not m:
+        return {"skill": str(skill_dir), "errors": ["missing valid --- YAML frontmatter ---"], "portability_notes": []}
+
+    fm_text, body = m.group(1), m.group(2)
+    fm_bytes = len(fm_text.encode("utf-8"))
+    if fm_bytes > MAX_FRONTMATTER_BYTES:
+        errors.append(f"frontmatter {fm_bytes} bytes exceeds 64 KB limit (skipped by Claude Code v2.1.340+)")
+
+    fields = {}
+    for line in fm_text.splitlines():
+        if re.match(r"^[A-Za-z0-9_-]+\s*:", line):
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.strip().strip("'"")
+
+    name = fields.get("name", "")
+    desc = fields.get("description", "")
+    if not name or len(name) > 64 or not NAME_RE.match(name):
+        errors.append(f"invalid skill name '{name}'")
+    elif name != skill_dir.name:
+        errors.append(f"name '{name}' must match directory '{skill_dir.name}'")
+    if not desc or len(desc) > 1024:
+        errors.append("missing or >1024 char description")
+
+    for hk in sorted(HOST_SPECIFIC_KEYS & set(fields)):
+        portability_notes.append(f"uses host-specific frontmatter '{hk}' (re-verify permissions in Codex/OpenCode/Gemini CLI)")
+    if "!`" in body:
+        portability_notes.append("body uses Claude dynamic shell injection (!`...`); fails under ask-mode or non-Claude hosts")
+
+    for ref_match in re.finditer(r"\[[^\]
+]+\]\((?!https?://|#)([^)\s]+)\)", body):
+        rel_target = (skill_dir / ref_match.group(1)).resolve()
+        if not rel_target.exists():
+            errors.append(f"missing bundled resource link: {ref_match.group(1)}")
+
+    return {"skill": skill_dir.name, "errors": errors, "portability_notes": portability_notes}
+
+
+if __name__ == "__main__":
+    roots = [Path(p) for p in sys.argv[1:]] or [Path(".claude/skills"), Path(".agents/skills")]
+    reports = [check_skill_dir(d) for r in roots if r.is_dir() for d in sorted(r.iterdir()) if d.is_dir()]
+    print(json.dumps(reports, ensure_ascii=False, indent=2))
+    sys.exit(1 if any(x["errors"] for x in reports) else 0)
+```
+
 ### 能加载，不等于权限语义可移植
 
 **✅ 采用：迁移 Skill 时单独核对权限；不为兼容而默认扩权。** 适合跨客户端复用或审查外部 Skill 的项目；仅改正文的小任务不必引入新验证框架。

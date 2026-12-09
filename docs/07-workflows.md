@@ -303,6 +303,54 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 
 **依据**： [部署事实与匿名访问](research/2026-10-12-development-conditions.md#公网交付部署事实匿名访问与数据隔离)； 第二次修改复验； 能力收窄与授权范围。
 
+### 端到端闭环图谱与隔离 Worktree 垂直切片验证脚本
+
+**把「先解决哪种不确定性 → 隔离改动 → 已知坏版校准 → 验收收据」落成固定脚本，能把人为遗忘率压到最低。** 下图汇总本章从任务接收到沉淀复利的最小分流路径：
+
+```mermaid
+flowchart TD
+    A["收到需求或缺陷"] --> B{"关键业务/接口契约清晰吗?"}
+    B -- "否: 契约有歧义" --> C["访谈式短 Spec: 只问改变架构的 1-3 个问题"]
+    B -- "是: 目标可观察" --> D{"当前有能击穿缺陷的确定性检查吗?"}
+    C --> D
+    D -- "否: 检查过弱或缺失" --> E["先在未修基线写失败断言 (确认必红)"]
+    D -- "是: 已有可靠门禁" --> F["独立 Worktree 最小实现与自验"]
+    E --> F
+    F --> G{"同版本全量门禁 + 真实体验通过?"}
+    G -- "未过且同错 >= 2 次" --> H["停止盲改: 核对诊断阶段或重置污染上下文"]
+    H --> F
+    G -- "通过" --> I["审查测试 Diff -> 原子提交 -> 按需沉淀窄规则/Hook"]
+```
+
+当你在既有生产仓库上让 Agent 跑一轮较大重构或二改切片时，建议在独立 `git worktree` 中执行并产出绑定 Git Tree 的验证收据，主工作区始终保持干净可随时切换：
+
+```bash
+#!/usr/bin/env bash
+# scripts/run_isolated_slice.sh — 隔离工作树切片执行与干净验收闭环
+set -euo pipefail
+
+SLICE_NAME="${1:?用法: ./scripts/run_isolated_slice.sh <slice-name> <test-cmd>}"
+TEST_CMD="${2:?请传入确定性验收命令，如 'pytest -q'}"
+WT_DIR="../.worktrees/${SLICE_NAME}"
+BRANCH="slice/${SLICE_NAME}"
+
+git worktree add -b "${BRANCH}" "${WT_DIR}" HEAD
+trap 'echo "保留隔离工作树供审阅: ${WT_DIR}"' EXIT
+
+pushd "${WT_DIR}" >/dev/null
+echo "[1/3] 基线健康快照 (Tree=$(git rev-parse 'HEAD^{tree}'))"
+eval "${TEST_CMD}"
+
+echo "[2/3] 启动无头/受控 Agent 执行切片任务..."
+# 示例：按团队所用 CLI 替换（确保在隔离目录内开启项目配置信任）
+# codex exec --trust --full-auto "完成 docs/slices/${SLICE_NAME}.md 中的验收目标并运行 ${TEST_CMD}"
+
+echo "[3/3] 独立复跑最终门禁与改动膨胀审计..."
+eval "${TEST_CMD}"
+git diff --stat main...HEAD
+popd >/dev/null
+```
+
 ## 8. 把纠错沉淀下来（复利工程）
 
 **纠错先落到已有资料或检查上，只有确实缺一层时才新增；落点按性质选。**
