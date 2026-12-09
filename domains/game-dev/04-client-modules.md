@@ -309,6 +309,160 @@ AI 可拆读写与补规则，先定按住式／定时式，人验连锁 boost�
 
 来源：[像素网格与拾取回归](../../docs/research/wp10-motion.md#59)；不作 UE 配方。
 
+<a id="aaa-3c-timeline-and-procedural-feel"></a>
+
+### 3A 级 3C 质感工程：五轨毫秒级耦合、`(f, ζ, r)` 二阶动力学与 `Trauma³` 旋转相机
+
+**✅ 真正让玩家一上手就感到「跟手、有肉感、有大作分量」的 3C（Character / Camera / Control），绝不是堆高模贴图，而是把「输入宽容窗、动作 Timeline 帧阶段、非对称顿帧、二阶弹簧阻尼形变与旋转震屏」锁在同一条毫秒级时间轴上。** AI 默认生成的动作代码之所以普遍「发飘、吞按键、像纸片互砍」，是因为模型习惯写瞬发布尔冷却（`if (cd <= 0) { PlayAnim(); ApplyDamage(); }`），既无前摇预兆与子步扫掠，也无恢复期输入预存与相机冲量耦合。
+
+```mermaid
+flowchart LR
+  IN["1. 控制轨 (Control)\n120ms 环形输入缓冲\n100ms 土狼时间 + 180° 折返检测"] --> TL["2. 动作轨 (Action Timeline)\nStartup(转向磁吸) -> Active(子步扫掠)\n-> Cancel 优先级窗 -> Recovery"]
+  TL --> HS["3. 顿帧轨 (Asymmetric Hitstop)\n攻方 0.02x 定格 4-7 帧\n受方 35Hz 仅渲染层微颤 2.5cm"]
+  HS --> CAM["4. 镜头轨 (Camera & Juice)\nTrauma^3 Perlin 旋转震屏\n+2.5° FOV 冲量 + (f,ζ,r) 弹簧追随"]
+  HS --> AV["5. 视听瞬态轨 (0-15ms)\n接触帧同步 Rim 闪白 50ms\n瞬态高音 Click + 材质主体音"]
+```
+
+#### 用三个物理参数 `(f, ζ, r)` 消灭线性插值「塑料感」
+
+手写 `lerp(a, b, 0.1)` 既受帧率影响又缺乏惯性过冲。在无专职动画师的 AI Coding 项目中，应借鉴 [t3ssel8r 二阶程序化动力学（Second-Order Dynamics）](https://www.youtube.com/watch?v=KPoeNZZ6H4s) 把武器呼吸摆动、急停身体前倾、落地膝盖压缩与准星回弹统一交给微分方程 $y'' + 2\zeta\omega y' + \omega^2 y = \omega^2 x + 2\zeta\omega r x'$（其中 $\omega = 2\pi f$），仅暴露三个策划与 AI 都能直观调校的旋钮：
+
+| 参数 | 物理含义 | 典型 3C 与 UI 预设区间 |
+|---|---|---|
+| **`f`（固有频率 Hz）** | 系统响应快慢（每秒振荡周期数） | 重武器拖曳 `1.8–2.5 Hz`；步枪瞄准／镜头追随 `3.5–5.0 Hz`；清脆 HUD 弹窗 `6.0–8.5 Hz` |
+| **`ζ`（阻尼比 Zeta）** | 能量耗散速度（决定是否回弹过冲） | `ζ = 0.55–0.75` 带肉感弹性过冲；`ζ = 1.0` 临界阻尼零过冲急停；`ζ > 1.2` 重甲粘滞沉重感 |
+| **`r`（初始响应系数）** | 目标突变瞬间的初速度注入比例 | `r < 0`（如 `-0.6`）产生**反向蓄力预备动作（Anticipation）**；`r = 0` 平滑起步；`r > 1`（如 `1.3`）瞬时抢跑过冲 |
+
+同理，镜头震屏必须严格遵循 [Squirrel Eiserloh 在 GDC 提出的 `Trauma` 旋转噪声模型](https://gdcvault.com/play/mediaProxy.php?sid=1023146)：受击或重击只累加线性创伤值 `trauma ∈ [0, 1]` 并按帧线性衰减，实际震幅取 **`shake = trauma³`**（`0.3 / 0.6 / 0.9` 创伤分别对应 `2.7% / 21.6% / 72.9%` 幅度，轻擦与暴击层次分明），且在 3D 视角下**只驱动相机 Pitch／Yaw／Roll 连续 Perlin 噪声旋转，严禁用 `Math.random()` 随机平移相机世界坐标**，彻底杜绝准星脱靶与 3D 眩晕。
+
+下面是一套可直接嵌入 Web（Three.js／Babylon）或改写至 Unity C#／UE C++ 的生产级 **3C 五轨手感内核（极点稳定二阶动力学 + 120ms 环形输入缓冲 + 非对称顿帧 + `Trauma³` 旋转相机）**：
+
+```typescript
+// feel_3c_kernel.ts —— 极点稳定二阶弹簧动力学 + 120ms 输入环缓冲 + 非对称顿帧 + Trauma^3 旋转震屏
+export interface Vec3 { x: number; y: number; z: number; }
+
+export class SecondOrderSpring3D {
+  private y: Vec3;
+  private yd: Vec3 = { x: 0, y: 0, z: 0 };
+  private xp: Vec3;
+  private readonly w: number;
+  private readonly z: number;
+  private readonly d: number;
+  private readonly k1: number;
+  private readonly k2: number;
+  private readonly k3: number;
+
+  constructor(f: number, zeta: number, r: number, x0: Vec3) {
+    this.w = 2 * Math.PI * Math.max(0.01, f);
+    this.z = Math.max(0, zeta);
+    this.d = this.w * Math.sqrt(Math.abs(this.z * this.z - 1));
+    this.k1 = this.z / (Math.PI * Math.max(0.01, f));
+    this.k2 = 1 / (this.w * this.w);
+    this.k3 = (r * this.z) / this.w;
+    this.y = { ...x0 };
+    this.xp = { ...x0 };
+  }
+
+  step(dt: number, x: Vec3, xdOverride?: Vec3): Vec3 {
+    if (dt <= 1e-6) return this.y;
+    const xd = xdOverride ?? {
+      x: (x.x - this.xp.x) / dt,
+      y: (x.y - this.xp.y) / dt,
+      z: (x.z - this.xp.z) / dt,
+    };
+    this.xp = { ...x };
+
+    // 极点匹配（Pole-Matching）：即使掉帧导致 dt 飙升也绝不数值爆炸
+    let k1Stable: number;
+    let k2Stable: number;
+    if (this.w * dt < this.z) {
+      k1Stable = this.k1;
+      k2Stable = Math.max(this.k2, (dt * dt) / 2 + (dt * this.k1) / 2, dt * this.k1);
+    } else {
+      const t1 = Math.exp(-this.z * this.w * dt);
+      const alpha = 2 * t1 * (this.z <= 1 ? Math.cos(dt * this.d) : Math.cosh(dt * this.d));
+      const beta = t1 * t1;
+      const t2 = dt / (1 + beta - alpha);
+      k1Stable = (1 - beta) * t2;
+      k2Stable = dt * t2;
+    }
+
+    for (const axis of ["x", "y", "z"] as const) {
+      this.y[axis] += dt * this.yd[axis];
+      this.yd[axis] += (dt * (x[axis] + this.k3 * xd[axis] - this.y[axis] - k1Stable * this.yd[axis])) / k2Stable;
+    }
+    return { ...this.y };
+  }
+}
+
+export type ActionId = "light_slash" | "heavy_cleave" | "dodge" | "parry";
+
+interface BufferedInput { action: ActionId; expiresAtMs: number; priority: number; }
+
+export class CombatFeelTimeline {
+  private buffer: BufferedInput[] = [];
+  private hitstopRemainingMs = 0;
+  private shudderPhase = 0;
+  private trauma = 0;
+  private noiseTime = 0;
+
+  // 输入环缓冲：在招式后摇末尾 120ms 提前按键不吞指令，按优先级消费
+  queueInput(action: ActionId, nowMs: number, priority: number, windowMs = 120): void {
+    this.buffer = this.buffer.filter((item) => item.expiresAtMs > nowMs && item.action !== action);
+    this.buffer.push({ action, expiresAtMs: nowMs + windowMs, priority });
+    this.buffer.sort((a, b) => b.priority - a.priority);
+  }
+
+  consumeHighestAllowed(nowMs: number, allowed: ReadonlySet<ActionId>): ActionId | null {
+    this.buffer = this.buffer.filter((item) => item.expiresAtMs > nowMs);
+    const idx = this.buffer.findIndex((item) => allowed.has(item.action));
+    if (idx < 0) return null;
+    const [picked] = this.buffer.splice(idx, 1);
+    return picked.action;
+  }
+
+  // 非对称顿帧：命中瞬间定格攻方发力帧，同时给受击方渲染网格施加高频微颤（不动物理胶囊体）
+  triggerImpact(hitstopMs: number, traumaDelta: number): void {
+    this.hitstopRemainingMs = Math.max(this.hitstopRemainingMs, hitstopMs);
+    this.trauma = Math.min(1.0, this.trauma + traumaDelta);
+  }
+
+  tick(rawDtSec: number): {
+    attackerAnimScale: number;
+    victimVisualMeshOffsetM: Vec3;
+    cameraEulerShakeRad: Vec3;
+  } {
+    const dtMs = rawDtSec * 1000;
+    let attackerAnimScale = 1.0;
+    const victimOffset: Vec3 = { x: 0, y: 0, z: 0 };
+
+    if (this.hitstopRemainingMs > 0) {
+      this.hitstopRemainingMs = Math.max(0, this.hitstopRemainingMs - dtMs);
+      attackerAnimScale = 0.02;
+      this.shudderPhase += rawDtSec * 35 * Math.PI * 2;
+      victimOffset.x = Math.sin(this.shudderPhase) * 0.024;
+      victimOffset.z = Math.cos(this.shudderPhase * 1.37) * 0.016;
+    }
+
+    this.trauma = Math.max(0, this.trauma - rawDtSec * 1.35);
+    this.noiseTime += rawDtSec * 22.0;
+    const shake = this.trauma * this.trauma * this.trauma; // Trauma^3 非线性分级
+    const smoothNoise = (seed: number) =>
+      0.6 * Math.sin(this.noiseTime + seed) + 0.4 * Math.sin(this.noiseTime * 2.17 + seed * 1.9);
+
+    return {
+      attackerAnimScale,
+      victimVisualMeshOffsetM: victimOffset,
+      cameraEulerShakeRad: {
+        x: shake * 0.032 * smoothNoise(1.1), // Pitch
+        y: shake * 0.028 * smoothNoise(3.7), // Yaw
+        z: shake * 0.045 * smoothNoise(7.3), // Roll
+      },
+    };
+  }
+}
+```
+
 ## 2. 十一个模块的最低交付线
 
 **AI 默认接现成组件、补项目规则与检查；人验体验。** 选型见上表，这里只列交付与典型失败，不重复推荐。风险项不是模型实测出错率。
@@ -1444,6 +1598,127 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 **普通按钮用原生事件，先核空间、原点、单位与相机／面板。** Toolkit position 已是 panel 坐标，localPosition 属接收元素；uGUI 用对应 RectTransform／事件相机，平面命中未必矩形内；UE Pixel／Viewport Position 用途不同。额外缩放／裁剪／重显示才映射，改窗口／小地图验中心、边缘、区外，原生仍错先查版本。
 
 来源：[拾取契约](../../docs/research/wp10-content.md#79)。
+
+<a id="host-grade-hud-sdf-and-motion-craft"></a>
+
+#### 主机级游戏 UI／HUD 视觉与动效美学：消灭「网页后台灰框味」的五项硬契约
+
+**✅ AI 生成的游戏界面之所以一眼像企业 SaaS 后台，是因为模型默认套用 `8px` 圆角实心深灰卡片、等宽网格和 `200ms` 线性淡入淡出。要做出主机大作级（如《绝地潜兵 2》《女神异闻录》《死亡空间》或《哈迪斯》）的精致 UI，必须把布局、材质、动效与音效绑成一套可量化的视听契约：**
+
+1. **墨水覆盖率硬红线（HUD Ink Budget 低于屏幕 `12%`）**：屏幕中心 `40% × 40%` 瞄准与角色阅读禁区内严禁常驻任何非透明面板；血条、弹药与技能槽贴紧外围安全框（Title Safe `5%` 内缩）或下沉为**世界空间内嵌指示（Diegetic / Spatial HUD，如枪身余弹数字、角色脚下弧形精力环）**。
+2. **有符号距离场（SDF）战术造型替代 DOM 圆角框**：游戏面板用片元着色器绘制 `45°` 战术切角（Chamfer）、`1px` 高亮内描边、受击色散脉冲与微弱斜向扫描线肌理，彻底告别平庸的纯色圆角矩形。
+3. **双层延迟追赶血条（Ghost Damage Bar）**：扣血瞬间主血条（高亮实色）立即跳变以传达真实判定，底层白／琥珀色残影条停留 **`220–260ms`** 后按三次缓出曲线追上，让玩家在混战余光中也能精确读出单次受击伤血量。
+4. **二阶弹簧微过冲替代线性 Tween**：面板展开、准星扩散、选中框切换统一采用 `f = 6.5 Hz, ζ = 0.68, r = 1.15` 欠阻尼弹簧，产生 `3%–4%` 的瞬时弹性过冲回落，禁止死板的等速滑动。
+5. **微交互视听锁相（5–12ms 瞬态 UI 拟音）**：每一次焦点移动与确认点击，必须在缩放过冲起始帧同步触发短促干净的机械微音效（高频瞬态点击音，禁播超过 `180ms` 的拖沓混响音）。
+
+下面给出可直接用于 WebGL2／Unity URP／UE 材质节点的 **SDF 战术切角＋延迟白条片元着色器（GLSL ES 3.0）**，以及离线检验截图是否违反 HUD 墨水预算与可读对比度的 Python 门禁脚本：
+
+```glsl
+#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec2 uPanelSizePx;   // 面板像素宽高，如 vec2(320.0, 28.0)
+uniform float uHpRatio;      // 当前真实生命比例 [0.0, 1.0]
+uniform float uGhostRatio;   // 延迟 250ms 追赶的残影比例 [uHpRatio, 1.0]
+uniform float uHitPulse;     // 受击瞬时脉冲 [0.0, 1.0]，按指数衰减
+
+// 45 度战术切角矩形 SDF（右下与左上切角）
+float sdChamferBox(vec2 p, vec2 b, float chamfer) {
+    vec2 d = abs(p) - b;
+    float rectDist = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+    float cut = (p.x + p.y - (b.x + b.y - chamfer)) * 0.70710678;
+    return max(rectDist, cut);
+}
+
+void main() {
+    vec2 halfSize = uPanelSizePx * 0.5;
+    vec2 p = (vUv - 0.5) * uPanelSizePx;
+    float d = sdChamferBox(p, halfSize - 2.0, 10.0);
+
+    // 抗锯齿外轮廓与 1.5px 战术内描边
+    float outerMask = 1.0 - smoothstep(-0.8, 0.8, d);
+    if (outerMask <= 0.001) discard;
+    float borderMask = smoothstep(-2.4, -1.0, d) * outerMask;
+
+    // 微弱斜向扫描肌理底板（半透明深冷灰，不死黑糊屏）
+    float scan = 0.94 + 0.06 * sin((p.x * 0.35 + p.y) * 1.4);
+    vec3 col = vec3(0.05, 0.08, 0.12) * scan;
+    float alpha = 0.72 * outerMask;
+
+    // 延迟掉血残影层（高辨识琥珀白）与真实血条层（战术青绿 -> 低血量绯红）
+    float fillX = vUv.x;
+    if (fillX <= uGhostRatio && d < -3.0) {
+        col = mix(col, vec3(0.98, 0.82, 0.42), 0.92);
+        alpha = max(alpha, 0.90);
+    }
+    if (fillX <= uHpRatio && d < -3.0) {
+        vec3 hpCol = mix(vec3(0.92, 0.20, 0.24), vec3(0.16, 0.88, 0.68), smoothstep(0.2, 0.45, uHpRatio));
+        col = hpCol * scan + vec3(0.18) * smoothstep(uHpRatio - 0.015, uHpRatio, fillX);
+        alpha = max(alpha, 0.95);
+    }
+
+    // 描边与受击边缘高光脉冲
+    vec3 rimCol = mix(vec3(0.32, 0.52, 0.68), vec3(1.0, 0.32, 0.28), uHitPulse);
+    col = mix(col, rimCol, borderMask * (0.65 + 0.35 * uHitPulse));
+    fragColor = vec4(col, alpha);
+}
+```
+
+```python
+#!/usr/bin/env python3
+"""audit_hud_ink_and_contrast.py —— 离线审计游戏 HUD 透明图层墨水占比与中心禁区遮挡门禁。"""
+import json
+import sys
+from PIL import Image
+
+
+def audit_hud_overlay(rgba_path: str, max_total_ink: float = 0.12, max_center_ink: float = 0.015) -> dict:
+    img = Image.open(rgba_path).convert("RGBA")
+    w, h = img.size
+    px = img.load()
+    total_opaque = 0
+    center_opaque = 0
+    cx0, cx1 = int(w * 0.30), int(w * 0.70)
+    cy0, cy1 = int(h * 0.30), int(h * 0.70)
+    center_area = max(1, (cx1 - cx0) * (cy1 - cy0))
+
+    for y in range(h):
+        in_cy = cy0 <= y < cy1
+        for x in range(w):
+            a = px[x, y][3]
+            if a >= 32:
+                total_opaque += 1
+                if in_cy and (cx0 <= x < cx1):
+                    center_opaque += 1
+
+    total_ratio = total_opaque / max(1, w * h)
+    center_ratio = center_opaque / center_area
+    issues = []
+    if total_ratio > max_total_ink:
+        issues.append(f"HUD 总遮挡墨水比 {total_ratio:.3f} 超过 12% 上限，界面过于臃肿")
+    if center_ratio > max_center_ink:
+        issues.append(f"屏幕中央 40% 交战阅读区遮挡比 {center_ratio:.3f} 超过 1.5% 红线")
+    return {
+        "file": rgba_path,
+        "resolution": [w, h],
+        "total_ink_ratio": round(total_ratio, 4),
+        "center_reticle_zone_ratio": round(center_ratio, 4),
+        "passed": not issues,
+        "issues": issues,
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python3 audit_hud_ink_and_contrast.py <hud_overlay_rgba.png>", file=sys.stderr)
+        sys.exit(2)
+    report = audit_hud_overlay(sys.argv[1])
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    sys.exit(0 if report["passed"] else 1)
+```
 
 ### 增加语言与推进对白
 

@@ -792,6 +792,104 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 
 高辅助挤占选择时核命中／对手应对／脱离风险，勿只减伤增重复；Overgrowth 同调辅助／AI 不可分贡献且仍有窄场挫败反馈，辅助适合目标人群则保留。见 [WP11 组合取舍](../../docs/research/wp11-combat.md#s36-1)。
 
+<a id="combat-five-track-frame-data-contract"></a>
+
+### 数据驱动五轨战斗 Timeline 与帧数据（Frame Data）离线审计契约
+
+**✅ 不要让 AI 把招式手感硬编码在散装协程或 `setTimeout` 里；把每一招的前摇、有效扫掠帧、顿帧、优先级取消窗与击中帧差（Frame Advantage）声明为结构化帧表，AI 才能既写出不吞键的执行器，又在离线阶段自动抓出「零前摇瞬发怪、低帧漏判刀、无限硬直连死」三类设计事故。**
+
+以 `60 Hz` 逻辑帧为基准，一套近战／战术动作技能的工业级帧表至少显式约束以下五个数值不变量：
+
+1. **前摇预兆下限（Startup Anticipation）**：玩家近战普攻至少 `6–10f`（`100–166ms`）、精英敌人重击至少 `18–26f`（`300–433ms`），且转向磁吸修正窗（`motion_warp_end_frame`）必须在进入 `Active` 判定帧前至少提前 `2f` 锁死方向，否则敌我贴身绕背时会出现「刀已经挥出还 `180°` 自动追踪吸人」的劣质滑步。
+2. **高速有效帧子步扫掠（Active Sub-Step Sweep）**：凡有效判定窗口短于或等于 `3f` 的高速挥砍／突刺，单帧胶囊重叠会因 `30fps` 掉帧漏过薄障碍或敌人，必须强制声明 `sweep_substeps >= 3` 对武器首尾挂点做上帧至本帧线性／球面插值扫掠。
+3. **优先级取消出口（Priority Cancel Routes）**：严格区分「高优保命取消（闪避／招架，可在前摇或后摇指定区间覆盖当前招式）」「命中确认派生取消（`on_hit_only: true`，仅命中后开放连段或特技取消）」与「移动早退窗口（`locomotion_early_out_frame`，裁掉末尾纯表演收刀帧）」。
+4. **帧差与防无限连死（On-Hit / On-Block Frame Advantage）**：记目标受击硬直帧数为 $H$，攻击方从命中帧算起的剩余后摇帧数为 $R_{\text{rem}}$，则击中帧差 $\Delta f = H - R_{\text{rem}}$。若某招可自循环或派生下一招的起手帧 $S_{\text{next}} \le \Delta f$，且未配置硬直递减（Hitstun Decay）或击退脱离距离（Pushback），就会构成**零博弈无限硬直锁死（Infinite Stunlock）**。
+
+将下方 `audit_combat_frame_data.py` 挂入仓库离线门禁，即可在策划或 AI 改动技能 JSON 时秒级拦截上述四类手感与平衡退化：
+
+```python
+#!/usr/bin/env python3
+"""audit_combat_frame_data.py —— 60Hz 战斗多轨 Timeline 帧表不变量与防无限硬直连死离线审计器。"""
+import json
+import sys
+from pathlib import Path
+
+sample_moves = {
+    "hero_light_1": {
+        "role": "player",
+        "total_frames": 34,
+        "startup_frames": 8,
+        "motion_warp_end_frame": 6,
+        "active_range": [9, 11],
+        "sweep_substeps": 4,
+        "hitstop_frames": 4,
+        "hitstun_inflicted_frames": 18,
+        "blockstun_inflicted_frames": 11,
+        "pushback_meters": 0.45,
+        "locomotion_early_out_frame": 26,
+        "cancels": [
+            {"target": "dodge", "window": [1, 7], "priority": 100, "on_hit_only": False},
+            {"target": "hero_light_2", "window": [12, 24], "priority": 50, "on_hit_only": True},
+        ],
+    },
+    "hero_light_2": {
+        "role": "player",
+        "total_frames": 40,
+        "startup_frames": 10,
+        "motion_warp_end_frame": 7,
+        "active_range": [11, 13],
+        "sweep_substeps": 4,
+        "hitstop_frames": 5,
+        "hitstun_inflicted_frames": 20,
+        "blockstun_inflicted_frames": 12,
+        "pushback_meters": 1.35,
+        "locomotion_early_out_frame": 31,
+        "cancels": [
+            {"target": "dodge", "window": [1, 8], "priority": 100, "on_hit_only": False},
+        ],
+    },
+}
+
+
+def audit_moveset(moves: dict[str, dict]) -> list[str]:
+    errors: list[str] = []
+    for name, m in moves.items():
+        total = m["total_frames"]
+        startup = m["startup_frames"]
+        a0, a1 = m["active_range"]
+        min_startup = 6 if m.get("role") == "player" else 16
+        if startup < min_startup:
+            errors.append(f"{name}: startup_frames={startup} 低于最低可读预兆帧 {min_startup}f")
+        if m["motion_warp_end_frame"] > a0 - 2:
+            errors.append(f"{name}: motion_warp_end_frame={m['motion_warp_end_frame']} 未在判定帧 {a0}f 前提前锁死朝向")
+        if (a1 - a0 + 1) <= 3 and m.get("sweep_substeps", 1) < 3:
+            errors.append(f"{name}: 短判定窗口 ({a0}-{a1}f) 必须启用 sweep_substeps>=3 防掉帧漏判")
+        if not (a1 < m["locomotion_early_out_frame"] <= total):
+            errors.append(f"{name}: locomotion_early_out_frame 必须位于判定结束 ({a1}f) 与总帧数 ({total}f) 之间")
+
+        rem_recovery = total - a0
+        on_hit_adv = m["hitstun_inflicted_frames"] - rem_recovery
+        if on_hit_adv >= startup and m.get("pushback_meters", 0.0) < 1.0:
+            errors.append(f"{name}: 自循环帧差 +{on_hit_adv}f >= 起手 {startup}f 且击退不足 1m，构成单招无限硬直锁死")
+
+        for c in m.get("cancels", []):
+            target = c["target"]
+            if target in moves and c.get("on_hit_only"):
+                c_start = c["window"][0]
+                effective_adv = m["hitstun_inflicted_frames"] - max(0, c_start - a0)
+                nxt = moves[target]
+                if effective_adv >= nxt["startup_frames"] and target == name and m.get("pushback_meters", 0.0) < 1.0:
+                    errors.append(f"{name}->{target}: 取消帧差 +{effective_adv}f 形成零博弈无限连死")
+    return errors
+
+
+if __name__ == "__main__":
+    moves = json.loads(Path(sys.argv[1]).read_text("utf-8")) if len(sys.argv) > 1 else sample_moves
+    errs = audit_moveset(moves)
+    print(json.dumps({"checked_moves": len(moves), "errors": errs}, ensure_ascii=False, indent=2))
+    sys.exit(1 if errs else 0)
+```
+
 <a id="p111-deckbuilding"></a>
 ### 卡牌构筑完整模块：一张牌到下一场战斗
 
