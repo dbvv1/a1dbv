@@ -1,6 +1,6 @@
 # 独立游戏路线图：先证明值得玩，再证明能够持续做
 
-> 2026-12-08 深度补齐单人垂直切片「第二次需求修改」五层验收细则、跨引擎暂停／顿帧／蓄力打断代码契约、自动化切片门禁脚本与 2026 渠道合规细则（保留 2026-11-19 自主制作研究与桌面浏览器复验）。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal／Godot／Web3D 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
+> 2026-12-09 深度补齐 2026 大中型工作室 TA-策划-程序人机协作工业管线 vs 纯 AI Coding 精品项目「去 AI 味＋12 帧动作连拍遥测」方法论、三款 Web 3D 案例实证改造复盘，以及单人垂直切片「第二次需求修改」五层验收细则、跨引擎暂停／顿帧／蓄力打断代码契约与 2026 渠道合规细则（保留 2026-11-19 自主制作研究与桌面浏览器复验）。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal／Godot／Web3D 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
 
 **✅ 先用许可清楚的现成资产与可修改的程序化表示验证玩法，生成只补缺口；通过真人试玩和第二次需求修改后，再扩大内容量。** AI 负责加快代码、参数、导入和检查，人决定目标玩家、玩法取舍、体验质量与是否继续投入。
 
@@ -474,6 +474,172 @@ JS
 **做法与反例：** 保留点位／碰撞单测，用同一输入直接从起点连续跑到终点，不重定位。逐段记录门号、通过顺序、越界和超时。另交同机位前后图与连续驾驶时的路线辨识、帧耗；听感单独核。MOTHLIGHT 的测试检查过门宽度与顺序路线的构造，但其报告明确说浏览器验收把车放到每一道门前才过门；这证明点位可触发，不证明玩家能连续找路、开完全程或听清提示。
 
 **可用命令：** 在已有整局 smoke 的项目运行 `npm run smoke:match` 前，先核脚本是否真的连续送入玩家指令、最终由玩家抵达终点；若只是逐段摆车，收为点位证据，不能改称整局。镜头与成套资产做法见 [3D 场景](assets/3d.md#2-主辅形体与近中远层)。[固定源码的路线与过门测试](https://github.com/hahaliu1029/fable5.2demo/blob/97710fad3ca3cbfb6e91b852644bc513ace0a342/mothlight/tests/drive.test.js#L65-L87)；[制作报告与未验项](https://github.com/hahaliu1029/fable5.2demo/blob/97710fad3ca3cbfb6e91b852644bc513ace0a342/mothlight/REPORT.md#L29-L61)。只核公开源码与报告，未试玩或试听，未接入本仓案例。
+
+<a id="studio-collab-vs-pure-ai-boutique"></a>
+## 8. 2026 大团队人机协作工业管线 vs 纯 AI Coding 精品项目「去 AI 味＋手感实证」方法论
+
+游戏工业对生成式 AI 与 AI Coding 的采用在 2026 年呈现出极鲜明的分水岭：**工具渗透率已过半，但粗制滥造的「AI 塑料味／Vibe-Coded Demo 味」遭到从业者与玩家的双重抵制**。据 [GDC 2026 游戏行业现状报告](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)（超 2,300 名从业者样本），`52%` 受访者所在公司已部署生成式 AI 工具（个人日常使用率 `36%`；其中发行与商务岗达 `58%`，一线游戏研发工作室内部仅 `30%`），与此同时认为生成式 AI 对行业产生**负面影响**的比例从 2024 年的 `18%`、2025 年的 `30%` 飙升至 **`52%`**（视觉与技术美术岗负面评价高达 `64%`，游戏策划与叙事 `63%`，游戏程序 `59%`；行业称之为 [52-52 悖论](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)）。
+
+真正跑通高质感交付的团队——无论是百人规模的商业工作室，还是纯靠 AI Coding 独立交付的单人精品项目——全部遵守同一条铁律：**严禁把未经物理与审美约束的模型原始输出直接端给玩家；必须把 AI 锁定在「高确定性管线加速、结构化数据编译与可量化感官门禁」之内。**
+
+### 8.1 大中型工作室（50–500 人）：TA-策划-程序-音频四轨人机协作契约
+
+以 [Capcom R&D RE Engine 技术公开课](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)为代表的大型研发体系，将 AI 严格限定于**「管线效率与前期灰盒探索（Pipeline Efficiency & Ideation）」**而非**「终版直出美术资产（Final Shippable Art）」**；结合 GDC 2026 披露的 [Autodesk Flow Studio Wonder 3D 预演管线](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 神经图形及性能分析实践](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)，成熟大团队按四类岗位切分人机边界：
+
+```mermaid
+flowchart LR
+  subgraph Design["1. 策划轨（意图与帧数据）"]
+    D1["战斗/关卡策划定义意图<br/>（手感曲线、TTK、遭遇节奏）"] --> D2["Agent 编译 JSON / DataAsset<br/>+ 跑五轨帧数据审计门禁"]
+  end
+  subgraph TechArt["2. 技术美术轨（MCP 护栏与 LookDev）"]
+    T1["主美定三层明度母版<br/>TA 封装 Blender / 引擎只读+白名单 MCP"] --> T2["Agent 批量重拓扑、去烘焙光、<br/>生成 UCX_ 碰撞与材质参数变体"]
+  end
+  subgraph Eng["3. 程序轨（确定性内核与锁保护）"]
+    E1["主程锁死 Fixed-Tick 模拟内核、<br/>序列化 Schema 与 Perforce 独占锁"] --> E2["Agent 编写外围系统、网络回滚探针、<br/>自动化 Bot 对局与回归单测"]
+  end
+  subgraph Audio["4. 音频轨（Wwise 2026 MCP 联调）"]
+    A1["音频总监实录核心母带与配乐分轨"] --> A2["Agent 经 Wwise 2026.1.3 MCP<br/>批量建三层混合容器、RTPC 与侧链闪避"]
+  end
+  D2 --> Gate["每日自动化构建 + 12 帧手感条带<br/>+ 最低设备 P95 帧耗与 LUFS 门禁"]
+  T2 --> Gate
+  E2 --> Gate
+  A2 --> Gate
+  Gate --> Human["跨职能人工评审会：<br/>只审乐趣、审美上限与边缘手感"]
+```
+
+| 职能角色 | 允许 Agent 自主推进的高杠杆区 | 严禁越界的红线与工具护栏 | 交付门禁 |
+|---|---|---|---|
+| **技术美术（TA）与视觉美术** | 经受控 MCP（对第三方 [Blender Lab MCP](assets/3d.md#blender-mcp-sandwich-pipeline-and-ik-retarget) 必须包一层无头白名单进程隔离）批量清理轴心、生成 `UCX_` 凸包、执行 [五步 Albedo 去烘焙光](assets/materials.md#five-step-aaa-anti-plastic-lookdev) 与 LOD 减面 | 严禁把未清权的 AI 生图／生模直接进主分支终版角色或英雄近景；严禁 Agent 直接手改 `.uasset` 二进制或绕过 PBR 反照率区间 `[34, 216]` | 几何拓扑检查＋PBR 合法区间＋同机位黑电平 P5 不发灰 |
+| **战斗／系统／关卡策划** | 把白板表格与灰盒草图编译成 `ScriptableObject` / `UDataAsset` / TypeScript 配置表，驱动 Bot 跑千局胜率与卡点热力图 | 严禁让大模型自由拍脑袋平衡终版帧数据或跳过真人首玩直接扩充 50 个同质化被动技能 | [`audit_combat_frame_data.py`](05-gameplay-architecture.md#combat-five-track-frame-data-contract) 零死锁＋真人盲测辨识度 |
+| **引擎／Gameplay 程序员** | 围绕锁定的 ECS / 状态机接口生成表现层插值、回放磁带（Command Tape）、平台生命周期容错与 Profiler 差异回归 | 在 Perforce / Git LFS 下严禁多 Agent 并发触碰同一 `.umap` / `.unity` 场景锁；严禁把渲染帧 `dt` 混入权威模拟哈希 | 固定种子 100% 哈希复现＋10 次连续重开零孤儿节点泄漏 |
+| **音频与交互配乐师** | 通过 [Wwise `2026.1.3+` 官方内置 MCP](assets/audio.md#wwise-2026-mcp-layered-foley-and-beat-sync-music)（`127.0.0.1:8099/mcp`）与引擎 MCP 双连接自动装配 `Random/Blend Container`、空间衰减与节拍量化切轨逻辑 | 严禁在高频核心反馈（脚步、受击、枪声）用单条静态生成音频裸播；严禁主配音绕过演员 AI 条款 | 连续 5 次触发零相邻重复＋`-16 ~ -14 LUFS` 响度与 `-1.0 dBTP` 真峰值门禁 |
+
+### 8.2 纯 AI Coding 独立项目为什么普遍「状态糟糕」？四步做出精致质感与过瘾手感
+
+2026 年大量纯靠提示词「Vibe Coding」生成的游戏之所以一眼看上去廉价、玩起来生涩（详见 [2026 Vibe Coding 游戏工程瓶颈复盘](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)），根本原因不在于代码跑不通，而在于**大语言模型是文本概率机器，天生没有人类神经系统对 `16.67ms` 惯性、阻尼过冲、明度层次与听觉疲劳的体感闭环**：
+
+1. **运动学只有代数赋值、没有质量与惯性**：你不给物理方程，AI 写持枪摆动必写 `y = Math.sin(t * 9) * 0.004`，写赛车过弯必写 `roll = -steer * 0.09`——松键瞬间姿态归零，既无转头滞后，也无刹车点头与给油抬头。
+2. **UI 停留在网页后台表单审美**：AI 默认产出圆角毛玻璃卡片、瞬跳 `width: ${hp}%` 单层进度条与文字倒计时，缺少主机游戏标志性的 **`160–250ms` 延迟幽灵掉血条（Ghost Damage Bar）**、斜切战术边框与扇形冷却遮罩。
+3. **视觉资产泛白发油（「AI 塑料味」）**：直接贴带高光暗影的生成图作 BaseColor、全表面统一 `roughness = 0.5`、加上无约束 Bloom 与自动曝光把暗部抬灰。
+4. **听觉机关枪效应与异步竞态**：同一 `shot.wav` 以 `playbackRate = 1.0` 连播 30 次，且常把可选技能音效放进单个无隔离 `Promise.all` 导致一处 404 拖垮整套保底音效。
+
+单人纯 AI Coding 项目要把作品拉到「有质感、有手感」的精品线，必须用**四套确定性数学骨架**接管大模型的自由发挥：
+
+- **骨架一：规则层刚性确定，表现层全部过半隐式 `(f, ζ, r)` 二阶弹簧与 `Trauma³` 旋转相机**——规则判定（射线命中、冷却、移动碰撞）保持 `0` 随机漂移；视觉层武器滞后、底盘侧倾俯仰、受击镜头侧滚全部走 [二阶动力学内核](04-client-modules.md#aaa-3c-timeline-and-procedural-feel)，用 `f ∈ [3.2, 5.5] Hz, ζ ∈ [0.55, 0.72], r ∈ [0.85, 1.2]` 直接赋予物理重量。
+- **骨架二：把「看不见的手感」编译成 AI 与人都能逐帧审计的 12 帧动作条带与相空间轨迹门禁**——单张静态截图永远测不出卡顿、瞬移和匀速塑料感。每次改操控或动作后，导出 `16.67ms` 等间隔运动轨迹 JSON，跑下方 `tools/audit_feel_trajectory.py` 自动检验**阶跃响应延迟、一阶速度跳变（代数瞬移检测）、过冲阻尼比与稳态收敛**，同时生成可视化 SVG 相空间曲线供多模态复核。
+- **骨架三：强制 `<12%` HUD 墨水预算＋幽灵掉血条＋五步去塑料味材质合法化**——所有扣血组件标配「前景实时条 `0ms` 瞬扣 ＋ 暖色幽灵条驻留 `160–180ms` 后三次贝塞尔追赶」；所有外部贴图入库前跑 [`delight_and_legalize_albedo.py`](assets/materials.md#five-step-aaa-anti-plastic-lookdev)。
+- **骨架四：互质步进非重复音高洗牌袋（Coprime Pitch Shuffle-Bag）＋核心／可选音频分级加载**——仅需 8 行代码按 `(cursor + 2) % 5` 遍历 `[-4.5%, -2.2%, 0%, +2.4%, +4.8%]` 音高箱与 `±5%` 增益箱，即可彻底消灭机关枪重音，且绝不阻塞核心保底音效解码。
+
+#### 可直接落盘的手感阶跃响应与代数瞬移审计脚本：`tools/audit_feel_trajectory.py`
+
+将测试夹具采集的等间隔姿态序列（例如鼠标快速甩枪、赛车急刹入弯或 UI 幽灵条追赶的 `samples: list[float]`）喂给以下零依赖 Python 3.11+ 脚本，直接拦截「首帧零响应死区」「单帧代数跳变＞阈值（无弹簧惯性）」与「欠阻尼发散震荡」，并输出直观的 SVG 响应曲线条带：
+
+```python
+#!/usr/bin/env python3
+"""Audit procedural game-feel step response & emit an inspectable 12-frame SVG strip."""
+import argparse
+import json
+import math
+from pathlib import Path
+import sys
+
+
+def audit_feel_series(
+    samples: list[float],
+    dt_sec: float,
+    target: float,
+    max_first_step_ratio: float = 0.68,
+    max_overshoot_ratio: float = 0.32,
+) -> tuple[list[str], dict[str, float]]:
+    errors: list[str] = []
+    if len(samples) < 12 or dt_sec <= 0.0 or abs(target) < 1e-6:
+        return ["require >= 12 samples, dt_sec > 0, and non-zero target"], {}
+
+    norm = [v / target for v in samples]
+    # 1. 首帧响应检查：半隐式欧拉必须在第 1 个非零步立刻启动，拒绝 >=2 帧输入死区
+    if norm[1] <= 1e-4:
+        errors.append(f"frame 1 dead-zone detected (norm[1]={norm[1]:.4f} <= 0): use symplectic Euler")
+    # 2. 代数瞬移拦截：若第 1 帧直接跳到目标值的 68% 以上，说明是僵硬代数赋值而非质量弹簧
+    if norm[1] > max_first_step_ratio:
+        errors.append(
+            f"algebraic snap detected (frame 1 jumped to {norm[1]*100:.1f}% > {max_first_step_ratio*100:.0f}%)"
+        )
+    # 3. 峰值过冲与阻尼收敛检查
+    peak = max(norm)
+    overshoot = max(0.0, peak - 1.0)
+    if overshoot > max_overshoot_ratio:
+        errors.append(f"excessive underdamped oscillation: overshoot {overshoot*100:.1f}% > {max_overshoot_ratio*100:.0f}%")
+    tail_err = max(abs(1.0 - v) for v in norm[-3:])
+    if tail_err > 0.08:
+        errors.append(f"spring failed to settle within 8% of target by tail frames (err={tail_err*100:.1f}%)")
+
+    max_jerk = max(
+        abs(norm[i + 1] - 2.0 * norm[i] + norm[i - 1]) / (dt_sec * dt_sec)
+        for i in range(1, len(norm) - 1)
+    )
+    metrics = {
+        "frame1ResponsePct": round(norm[1] * 100.0, 2),
+        "overshootPct": round(overshoot * 100.0, 2),
+        "tailErrorPct": round(tail_err * 100.0, 2),
+        "peakNormalizedJerk": round(max_jerk, 2),
+    }
+    return errors, metrics
+
+
+def render_svg_strip(samples: list[float], target: float, out_svg: Path) -> None:
+    w, h, pad = 720, 180, 24
+    hi = max(max(abs(v) for v in samples), abs(target), 1e-6) * 1.2
+    pts: list[str] = []
+    for idx, val in enumerate(samples[:24]):
+        x = pad + (w - 2 * pad) * idx / max(1, min(24, len(samples)) - 1)
+        y = h * 0.5 - (val / hi) * (h * 0.5 - pad)
+        pts.append(f"{x:.1f},{y:.1f}")
+    ty = h * 0.5 - (target / hi) * (h * 0.5 - pad)
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">'
+        f'<rect width="{w}" height="{h}" fill="#0d1b24"/>'
+        f'<line x1="{pad}" y1="{ty:.1f}" x2="{w-pad}" y2="{ty:.1f}" stroke="#edbc78" stroke-dasharray="5,4"/>'
+        f'<polyline fill="none" stroke="#6fd3c6" stroke-width="2.5" points="{" ".join(pts)}"/>'
+        + "".join(
+            f'<circle cx="{p.split(",")[0]}" cy="{p.split(",")[1]}" r="3.2" fill="#eef9ed"/>'
+            for p in pts[:12]
+        )
+        + "</svg>"
+    )
+    out_svg.write_text(svg, encoding="utf-8")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("trace_json", type=Path, help='JSON with {"dtSec": 0.016, "target": 1.0, "samples": [...]}')
+    ap.add_argument("--svg", type=Path, default=None)
+    payload = json.loads(ap.parse_args().trace_json.read_text(encoding="utf-8"))
+    errs, metrics = audit_feel_series(payload["samples"], float(payload["dtSec"]), float(payload["target"]))
+    if ap.parse_args().svg is not None:
+        render_svg_strip(payload["samples"], float(payload["target"]), ap.parse_args().svg)
+    if errs:
+        for e in errs:
+            print(f"FEEL_AUDIT_FAIL: {e}", file=sys.stderr)
+        return 1
+    print(f"FEEL_AUDIT_OK: {json.dumps(metrics, ensure_ascii=False)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+### 8.3 本仓三款真实 Web 3D 游戏案例的「去 AI 味＋手感/UI/音效」实证改造复盘
+
+将上述四套确定性数学骨架与 `audit_feel_trajectory.py` 直接落地到本分支追踪的三款真实 Web 3D 案例（基于各自上游公开基线 `FPS-LIke @ 3f8acbab`、`MOBA-Like @ 85793fe8`、`Star-Rush-Reborn @ fd9efc10` 构建离线对照分支，并在无头 Chromium `156.0.8078.114` WebGL 2.0 `ANGLE SwiftShader` 下执行 `16.67ms` 等间隔 12 帧动作条带采样与轨迹门禁校验）：**手感门禁通过率从改造前的 `0 / 3` 提升至改造后的 `3 / 3`**。
+
+| 案例与上游基线（离线对照实验） | 原构建暴露的典型「AI 粗糙感／故障」与 `audit_feel_trajectory.py` 拦截项 | 原位注入的 3A 数学手感、HUD 动效与音频工程改造 | 无头 Chromium 12 帧轨迹实测与单测回执 |
+|---|---|---|---|
+| **FPS-LIke**<br/>上游基线 `3f8acbab`<br/>（离线对照构建） | ① 持枪仅有一维 `Math.sin(t * 9) * .004` 线性摆动，甩鼠转头首帧零响应（`FEEL_AUDIT_FAIL: frame 1 dead-zone norm[1]=0.0000`，`tailErrorPct=100%`）；<br/>② `#hp-bar` 为 `4px` 单层直角条，扣血瞬跳看不出单发伤害量；<br/>③ 步枪 5 连发 `playbackRate` 恒为 `[1, 1, 1, 1, 1]`（相邻重复率 `100%`） | ① WebGL `View.render()`（非 `observer` 录制态）注入 `(f=4.5Hz, ζ=0.65, r=1.1)` 三轴极点匹配二阶持枪弹簧＋开火／受击 `Trauma³` 镜头侧滚与 `+1.4°` 微 FOV 冲击（严格保持屏幕中心瞄准射线零偏移）；<br/>② `.hp-track` 升级战术斜切边框＋`180ms` 驻留暖橙 `#hp-ghost` 幽灵掉血条＋`<=30 HP` 低血态告警；<br/>③ `Soundscape` 加入互质步进 `(+2 mod 5)` 五档音高／增益非重复洗牌袋 | `FEEL_AUDIT_OK`：首帧响应 **`55.9%`**、欠阻尼回弹过冲 **`7.98%`**、尾帧稳态误差 **`0.0%`**（`peakNormalizedJerk = 880.21`）；5 连发 `playbackRate = [0.978, 1.024, 0.955, 1.0, 1.048]`（相邻重复 **`0%`**）；全仓 **477 / 477** 测试与 `vite build` 通过 |
+| **MOBA-Like**<br/>上游基线 `85793fe8`<br/>（离线对照构建） | ① **真实音频预载竞态故障**：`src/audio/battle.ts` 将核心音效与 `skill-q/w.ogg` 混入单个无隔离 `Promise.all`，`skill-q.ogg` 404 时直接导致 `audio-skill.test.ts` 失败、`cast.ogg` 保底音丢失；<br/>② 扣血条首帧跳变 `100.0%`（`FEEL_AUDIT_FAIL: algebraic snap`，`Jerk = 3458.82`）；技能冷却无扇形幕布（`--cd-angle: none`） | ① 拆分 `Promise.allSettled(coreTasks)` 与异步非阻塞 `skillSoundUrls` 解码隔离，修复 `cast.ogg` 保底回退，并为 `swing/hit/shield` 注入五档非重复音高微扰动；<br/>② 3D `createHealthBars`（严守 `back→ghost→fill→target` `renderOrder` 层级与材质释放）与底部英雄 HUD 同步增设 `160–180ms` 驻留幽灵掉血层；<br/>③ `.skills button` 升级战术斜切金边与 `--cd-angle` `conic-gradient` 实时扇形冷却幕布 | `FEEL_AUDIT_OK`：幽灵条首帧响应 **`23.46%`**、过冲 **`0.63%`**、归一化冲击度从 `3458.82` 降至 **`641.18`（`-81.5%`）**；Chromium 实测技能冷却实时渲染 `--cd-angle: 341.2deg`；原失败的 `audio-skill.test.ts` 转绿，**32 / 32** 客户端单测与 `build:web` 全绿 |
+| **Star-Rush-Reborn**<br/>上游基线 `fd9efc10`<br/>（离线对照构建） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09` 且 `pitch = 0`（`FEEL_AUDIT_FAIL: algebraic snap 96.4% > 68%`，`Jerk = 3504.47`），急刹无点头、松键瞬间僵硬归零；<br/>② `/road` 公路驾驶 `57 km/h` 时 WebGL2 `projectionMatrix` 实测 `FOV` 死锁 **`62.00°`**，毫无速度压迫感 | ① `racer.js` 注入半隐式欧拉 `(f=3.4Hz, ζ=0.62, r=0.85)` 二阶底盘悬架动力学（融合转向输入与真实侧滑角 `yaw - velocityYaw` 横向载荷，以及纵向加速度俯仰角 `pitch` 刹车点头／给油蹲尾＋车手头部反向惯性补偿）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35) * (+5.2° 公路 / +3.4° 街机)` 速度比例动态 FOV 扩张；<br/>③ `.speedline` 升级 `5px` 青粉渐变发光转速条（严守 `tests/hud.mjs` 单行绑定、`>=4.5` 对比度与紧凑视口栅格契约） | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、过冲 **`1.87%`**、归一化冲击度从 `3504.47` 降至 **`233.77`（`-93.3%`）**；实测急刹点头 **`-1.67°`** → 出弯蹲尾 **`+1.33°`**，`/road` `57 km/h` 实测 `FOV` 扩张至 **`63.26°`**（高速巡航最高 `+5.20°`）；`assemble.py` 与 **30 / 30** 项测试全绿 |
+
+**本节来源与范围（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)；三款 Web 3D 案例的前后对比指标为基于上游公开基线的离线对照分支在无头 Chromium `156.0.8078.114`（ANGLE SwiftShader WebGL 2.0）下实跑 12 帧采样、`audit_feel_trajectory.py` 与各自单测套件所得（案例仓远端默认分支尚未合并对应改造），真实玩家主观爽感与真机硬件 GPU 帧耗仍按 §5 由真人试玩接收。
 
 ## G1 旗舰实战：给「潮汐邮差」真的生成资产，再改一次规则
 

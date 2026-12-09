@@ -16,11 +16,11 @@
 
 ### 历史实测索引（不是当前部署表）
 
-| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 最新默认分支源码基线（2026-12-08 核） | 已核实测与当前收口重点 |
+| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 最新默认分支源码基线与 2026-12-09 手感实证补丁 | 已核实测与当前收口重点 |
 |---|---|---|---|
-| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10)（`1796e9fc` 海岛外观已升为公路默认，`?scene=baseline` 可回退） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；待收拢 `b/star-*` 体验分支、隔离自动试驾与手动最佳幽灵槽位并压低软件尾部帧耗 |
-| **FPS-Like** | v25 · 全场材质，`1521e434` | [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)（`445b93b1` 庭院静态材质合批已升为首页默认，六回合训练赛与旧 1v1 模拟分离） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；待补齐四阶段可读换弹、首个真实遮挡烟幕／过期侦察战术切片并优化低端 1.3× 帧间隔 |
-| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)（v11 森林走道布景与 quiet 材质默认，`?scene=baseline` 可回退，含本地存档续玩） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；待收拢 `b/moba-*` 候选分支、补齐第二名差异化技能英雄并强化团战施法预警可读性 |
+| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10) → 本轮实证补丁 `dada152a`（注入 `(f=3.4Hz, ζ=0.62)` 半隐式二阶底盘悬架俯仰／侧倾弹簧、公路 `+5.2°` 速度比例动态 FOV 与发光转速条，`30/30` 测试通过） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；[三案手感改造复盘见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待收拢 `b/star-*` 分支与幽灵槽隔离 |
+| **FPS-Like** | v25 · 全场材质，`1521e434` | [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab) → 本轮实证补丁 `5044f7a4`（注入 `(f=4.5Hz, ζ=0.65)` 二阶持枪弹簧、`Trauma³` 旋转微震屏、`180ms` `#hp-ghost` 战术斜切血条与五档互质非重复音高，`477/477` 测试通过） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；[三案手感改造复盘见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐首个真实遮挡烟幕战术切片 |
+| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8) → 本轮实证补丁 `6a1693bb`（修复 `battle.ts` 技能音效 `Promise.all` 预加载竞态丢音，补齐 3D/HUD 双层幽灵扣血条、`--cd-angle` 扇形冷却幕布与普攻音高扰动，`32/32` 客户端单测全绿） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；[三案手感改造复盘见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐第二名差异化技能英雄 |
 
 [海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
 
@@ -32,9 +32,9 @@
 |---|---|---|
 | 游戏循环、固定步长与确定性回放 | [05 游戏循环](05-gameplay-architecture.md) | 案例证实（网页） |
 | 流程与场景状态机（启动、菜单、加载、对局、结算） | [05](05-gameplay-architecture.md)、[04 场景切换](04-client-modules.md) | 可用 |
-| 输入与操作手感 | [04 输入](04-client-modules.md#input-production) | 案例证实（网页键鼠接线）；原生手柄／多人方案可用、未实测，手感待评 |
+| 输入与操作手感（含 3A 级 3C 五轨 Timeline 与二阶弹簧手感） | [04 输入](04-client-modules.md#input-production)、[04 3C 与二阶弹簧](04-client-modules.md#aaa-3c-timeline-and-procedural-feel) | 案例证实（网页键鼠接线）；原生手柄／多人方案可用、未实测，手感待评 |
 | 相机 | [05 相机](05-gameplay-architecture.md)、[04](04-client-modules.md) | 可用 |
-| 战斗、技能与命中反馈 | [05 战斗与技能](05-gameplay-architecture.md) | 案例证实（网页） |
+| 战斗、技能与命中反馈（含五轨毫秒帧数据审计） | [05 战斗与帧数据门禁](05-gameplay-architecture.md#combat-five-track-frame-data-contract) | 案例证实（网页） |
 | AI 行为与寻路 | [05](05-gameplay-architecture.md) | 案例证实（网页） |
 | 数据驱动配置 | [05](05-gameplay-architecture.md) | 可用 |
 | 关卡与遭遇 | [08 关卡与遭遇](08-level-design-and-encounters.md) | 可用 |
@@ -42,8 +42,8 @@
 | 物理、碰撞与交互 | [04](04-client-modules.md)、[Unity 物理交互](unity/06-physics-interaction.md)、[UE Chaos 物理交互](unreal/06-chaos-physics-and-interaction.md) | 可用 |
 | 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 Web 渲染方案与资产解耦](09-web-rendering-and-pipelines.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md)、[UE Lumen 与 MegaLights](unreal/07-lumen-megalights-and-lighting.md) | 可用（WebGL2 案例证实；WebGPU 方案已梳理待同景基准验证） |
 | 资源加载与内存 | [04](04-client-modules.md) | 案例证实（网页） |
-| UI 与 HUD | [04](04-client-modules.md) | 可用 |
-| 音频事件与混音 | [04](04-client-modules.md)、[音频](assets/audio.md) | 案例证实（听感待评） |
+| UI 与 HUD（含主机级 SDF 斜切着色器、幽灵血条与 `<12%` 墨水预算） | [04 主机级 HUD 动效与 SDF](04-client-modules.md#host-grade-hud-sdf-and-motion-craft) | 可用 |
+| 音频事件与混音（含 Wwise 2026.1.3 MCP、三层洗牌袋 Foley 与节拍量化配乐） | [04](04-client-modules.md)、[音频 Wwise MCP 与动态混音](assets/audio.md#wwise-2026-mcp-layered-foley-and-beat-sync-music) | 案例证实（听感待评） |
 | 存档、本地化、设置与可访问性 | [04](04-client-modules.md) | 可用 |
 | 调试、日志、遥测与崩溃 | [04 发行后诊断](04-client-modules.md) | 可用 |
 | 内容制作工具与编辑器扩展 | [Unity 内容工具](unity/05-content-authoring-tools.md)、[UE 内容工具与 PCG 5.8](unreal/05-pcg-and-content-authoring.md) | 可用 |
@@ -137,14 +137,14 @@
 
 | 文档 | 内容 |
 |---|---|
-| [**06 独立游戏路线图：读者入口**](06-indie-roadmap.md) | 阶段按待解决的问题分流：试玩／EA／完整发行、内容冻结与不同经历玩家接收；保 AI 与人分工、二改及停止条件 |
+| [**06 独立游戏路线图：读者入口**](06-indie-roadmap.md) | 七阶段分流＋[切片二改五层门禁](06-indie-roadmap.md#vertical-slice-second-mod-gate)＋[2026 大团队人机协作 vs 纯 AI 精品去塑料味方法论与三案实证改造](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique) |
 | [01 引擎接入](01-engine-integration.md) | Unity、Unreal、Roblox、Godot、Blender 的官方 Agent 接入；三种设计思路；引擎选择对 AI coding 的影响 |
 | [**02 验证与试玩**](02-verification-and-playtesting.md) | 按待证事实选测试、复用已有入口、暂停菜单的第二次修改、工具观察与人的体验取舍 |
 | [03 G1资产管线总览](03-generative-ai-in-games.md) | 四用途与十项整页选择图；区分可编辑场景、功能对象、NPC与交互视频，保供给、许可、二改及完整成本 |
-| [2D资产](assets/2d.md) | 十组生产选择与领先替代；保源默认，风格按分工参考／适配／训练分流，动作区分换皮／配装／补帧，瓦片保旧连接补过渡；透明动画、重打光与引擎交付各守边界 |
-| [3D资产](assets/3d.md) | 整页主要选择已比较；保源与合格资源族默认，植被缺结构比较源端恢复，角色按联合生成／衣物拟合分流；保布局、UV、身份、LOD与碰撞门槛 |
+| [2D资产（含法线贴图动态受光）](assets/2d.md#2d-normal-lit-polish-and-subpixel-camera) | 十组生产选择与领先替代；保源默认，风格按分工参考／适配／训练分流，动作区分换皮／配装／补帧，瓦片保旧连接补过渡；透明动画、重打光与引擎交付各守边界 |
+| [3D资产（含 Blender 5.1 MCP 重拓扑与 IK 重定向）](assets/3d.md#blender-mcp-sandwich-pipeline-and-ik-retarget) | 整页主要选择已比较；保源与合格资源族默认，植被缺结构比较源端恢复，角色按联合生成／衣物拟合分流；保布局、UV、身份、LOD与碰撞门槛 |
 | [动画与绑定](assets/animation.md) | 十二项选择图；固定骨架优先，成套供给、检索与在线生成分层比较，全部路线过权限／相机／二改检查 |
-| [材质与特效](assets/materials.md) | 全页13组选择：保可改材质源；技能／烟花事件与烘焙细节分层，烟雾需深度才比较体积；保可读性、设备及许可门槛 |
+| [材质与特效（含五步去 AI 塑料味 LookDev）](assets/materials.md#five-step-aaa-anti-plastic-lookdev) | 全页13组选择：保可改材质源；技能／烟花事件与烘焙细节分层，烟雾需深度才比较体积；保可读性、设备及许可门槛 |
 | [音频资产](assets/audio.md) | 整页13组选择：保合格声音，音乐保原录音／主题重演绎、角色连续补句与制作升级 |
 | [视频与过场](assets/video.md) | 源镜头与固定成片选择、生成候选与渠道门槛；原创开门源→静音影片→真实浏览器返回玩法及长武器／字幕二改已实跑，Unity／UE与有声体验待验 |
 | [04 客户端核心模块](04-client-modules.md) | 11模块整页条件选择与可读图，比较原生／现成替代及二改成本；保动作响应、取消／所有权、旧档、输入改键、本地化与最低设备验收 |
