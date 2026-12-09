@@ -727,7 +727,7 @@ if __name__ == "__main__":
 """delight_and_legalize_albedo.py —— 线性光空间保色度匀光与 PBR 非金属反照率亮度合法化（仅限单材质平铺贴图）。"""
 import json
 import sys
-from PIL import Image, ImageFilter
+from PIL import Image
 
 
 def _srgb_to_lin(c: int) -> float:
@@ -746,25 +746,45 @@ _LUT_LIN = [_srgb_to_lin(i) for i in range(256)]
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
     img = Image.open(in_path).convert("RGB")
-    low_freq = img.filter(ImageFilter.GaussianBlur(radius=max(16, min(img.size) // 16)))
     src_px = img.load()
-    lf_px = low_freq.load()
     w, h = img.size
 
+    # 1. 先逐像素解码至线性光空间求浮点 Rec.709 亮度场，再做两次可分离前缀和滑动均值滤波（纯浮点近似高斯低频包络，严禁在非线性 sRGB 上先模糊再解码）
     lf_y = [[0.0] * w for _ in range(h)]
     y_sum = 0.0
     for py in range(h):
+        row = lf_y[py]
         for px in range(w):
-            lr, lg, lb = lf_px[px, py]
-            yv = 0.2126 * _LUT_LIN[lr] + 0.7152 * _LUT_LIN[lg] + 0.0722 * _LUT_LIN[lb]
-            lf_y[py][px] = yv
+            sr, sg, sb = src_px[px, py]
+            yv = 0.2126 * _LUT_LIN[sr] + 0.7152 * _LUT_LIN[sg] + 0.0722 * _LUT_LIN[sb]
+            row[px] = yv
             y_sum += yv
-    mean_y = max(1e-4, y_sum / (w * h))
+    mean_y = max(1e-4, y_sum / max(1, w * h))
+    rad = max(16, min(w, h) // 16)
+    for _ in range(2):
+        horiz = [[0.0] * w for _ in range(h)]
+        for py in range(h):
+            acc = [0.0] * (w + 1)
+            src_row = lf_y[py]
+            for i in range(w):
+                acc[i + 1] = acc[i] + src_row[i]
+            dst_row = horiz[py]
+            for x in range(w):
+                x0, x1 = max(0, x - rad), min(w - 1, x + rad)
+                dst_row[x] = (acc[x1 + 1] - acc[x0]) / (x1 - x0 + 1)
+        for x in range(w):
+            acc = [0.0] * (h + 1)
+            for i in range(h):
+                acc[i + 1] = acc[i] + horiz[i][x]
+            for py in range(h):
+                y0, y1 = max(0, py - rad), min(h - 1, py + rad)
+                lf_y[py][x] = (acc[y1 + 1] - acc[y0]) / (y1 - y0 + 1)
 
     out = Image.new("RGB", (w, h))
     out_px = out.load()
     clamped_dark = 0
     clamped_bright = 0
+    gamut_scaled = 0
 
     for py in range(h):
         for px in range(w):
@@ -774,7 +794,7 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
             gain = max(0.55, min(1.85, (mean_y / local_env) ** 0.65))
             rl, gl, bl = rl * gain, gl * gain, bl * gain
 
-            # 按线性亮度 Y 等比缩放而非逐通道硬截断，确保高饱和固有色色相零偏移（如纯红保持 RGB(255,0,0)）
+            # 2. 按线性亮度 Y 等比缩放；若高饱和原色触及 sRGB 显示色域上限 (>1.0)，继续按 1/peak_ch 等比缩放以严格保持 R:G:B 色度比（零混灰）
             y_cur = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
             if y_cur < y_min:
                 clamped_dark += 1
@@ -790,9 +810,9 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
 
             peak_ch = max(rl, gl, bl)
             if peak_ch > 1.0:
-                y_t = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
-                t = max(0.0, min(1.0, (1.0 - y_t) / max(1e-6, peak_ch - y_t)))
-                rl, gl, bl = y_t + t * (rl - y_t), y_t + t * (gl - y_t), y_t + t * (bl - y_t)
+                gamut_scaled += 1
+                inv_peak = 1.0 / peak_ch
+                rl, gl, bl = rl * inv_peak, gl * inv_peak, bl * inv_peak
 
             out_px[px, py] = (_lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl))
 

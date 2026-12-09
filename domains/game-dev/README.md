@@ -22,6 +22,8 @@
 | **FPS-Like** | v25 · 全场材质，`1521e434` | 远端默认基线 [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)；另有**离线对照实验构建**（未合入远端 `main`，注入 `(f=4.5Hz, ζ=0.65)` 二阶持枪弹簧、`Trauma³` 旋转微震屏、`180ms` `#hp-ghost` 血条与互质音高袋，归档 24 帧轨迹见 `06 §8.3`） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；[离线轨迹复算见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐首个真实遮挡烟幕战术切片 |
 | **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | 远端默认基线 [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)；另有**离线对照实验构建**（未合入远端 `main`，隔离 `battle.ts` 可选技能音效 `Promise.allSettled` 预载竞态，补齐双层幽灵血条与 `--cd-angle` 扇形冷却，归档 24 帧轨迹见 `06 §8.3`） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；[离线轨迹复算见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐第二名差异化技能英雄 |
 
+> **离线对照核验边界**：上表三款 `2026-12-09` 离线对照实验构建均**未合入对应外部案例仓远端默认分支**，其外部构建产物、外部单测与连续实机运行画面未随本知识库分发，在本仓内统一标为**「未验证」**（本仓仅归档 24 帧阶跃采样序列供 `06 §8.3` `--selftest` 离线复算数学指标）。
+
 [海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
 
 ## 模块与制作链地图

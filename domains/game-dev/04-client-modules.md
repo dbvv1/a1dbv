@@ -437,8 +437,12 @@ export class CombatFeelTimeline {
     return "recovery";
   }
 
-  // 单步推进五轨闭环：1.控制缓冲/取消窗 -> 2.前摇/有效帧扫掠/后摇 -> 3.非对称顿帧 -> 4.相机FOV/Trauma^3 -> 5.0ms视听瞬态
-  tick(rawDtSec: number, nowMs: number, activeSweepHitDetected = false) {
+  // 单步推进五轨闭环：1.控制缓冲/取消窗 -> 2.前摇/当帧同步扫掠(含末个有效帧)/后摇 -> 3.非对称顿帧 -> 4.相机FOV/Trauma^3 -> 5.0ms视听瞬态
+  tick(
+    rawDtSec: number,
+    nowMs: number,
+    detectActiveHit?: (ctx: { action: ActionId; actionFrame: number; sweepSubsteps: number }) => boolean,
+  ) {
     const dtMs = rawDtSec * 1000;
     let sfxTransientFired = false;
 
@@ -471,7 +475,18 @@ export class CombatFeelTimeline {
     }
 
     const phase = this.getPhase();
-    if (activeSweepHitDetected && this.currentAction && phase === "active" && !this.hitConfirmedThisMove) {
+    const activeSubsteps =
+      this.currentAction && phase === "active" ? this.moves[this.currentAction].sweepSubsteps : 0;
+    if (
+      this.currentAction &&
+      phase === "active" &&
+      !this.hitConfirmedThisMove &&
+      detectActiveHit?.({
+        action: this.currentAction,
+        actionFrame: this.actionFrame,
+        sweepSubsteps: activeSubsteps,
+      })
+    ) {
       const spec = this.moves[this.currentAction];
       this.hitConfirmedThisMove = true;
       this.hitstopRemainingMs = Math.max(this.hitstopRemainingMs, spec.hitstopMs);
@@ -523,7 +538,7 @@ export class CombatFeelTimeline {
 }
 ```
 
-**已核数值验证与「未验证」边界**：上述 `SecondOrderSpring3D(6.5, 0.70, 0.30)` 在 Node.js 离线多帧率步进测试中，`30 / 60 / 120 / 240 Hz` 阶跃峰值过冲分别为 `4.26% / 3.50% / 3.24% / 3.13%` 且末态均收敛至 `1.0000`；`CombatFeelTimeline` 在 `60 Hz` 下实跑 `light_slash`（`f=9` 命中立即同帧触发 `scale=0.02` 顿帧、`sfxTransientFired=true`、`rimFlashActive=true`、`fov=+2.50°`，`f=13` 提前缓冲输入 `heavy_cleave` 在 `actionFrame=12` 取消窗开启帧自动衔接，末帧归位 `idle`）。「未验证」：真实硬件 VRR 显示器＋原生引擎音频硬件缓冲区下的端到端视听延迟与主观打击爽感，仍须在目标设备上由真人试玩接收。
+**参数特性说明与「未验证」边界**：上述 `SecondOrderSpring3D(6.5, 0.70, 0.30)` 由 `<= 1/240s` 固定子步长约束跨帧率离散误差（理论单位阶跃微过冲控制在约 `3%–4.3%` 区间并渐近收敛至目标值）；`CombatFeelTimeline.tick` 通过当帧同步回调 `detectActiveHit` 在推进至任意有效帧（含末尾 `activeEndFrame`）的同一拍内完成扫掠判定、顿帧冻结与视听瞬态触发，避免跨拍回传造成末帧漏判。「未验证」：本知识库为静态工程规范仓，真实硬件 VRR 显示器＋原生引擎音频驱动缓冲区下的端到端视听延迟与主观打击爽感，须在接入目标游戏工程后于实机上由真人试玩接收。
 
 ## 2. 十一个模块的最低交付线
 
@@ -1676,7 +1691,7 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 下面依次给出驱动 `uHpRatio / uGhostRatio / uHitPulse` 的 **CPU 侧延迟残影与脉冲复位状态机**、**SDF 战术切角片元着色器（GLSL ES 3.0）**，以及同时检验 **HUD 墨水占比、WCAG 2.1 相对亮度对比度（`>= 4.5:1`）与残影复位轨迹** 的 Python 离线门禁脚本：
 
 ```typescript
-// hud_ghost_bar_controller.ts —— 250ms 驻留延迟追赶 + 受击脉冲指数复位状态机（60Hz 实测 f=1..15 驻留 1.000，f=45 收敛至 0.603 且 pulse=0.000）
+// hud_ghost_bar_controller.ts —— 250ms 驻留延迟追赶 + 受击脉冲指数复位状态机
 export class HudGhostBarController {
   private hpRatio: number;
   private ghostRatio: number;
@@ -1785,6 +1800,7 @@ def _srgb_to_lin(c: int) -> float:
 def audit_hud_overlay(
     rgba_path: str,
     trace_json_path: str | None = None,
+    require_trace: bool = False,
     max_total_ink: float = 0.12,
     max_center_ink: float = 0.015,
     min_wcag_contrast: float = 4.5,
@@ -1794,13 +1810,16 @@ def audit_hud_overlay(
     px = img.load()
     total_opaque = 0
     center_opaque = 0
-    opaque_lumas: list[float] = []
+    opaque_count = 0
+    tile_size = 24
+    tiles: dict[tuple[int, int], list[float]] = {}
     cx0, cx1 = int(w * 0.30), int(w * 0.70)
     cy0, cy1 = int(h * 0.30), int(h * 0.70)
     center_area = max(1, (cx1 - cx0) * (cy1 - cy0))
 
     for y in range(h):
         in_cy = cy0 <= y < cy1
+        ty = y // tile_size
         for x in range(w):
             r, g, b, a = px[x, y]
             if a >= 32:
@@ -1808,7 +1827,9 @@ def audit_hud_overlay(
                 if in_cy and (cx0 <= x < cx1):
                     center_opaque += 1
                 if a >= 160:
-                    opaque_lumas.append(0.2126 * _srgb_to_lin(r) + 0.7152 * _srgb_to_lin(g) + 0.0722 * _srgb_to_lin(b))
+                    opaque_count += 1
+                    luma = 0.2126 * _srgb_to_lin(r) + 0.7152 * _srgb_to_lin(g) + 0.0722 * _srgb_to_lin(b)
+                    tiles.setdefault((x // tile_size, ty), []).append(luma)
 
     total_ratio = total_opaque / max(1, w * h)
     center_ratio = center_opaque / center_area
@@ -1818,38 +1839,79 @@ def audit_hud_overlay(
     if center_ratio > max_center_ink:
         issues.append(f"屏幕中央 40% 交战阅读区遮挡比 {center_ratio:.3f} 超过 1.5% 红线")
 
-    contrast_ratio = 0.0
-    if len(opaque_lumas) >= 20:
-        opaque_lumas.sort()
-        bg_y = opaque_lumas[int(len(opaque_lumas) * 0.10)]
-        fg_y = opaque_lumas[int(len(opaque_lumas) * 0.95)]
-        contrast_ratio = (fg_y + 0.05) / (bg_y + 0.05)
-        if contrast_ratio < min_wcag_contrast:
-            issues.append(f"HUD 前景/底板 WCAG 对比度 {contrast_ratio:.2f}:1 低于 {min_wcag_contrast}:1 可读底线")
+    # 仅在局部 24x24 邻域内评估前景文字/血条与紧邻底板的 WCAG 对比度，防止跨全屏无关像素虚高混关
+    local_contrasts: list[float] = []
+    if opaque_count < 20:
+        issues.append(f"HUD 高不透明像素不足 ({opaque_count} < 20)，无法证明前景/底板可读对比度")
+    else:
+        for vals in tiles.values():
+            if len(vals) >= 8:
+                vals.sort()
+                lo = vals[int((len(vals) - 1) * 0.10)]
+                hi = vals[int((len(vals) - 1) * 0.90)]
+                if hi - lo >= 0.03:
+                    local_contrasts.append((hi + 0.05) / (lo + 0.05))
+        if not local_contrasts:
+            issues.append("未在任何 HUD 局部区块内检测到前景与相邻底板的有效明度分层")
 
-    if trace_json_path:
-        frames = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
-        if not frames or frames[0]["uGhostRatio"] <= frames[0]["uHpRatio"]:
-            issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影保持")
-        if abs(frames[-1]["uGhostRatio"] - frames[-1]["uHpRatio"]) > 0.01 or frames[-1]["uHitPulse"] > 0.01:
-            issues.append("HUD 序列末帧未完成残影追赶收敛或受击脉冲复位")
+    local_contrasts.sort()
+    contrast_p25 = local_contrasts[len(local_contrasts) // 4] if local_contrasts else 0.0
+    if local_contrasts and contrast_p25 < min_wcag_contrast:
+        issues.append(f"HUD 局部邻域下四分位 WCAG 对比度 {contrast_p25:.2f}:1 低于 {min_wcag_contrast}:1 可读底线")
+
+    trace_checked = False
+    if trace_json_path is None:
+        if require_trace:
+            issues.append("未提供 HUD 动态受击残影序列 (--require-trace)")
+    else:
+        trace_checked = True
+        raw_trace = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
+        dt_sec = float(raw_trace.get("dtSec", 1 / 60)) if isinstance(raw_trace, dict) else 1 / 60
+        frames = raw_trace.get("frames", []) if isinstance(raw_trace, dict) else raw_trace
+        min_hold_frames = max(2, int(round(0.20 / max(dt_sec, 1e-4))))
+        if not isinstance(frames, list) or len(frames) < min_hold_frames + 3:
+            issues.append(f"HUD 动态轨迹帧数不足 (需 >= {min_hold_frames + 3} 帧以同时覆盖 >=200ms 驻留与追赶收敛)")
+        else:
+            g0 = float(frames[0]["uGhostRatio"])
+            hp0 = float(frames[0]["uHpRatio"])
+            if g0 <= hp0 + 0.02:
+                issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影差值")
+            if any(float(frames[i]["uGhostRatio"]) < g0 - 0.005 for i in range(min_hold_frames)):
+                issues.append(f"残影未满足 >=200ms 驻留保持（前 {min_hold_frames} 帧提前衰减）")
+            monotone_ok = all(
+                float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
+                for i in range(1, len(frames))
+            )
+            mid_steps = {
+                round(float(f["uGhostRatio"]), 3)
+                for f in frames[min_hold_frames:]
+                if hp0 + 0.01 < float(f["uGhostRatio"]) < g0 - 0.01
+            }
+            if not monotone_ok or len(mid_steps) < 2:
+                issues.append("残影追赶阶段出现反向跳变或缺少平滑过渡中间帧")
+            last = frames[-1]
+            if abs(float(last["uGhostRatio"]) - float(last["uHpRatio"])) > 0.01 or float(last["uHitPulse"]) > 0.01:
+                issues.append("HUD 序列末帧未完成残影追赶收敛或受击脉冲复位")
 
     return {
         "file": rgba_path,
         "resolution": [w, h],
         "total_ink_ratio": round(total_ratio, 4),
         "center_reticle_zone_ratio": round(center_ratio, 4),
-        "wcag_p95_p10_contrast": round(contrast_ratio, 2),
+        "local_wcag_p25_contrast": round(contrast_p25, 2),
+        "trace_checked": trace_checked,
         "passed": not issues,
         "issues": issues,
     }
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python3 audit_hud_ink_and_contrast.py <hud_overlay_rgba.png> [hud_trace.json]", file=sys.stderr)
+    args = [a for a in sys.argv[1:] if a != "--require-trace"]
+    req_trace = "--require-trace" in sys.argv[1:]
+    if not args:
+        print("Usage: python3 audit_hud_ink_and_contrast.py [--require-trace] <hud_rgba.png> [hud_trace.json]", file=sys.stderr)
         sys.exit(2)
-    report = audit_hud_overlay(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
+    report = audit_hud_overlay(args[0], args[1] if len(args) > 1 else None, require_trace=req_trace)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     sys.exit(0 if report["passed"] else 1)
 ```

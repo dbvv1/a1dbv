@@ -853,13 +853,16 @@ sample_moves = {
 
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
     errors: list[str] = []
-    # 构建有向硬直压制图：任何「命中帧差 >= 下一招起手帧 且 击退 < 1.0m」的自然衔接或命中取消边均记入图中
-    stunlock_adj: dict[str, list[tuple[str, int]]] = {k: [] for k in moves}
+    # 构建有向硬直压制图：覆盖任意有效帧 (a0..a1) 命中后的「跨招/同招自然恢复衔接」与「可达窗口内的条件/无条件取消衔接」
+    edge_best_adv: dict[tuple[str, str], int] = {}
 
     for name, m in moves.items():
         total = m["total_frames"]
         startup = m["startup_frames"]
         a0, a1 = m["active_range"]
+        if not (1 <= startup < a0 <= a1 < total):
+            errors.append(f"{name}: 阶段帧序非法 (需满足 1 <= startup<{a0} <= active_end={a1} < total={total})")
+            continue
         min_startup = 6 if m.get("role") == "player" else 16
         if startup < min_startup:
             errors.append(f"{name}: startup_frames={startup} 低于最低可读预兆帧 {min_startup}f")
@@ -870,19 +873,30 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         if not (a1 < m["locomotion_early_out_frame"] <= total):
             errors.append(f"{name}: locomotion_early_out_frame 必须位于判定结束 ({a1}f) 与总帧数 ({total}f) 之间")
 
-        rem_recovery = total - a0
-        on_hit_adv = m["hitstun_inflicted_frames"] - rem_recovery
-        if on_hit_adv >= startup and m.get("pushback_meters", 0.0) < 1.0:
-            stunlock_adj[name].append((name, on_hit_adv))
+        if m.get("pushback_meters", 0.0) < 1.0:
+            # 1. 自然恢复衔接：最晚有效帧 a1 命中时攻击方剩余后摇最短 (total - a1)，对全体招式 (含自身与跨招) 检验帧差
+            max_natural_adv = m["hitstun_inflicted_frames"] - (total - a1)
+            for nxt_name, nxt in moves.items():
+                if max_natural_adv >= nxt["startup_frames"]:
+                    prev = edge_best_adv.get((name, nxt_name), -9999)
+                    edge_best_adv[(name, nxt_name)] = max(prev, max_natural_adv)
 
-        for c in m.get("cancels", []):
-            target = c["target"]
-            if target in moves and c.get("on_hit_only"):
-                c_start = c["window"][0]
-                effective_adv = m["hitstun_inflicted_frames"] - max(0, c_start - a0)
-                nxt = moves[target]
-                if effective_adv >= nxt["startup_frames"] and m.get("pushback_meters", 0.0) < 1.0:
-                    stunlock_adj[name].append((target, effective_adv))
+            # 2. 取消衔接（含 on_hit_only 与命中后仍开放的无条件取消）：必须存在合法对 (h in [a0,a1], c_frame in [c0,c1]) 满足 c_frame >= h
+            for c in m.get("cancels", []):
+                target = c["target"]
+                if target not in moves:
+                    continue
+                c0, c1 = int(c["window"][0]), min(int(c["window"][1]), total)
+                if c0 <= c1 and c1 >= a0:
+                    min_delay_after_hit = max(0, c0 - a1)
+                    effective_adv = m["hitstun_inflicted_frames"] - min_delay_after_hit
+                    if effective_adv >= moves[target]["startup_frames"]:
+                        prev = edge_best_adv.get((name, target), -9999)
+                        edge_best_adv[(name, target)] = max(prev, effective_adv)
+
+    stunlock_adj: dict[str, list[tuple[str, int]]] = {k: [] for k in moves}
+    for (src, dst), adv in edge_best_adv.items():
+        stunlock_adj[src].append((dst, adv))
 
     # 有向环路搜索（覆盖 A->A 单招自锁与 A->B->...->A 跨招式交替取消无限硬直环）
     reported_cycles: set[tuple[str, ...]] = set()

@@ -542,7 +542,7 @@ import json
 from pathlib import Path
 import sys
 
-# 三款 Web 3D 案例离线对照实验采集的原始 24 帧阶跃轨迹（无头 Chromium 156.0.8078.114，用于 python3 audit_feel_trajectory.py --selftest 独立复算 0/3 -> 3/3）
+# 三款 Web 3D 案例离线对照实验归档的 24 帧阶跃采样序列（用于 python3 audit_feel_trajectory.py --selftest 在本仓内独立复算 0/3 -> 3/3；外部采样环境本身在本仓内标为「未验证」）
 ARCHIVED_CASE_TRACES: dict[str, dict] = {
     "fps_before": {"dtSec": 1 / 60, "target": -0.030241, "samples": [0.0] * 24},
     "fps_after": {
@@ -622,7 +622,7 @@ def audit_feel_series(
         for i in range(1, len(norm) - 1)
     )
     max_jerk = max(
-        abs(norm[i + 2] - 3.0 * norm[i + 1] + 3.0 * norm[i] - norm[i - 1]) / (dt_sec ** 3)
+        abs(norm[i + 3] - 3.0 * norm[i + 2] + 3.0 * norm[i + 1] - norm[i]) / (dt_sec ** 3)
         for i in range(0, len(norm) - 3)
     )
     metrics = {
@@ -666,6 +666,11 @@ def run_selftest() -> int:
         summary[name] = {"passed": not errs, "errors": errs, "metrics": metrics}
     trap_errs, _ = audit_feel_series([0.0, 0.01] + [1.0] * 10, 1 / 60, 1.0)
     assert any("frame 1->2 jumped 99.0%" in e for e in trap_errs), "Delayed snap trap must be blocked"
+    _, cubic_metrics = audit_feel_series([float(k ** 3) for k in range(12)], 1.0, 1.0)
+    assert cubic_metrics["peakNormalizedJerk"] == 6.0, f"Cubic 3rd-diff must be 6.0, got {cubic_metrics}"
+    assert summary["fps_after"]["metrics"]["peakNormalizedJerk"] == 17270.86
+    assert summary["moba_after"]["metrics"]["peakNormalizedJerk"] == 54699.78
+    assert summary["star_after"]["metrics"]["peakNormalizedJerk"] == 3106.06
     before_ok = sum(int(summary[k]["passed"]) for k in ("fps_before", "moba_before", "star_before"))
     after_ok = sum(int(summary[k]["passed"]) for k in ("fps_after", "moba_after", "star_after"))
     assert before_ok == 0 and after_ok == 3, f"Expected 0/3 -> 3/3, got {before_ok}/3 -> {after_ok}/3"
@@ -703,13 +708,13 @@ if __name__ == "__main__":
 
 将上述四套确定性数学骨架与 `audit_feel_trajectory.py` 应用于本分支追踪的三款外部独立 Web 3D 案例仓（基于各自公开基线 `FPS-LIke @ 3f8acbab`、`MOBA-Like @ 85793fe8`、`Star-Rush-Reborn @ fd9efc10` 构建离线对照工作树采集 24 帧阶跃响应，完整原始采样序列已内嵌于上方 `ARCHIVED_CASE_TRACES`，任何环境直接运行 `python3 audit_feel_trajectory.py --selftest` 即可离线独立复算）：**轨迹门禁通过率从基线的 `0 / 3` 提升至对照构建的 `3 / 3`**。
 
-| 案例与外部基线（离线对照实验，未合入远端默认分支） | 基线轨迹暴露的「AI 粗糙感／故障」与 `--selftest` 复算拦截项 | 离线对照构建注入的 3A 数学手感、HUD 动效与音频改造 | 归档轨迹 `--selftest` 独立复算指标与离线构建回执 |
+| 案例与外部基线（离线对照实验，未合入远端默认分支） | 基线轨迹暴露的「AI 粗糙感／故障」与 `--selftest` 复算拦截项 | 离线对照构建注入的 3A 数学手感、HUD 动效与音频改造方案 | 归档轨迹 `--selftest` 离线独立复算指标（本仓可核范围） |
 |---|---|---|---|
-| **FPS-LIke**<br/>外部基线 `3f8acbab`<br/>（离线对照构建） | ① 持枪仅有一维 `Math.sin(t * 9) * .004` 摆动，甩鼠转头阶跃响应恒为 `0`（`frame 1 dead-zone norm[1]=0.0000`，`tailErrorPct=100%`）；<br/>② `#hp-bar` 为 `4px` 单层直角条，扣血瞬跳无残影；<br/>③ 步枪 5 连发 `playbackRate` 恒为 `1.0` | ① `View.render()`（非 `observer` 录制态）注入 `(f=4.5Hz, ζ=0.65, r=1.1)` 三轴二阶持枪弹簧（`target = -0.030241 rad`）＋开火／受击 `Trauma³` 镜头侧滚与 `+1.4°` 微 FOV 冲击；<br/>② `.hp-track` 增设战术斜切边框与 `180ms` 驻留 `#hp-ghost` 幽灵掉血条；<br/>③ `Soundscape` 加入互质步进 `(+2 mod 5)` 五档音高洗牌袋 | `FEEL_AUDIT_OK`：首帧响应 **`55.9%`**、最大单步跳变 **`55.9%`**（`<=68%`）、回弹过冲 **`7.98%`**、尾帧误差 **`0.0%`**（`peakNormalizedAccel = 880.21 s⁻²`，`peakNormalizedJerk = 389551.4 s⁻³`）；离线对照工作树记录 `477/477` 单测通过（外部仓产物未随本知识库分发） |
-| **MOBA-Like**<br/>外部基线 `85793fe8`<br/>（离线对照构建） | ① `src/audio/battle.ts` 将核心音效与可选 `skill-q/w.ogg` 混入单个无隔离 `Promise.all`，`skill-q.ogg` 缺失时拖垮 `cast.ogg` 保底音；<br/>② 扣血条 `frame 0->1` 单步跳变 **`100.0% > 68%`**（`algebraic snap`，`Accel = 3460.21 s⁻²`，`Jerk = 610624.87 s⁻³`） | ① 拆分 `Promise.allSettled(coreTasks)` 与非阻塞可选技能音效解码，并为 `swing/hit/shield` 注入五档非重复音高微扰动；<br/>② 3D `createHealthBars` 与底部 HUD 增设驻留追赶幽灵掉血层；<br/>③ `.skills button` 增加 `--cd-angle` `conic-gradient` 扇形冷却幕布 | `FEEL_AUDIT_OK`：首帧响应 **`23.46%`**、最大单步跳变 **`27.43%`**、过冲 **`0.63%`**、尾帧误差 **`0.63%`**；归一化峰值加速度从 `3460.21` 降至 **`641.18 s⁻²`（`-81.5%`）**，峰值急动度降至 **`260203.54 s⁻³`（`-57.4%`）**；离线对照工作树记录 `32/32` 单测通过（外部仓产物未随本知识库分发） |
-| **Star-Rush-Reborn**<br/>外部基线 `fd9efc10`<br/>（离线对照构建） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09`（`target = -0.08644 rad`），`frame 0->1` 单步跳变 **`96.4% > 68%`**（`algebraic snap`，`Accel = 3498.38 s⁻²`，`Jerk = 634206.39 s⁻³`），急刹无俯仰；<br/>② `/road` 公路模式 `FOV` 固定 `62.00°` | ① `racer.js` 注入 `(f=3.4Hz, ζ=0.62, r=0.85)` 半隐式二阶底盘悬架动力学（融合横向侧滑载荷与纵向加减速俯仰 `pitch`）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35)` 动态 FOV 扩张；<br/>③ `.speedline` 升级发光转速条并保持 `>=4.5:1` 对比度 | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、最大单步跳变 **`31.19%`**、过冲 **`1.87%`**、尾帧误差 **`1.27%`**；归一化峰值加速度从 `3498.38` 降至 **`233.77 s⁻²`（`-93.3%`）**，峰值急动度降至 **`295308.28 s⁻³`（`-53.4%`）**；离线对照工作树记录 `30/30` 测试通过（外部仓产物未随本知识库分发） |
+| **FPS-LIke**<br/>外部基线 `3f8acbab`<br/>（离线对照方案） | ① 持枪仅有一维 `Math.sin(t * 9) * .004` 摆动，甩鼠转头阶跃响应恒为 `0`（`frame 1 dead-zone norm[1]=0.0000`，`tailErrorPct=100%`）；<br/>② `#hp-bar` 为 `4px` 单层直角条，扣血瞬跳无残影；<br/>③ 步枪 5 连发 `playbackRate` 恒为 `1.0` | ① `View.render()`（非 `observer` 录制态）注入 `(f=4.5Hz, ζ=0.65, r=1.1)` 三轴二阶持枪弹簧（`target = -0.030241 rad`）＋开火／受击 `Trauma³` 镜头侧滚与 `+1.4°` 微 FOV 冲击；<br/>② `.hp-track` 增设战术斜切边框与 `180ms` 驻留 `#hp-ghost` 幽灵掉血条；<br/>③ `Soundscape` 加入互质步进 `(+2 mod 5)` 五档音高洗牌袋 | `FEEL_AUDIT_OK`：首帧响应 **`55.9%`**、最大单步跳变 **`55.9%`**（`<=68%`）、回弹过冲 **`7.98%`**、尾帧误差 **`0.0%`**（`peakNormalizedAccel = 880.21 s⁻²`，`peakNormalizedJerk = 17270.86 s⁻³`） |
+| **MOBA-Like**<br/>外部基线 `85793fe8`<br/>（离线对照方案） | ① `src/audio/battle.ts` 将核心音效与可选 `skill-q/w.ogg` 混入单个无隔离 `Promise.all`，`skill-q.ogg` 缺失时拖垮 `cast.ogg` 保底音；<br/>② 扣血条 `frame 0->1` 单步跳变 **`100.0% > 68%`**（`algebraic snap`，`Accel = 3460.21 s⁻²`，`Jerk = 203541.62 s⁻³`） | ① 拆分 `Promise.allSettled(coreTasks)` 与非阻塞可选技能音效解码，并为 `swing/hit/shield` 注入五档非重复音高微扰动；<br/>② 3D `createHealthBars` 与底部 HUD 增设驻留追赶幽灵掉血层；<br/>③ `.skills button` 增加 `--cd-angle` `conic-gradient` 扇形冷却幕布 | `FEEL_AUDIT_OK`：首帧响应 **`23.46%`**、最大单步跳变 **`27.43%`**、过冲 **`0.63%`**、尾帧误差 **`0.63%`**；归一化峰值加速度从 `3460.21` 降至 **`641.18 s⁻²`（`-81.5%`）**，峰值急动度从 `203541.62` 降至 **`54699.78 s⁻³`（`-73.1%`）** |
+| **Star-Rush-Reborn**<br/>外部基线 `fd9efc10`<br/>（离线对照方案） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09`（`target = -0.08644 rad`），`frame 0->1` 单步跳变 **`96.4% > 68%`**（`algebraic snap`，`Accel = 3498.38 s⁻²`，`Jerk = 209902.82 s⁻³`），急刹无俯仰；<br/>② `/road` 公路模式 `FOV` 固定 `62.00°` | ① `racer.js` 注入 `(f=3.4Hz, ζ=0.62, r=0.85)` 半隐式二阶底盘悬架动力学（融合横向侧滑载荷与纵向加减速俯仰 `pitch`）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35)` 动态 FOV 扩张；<br/>③ `.speedline` 升级发光转速条并保持 `>=4.5:1` 对比度 | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、最大单步跳变 **`31.19%`**、过冲 **`1.87%`**、尾帧误差 **`1.27%`**；归一化峰值加速度从 `3498.38` 降至 **`233.77 s⁻²`（`-93.3%`）**，峰值急动度从 `209902.82` 降至 **`3106.06 s⁻³`（`-98.5%`）** |
 
-**本节来源、可复算范围与「未验证」边界（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)。**核验边界**：本知识库（`a1dbv`）内可直接通过 `audit_feel_trajectory.py --selftest` 离线 100% 复算六组归档采样序列的门禁结论（`0/3 -> 3/3`）与加速度／急动度指标；但三款外部案例仓的远端默认分支尚未合并上述离线对照补丁，本仓亦不包含外部三仓完整构建产物与实时浏览器录像，因此外部仓端到端连续实机画面、真机硬件 GPU 帧耗与真人主观爽感在本仓内均标为「未验证」（须在对应案例仓合入后按 §5 独立复验）。
+**本节来源、可复算范围与「未验证」边界（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)。**核验边界**：本知识库（`a1dbv`）内可独立离线核验的范围严格限定为 `ARCHIVED_CASE_TRACES` 内嵌序列经 `audit_feel_trajectory.py --selftest` 复算的门禁结论（`0/3 -> 3/3`）及差分加速度／急动度数值；三款外部独立案例仓的远端分支合并状态、外部构建产物、浏览器采样环境、外部单测回执、连续实机画面、真机 GPU 帧耗与真人主观爽感均未随本知识库分发，在本仓内统一标为「未验证」（须在对应外部案例仓独立构建后按 §5 复验）。
 
 ## G1 旗舰实战：给「潮汐邮差」真的生成资产，再改一次规则
 

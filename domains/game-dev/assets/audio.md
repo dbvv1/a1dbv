@@ -581,6 +581,11 @@ export class InteractiveAudioDirector {
   private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
   private lastThreatAtSec = -999;
+  private stemRamps: Record<"pad" | "perc" | "lead", { t0: number; v0: number; t1: number; v1: number }> = {
+    pad: { t0: 0, v0: 0.85, t1: 0, v1: 0.85 },
+    perc: { t0: 0, v0: 0.0, t1: 0, v1: 0.0 },
+    lead: { t0: 0, v0: 0.0, t1: 0, v1: 0.0 },
+  };
 
   constructor(ctx: AudioContext, bpm = 124) {
     this.ctx = ctx;
@@ -601,15 +606,32 @@ export class InteractiveAudioDirector {
     for (const g of Object.values(this.stemGains)) g.connect(this.musicBus);
   }
 
-  // 同采样起点同步启动三轨循环分轨，为后续节拍量化推子切换建立真实相位零点 musicStartTime
+  private sampleStemGainAt(key: "pad" | "perc" | "lead", tSec: number): number {
+    const seg = this.stemRamps[key];
+    if (tSec <= seg.t0 || seg.t1 <= seg.t0) return seg.v0;
+    if (tSec >= seg.t1) return seg.v1;
+    return seg.v0 + (seg.v1 - seg.v0) * ((tSec - seg.t0) / (seg.t1 - seg.t0));
+  }
+
+  // 同采样起点同步启动三轨循环分轨，清空旧推子自动化并重置状态机，确保重启后仍严格对齐新相位零点
   startMusicStems(stems: Record<"pad" | "perc" | "lead", AudioBuffer>): void {
     for (const old of this.activeStems) {
       try { old.stop(); } catch { /* ignore already stopped */ }
     }
     this.activeStems = [];
-    const startAt = this.ctx.currentTime + 0.04;
+    const now = this.ctx.currentTime;
+    const startAt = now + 0.04;
     this.musicStartTime = startAt;
+    this.desiredState = "explore";
+    this.lastThreatAtSec = -999;
+    const initGains: Record<"pad" | "perc" | "lead", number> = { pad: 0.85, perc: 0.0, lead: 0.0 };
+
     for (const key of ["pad", "perc", "lead"] as const) {
+      const g = this.stemGains[key].gain;
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(initGains[key], now);
+      this.stemRamps[key] = { t0: startAt, v0: initGains[key], t1: startAt, v1: initGains[key] };
+
       const src = this.ctx.createBufferSource();
       src.buffer = stems[key];
       src.loop = true;
@@ -693,14 +715,17 @@ export class InteractiveAudioDirector {
       combat: [0.75, 0.90, 0.95],
     };
     const [tPad, tPerc, tLead] = targets[nextState];
-    for (const [node, target] of [
-      [this.stemGains.pad, tPad],
-      [this.stemGains.perc, tPerc],
-      [this.stemGains.lead, tLead],
+    for (const [key, target] of [
+      ["pad", tPad],
+      ["perc", tPerc],
+      ["lead", tLead],
     ] as const) {
-      node.gain.cancelScheduledValues(nextBeatTime);
-      node.gain.setValueAtTime(node.gain.value, nextBeatTime);
-      node.gain.linearRampToValueAtTime(target, nextBeatTime + fadeSec);
+      const param = this.stemGains[key].gain;
+      const holdAtBeat = this.sampleStemGainAt(key, nextBeatTime);
+      param.cancelScheduledValues(nextBeatTime);
+      param.setValueAtTime(holdAtBeat, nextBeatTime);
+      param.linearRampToValueAtTime(target, nextBeatTime + fadeSec);
+      this.stemRamps[key] = { t0: nextBeatTime, v0: holdAtBeat, t1: nextBeatTime + fadeSec, v1: target };
     }
   }
 }
