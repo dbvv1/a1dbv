@@ -712,7 +712,7 @@ if __name__ == "__main__":
 
 | 步骤 | 典型「AI 塑料味」症状 | 物理成因 | 自动化管线与 Shader 根治方案 |
 |---|---|---|---|
-| **1. 反照率去光（Albedo Delighting）** | 换个灯光方向阴影就打架，暗部死黑、亮部像抹了油 | 文生图／文生 3D 把定向高光和环境死黑烤进了 BaseColor | 入库脚本用大半径高斯低频场剥离烘焙阴影，并将非金属 sRGB 明度钳制到 **`[32, 218]`**（木炭不低于 `32`，新雪不高于 `225`） |
+| **1. 反照率去光（Albedo Delighting）** | 换个灯光方向阴影就打架，暗部死黑、亮部像抹了油 | 文生图／文生 3D 把定向高光和环境死黑烤进了 BaseColor | 入库脚本在线性光空间剥离低频烘焙阴影，将常规非金属线性亮度钳制到 **`[0.016, 0.687]`**（对应中性灰 sRGB **`[34, 216]`**；洁净新雪专项可显式传 `y_max=0.75` 即 sRGB `~225`） |
 | **2. 曲率＋腔体微粗糙度分层** | 金属、石头、布料全像同一种注塑玩具 | 单一 `Roughness ≈ 0.45–0.55` 导致高光波瓣宽度完全一致 | 在主材质母板用 `Curvature`（凸起磨损降粗糙度 `-0.18`）与 `AO/Cavity`（凹槽积尘提粗糙度至 `0.85+`）自动拉开表面微反差 |
 | **3. 接地交界软融合** | 墙根、岩石插进地面的交线像刀割贴纸 | 独立生成资产缺少环境侵蚀过渡与接触遮蔽 | 启用运行时虚拟纹理（RVT）／世界空间向上法线混合（`dot(N, Up)`）将地面泥雪爬升至物件底部 `15–25cm`，配合屏幕空间 GTAO |
 | **4. 三层明度构图与 `4:1:2` 布光** | 全屏五颜六色，战斗中第一眼找不到敌人和掩体 | 背景、地面与交互角色饱和度处于同一量级 | 地面与远景饱和度压低 `30%–45%` 并叠加大气散射退晕；角色与交互物保留高对比轮廓光（主光 : 补光 : 轮廓光 ≈ `4 : 1 : 2`） |
@@ -727,6 +727,7 @@ if __name__ == "__main__":
 """delight_and_legalize_albedo.py —— 线性光空间保色度匀光与 PBR 非金属反照率亮度合法化（仅限单材质平铺贴图）。"""
 import bisect
 import json
+from pathlib import Path
 import sys
 from PIL import Image
 
@@ -753,7 +754,12 @@ def _lin_to_srgb_ceil(v: float) -> int:
     return max(0, min(255, bisect.bisect_left(_LUT_LIN, max(0.0, min(1.0, v)))))
 
 
+_LOSSLESS_EXTS = {".png", ".bmp", ".tif", ".tiff"}
+
+
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
+    if Path(out_path).suffix.lower() not in _LOSSLESS_EXTS:
+        raise ValueError(f"输出路径须为无损 8 位栅格格式 ({sorted(_LOSSLESS_EXTS)})，禁止有损编码破坏反照率亮度上限: {out_path}")
     # Rec.709 纯蓝原色 (0,0,1) 线性亮度上限为 0.0722；限定炭黑下界 y_min <= 0.070 可从几何上保证任意色度射线在 sRGB [0,1]^3 内保色度可达 [y_min, y_max]
     if (
         isinstance(y_min, bool)

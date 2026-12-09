@@ -810,6 +810,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 ```python
 #!/usr/bin/env python3
 """audit_combat_frame_data.py —— 60Hz 战斗多轨 Timeline 帧表不变量与防无限硬直连死离线审计器。"""
+from decimal import Decimal
 from fractions import Fraction
 import json
 import math
@@ -858,7 +859,9 @@ def _is_int(v: object) -> bool:
 
 
 def _is_num(v: object) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+    if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)):
+        return False
+    return v.is_finite() if isinstance(v, Decimal) else math.isfinite(float(v))
 
 
 def audit_moveset(moves: dict[str, dict]) -> list[str]:
@@ -880,22 +883,24 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     m.get("total_frames"),
                     m.get("startup_frames"),
                     m.get("motion_warp_end_frame"),
+                    m.get("hitstop_frames"),
                     m.get("hitstun_inflicted_frames"),
+                    m.get("blockstun_inflicted_frames"),
                     m.get("locomotion_early_out_frame"),
                     act[0],
                     act[1],
                 )
             )
+            and m["hitstop_frames"] >= 0
+            and m["hitstun_inflicted_frames"] >= 0
+            and m["blockstun_inflicted_frames"] >= 0
             and _is_int(m.get("sweep_substeps", 1))
-            and _is_int(m.get("hitstop_frames", 0))
-            and m.get("hitstop_frames", 0) >= 0
-            and _is_int(m.get("blockstun_inflicted_frames", 0))
-            and m.get("blockstun_inflicted_frames", 0) >= 0
             and isinstance(m.get("corner_pushback_recoil", False), bool)
             and isinstance(cancels_raw, list)
         ):
-            errors.append(f"{name}: 帧表整型、列表或布尔字段类型非法 (严禁缺失或用 bool/float 冒充帧数)")
+            errors.append(f"{name}: 必填帧表整型、列表或布尔字段缺失或类型非法 (严禁缺失或用 bool/float 冒充帧数)")
             continue
+        total, startup, a0, a1 = m["total_frames"], m["startup_frames"], act[0], act[1]
         bad_cancel = False
         for idx, c in enumerate(cancels_raw):
             win = c.get("window") if isinstance(c, dict) else None
@@ -906,15 +911,14 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                 and len(win) == 2
                 and _is_int(win[0])
                 and _is_int(win[1])
-                and 1 <= win[0] <= win[1]
+                and 1 <= win[0] <= win[1] <= total
                 and _is_int(c.get("priority", 0))
                 and isinstance(c.get("on_hit_only", False), bool)
             ):
-                errors.append(f"{name}: cancels[{idx}] 结构或窗口类型非法")
+                errors.append(f"{name}: cancels[{idx}] 结构非法或取消窗口超出 [1, total_frames={total}]")
                 bad_cancel = True
         if bad_cancel:
             continue
-        total, startup, a0, a1 = m["total_frames"], m["startup_frames"], act[0], act[1]
         if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
             errors.append(f"{name}: 阶段帧序非法 (需满足 startup>=1、active_range[0]==startup+1 且 a0<=a1<total)")
             continue
@@ -960,7 +964,7 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                 win = c.get("window")
                 if target not in valid_moves or not (isinstance(win, list) and len(win) == 2 and _is_int(win[0]) and _is_int(win[1])):
                     continue
-                c0, c1 = win[0], min(win[1], total)
+                c0, c1 = win[0], win[1]
                 c_earliest = max(h, c0)
                 if c0 <= c1 and c_earliest <= c1:
                     can_rem = hitstun - (c_earliest - h)
@@ -1049,7 +1053,7 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
 
 
 if __name__ == "__main__":
-    moves = json.loads(Path(sys.argv[1]).read_text("utf-8")) if len(sys.argv) > 1 else sample_moves
+    moves = json.loads(Path(sys.argv[1]).read_text("utf-8"), parse_float=Decimal) if len(sys.argv) > 1 else sample_moves
     errs = audit_moveset(moves)
     print(json.dumps({"checked_moves": len(moves), "errors": errs}, ensure_ascii=False, indent=2))
     sys.exit(1 if errs else 0)

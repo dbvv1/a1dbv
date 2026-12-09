@@ -1687,7 +1687,7 @@ Tytarenko 2026-09 Unity 制作复盘报告二改旧图残留、胜线覆盖不�
 
 1. **墨水覆盖率硬红线（HUD Ink Budget 低于屏幕 `12%`）**：屏幕中心 `40% × 40%` 瞄准与角色阅读禁区内严禁常驻任何非透明面板；血条、弹药与技能槽贴紧外围安全框（Title Safe `5%` 内缩）或下沉为**世界空间内嵌指示（Diegetic / Spatial HUD，如枪身余弹数字、角色脚下弧形精力环）**。
 2. **有符号距离场（SDF）战术造型替代 DOM 圆角框**：游戏面板用片元着色器绘制 `45°` 战术切角（Chamfer）、`1px` 高亮内描边、受击色散脉冲与微弱斜向扫描线肌理，彻底告别平庸的纯色圆角矩形。
-3. **双层延迟追赶血条（Ghost Damage Bar）**：扣血瞬间主血条（高亮实色）立即跳变以传达真实判定，底层白／琥珀色残影条停留 **`220–260ms`** 后按三次缓出曲线追上，让玩家在混战余光中也能精确读出单次受击伤血量。
+3. **双层延迟追赶血条（Ghost Damage Bar）**：扣血瞬间主血条（高亮实色）立即跳变以传达真实判定，底层白／琥珀色残影条停留 **`220–260ms`** 后按指数阻尼缓出曲线（`Math.exp(-dt * 11)`）平滑追上，让玩家在混战余光中也能精确读出单次受击伤血量。
 4. **二阶弹簧微过冲替代线性 Tween**：面板展开、准星扩散、选中框切换统一采用前文 `1/240s` 子步辛欧拉弹簧 `f = 6.5 Hz, ζ = 0.70, r = 0.30`，在 `60–240 Hz` 下稳定产生 `3.1%–3.5%` 的瞬时弹性过冲回落，禁止死板的等速滑动。
 5. **微交互视听锁相（5–12ms 瞬态 UI 拟音）**：每一次焦点移动与确认点击，必须在缩放过冲起始帧同步触发短促干净的机械微音效（高频瞬态点击音，禁播超过 `180ms` 的拖沓混响音；「未验证」：跨平台音频驱动输出延迟需在目标硬件实测）。
 
@@ -1924,6 +1924,10 @@ def audit_hud_overlay(
                 else:
                     if any(abs(float(f["uHpRatio"]) - hp0) > 1e-4 for f in frames):
                         issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
+                    if float(frames[0]["uHitPulse"]) < 0.5:
+                        issues.append("受击首帧未触发受击高光脉冲 (需满足首帧 uHitPulse >= 0.5)")
+                    if any(float(f["uGhostRatio"]) < hp0 - 1e-5 for f in frames):
+                        issues.append("残影比例跌破目标血量下界 (uGhostRatio < hp0)")
                     hold_tol = min(0.005, 0.05 * delta)
                     if any(
                         float(frames[i]["uGhostRatio"]) < g0 - hold_tol
@@ -1950,10 +1954,16 @@ def audit_hud_overlay(
                     }
                     if not monotone_ok or len(mid_steps) < 2:
                         issues.append("残影追赶阶段出现反向跳变或缺少至少 2 个平滑过渡中间采样点")
+                    pulse_monotone = all(
+                        float(frames[i]["uHitPulse"]) <= float(frames[i - 1]["uHitPulse"]) + 1e-5
+                        for i in range(1, len(frames))
+                    )
+                    if not pulse_monotone:
+                        issues.append("单次受击收敛测试序列中 uHitPulse 出现反向回升")
                     last = frames[-1]
                     conv_tol = min(0.01, 0.08 * delta)
-                    if abs(float(last["uGhostRatio"]) - hp0) > conv_tol or abs(float(last["uHitPulse"])) > 0.01:
-                        issues.append("HUD 序列末帧未收敛至受击目标血量 hp0 或未完成受击脉冲复位")
+                    if not (0.0 <= float(last["uGhostRatio"]) - hp0 <= conv_tol) or float(last["uHitPulse"]) > 0.01:
+                        issues.append("HUD 序列末帧未在 [hp0, hp0+conv_tol] 内收敛或未完成受击脉冲复位")
 
     return {
         "file": rgba_path,
