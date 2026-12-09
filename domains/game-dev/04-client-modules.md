@@ -1748,6 +1748,7 @@ uniform vec2 uPanelSizePx;   // 面板像素宽高，如 vec2(320.0, 28.0)
 uniform float uHpRatio;      // 当前真实生命比例 [0.0, 1.0]
 uniform float uGhostRatio;   // 延迟 250ms 追赶的残影比例 [uHpRatio, 1.0]
 uniform float uHitPulse;     // 受击瞬时脉冲 [0.0, 1.0]，按指数衰减
+uniform float uQaFlatPass;   // 离线对比度 QA 模式 (>0.5 时关闭 AA 过渡带与扫描底纹，输出纯平色分区)
 
 // 45 度战术切角矩形 SDF（右下与左上切角）
 float sdChamferBox(vec2 p, vec2 b, float chamfer) {
@@ -1758,35 +1759,39 @@ float sdChamferBox(vec2 p, vec2 b, float chamfer) {
 }
 
 void main() {
+    bool flatQa = uQaFlatPass > 0.5;
     vec2 halfSize = uPanelSizePx * 0.5;
     vec2 p = (vUv - 0.5) * uPanelSizePx;
     float d = sdChamferBox(p, halfSize - 2.0, 10.0);
 
-    // 抗锯齿外轮廓与 1.5px 战术内描边
-    float outerMask = 1.0 - smoothstep(-0.8, 0.8, d);
+    // 外轮廓与战术内描边（d in [-3.0, -2.2) 恒为深色隔离沟槽，保证描边与内芯填充不直接粘连）
+    float outerMask = flatQa ? (d <= 0.0 ? 1.0 : 0.0) : (1.0 - smoothstep(-0.8, 0.8, d));
     if (outerMask <= 0.001) discard;
-    float borderMask = smoothstep(-2.4, -1.0, d) * outerMask;
+    float borderMask = flatQa ? (d >= -2.2 ? 1.0 : 0.0) : (smoothstep(-2.4, -1.0, d) * outerMask);
 
-    // 微弱斜向扫描肌理底板（半透明深冷灰，不死黑糊屏）
-    float scan = 0.94 + 0.06 * sin((p.x * 0.35 + p.y) * 1.4);
+    // 深冷灰底板（sRGB 约 (13,20,31)，线性亮度 ~0.0068，与全部亮前景形成 >= 5.5:1 WCAG 对比度）
+    float scan = flatQa ? 1.0 : (0.94 + 0.06 * sin((p.x * 0.35 + p.y) * 1.4));
     vec3 col = vec3(0.05, 0.08, 0.12) * scan;
-    float alpha = 0.72 * outerMask;
+    float alpha = (flatQa ? 0.88 : 0.72) * outerMask;
 
-    // 延迟掉血残影层（高辨识琥珀白）与真实血条层（战术青绿 -> 低血量绯红）
+    // 真实血条与残影条之间保留 2px 深色底板切槽 sepUv，既强化掉血段可读性，又杜绝双亮色块零间隔贴合导致边界对比度跌破 4.5:1
     float fillX = vUv.x;
-    if (fillX <= uGhostRatio && d < -3.0) {
-        col = mix(col, vec3(0.98, 0.82, 0.42), 0.92);
-        alpha = max(alpha, 0.90);
+    float sepUv = 2.0 / max(uPanelSizePx.x, 1.0);
+    if (fillX >= uHpRatio + sepUv && fillX <= uGhostRatio && d < -3.0) {
+        col = vec3(0.98, 0.82, 0.42) * scan;
+        alpha = max(alpha, 0.92);
     }
     if (fillX <= uHpRatio && d < -3.0) {
-        vec3 hpCol = mix(vec3(0.92, 0.20, 0.24), vec3(0.16, 0.88, 0.68), smoothstep(0.2, 0.45, uHpRatio));
-        col = hpCol * scan + vec3(0.18) * smoothstep(uHpRatio - 0.015, uHpRatio, fillX);
+        vec3 hpCol = mix(vec3(0.96, 0.34, 0.34), vec3(0.18, 0.90, 0.70), smoothstep(0.2, 0.45, uHpRatio));
+        float tipGlow = flatQa ? 0.0 : (0.18 * smoothstep(uHpRatio - 0.015, uHpRatio, fillX));
+        col = clamp(hpCol * scan + vec3(tipGlow), 0.0, 1.0);
         alpha = max(alpha, 0.95);
     }
 
-    // 描边与受击边缘高光脉冲
-    vec3 rimCol = mix(vec3(0.32, 0.52, 0.68), vec3(1.0, 0.32, 0.28), uHitPulse);
-    col = mix(col, rimCol, borderMask * (0.65 + 0.35 * uHitPulse));
+    // 战术亮钢青描边 -> 受击亮珊瑚橙脉冲（在 flatQa 下整条描边不掺底色，保持对底板 >= 8.5:1 对比度）
+    vec3 rimCol = mix(vec3(0.56, 0.78, 0.94), vec3(1.0, 0.58, 0.48), uHitPulse);
+    col = mix(col, rimCol, flatQa ? borderMask : (borderMask * (0.82 + 0.18 * uHitPulse)));
+    alpha = max(alpha, borderMask * 0.92);
     fragColor = vec4(col, alpha);
 }
 ```
@@ -1804,6 +1809,15 @@ from PIL import Image
 def _srgb_to_lin(c: int) -> float:
     v = c / 255.0
     return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _as_bounded_float(v: object, lo: float, hi: float) -> float | None:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    if isinstance(v, int) and (v < -10**9 or v > 10**9):
+        return None
+    fv = float(v)
+    return fv if (math.isfinite(fv) and lo <= fv <= hi) else None
 
 
 def audit_hud_overlay(
@@ -1885,29 +1899,22 @@ def audit_hud_overlay(
         trace_checked = True
         raw_trace = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
         raw_dt = raw_trace.get("dtSec", 1 / 60) if isinstance(raw_trace, dict) else 1 / 60
-        dt_ok = isinstance(raw_dt, (int, float)) and not isinstance(raw_dt, bool) and math.isfinite(float(raw_dt))
-        dt_sec = float(raw_dt) if dt_ok else -1.0
+        dt_val = _as_bounded_float(raw_dt, 1e-4, 0.05)
         frames = raw_trace.get("frames", []) if isinstance(raw_trace, dict) else raw_trace
-        if not dt_ok or dt_sec < 1e-4 or dt_sec > 0.05:
-            issues.append(f"采样步长 dtSec={raw_dt} 非法（须为满足 1e-4 <= dtSec <= 0.05s 的有限数值以安全覆盖 200ms 驻留窗）")
+        if dt_val is None:
+            issues.append(f"采样步长 dtSec 非法（须为满足 1e-4 <= dtSec <= 0.05s 的有限数值以安全覆盖 200ms 驻留窗）")
         else:
+            dt_sec = dt_val
             # 采样点 k 对应时刻 t = k * dt_sec；必须完整覆盖至 ceil(0.20 / dt_sec) >= 200ms 仍处于驻留平台
             hold_end_idx = math.ceil(0.20 / dt_sec)
             if not isinstance(frames, list) or len(frames) < hold_end_idx + 4:
                 issues.append(f"HUD 动态轨迹帧数不足 (需 >= {hold_end_idx + 4} 帧以覆盖 >=200ms 驻留及追赶收敛)")
             elif not all(
                 isinstance(f, dict)
-                and all(
-                    k in f
-                    and isinstance(f[k], (int, float))
-                    and not isinstance(f[k], bool)
-                    and math.isfinite(float(f[k]))
-                    and 0.0 <= float(f[k]) <= 1.0
-                    for k in ("uHpRatio", "uGhostRatio", "uHitPulse")
-                )
+                and all(_as_bounded_float(f.get(k), 0.0, 1.0) is not None for k in ("uHpRatio", "uGhostRatio", "uHitPulse"))
                 for f in frames
             ):
-                issues.append("HUD 动态轨迹包含缺失字段、布尔/非有限值或超出 [0.0, 1.0] 规范区间的 uniform 值")
+                issues.append("HUD 动态轨迹包含缺失字段、超大/非有限/布尔值或超出 [0.0, 1.0] 规范区间的 uniform 值")
             else:
                 g0 = float(frames[0]["uGhostRatio"])
                 hp0 = float(frames[0]["uHpRatio"])

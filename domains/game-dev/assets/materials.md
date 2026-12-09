@@ -843,6 +843,21 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
                 qr, qg, qb = _lin_to_srgb_floor(rl), _lin_to_srgb_floor(gl), _lin_to_srgb_floor(bl)
             elif qy < y_min:
                 qr, qg, qb = _lin_to_srgb_ceil(rl), _lin_to_srgb_ceil(gl), _lin_to_srgb_ceil(bl)
+            while (0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]) > y_max:
+                nxt = (qr - (1 if qr > 0 else 0), qg - (1 if qg > 0 else 0), qb - (1 if qb > 0 else 0))
+                if nxt == (qr, qg, qb):
+                    break
+                qr, qg, qb = nxt
+            while (0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]) < y_min:
+                nz = qr > 0 or qg > 0 or qb > 0
+                nxt = (
+                    min(255, qr + (1 if (not nz or qr > 0) else 0)),
+                    min(255, qg + (1 if (not nz or qg > 0) else 0)),
+                    min(255, qb + (1 if (not nz or qb > 0) else 0)),
+                )
+                if nxt == (qr, qg, qb):
+                    break
+                qr, qg, qb = nxt
             out_px[px, py] = (qr, qg, qb)
 
     out.save(out_path)

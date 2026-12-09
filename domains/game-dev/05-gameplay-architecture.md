@@ -810,6 +810,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 ```python
 #!/usr/bin/env python3
 """audit_combat_frame_data.py —— 60Hz 战斗多轨 Timeline 帧表不变量与防无限硬直连死离线审计器。"""
+from fractions import Fraction
 import json
 import math
 import sys
@@ -865,15 +866,53 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
     # 构建精确到 (招式名, 具体命中有效帧 h) 的状态空间有向图，杜绝「首击靠晚有效帧命中、次击仅够早有效帧命中后断连」的假自环误报
     valid_moves: dict[str, dict] = {}
     for name, m in moves.items():
+        if not isinstance(m, dict):
+            errors.append(f"{name}: 招式定义须为字典对象")
+            continue
         act = m.get("active_range")
+        cancels_raw = m.get("cancels", [])
         if not (
             isinstance(act, list)
             and len(act) == 2
-            and all(_is_int(x) for x in (m.get("total_frames"), m.get("startup_frames"), m.get("motion_warp_end_frame"), m.get("hitstun_inflicted_frames"), m.get("locomotion_early_out_frame"), act[0], act[1]))
+            and all(
+                _is_int(x)
+                for x in (
+                    m.get("total_frames"),
+                    m.get("startup_frames"),
+                    m.get("motion_warp_end_frame"),
+                    m.get("hitstun_inflicted_frames"),
+                    m.get("locomotion_early_out_frame"),
+                    act[0],
+                    act[1],
+                )
+            )
             and _is_int(m.get("sweep_substeps", 1))
+            and _is_int(m.get("hitstop_frames", 0))
+            and m.get("hitstop_frames", 0) >= 0
+            and _is_int(m.get("blockstun_inflicted_frames", 0))
+            and m.get("blockstun_inflicted_frames", 0) >= 0
             and isinstance(m.get("corner_pushback_recoil", False), bool)
+            and isinstance(cancels_raw, list)
         ):
-            errors.append(f"{name}: 帧表整型或布尔字段类型非法 (严禁缺失或用 bool/float 冒充帧数)")
+            errors.append(f"{name}: 帧表整型、列表或布尔字段类型非法 (严禁缺失或用 bool/float 冒充帧数)")
+            continue
+        bad_cancel = False
+        for idx, c in enumerate(cancels_raw):
+            win = c.get("window") if isinstance(c, dict) else None
+            if not (
+                isinstance(c, dict)
+                and isinstance(c.get("target"), str)
+                and isinstance(win, list)
+                and len(win) == 2
+                and _is_int(win[0])
+                and _is_int(win[1])
+                and 1 <= win[0] <= win[1]
+                and _is_int(c.get("priority", 0))
+                and isinstance(c.get("on_hit_only", False), bool)
+            ):
+                errors.append(f"{name}: cancels[{idx}] 结构或窗口类型非法")
+                bad_cancel = True
+        if bad_cancel:
             continue
         total, startup, a0, a1 = m["total_frames"], m["startup_frames"], act[0], act[1]
         if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
@@ -882,8 +921,8 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         pb_raw = m.get("pushback_meters", 0.0)
         adv_raw = m.get("forward_advance_meters", 0.0)
         reach_raw = m.get("reach_meters")
-        reach_ok = reach_raw is None or (_is_num(reach_raw) and float(reach_raw) > 0.0)
-        if not (_is_num(pb_raw) and float(pb_raw) >= 0.0 and _is_num(adv_raw) and float(adv_raw) >= 0.0 and reach_ok):
+        reach_ok = reach_raw is None or (_is_num(reach_raw) and Fraction(reach_raw) > 0)
+        if not (_is_num(pb_raw) and Fraction(pb_raw) >= 0 and _is_num(adv_raw) and Fraction(adv_raw) >= 0 and reach_ok):
             errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须为有限非负数值，可选 reach_meters 须为有限正数值)")
             continue
         valid_moves[name] = m
@@ -932,38 +971,39 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                             best_to_dst[dst] = max(best_to_dst.get(dst, -9999), can_rem)
             state_adj[src_state] = list(best_to_dst.items())
 
-    MIN_CYCLE_ESCAPE_M = 0.05  # 未声明 reach_meters 时，每环净分离须 >=0.05m (5cm) 方豁免锁死风险
+    MIN_CYCLE_ESCAPE_M = Fraction(1, 20)  # 未声明 reach_meters 时，每环精确有理数净分离须 >=0.05m (1/20m) 方豁免锁死风险
 
     def _mode_sustains_stunlock(seq: tuple[str, ...], corner_mode: bool) -> bool:
         has_explicit_reach = any(valid_moves[nm].get("reach_meters") is not None for nm in seq)
+        # 采用精确有理数 Fraction 求和与递推，彻底消除 IEEE-754 浮点加减非结合舍入误差 (如 1 - 2^-54 吞噬有效项)
         mode_net_sep = sum(
             (
-                float(valid_moves[nm].get("pushback_meters", 0.0))
+                Fraction(valid_moves[nm].get("pushback_meters", 0))
                 if (not corner_mode or bool(valid_moves[nm].get("corner_pushback_recoil", False)))
-                else 0.0
+                else Fraction(0)
             )
-            - float(valid_moves[nm].get("forward_advance_meters", 0.0))
+            - Fraction(valid_moves[nm].get("forward_advance_meters", 0))
             for nm in seq
         )
         if not has_explicit_reach:
             return mode_net_sep < MIN_CYCLE_ESCAPE_M
-        if mode_net_sep > 0.0:
-            # 环内存在有限 reach_meters 招式且每环净分离 >0：累积距离无界递增，有限周期后必超出射程断连
+        if mode_net_sep > 0:
+            # 有理数域上每环净增益 D > 0 且存在有限射程招式：k*D 无误差无界递增，有限步后必超距断连
             return False
-        # mode_net_sep <= 0.0：Max-Plus 周期映射 F(s)=max(C, s+D) (D<=0) 在第 1 周期即达不动点 C，2 周期完备覆盖无穷步
+        # 有理数域上 D <= 0：Max-Plus 周期仿射映射 F(s)=max(C, s+D) 在第 1 周期即精确抵达不动点 C，2 周期完备覆盖无穷步
         n = len(seq)
         for rot in range(n):
-            sep = 0.0
+            sep = Fraction(0)
             ok = True
             for step in range(2 * n):
                 mv = valid_moves[seq[(rot + step) % n]]
-                adv = float(mv.get("forward_advance_meters", 0.0))
-                pb = float(mv.get("pushback_meters", 0.0))
+                adv = Fraction(mv.get("forward_advance_meters", 0))
+                pb = Fraction(mv.get("pushback_meters", 0))
                 if corner_mode and not bool(mv.get("corner_pushback_recoil", False)):
-                    pb = 0.0
-                hit_dist = max(0.0, sep - adv)
+                    pb = Fraction(0)
+                hit_dist = max(Fraction(0), sep - adv)
                 reach = mv.get("reach_meters")
-                if reach is not None and hit_dist > float(reach):
+                if reach is not None and hit_dist > Fraction(reach):
                     ok = False
                     break
                 sep = hit_dist + pb
@@ -981,10 +1021,12 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     min_idx = min(range(len(path)), key=lambda i: path[i])
                     canon = tuple(path[min_idx:] + path[:min_idx])
                     move_seq = tuple(nm for nm, _ in canon)
-                    cycle_net_sep = sum(
-                        float(valid_moves[nm].get("pushback_meters", 0.0))
-                        - float(valid_moves[nm].get("forward_advance_meters", 0.0))
-                        for nm, _ in canon
+                    cycle_net_sep = float(
+                        sum(
+                            Fraction(valid_moves[nm].get("pushback_meters", 0))
+                            - Fraction(valid_moves[nm].get("forward_advance_meters", 0))
+                            for nm, _ in canon
+                        )
                     )
                     open_locks = _mode_sustains_stunlock(move_seq, corner_mode=False)
                     corner_locks = _mode_sustains_stunlock(move_seq, corner_mode=True)
