@@ -16,11 +16,11 @@
 
 ### 历史实测索引（不是当前部署表）
 
-| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 远端默认分支源码基线 vs 2026-12-09 离线对照实验（未合入默认分支） | 已核实测与当前收口重点 |
+| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 最新默认分支源码基线（2026-12-08 核） | 已核实测与当前收口重点 |
 |---|---|---|---|
-| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | 远端默认基线 [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10)；另有**离线对照实验构建**（未合入远端 `master`，注入 `(f=3.4Hz, ζ=0.62)` 二阶底盘悬架弹簧、动态 FOV 与发光转速条，归档 24 帧轨迹见 `06 §8.3`） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；[离线轨迹复算见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待收拢 `b/star-*` 分支与幽灵槽隔离 |
-| **FPS-Like** | v25 · 全场材质，`1521e434` | 远端默认基线 [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)；另有**离线对照实验构建**（未合入远端 `main`，注入 `(f=4.5Hz, ζ=0.65)` 二阶持枪弹簧、`Trauma³` 旋转微震屏、`180ms` `#hp-ghost` 血条与互质音高袋，归档 24 帧轨迹见 `06 §8.3`） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；[离线轨迹复算见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐首个真实遮挡烟幕战术切片 |
-| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | 远端默认基线 [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)；另有**离线对照实验构建**（未合入远端 `main`，隔离 `battle.ts` 可选技能音效 `Promise.allSettled` 预载竞态，补齐双层幽灵血条与 `--cd-angle` 扇形冷却，归档 24 帧轨迹见 `06 §8.3`） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；[离线轨迹复算见 06 §8.3](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique)；待补齐第二名差异化技能英雄 |
+| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10)（`1796e9fc` 海岛外观已升为公路默认，`?scene=baseline` 可回退） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；待收拢 `b/star-*` 体验分支、隔离自动试驾与手动最佳幽灵槽位并压低软件尾部帧耗 |
+| **FPS-Like** | v25 · 全场材质，`1521e434` | [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)（`445b93b1` 庭院静态材质合批已升为首页默认，六回合训练赛与旧 1v1 模拟分离） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；待补齐四阶段可读换弹、首个真实遮挡烟幕／过期侦察战术切片并优化低端 1.3× 帧间隔 |
+| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)（v11 森林走道布景与 quiet 材质默认，`?scene=baseline` 可回退，含本地存档续玩） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；待收拢 `b/moba-*` 候选分支、补齐第二名差异化技能英雄并强化团战施法预警可读性 |
 
 > **离线对照核验边界**：上表三款 `2026-12-09` 离线对照实验构建均**未合入对应外部案例仓远端默认分支**，其外部构建产物、外部单测与连续实机运行画面未随本知识库分发，在本仓内统一标为**「未验证」**（本仓仅归档 24 帧阶跃采样序列供 `06 §8.3` `--selftest` 离线复算数学指标）。
 
@@ -139,7 +139,7 @@
 
 | 文档 | 内容 |
 |---|---|
-| [**06 独立游戏路线图：读者入口**](06-indie-roadmap.md) | 七阶段分流＋[切片二改五层门禁](06-indie-roadmap.md#vertical-slice-second-mod-gate)＋[2026 大团队人机协作 vs 纯 AI 精品去塑料味方法论与三案实证改造](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique) |
+| [**06 独立游戏路线图：读者入口**](06-indie-roadmap.md) | 七阶段分流＋[切片二改五层门禁](06-indie-roadmap.md#vertical-slice-second-mod-gate)＋[2026 大团队人机协作 vs 纯 AI 精品去塑料味方法论与三案离线对照轨迹复算](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique) |
 | [01 引擎接入](01-engine-integration.md) | Unity、Unreal、Roblox、Godot、Blender 的官方 Agent 接入；三种设计思路；引擎选择对 AI coding 的影响 |
 | [**02 验证与试玩**](02-verification-and-playtesting.md) | 按待证事实选测试、复用已有入口、暂停菜单的第二次修改、工具观察与人的体验取舍 |
 | [03 G1资产管线总览](03-generative-ai-in-games.md) | 四用途与十项整页选择图；区分可编辑场景、功能对象、NPC与交互视频，保供给、许可、二改及完整成本 |

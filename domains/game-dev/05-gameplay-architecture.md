@@ -860,8 +860,8 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         total = m["total_frames"]
         startup = m["startup_frames"]
         a0, a1 = m["active_range"]
-        if not (1 <= startup < a0 <= a1 < total):
-            errors.append(f"{name}: 阶段帧序非法 (需满足 1 <= startup<{a0} <= active_end={a1} < total={total})")
+        if not (1 <= startup and a0 == startup + 1 and a0 <= a1 < total):
+            errors.append(f"{name}: 阶段帧序非法 (需满足 startup>=1、active_range[0]==startup+1 且 a0<=a1<total)")
             continue
         min_startup = 6 if m.get("role") == "player" else 16
         if startup < min_startup:
@@ -874,10 +874,12 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
             errors.append(f"{name}: locomotion_early_out_frame 必须位于判定结束 ({a1}f) 与总帧数 ({total}f) 之间")
 
         if m.get("pushback_meters", 0.0) < 1.0:
-            # 1. 自然恢复衔接：最晚有效帧 a1 命中时攻击方剩余后摇最短 (total - a1)，对全体招式 (含自身与跨招) 检验帧差
+            # 下一招第 1 帧在衔接后下一拍启动，至其首有效帧 nxt_a0 命中需经历 nxt_a0 帧，故真连条件严格为剩余硬直 >= nxt_a0
+            # 1. 自然恢复衔接：最晚有效帧 a1 命中时攻击方剩余后摇最短 (total - a1)，对全体招式检验真连压制
             max_natural_adv = m["hitstun_inflicted_frames"] - (total - a1)
             for nxt_name, nxt in moves.items():
-                if max_natural_adv >= nxt["startup_frames"]:
+                nxt_a0 = int(nxt["active_range"][0])
+                if max_natural_adv >= nxt_a0:
                     prev = edge_best_adv.get((name, nxt_name), -9999)
                     edge_best_adv[(name, nxt_name)] = max(prev, max_natural_adv)
 
@@ -890,7 +892,8 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                 if c0 <= c1 and c1 >= a0:
                     min_delay_after_hit = max(0, c0 - a1)
                     effective_adv = m["hitstun_inflicted_frames"] - min_delay_after_hit
-                    if effective_adv >= moves[target]["startup_frames"]:
+                    nxt_a0 = int(moves[target]["active_range"][0])
+                    if effective_adv >= nxt_a0:
                         prev = edge_best_adv.get((name, target), -9999)
                         edge_best_adv[(name, target)] = max(prev, effective_adv)
 

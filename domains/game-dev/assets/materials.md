@@ -760,25 +760,32 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
             row[px] = yv
             y_sum += yv
     mean_y = max(1e-4, y_sum / max(1, w * h))
-    rad = max(16, min(w, h) // 16)
+    # 环形周期延拓 (Periodic Wrap) 前缀和滤波：保证无缝平铺贴图左右/上下对边拥有完全一致的低频邻域，绝不产生接缝跳变
+    rad_x = min(w // 2, max(1, min(w, h) // 16))
+    rad_y = min(h // 2, max(1, min(w, h) // 16))
+    win_x = 2 * rad_x + 1
+    win_y = 2 * rad_y + 1
     for _ in range(2):
         horiz = [[0.0] * w for _ in range(h)]
         for py in range(h):
-            acc = [0.0] * (w + 1)
             src_row = lf_y[py]
-            for i in range(w):
-                acc[i + 1] = acc[i] + src_row[i]
+            tiled_row = src_row + src_row + src_row
+            acc = [0.0] * (3 * w + 1)
+            for i, val in enumerate(tiled_row):
+                acc[i + 1] = acc[i] + val
             dst_row = horiz[py]
             for x in range(w):
-                x0, x1 = max(0, x - rad), min(w - 1, x + rad)
-                dst_row[x] = (acc[x1 + 1] - acc[x0]) / (x1 - x0 + 1)
+                c = w + x
+                dst_row[x] = (acc[c + rad_x + 1] - acc[c - rad_x]) / win_x
         for x in range(w):
-            acc = [0.0] * (h + 1)
-            for i in range(h):
-                acc[i + 1] = acc[i] + horiz[i][x]
+            col = [horiz[i][x] for i in range(h)]
+            tiled_col = col + col + col
+            acc = [0.0] * (3 * h + 1)
+            for i, val in enumerate(tiled_col):
+                acc[i + 1] = acc[i] + val
             for py in range(h):
-                y0, y1 = max(0, py - rad), min(h - 1, py + rad)
-                lf_y[py][x] = (acc[y1 + 1] - acc[y0]) / (y1 - y0 + 1)
+                c = h + py
+                lf_y[py][x] = (acc[c + rad_y + 1] - acc[c - rad_y]) / win_y
 
     out = Image.new("RGB", (w, h))
     out_px = out.load()

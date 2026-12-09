@@ -581,10 +581,10 @@ export class InteractiveAudioDirector {
   private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
   private lastThreatAtSec = -999;
-  private stemRamps: Record<"pad" | "perc" | "lead", { t0: number; v0: number; t1: number; v1: number }> = {
-    pad: { t0: 0, v0: 0.85, t1: 0, v1: 0.85 },
-    perc: { t0: 0, v0: 0.0, t1: 0, v1: 0.0 },
-    lead: { t0: 0, v0: 0.0, t1: 0, v1: 0.0 },
+  private stemTimelines: Record<"pad" | "perc" | "lead", Array<{ t: number; v: number }>> = {
+    pad: [{ t: 0, v: 0.85 }],
+    perc: [{ t: 0, v: 0.0 }],
+    lead: [{ t: 0, v: 0.0 }],
   };
 
   constructor(ctx: AudioContext, bpm = 124) {
@@ -607,13 +607,19 @@ export class InteractiveAudioDirector {
   }
 
   private sampleStemGainAt(key: "pad" | "perc" | "lead", tSec: number): number {
-    const seg = this.stemRamps[key];
-    if (tSec <= seg.t0 || seg.t1 <= seg.t0) return seg.v0;
-    if (tSec >= seg.t1) return seg.v1;
-    return seg.v0 + (seg.v1 - seg.v0) * ((tSec - seg.t0) / (seg.t1 - seg.t0));
+    const pts = this.stemTimelines[key];
+    if (pts.length === 0) return 0;
+    if (tSec <= pts[0].t) return pts[0].v;
+    for (let i = 1; i < pts.length; i++) {
+      if (tSec <= pts[i].t) {
+        const dt = pts[i].t - pts[i - 1].t;
+        return dt <= 1e-9 ? pts[i].v : pts[i - 1].v + (pts[i].v - pts[i - 1].v) * ((tSec - pts[i - 1].t) / dt);
+      }
+    }
+    return pts[pts.length - 1].v;
   }
 
-  // 同采样起点同步启动三轨循环分轨，清空旧推子自动化并重置状态机，确保重启后仍严格对齐新相位零点
+  // 同采样起点同步启动三轨循环分轨，清空分轨与总线的旧自动化并重置状态机，确保重启后严格对齐新相位零点
   startMusicStems(stems: Record<"pad" | "perc" | "lead", AudioBuffer>): void {
     for (const old of this.activeStems) {
       try { old.stop(); } catch { /* ignore already stopped */ }
@@ -624,13 +630,15 @@ export class InteractiveAudioDirector {
     this.musicStartTime = startAt;
     this.desiredState = "explore";
     this.lastThreatAtSec = -999;
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setValueAtTime(1.0, now);
     const initGains: Record<"pad" | "perc" | "lead", number> = { pad: 0.85, perc: 0.0, lead: 0.0 };
 
     for (const key of ["pad", "perc", "lead"] as const) {
       const g = this.stemGains[key].gain;
       g.cancelScheduledValues(now);
       g.setValueAtTime(initGains[key], now);
-      this.stemRamps[key] = { t0: startAt, v0: initGains[key], t1: startAt, v1: initGains[key] };
+      this.stemTimelines[key] = [{ t: now, v: initGains[key] }, { t: startAt, v: initGains[key] }];
 
       const src = this.ctx.createBufferSource();
       src.buffer = stems[key];
@@ -721,11 +729,26 @@ export class InteractiveAudioDirector {
       ["lead", tLead],
     ] as const) {
       const param = this.stemGains[key].gain;
+      const pts = this.stemTimelines[key];
       const holdAtBeat = this.sampleStemGainAt(key, nextBeatTime);
+      // 检查 nextBeatTime 是否恰好截断了一段跨越该拍点的进行中线性斜坡
+      const wasRampingAcrossBeat = pts.some(
+        (p, idx) => idx > 0 && pts[idx - 1].t < nextBeatTime && p.t > nextBeatTime,
+      );
       param.cancelScheduledValues(nextBeatTime);
-      param.setValueAtTime(holdAtBeat, nextBeatTime);
+      if (wasRampingAcrossBeat) {
+        // 用 linearRampToValueAtTime 重新锚定至截点插值值，保持 [上一锚点 -> nextBeatTime] 斜率不断裂、零跳变
+        param.linearRampToValueAtTime(holdAtBeat, nextBeatTime);
+      } else {
+        param.setValueAtTime(holdAtBeat, nextBeatTime);
+      }
       param.linearRampToValueAtTime(target, nextBeatTime + fadeSec);
-      this.stemRamps[key] = { t0: nextBeatTime, v0: holdAtBeat, t1: nextBeatTime + fadeSec, v1: target };
+
+      const kept = pts.filter((p) => p.t < nextBeatTime);
+      if (kept.length === 0) kept.push({ t: now, v: this.sampleStemGainAt(key, now) });
+      kept.push({ t: nextBeatTime, v: holdAtBeat }, { t: nextBeatTime + fadeSec, v: target });
+      while (kept.length > 4 && kept[1].t < now) kept.shift();
+      this.stemTimelines[key] = kept;
     }
   }
 }

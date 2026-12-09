@@ -362,23 +362,26 @@ export class SecondOrderSpring3D {
 
   step(dt: number, x: Vec3, xdOverride?: Vec3): Vec3 {
     if (dt <= 1e-6) return { ...this.y };
+    const xPrev = this.xp;
     const xd = xdOverride ?? {
-      x: (x.x - this.xp.x) / dt,
-      y: (x.y - this.xp.y) / dt,
-      z: (x.z - this.xp.z) / dt,
+      x: (x.x - xPrev.x) / dt,
+      y: (x.y - xPrev.y) / dt,
+      z: (x.z - xPrev.z) / dt,
     };
-    this.xp = { ...x };
 
-    // <= 1/240s 固定上限子步辛欧拉（Symplectic Euler）：首步即响应且 30/60/120/240Hz 跨帧率轨迹一致
+    // <= 1/240s 固定上限子步辛欧拉，并在 [xPrev, x] 间按子步线性插值目标位置，保证匀速目标在 60/120/240Hz 下子步轨迹严格一致
     const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
     const h = dt / steps;
     const k2Safe = Math.max(this.k2, (h * h) / 2 + (h * this.k1) / 2, h * this.k1);
     for (let s = 0; s < steps; s++) {
+      const alpha = (s + 1) / steps;
       for (const axis of ["x", "y", "z"] as const) {
-        this.yd[axis] += (h * (x[axis] + this.k3 * xd[axis] - this.y[axis] - this.k1 * this.yd[axis])) / k2Safe;
+        const xSub = xPrev[axis] + alpha * (x[axis] - xPrev[axis]);
+        this.yd[axis] += (h * (xSub + this.k3 * xd[axis] - this.y[axis] - this.k1 * this.yd[axis])) / k2Safe;
         this.y[axis] += h * this.yd[axis];
       }
     }
+    this.xp = { ...x };
     return { ...this.y };
   }
 }
@@ -1709,10 +1712,15 @@ export class HudGhostBarController {
       this.ghostRatio = Math.max(this.ghostRatio, this.hpRatio);
       this.holdRemainingSec = 0.25; // 250ms 残影高光驻留
       this.hitPulse = 1.0;
-    } else {
-      this.ghostRatio = clamped;
+      this.hpRatio = clamped;
+    } else if (clamped > this.hpRatio) {
+      // 仅在回血 (clamped > hpRatio) 时上推血量；相同血量重复写入绝不打断正在驻留的残影计时
+      this.hpRatio = clamped;
+      if (clamped >= this.ghostRatio) {
+        this.ghostRatio = clamped;
+        this.holdRemainingSec = 0.0;
+      }
     }
-    this.hpRatio = clamped;
   }
 
   tick(dtSec: number): { uHpRatio: number; uGhostRatio: number; uHitPulse: number } {
@@ -1785,8 +1793,9 @@ void main() {
 
 ```python
 #!/usr/bin/env python3
-"""audit_hud_ink_and_contrast.py —— 离线审计游戏 HUD 墨水占比、中心禁区、WCAG 对比度与残影脉冲复位门禁。"""
+"""audit_hud_ink_and_contrast.py —— 离线审计游戏 HUD 墨水占比、中心禁区、相邻异色边界 WCAG 对比度与残影复位门禁。"""
 import json
+import math
 from pathlib import Path
 import sys
 from PIL import Image
@@ -1811,15 +1820,14 @@ def audit_hud_overlay(
     total_opaque = 0
     center_opaque = 0
     opaque_count = 0
-    tile_size = 24
-    tiles: dict[tuple[int, int], list[float]] = {}
+    luma_grid: list[list[float | None]] = [[None] * w for _ in range(h)]
     cx0, cx1 = int(w * 0.30), int(w * 0.70)
     cy0, cy1 = int(h * 0.30), int(h * 0.70)
     center_area = max(1, (cx1 - cx0) * (cy1 - cy0))
 
     for y in range(h):
         in_cy = cy0 <= y < cy1
-        ty = y // tile_size
+        row_luma = luma_grid[y]
         for x in range(w):
             r, g, b, a = px[x, y]
             if a >= 32:
@@ -1828,8 +1836,7 @@ def audit_hud_overlay(
                     center_opaque += 1
                 if a >= 160:
                     opaque_count += 1
-                    luma = 0.2126 * _srgb_to_lin(r) + 0.7152 * _srgb_to_lin(g) + 0.0722 * _srgb_to_lin(b)
-                    tiles.setdefault((x // tile_size, ty), []).append(luma)
+                    row_luma[x] = 0.2126 * _srgb_to_lin(r) + 0.7152 * _srgb_to_lin(g) + 0.0722 * _srgb_to_lin(b)
 
     total_ratio = total_opaque / max(1, w * h)
     center_ratio = center_opaque / center_area
@@ -1839,25 +1846,36 @@ def audit_hud_overlay(
     if center_ratio > max_center_ink:
         issues.append(f"屏幕中央 40% 交战阅读区遮挡比 {center_ratio:.3f} 超过 1.5% 红线")
 
-    # 仅在局部 24x24 邻域内评估前景文字/血条与紧邻底板的 WCAG 对比度，防止跨全屏无关像素虚高混关
-    local_contrasts: list[float] = []
+    # 直接在全部紧邻异色不透明像素边界 (|dRGB| >= 12) 上统计 WCAG 对比度：绝不按亮度差预筛丢弃低对比控件
+    edge_contrasts: list[float] = []
     if opaque_count < 20:
         issues.append(f"HUD 高不透明像素不足 ({opaque_count} < 20)，无法证明前景/底板可读对比度")
     else:
-        for vals in tiles.values():
-            if len(vals) >= 8:
-                vals.sort()
-                lo = vals[int((len(vals) - 1) * 0.10)]
-                hi = vals[int((len(vals) - 1) * 0.90)]
-                if hi - lo >= 0.03:
-                    local_contrasts.append((hi + 0.05) / (lo + 0.05))
-        if not local_contrasts:
-            issues.append("未在任何 HUD 局部区块内检测到前景与相邻底板的有效明度分层")
+        for y in range(h):
+            for x in range(w):
+                y1 = luma_grid[y][x]
+                if y1 is None:
+                    continue
+                r1, g1, b1, _ = px[x, y]
+                for nx, ny in ((x + 1, y), (x, y + 1)):
+                    if nx < w and ny < h:
+                        y2 = luma_grid[ny][nx]
+                        if y2 is None:
+                            continue
+                        r2, g2, b2, _ = px[nx, ny]
+                        if max(abs(r1 - r2), abs(g1 - g2), abs(b1 - b2)) >= 12:
+                            hi, lo = (y1, y2) if y1 >= y2 else (y2, y1)
+                            edge_contrasts.append((hi + 0.05) / (lo + 0.05))
+        if not edge_contrasts:
+            issues.append("未检测到前景控件与相邻底板的颜色边界")
 
-    local_contrasts.sort()
-    contrast_p25 = local_contrasts[len(local_contrasts) // 4] if local_contrasts else 0.0
-    if local_contrasts and contrast_p25 < min_wcag_contrast:
-        issues.append(f"HUD 局部邻域下四分位 WCAG 对比度 {contrast_p25:.2f}:1 低于 {min_wcag_contrast}:1 可读底线")
+    edge_contrasts.sort()
+    contrast_p25 = edge_contrasts[len(edge_contrasts) // 4] if edge_contrasts else 0.0
+    contrast_min = edge_contrasts[0] if edge_contrasts else 0.0
+    if edge_contrasts and (contrast_p25 < min_wcag_contrast or contrast_min < min_wcag_contrast):
+        issues.append(
+            f"HUD 紧邻异色边界 WCAG 对比度不足 (min={contrast_min:.2f}:1, p25={contrast_p25:.2f}:1 < {min_wcag_contrast}:1)"
+        )
 
     trace_checked = False
     if trace_json_path is None:
@@ -1868,30 +1886,36 @@ def audit_hud_overlay(
         raw_trace = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
         dt_sec = float(raw_trace.get("dtSec", 1 / 60)) if isinstance(raw_trace, dict) else 1 / 60
         frames = raw_trace.get("frames", []) if isinstance(raw_trace, dict) else raw_trace
-        min_hold_frames = max(2, int(round(0.20 / max(dt_sec, 1e-4))))
-        if not isinstance(frames, list) or len(frames) < min_hold_frames + 3:
-            issues.append(f"HUD 动态轨迹帧数不足 (需 >= {min_hold_frames + 3} 帧以同时覆盖 >=200ms 驻留与追赶收敛)")
+        if dt_sec <= 0.0 or dt_sec > 0.05:
+            issues.append(f"采样步长 dtSec={dt_sec} 非法（须满足 0 < dtSec <= 0.05s 以精确覆盖 200ms 驻留窗）")
         else:
-            g0 = float(frames[0]["uGhostRatio"])
-            hp0 = float(frames[0]["uHpRatio"])
-            if g0 <= hp0 + 0.02:
-                issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影差值")
-            if any(float(frames[i]["uGhostRatio"]) < g0 - 0.005 for i in range(min_hold_frames)):
-                issues.append(f"残影未满足 >=200ms 驻留保持（前 {min_hold_frames} 帧提前衰减）")
-            monotone_ok = all(
-                float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
-                for i in range(1, len(frames))
-            )
-            mid_steps = {
-                round(float(f["uGhostRatio"]), 3)
-                for f in frames[min_hold_frames:]
-                if hp0 + 0.01 < float(f["uGhostRatio"]) < g0 - 0.01
-            }
-            if not monotone_ok or len(mid_steps) < 2:
-                issues.append("残影追赶阶段出现反向跳变或缺少平滑过渡中间帧")
-            last = frames[-1]
-            if abs(float(last["uGhostRatio"]) - float(last["uHpRatio"])) > 0.01 or float(last["uHitPulse"]) > 0.01:
-                issues.append("HUD 序列末帧未完成残影追赶收敛或受击脉冲复位")
+            # 采样点 k 对应时刻 t = k * dt_sec；必须完整覆盖至 ceil(0.20 / dt_sec) >= 200ms 仍处于驻留平台
+            hold_end_idx = math.ceil(0.20 / dt_sec)
+            if not isinstance(frames, list) or len(frames) < hold_end_idx + 4:
+                issues.append(f"HUD 动态轨迹帧数不足 (需 >= {hold_end_idx + 4} 帧以覆盖 >=200ms 驻留及追赶收敛)")
+            else:
+                g0 = float(frames[0]["uGhostRatio"])
+                hp0 = float(frames[0]["uHpRatio"])
+                if g0 <= hp0 + 0.02:
+                    issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影差值")
+                if any(abs(float(f["uHpRatio"]) - hp0) > 1e-4 for f in frames):
+                    issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
+                if any(float(frames[i]["uGhostRatio"]) < g0 - 0.005 for i in range(hold_end_idx + 1)):
+                    issues.append(f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 前提前衰减，未满足 >=200ms 驻留保持")
+                monotone_ok = all(
+                    float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
+                    for i in range(1, len(frames))
+                )
+                mid_steps = {
+                    round(float(f["uGhostRatio"]), 3)
+                    for f in frames[hold_end_idx + 1 :]
+                    if hp0 + 0.01 < float(f["uGhostRatio"]) < g0 - 0.01
+                }
+                if not monotone_ok or len(mid_steps) < 2:
+                    issues.append("残影追赶阶段出现反向跳变或缺少平滑过渡中间帧")
+                last = frames[-1]
+                if abs(float(last["uGhostRatio"]) - hp0) > 0.01 or float(last["uHitPulse"]) > 0.01:
+                    issues.append("HUD 序列末帧未收敛至受击目标血量 hp0 或未完成受击脉冲复位")
 
     return {
         "file": rgba_path,
