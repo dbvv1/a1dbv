@@ -25,12 +25,12 @@
 
 ```mermaid
 flowchart LR
-  A[锁实际相机与两档目标设备] --> B[主光和直接阴影]
-  B --> C[静态环境与角色的间接光]
-  C --> D[局部反射和材质响应]
-  D --> E[后处理统一画面]
-  E --> F[移动战斗与独立构建验收]
-  F --> G[一次只改一个主要差距]
+  A["锁实际相机与两档目标设备"] --> B["主光和直接阴影"]
+  B --> C["静态环境与角色的间接光"]
+  C --> D["局部反射和材质响应"]
+  D --> E["后处理统一画面"]
+  E --> F["移动战斗与独立构建验收"]
+  F --> G["一次只改一个主要差距"]
   G --> B
 ```
 
@@ -76,17 +76,71 @@ APV 自动布点和每像素采样能减少手工布点及相邻对象的不一�
 
 静态房间先用烘焙反射，只有玩法变化确实需要才比较按事件更新的实时反射；不默认所有探针每帧重绘。关灯后若仍像开灯，分别查直接灯、发光材质、间接光数据与反射内容，不能只补一层黑色后处理。
 
-依据与核实（2026-10-26）：[URP 反射探针](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction)、[Package Samples](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/introduction/installing-and-configuring-urp/creating-a-urp-project/package-sample-urp-package-samples)。固定源码与样例设置见(../../../docs/research/2026-10-26-scene-rendering-and-lighting.md)。
+依据与核实（2026-10-26）：[URP 反射探针](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/reflection-probes/introduction)、[Package Samples](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/introduction/installing-and-configuring-urp/creating-a-urp-project/package-sample-urp-package-samples)。固定源码与样例设置见[研究记录](../../../docs/research/2026-10-26-scene-rendering-and-lighting.md)。
 
-### 后处理：统一气氛，不掩盖没接好的光
+### 后处理与 URP 17 `RenderGraph` 自定义 Pass 合规边界
 
 **先保持角色、地面和 UI 可辨，再调 tonemapping／颜色、少量 Bloom，最后决定是否需要景深、运动模糊和暗角。** 战斗信息在转身、冲刺或亮暗交界变糊，就降低或移除相应效果，而不是只截静止画面。保玩家已选的效果设置；不是每种风格都需要全套“电影感”。
 
-URP 用自带 Volume 路线：相机开启 Post Processing，Volume 绑定 Profile，加入效果并启用要控制的参数 override；相机 Volume Mask 必须包含 Volume 所在层。先用 Global Volume 建一致底色，再用确有需求的 Local Volume 做区域过渡，检查进入／离开速度与混合，而非为每个房间另复制一套相机。
+URP 用自带 Volume 路线：相机开启 Post Processing，Volume 绑定 Profile，加入效果并启用要控制的参数 override；相机 Volume Mask 必须包含 Volume 所在层。先用 Global Volume 建一致底色（**HDR 开启时必须显式启用 `Tonemapping` 选 `Neutral` 或 `ACES`，且 `Bloom.threshold` 保持 `>= 0.85` 附近，防止 `< 1.0` 的中灰漫反射全部起雾发灰**），再用确有需求的 Local Volume 做区域过渡。程序运行时调本次 Volume 的 `profile`，不要误改供多个场景共享的 `sharedProfile` 资产；给了自己创建的 Profile 就负责其生命周期，参数值写入还要核 `overrideState`。
 
-程序运行时调本次 Volume 的 `profile`，不要误改供多个场景共享的 `sharedProfile` 资产；固定 Core 源码中 `profile` 首次访问会克隆 Profile 及组件。编辑器作者修改与运行时临时变化要分清；给了自己创建的 Profile，就负责其生命周期。参数值写入还要核 override 状态，别因“值已改变”便断言画面已采用。
+**告别废弃 `Execute()` 旧 API 幻觉——Unity 6 URP 17 `RecordRenderGraph` 最小合规写法：** 大模型极易在 Unity 6 URP 中写出 Built-in 的 `OnRenderImage` 或已在非兼容模式下停用的 `ScriptableRenderPass.Execute(ScriptableRenderContext, ref RenderingData)`。自定义渲染 Pass **必须重写 `RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)`**，显式声明读写 `TextureHandle` 并用 `static` Lambda 提交零 GC 回调：
 
-依据与核实（2026-10-26）：[URP 后处理接入](https://docs.unity.com/en-us/engine/6000.3/manual/post-processing-and-full-screen-effects/urp/add-post-processing)、固定 [Volume.cs](https://github.com/Unity-Technologies/Graphics/blob/2d2e78cc9d6254bc6e7c9c5552cea053508e86cb/Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs)。画面取舍为研究建议。
+```csharp
+// Assets/_Project/Scripts/Rendering/TacticalTintRenderPass.cs —— Unity 6 URP 17 RenderGraph 最小合规 Pass
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.Universal;
+
+namespace MyGame.Rendering
+{
+    public sealed class TacticalTintRenderPass : ScriptableRenderPass
+    {
+        private readonly Material _material;
+        private sealed class PassData { public TextureHandle Source; public Material Mat; }
+
+        public TacticalTintRenderPass(Material material)
+        {
+            _material = material;
+            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
+        }
+
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+        {
+            if (_material == null) return;
+            var resourceData = frameData.Get<UniversalResourceData>();
+            if (resourceData.isActiveTargetBackBuffer) return;
+
+            TextureHandle activeColor = resourceData.activeColorTexture;
+            TextureDesc tempDesc = renderGraph.GetTextureDesc(activeColor);
+            tempDesc.name = "_TacticalTintTempColor";
+            tempDesc.clearBuffer = false;
+            TextureHandle tempCopy = renderGraph.CreateTexture(tempDesc);
+
+            using (var copyBuilder = renderGraph.AddRasterRenderPass<PassData>("TacticalTint_Copy", out var copyData))
+            {
+                copyData.Source = activeColor;
+                copyBuilder.UseTexture(activeColor, AccessFlags.Read);
+                copyBuilder.SetRenderAttachment(tempCopy, 0, AccessFlags.Write);
+                copyBuilder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) =>
+                    Blitter.BlitTexture(ctx.cmd, d.Source, new Vector4(1f, 1f, 0f, 0f), 0f, false));
+            }
+            using (var blitBuilder = renderGraph.AddRasterRenderPass<PassData>("TacticalTint_Apply", out var passData))
+            {
+                passData.Source = tempCopy;
+                passData.Mat = _material;
+                blitBuilder.UseTexture(tempCopy, AccessFlags.Read);
+                blitBuilder.SetRenderAttachment(activeColor, 0, AccessFlags.Write);
+                blitBuilder.SetRenderFunc(static (PassData d, RasterGraphContext ctx) =>
+                    Blitter.BlitTexture(ctx.cmd, d.Source, new Vector4(1f, 1f, 0f, 0f), d.Mat, 0));
+            }
+        }
+    }
+}
+```
+
+依据与核实（2026-12-08）：[Unity 6 URP Write a render pass using RenderGraph](https://docs.unity3d.com/6/Documentation/Manual/urp/render-graph-write-render-pass.html)、[URP 后处理接入](https://docs.unity.com/en-us/engine/6000.3/manual/post-processing-and-full-screen-effects/urp/add-post-processing)、固定 [Volume.cs](https://github.com/Unity-Technologies/Graphics/blob/2d2e78cc9d6254bc6e7c9c5552cea053508e86cb/Packages/com.unity.render-pipelines.core/Runtime/Volume/Volume.cs)。
 
 ## 3. 二改：关闭房间灯，再增加低配档
 
@@ -100,17 +154,62 @@ URP 用自带 Volume 路线：相机开启 Post Processing，Volume 绑定 Profi
 
 依据与核实（2026-10-26）：[Lighting Scenarios 正常接入与探针位置](https://docs.unity.com/en-us/engine/6000.3/manual/lighting-overview/lighting/probevolumes/probe-volumes-change-lighting-at-runtime/bakedifferentlightingsetups)、[官方样例构建要求](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/universal-render-pipeline/introduction/installing-and-configuring-urp/creating-a-urp-project/package-sample-urp-package-samples)。
 
-## 4. 给 AI 的实施起点与验收
+## 4. 给 AI 的实施起点、Volume／RenderGraph 契约测试与验收
 
 交给 AI：固定 Editor／包版本、当前 Graphics 与 Quality 实际引用、游戏相机、测试场景、角色和两档目标设备；附明亮室外／门洞／室内战斗的质量参照与一个主要差距。**让它先回读实际设置，按上面的顺序只改有关资产，经项目已有 Editor 接口保存并回读；不要手工猜 YAML／GUID，也不要为这个任务安装一套新渲染框架。** 工具入口沿 [01](01-toolchain.md)，不会操作编辑器时仍可给实施补丁和待运行步骤，但不能报告画面通过。
 
+**在 `Assets/Tests/Editor/` 放置 URP RenderGraph 与全局 Volume 防发灰校准 EditMode 测试：** 自动阻断“AI 为让旧 `Execute()` 跑通偷开 RenderGraph Compatibility Mode”或“漏开 Tonemapping / 把 Bloom 阈值拉低导致全场泛白发灰”：
+
+```csharp
+// Assets/Tests/Editor/UrpLightingAndVolumeContractTests.cs —— 校验 RenderGraph 原生模式与全局 Volume 防发灰校准
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace MyGame.Tests.Editor
+{
+    public class UrpLightingAndVolumeContractTests
+    {
+        private const string GlobalVolumeProfilePath = "Assets/_Project/Settings/GlobalVolumeProfile.asset";
+
+        [Test]
+        public void ActiveUrpAssets_EnableHdrAndNativeRenderGraphWithoutCompatibilityFallback()
+        {
+            var rgSettings = GraphicsSettings.GetRenderPipelineSettings<RenderGraphSettings>();
+            if (rgSettings != null)
+                Assert.IsFalse(rgSettings.enableRenderCompatibilityMode, "严禁开启 Compatibility Mode 迁就废弃的 Execute() 旧 API！");
+            for (int level = 0; level < QualitySettings.names.Length; level++)
+            {
+                var urp = (QualitySettings.GetRenderPipelineAssetAt(level) ?? GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
+                Assert.IsNotNull(urp, $"Quality 档 '{QualitySettings.names[level]}' 未绑定有效 UniversalRenderPipelineAsset！");
+                Assert.IsTrue(urp.supportsHDR, $"Quality 档 '{QualitySettings.names[level]}' 必须开启 HDR 以对齐线性光照与色调映射！");
+            }
+        }
+
+        [Test]
+        public void GlobalVolumeProfile_HasExplicitTonemappingCalibratedExposureAndSafeBloomThreshold()
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(GlobalVolumeProfilePath);
+            Assert.IsNotNull(profile, $"未找到全局 VolumeProfile: {GlobalVolumeProfilePath}");
+            Assert.IsTrue(profile.TryGet(out Tonemapping tm) && tm.active && tm.mode.overrideState && tm.mode.value != TonemappingMode.None,
+                "HDR 全局 Volume 必须启用非 None 的 Tonemapping（如 Neutral / ACES），防止高光截断与中灰发灰！");
+            if (profile.TryGet(out ColorAdjustments adj) && adj.active && adj.postExposure.overrideState)
+                Assert.That(adj.postExposure.value, Is.InRange(-1.5f, 1.5f), $"全局 PostExposure ({adj.postExposure.value:F2}) 偏移越界，请先修光源强度！");
+            if (profile.TryGet(out Bloom bloom) && bloom.active && bloom.threshold.overrideState)
+                Assert.GreaterOrEqual(bloom.threshold.value, 0.8f, $"Bloom.threshold ({bloom.threshold.value:F2}) < 0.8 会使普通漫反射起雾发灰！");
+        }
+    }
+}
+```
+
 | 要证明什么 | 实际检查；典型 AI 错误 |
 |---|---|
+| 管线与 Volume 标尺合规 | `UrpLightingAndVolumeContractTests` 通过；严禁偷开 Compatibility Mode 或用低阈值 Bloom 糊成灰雾 |
 | 第一版空间成立 | 同相机走室外→门洞→室内，角色、墙地、金属一起看；只抬曝光掩盖错探针／反射 |
 | 移动中读得懂 | 转身、攻击、亮暗交界与远近目标；用静态 screenshot 掩盖模糊／高光淹没 |
 | 二改确实关灯 | 直接光、发光外观、间接光、反射分别检查；只调 Scenario 或只关 Light |
 | 作者改动进入实际画面 | 改一个灯／Renderer 接收设置，重烘焙后回读，并在 Player 复核；改错 Quality 资产、漏 override／层掩码 |
-| 低档不改玩法 | 两档同路线、同敌人状态与镜头比较；低档省掉的阴影／提示使目标不可判读 |
-| 成本可接受 | 用目标设备 Profiler、Frame Debugger／Rendering Debugger 分层定位，记首次／持续运行、内存与烘焙周转；套用他人的演示帧率或通用毫秒数 |
+| 低档不改玩法与成本可接受 | 两档同路线比较，用目标设备 Profiler／Frame Debugger／Rendering Debugger 分层定位，不套用演示帧率 |
 
 AI 可以承担批量配置、引用检查、烘焙任务接线、开关灯状态和对照捕获；人判断空间层次、舒适度和战斗读图。最终接收以实际工程的画面与目标设备观测为准。

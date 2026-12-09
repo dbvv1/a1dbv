@@ -35,10 +35,10 @@
 | [01-toolchain.md](01-toolchain.md) | Unity 官方（Unity CLI、官方插件、Unity AI）与社区 MCP 的对比和选型 |
 | [02-large-project-guide.md](02-large-project-guide.md) | 大型项目落地：禁区、编译和测试闭环、Play 模式验证、大仓库 |
 | [**03-engine-fundamentals.md**](03-engine-fundamentals.md) | **Unity 基础知识**：对象模型、生命周期、序列化、程序集与 Domain Reload、null 语义、资源、渲染管线、输入和 UI、性能、测试、版本路线；每节附“AI 要点” |
-| [04-animation-runtime.md](04-animation-runtime.md) | 角色动画运行时：步态、过渡、上身瞄准、根运动与权威位移；Animator／Animancer／Motion Matching 的选择与原生接入起点 |
-| [05-content-authoring-tools.md](05-content-authoring-tools.md) | 内容作者工具：保原数据，连接 Inspector／空间预览／原玩法试跑；原生、Alchemy、Tri、Odin 的选择与二改 |
-| [06-physics-interaction.md](06-physics-interaction.md) | 物理道具与机关：拿起、搬运、放投、推门与堆放；原生约束、现成样例、重量调校和易碎长箱二改 |
-| [07-scene-rendering-and-lighting.md](07-scene-rendering-and-lighting.md) | 场景渲染与光照：主光／阴影、角色与环境间接光、反射和后处理；关灯二改与两档设备的可读画面 |
+| [04-animation-runtime.md](04-animation-runtime.md) | **角色动画运行时**：步态对齐、过渡保姿态、上身瞄准分层、根运动单一裁决者，以及 Unity 6 `AnimatorController` 参数／挂点／事件 EditMode 契约测试 |
+| [05-content-authoring-tools.md](05-content-authoring-tools.md) | **内容作者工具**：保原数据连接 `UI Toolkit` Inspector／`SceneView` 空间预览／原玩法试跑，附全库 `ScriptableObject` 空引用与数值越界 EditMode 批检门禁 |
+| [06-physics-interaction.md](06-physics-interaction.md) | **物理道具与机关**：单一运动写者、`CharacterController` 与 `Rigidbody` 斜坡防抖动、易碎长箱二改，以及 `Physics.GetIgnoreLayerCollision` 碰撞矩阵契约回归 |
+| [07-scene-rendering-and-lighting.md](07-scene-rendering-and-lighting.md) | **场景渲染与光照**：主光／APV 间接光／反射探针调校顺序、URP 17 `RenderGraph` `RecordRenderGraph` 合规边界，以及关灯二改与两档 Quality 契约测试 |
 | [../03 游戏中的生成式 AI](../03-generative-ai-in-games.md#1-资产管线agent-负责搬运和规范) | AI 生成 3D、2D、音频、动画资源（跨引擎，已上移） |
 | [Unreal 分支](../unreal/README.md) | 对照阅读：两个引擎在 AI 接入上的差异 |
 | [templates/](templates/) | 可以拷进 Unity 项目的配置（在 [templates/generic](../../../templates/generic/) 基础上增加 Unity 专用部分） |

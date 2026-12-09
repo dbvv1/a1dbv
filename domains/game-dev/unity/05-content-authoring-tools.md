@@ -38,13 +38,13 @@
 
 ```mermaid
 flowchart LR
-  A[既有定义 / 场景锚点] --> B[Inspector 或内容列表]
-  B --> C[字段绑定 / 对象引用]
-  C --> D[只读摘要与空间预览]
-  D --> E[项目语义验证]
-  E --> F[明确应用 / 保存作者源]
-  F --> G[原游戏加载器与遭遇执行器]
-  G --> H[试玩与结果比较]
+  A["既有定义 / 场景锚点"] --> B["Inspector 或内容列表"]
+  B --> C["字段绑定 / 对象引用"]
+  C --> D["只读摘要与空间预览"]
+  D --> E["项目语义验证"]
+  E --> F["明确应用 / 保存作者源"]
+  F --> G["原游戏加载器与遭遇执行器"]
+  G --> H["试玩与结果比较"]
   H --> B
 ```
 
@@ -89,9 +89,9 @@ Unity 6.6 的官方 Editor Tools 指南展示了自定义窗口承载工具上�
 
 依据：Unity [Editor Tools 官方指南](https://discussions.unity.com/t/technical-guide-building-custom-tools-for-the-unity-editor/1733712)（2026-08-12，按 6.6）、[OnPreviewGUI](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Editor.OnPreviewGUI.html)；Epic [Scripted Actions](https://dev.epicgames.com/documentation/en-us/unreal-engine/scripted-actions-in-unreal-engine)／[Editor Utility Widgets](https://dev.epicgames.com/documentation/en-us/unreal-engine/editor-utility-widgets-in-unreal-engine)（文档标 Beta），2026-10-26 核实；三档预览为本页采用建议。
 
-## 5. AI 的首版任务、二改与接收
+## 5. AI 的首版任务、二改与全库 `ScriptableObject` 离线门禁
 
-**让 AI 先复用原类型做出一个实际作者动作，不先写抽象编辑器平台。** 提供现有定义、运行时读取入口、一个正确样例和一个坏样例、作者最常做的修改、引擎／插件版本及允许操作的资产目录。让它说明哪些字段原本已经能编辑、哪个可见反馈真正缺失，再只补那一层。
+**让 AI 先复用原类型做出一个实际作者动作，并把 UI 校验与离线批量测试共用同一套纯 C# 规则。** 提供现有定义、运行时读取入口、一个正确样例和一个坏样例、作者最常做的修改、引擎／插件版本及允许操作的资产目录。让它说明哪些字段原本已经能编辑、哪个可见反馈真正缺失，再只补那一层。
 
 首版任务可以直接写成：
 
@@ -99,16 +99,105 @@ Unity 6.6 的官方 Editor Tools 指南展示了自定义窗口承载工具上�
 
 **第二次需求增加“同一遭遇的简单／困难两档，并新增一名远程敌人”。** 先沿原配置机制表达差异：默认组成共享，只覆盖确需改变的数量／间隔或阵容；明确当前编辑基础定义还是档位覆盖。预览与试玩要选择同一档位，旧定义没有档位数据时仍能按原默认加载。远程敌人增加射程预览和出生朝向，而不是给所有旧近战资产补一堆无意义必填字段。
 
+**`OnValidate` 轻量夹紧 + `AssetDatabase.FindAssets` 全工程离线门禁：** `OnValidate` 只做零 I/O 的数值边界钳制（严禁在 `OnValidate` 里调 `SaveAssets` 或全库扫描）；真正的空引用、悬空断链 GUID（`Missing Reference`）、ID 重名与数值越界，统一收进 `Assets/Tests/Editor/` 下的 NUnit EditMode 测试，由 `unity test . --mode EditMode` 全量阻断：
+
+```csharp
+// Assets/_Project/Scripts/Combat/EncounterDefinition.cs —— 轻量 OnValidate + 编辑器/CI 共用纯规则校验
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MyGame.Combat
+{
+    [Serializable]
+    public struct EncounterWave
+    {
+        public GameObject enemyPrefab;
+        [Min(1)] public int count;
+        [Min(0.1f)] public float intervalSeconds;
+    }
+
+    [CreateAssetMenu(menuName = "MyGame/Combat/Encounter Definition")]
+    public class EncounterDefinition : ScriptableObject
+    {
+        public string encounterId;
+        [Range(1, 60)] public int maxConcurrentAlive = 16;
+        public List<EncounterWave> waves = new();
+
+        private void OnValidate() => maxConcurrentAlive = Mathf.Clamp(maxConcurrentAlive, 1, 60);
+
+        public void ValidateSemantics(List<string> errors)
+        {
+            if (string.IsNullOrWhiteSpace(encounterId)) errors.Add("encounterId 不能为空。");
+            if (waves == null || waves.Count == 0) { errors.Add("waves 至少需要配置 1 个波次。"); return; }
+            for (int i = 0; i < waves.Count; i++)
+            {
+                if (waves[i].enemyPrefab == null) errors.Add($"waves[{i}].enemyPrefab 引用为空或已丢失。");
+                if (waves[i].count <= 0 || waves[i].count > 100) errors.Add($"waves[{i}].count ({waves[i].count}) 越界 [1,100]。");
+                if (waves[i].intervalSeconds < 0.1f) errors.Add($"waves[{i}].intervalSeconds ({waves[i].intervalSeconds:F2}s) < 0.1s。");
+            }
+        }
+    }
+}
+```
+
+```csharp
+// Assets/Tests/Editor/ContentAssetValidationTests.cs —— 全库扫描拦截 Missing 断链引用、重名 ID 与越界配置
+using System.Collections.Generic;
+using MyGame.Combat;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace MyGame.Tests.Editor
+{
+    public class ContentAssetValidationTests
+    {
+        [Test]
+        public void AllEncounterDefinitions_HaveValidReferencesUniqueIdsAndLegalRanges()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:EncounterDefinition");
+            var seenIds = new Dictionary<string, string>();
+            var violations = new List<string>();
+
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var asset = AssetDatabase.LoadAssetAtPath<EncounterDefinition>(path);
+                Assert.IsNotNull(asset, $"无法加载资产: {path}");
+
+                using (var so = new SerializedObject(asset))
+                {
+                    SerializedProperty prop = so.GetIterator();
+                    while (prop.NextVisible(true))
+                    {
+                        if (prop.propertyType == SerializedPropertyType.ObjectReference &&
+                            prop.objectReferenceValue == null && prop.objectReferenceInstanceIDValue != 0)
+                            violations.Add($"{path} 字段 '{prop.propertyPath}' 存在断链 Missing 引用！");
+                    }
+                }
+
+                var assetErrors = new List<string>();
+                asset.ValidateSemantics(assetErrors);
+                assetErrors.ForEach(err => violations.Add($"{path}: {err}"));
+
+                if (!string.IsNullOrWhiteSpace(asset.encounterId) && !seenIds.TryAdd(asset.encounterId, path))
+                    violations.Add($"重复的 encounterId '{asset.encounterId}': {seenIds[asset.encounterId]} 与 {path}");
+            }
+            Assert.IsEmpty(violations, "内容资产离线门禁失败:\n" + string.Join("\n", violations));
+        }
+    }
+}
+```
+
 | 要证明什么 | 适用检查 | 典型 AI 失败 |
 |---|---|---|
 | 作者能独立完成一次修改 | 非作者只看面板完成选、改、预览、试跑；记录卡点 | 入口藏在上下文菜单，字段没有单位，只有作者知道怎样用 |
-| 资产是真实数据源 | 保存重开核字段与引用；原执行器读同一对象／ID | 编辑了窗口副本，预览变了但游戏仍读旧资产 |
+| 资产无断链且是真实数据源 | 跑 `ContentAssetValidationTests`；保存重开核字段，原执行器读同一资产 | 编辑了窗口内存副本，或删改 Prefab 留下 `Missing` 悬空 GUID |
 | 批改与上下文正确 | 两资产不同值、多选；Prefab 资产／实例／变体各验适用路径 | 显示第一个值后覆盖全部；在错误上下文判缺引用 |
 | 生成产物能继续编辑 | 原有手工引用保持、应用结果可定位，撤销／重做含创建物 | 按钮只是方法调用，创建了对象却不能撤销或断了 Prefab |
-| 性能不妨碍创作 | 典型内容规模下搜索、滚动、拖值、预览的响应 | 每次 repaint 扫全库，虚拟列表重复挂回调，拖动就重烘焙 |
-| 工具没有进入错误发布范围 | Editor 程序集隔离，目标 Player 构建不引用 UnityEditor | Runtime 类型依赖整个编辑器插件，构建才发现错误 |
+| 性能与发布隔离 | 典型规模下拖值流畅；Editor 程序集隔离，Player 构建不引用 `UnityEditor` | `OnValidate` 扫全库卡死面板；Runtime 类型依赖整个编辑器插件 |
 
-验证器只证明自己检查过的约束。Tri 1.15.1 用户在 Unity 6.3 报告同一 Prefab 引用在 Project 预览与打开 Prefab 后得到不同验证结果；可用它设计上下文用例，不能把一条插件红字直接升级成“资产损坏”。玩法验证与 UI 校验复用同一规则，关窗或不选中对象也应能在现有批量检查入口发现缺项。
+验证器只证明自己检查过的约束。Tri 1.15.1 用户在 Unity 6.3 报告同一 Prefab 引用在 Project 预览与打开 Prefab 后得到不同验证结果；可用它设计上下文用例，不能把一条插件红字直接升级成“资产损坏”。玩法验证与 UI 校验复用同一规则，关窗或不选中对象也应能在上述 EditMode 批量门禁中发现缺项。
 
 依据：[Tri #231 原始报告](https://github.com/codewriter-packages/Tri-Inspector/issues/231)（2026-02-07）；源码与探索详情见[研究记录](../../../docs/research/2026-10-26-content-authoring-tools.md)，2026-10-26 核实。
 

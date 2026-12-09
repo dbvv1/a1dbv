@@ -2,7 +2,9 @@
 
 > 上级目录：[游戏开发分支](../README.md)。本目录单列 UE 的资产、编译与运行入口；引擎选择见 [01 第 3 节](../01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。前置阅读：[07 工作流](../../../docs/07-workflows.md)（验证闭环）和 [03 上下文工程](../../../docs/03-context-engineering.md)。
 
-## 一页纸推荐（2026-10）
+<a id="一页纸推荐2026-10"></a>
+
+## 一页纸推荐（2026-12）
 
 **先沿用当前项目的构建、测试和编辑器入口；只补确实缺少的操作能力。**
 
@@ -42,10 +44,10 @@
 | [01-toolchain.md](01-toolchain.md) | UE 5.8 官方 MCP（架构、配置、写自己的工具、**打包版也能跑 MCP**）、Epic 的 Claude Code 插件、5.8 中和 AI 相关的功能、UEFN 的 AI 功能、社区方案、IDE |
 | [02-large-project-guide.md](02-large-project-guide.md) | 大型项目落地：二进制资产与禁区、Live Coding 和 UBT 两档编译、命令行自动化测试、PIE 和打包版的试玩验证、Perforce、评审清单 |
 | [**03-engine-fundamentals.md**](03-engine-fundamentals.md) | **Unreal 基础知识**：对象模型、Gameplay Framework、反射与 UHT、GC、模块与构建、蓝图与 C++ 分工、常用系统（Subsystem、Enhanced Input、GAS、StateTree）、网络同步、资产管理、World Partition 与渲染、测试调试、版本路线；每节附“AI 要点” |
-| [04-animation-and-locomotion.md](04-animation-and-locomotion.md) | **角色动画与运动运行时（5.8）**：`CMC + ABP + Montage` 默认底座、GASP 5.8 `Chooser + Pose Search` 合一架构、`Control Rig Physics`（Beta）、`Motion Warping` 与 `Mover` 演进边界 |
-| [05-pcg-and-content-authoring.md](05-pcg-and-content-authoring.md) | **内容作者工具与 PCG（5.8）**：`UPrimaryDataAsset` + `IsDataValid` 原生防呆、PCG 程序化上层无损手动微调、`Procedural Vegetation Editor`（Nanite 植被）与无头 `DataValidation` 批检 |
-| [06-chaos-physics-and-interaction.md](06-chaos-physics-and-interaction.md) | **Chaos 物理交互与机关**：`UPhysicsHandleComponent` 单一写者抓取、铰链门／滑轨约束、防穿墙与防“踩箱升天”碰撞通道契约及 `Async Physics Tick` 线程边界 |
-| [07-lumen-megalights-and-lighting.md](07-lumen-megalights-and-lighting.md) | **场景渲染与光照（5.8）**：Lumen 轻量化 60fps 路径、正式版（Production Ready）`MegaLights` 多光源方案、固定曝光六步调光与 PSO 预热／两档设备验收 |
+| [04-animation-and-locomotion.md](04-animation-and-locomotion.md) | **角色动画与运动运行时（5.8）**：`NativeUpdateAnimation`／`NativeThreadSafeUpdateAnimation` 双阶段快照 C++ 实现、GASP 5.8 `UChooserTable + Pose Search + BlendStack`、`MotionWarping` 防拉扯与骨骼/Montage 无头 `AutomationTest` |
+| [05-pcg-and-content-authoring.md](05-pcg-and-content-authoring.md) | **内容作者工具与 PCG（5.8）**：`UPrimaryDataAsset::IsDataValid` C++ 强校验、PCG 程序化上层无损手动覆盖契约、PVE（Nanite 植被）边界与 `UnrealEditor-Cmd` Python 批量数据门禁 |
+| [06-chaos-physics-and-interaction.md](06-chaos-physics-and-interaction.md) | **Chaos 物理交互与机关**：碰撞通道宏与 Profile `AutomationTest` 锁定、`UPhysicsHandleComponent` 单一写者防穿墙/防“踩箱升天”、`AsyncPhysicsTickActor` 线程隔离与 `UPhysicalMaterial` 解耦 |
+| [07-lumen-megalights-and-lighting.md](07-lumen-megalights-and-lighting.md) | **场景渲染与光照（5.8）**：Lumen 60fps CVar 分档表、正式版 `MegaLights` 衰减包围盒无头巡检、锁死手动曝光标尺与固定机位截图＋`CsvProfile` GPU P95 回归门禁 |
 | [templates/](templates/README.md) | 可以拷进 UE 项目的配置：AGENTS.md、CLAUDE.md、保护 Hook、`ue-build` / `ue-run-tests` Skill、`ue-code-reviewer` 子 Agent |
 
 ### 跨模块 UE 5.8 专题导航

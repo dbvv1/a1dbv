@@ -27,15 +27,15 @@
 
 ```mermaid
 flowchart LR
-  I[输入 / AI 意图] --> M[Motor 碰撞与实际速度]
-  I --> G[玩法资格与动作阶段]
-  M --> S[动画快照: 局部速度 / 接地 / 朝向]
+  I["输入 / AI 意图"] --> M["Motor 碰撞与实际速度"]
+  I --> G["玩法资格与动作阶段"]
+  M --> S["动画快照: 局部速度 / 接地 / 朝向"]
   G --> S
-  S --> B[基础步态与全身动作]
-  B --> U[上身遮罩 / 瞄准 / 后坐]
-  U --> K[手脚接触修正]
-  K --> V[最终姿态与表现]
-  G --> E[命中 / 弹药 / 伤害事实]
+  S --> B["基础步态与全身动作"]
+  B --> U["上身遮罩 / 瞄准 / 后坐"]
+  U --> K["手脚接触修正"]
+  K --> V["最终姿态与表现"]
+  G --> E["命中 / 弹药 / 伤害事实"]
   E --> V
 ```
 
@@ -99,7 +99,7 @@ Unreal 对照沿 Animation Blueprint／Montage 接动作，Motion Matching 负�
 
 依据：Unity [OnAnimatorMove](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/MonoBehaviour.OnAnimatorMove.html)；JLPM22 [控制器源码](https://github.com/JLPM22/MotionMatching/blob/35fc8ee9a0fd97f12de458ea81eaef7c8219d87a/com.jlpm.motionmatching/Runtime/CharacterController/SpringCharacterController.cs)；Epic [Motion Matching](https://dev.epicgames.com/documentation/unreal-engine/motion-matching-in-unreal-engine)／[Motion Warping](https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-warping-in-unreal-engine)／[Mover 官方答复](https://forums.unrealengine.com/t/any-roadmap-updates-on-mover/2833898)，2026-10-26 核实。
 
-## 5. 交给 AI：一轮完整接入，一轮内容修改
+## 5. 交给 AI：一轮完整接入、二改与 Unity 6 EditMode 契约测试
 
 **AI 负责接线、参数工具、批量检查和回归；程序员决定响应、重量和动作语言。** 给它固定引擎／包版本、现有 Motor 与技能入口、一套获准使用的动画、角色比例、目标镜头及目标设备预算；要求先报告要改的资产与引用，再经 Editor API 修改。不要让它只生成一份脱离 Controller／Avatar 的 C# 就宣称接入完成。
 
@@ -107,10 +107,85 @@ Unreal 对照沿 Animation Blueprint／Montage 接动作，Motion Matching 负�
 
 二改任务：**加入一把双手武器和一个更矮角色，旧武器与旧角色继续能用。** 优先换持握姿态／遮罩／IK目标和动作集，保原 Motor、玩法时钟与公共步态；身高变化后重验步幅、手握点、膝盖方向与攻击触点。若为了二改必须复制整个状态图，先检查动作定义与实例状态是否混在一起。Motion Matching 路线则补对应动作覆盖、重建数据库并检查查询特征，不只是替换几条 clip。
 
+**把参数名/类型拼写与挥刀关键帧事件闭合性锁进 `Assets/Tests/Editor/` 自动化门禁：** Agent 重导 FBX 或调整 `AnimatorController` 后，极易出现“参数类型从 `Float` 变 `Int`”、“参数名末尾多敲空格”或“攻击 `AnimationClip` 只配了 `OnOpenHitWindow` 漏配 `OnCloseHitWindow`（导致挥刀无判定或角色卡死在攻击态）”。放入下方 Unity 6 NUnit EditMode 测试即可在 `unity test . --mode EditMode` 下秒级拦截：
+
+```csharp
+// Assets/Tests/Editor/AnimationContractTests.cs —— 校验 Animator 参数契约与攻击 Clip 关键帧事件闭合配对
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace MyGame.Tests.Editor
+{
+    public class AnimationContractTests
+    {
+        private const string HeroControllerPath = "Assets/_Project/Animations/AC_Hero.controller";
+
+        private static readonly (string Name, AnimatorControllerParameterType Type)[] RequiredParams =
+        {
+            ("Speed", AnimatorControllerParameterType.Float),
+            ("LocalX", AnimatorControllerParameterType.Float),
+            ("LocalZ", AnimatorControllerParameterType.Float),
+            ("Grounded", AnimatorControllerParameterType.Bool),
+            ("Attack", AnimatorControllerParameterType.Trigger),
+        };
+
+        [Test]
+        public void HeroAnimatorController_HasExactRequiredParametersAndNoTrailingWhitespace()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(HeroControllerPath);
+            Assert.IsNotNull(controller, $"未找到主角色 AnimatorController: {HeroControllerPath}");
+
+            foreach (var p in controller.parameters)
+                Assert.AreEqual(p.name.Trim(), p.name, $"参数名 '{p.name}' 含首尾空白字符，会导致 StringToHash 静默失配！");
+
+            foreach (var (reqName, reqType) in RequiredParams)
+            {
+                var matched = controller.parameters.FirstOrDefault(p => p.name == reqName);
+                Assert.IsNotNull(matched, $"AnimatorController 缺少必需参数: {reqName}");
+                Assert.AreEqual(reqType, matched.type, $"参数 {reqName} 类型错误，期望 {reqType} 实际 {matched.type}");
+            }
+        }
+
+        [Test]
+        public void CombatAnimationClips_HaveBalancedAndOrderedHitWindowEvents()
+        {
+            string[] clipGuids = AssetDatabase.FindAssets("t:AnimationClip", new[] { "Assets/_Project/Animations/Combat" });
+            Assert.IsNotEmpty(clipGuids, "Combat 目录下未找到任何攻击 AnimationClip，请核对资产目录约定。");
+
+            foreach (string guid in clipGuids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                if (clip == null || (!clip.name.StartsWith("Atk_") && !clip.name.Contains("Attack"))) continue;
+
+                AnimationEvent[] events = AnimationUtility.GetAnimationEvents(clip);
+                var opens = events.Where(e => e.functionName == "OnOpenHitWindow").OrderBy(e => e.time).ToList();
+                var closes = events.Where(e => e.functionName == "OnCloseHitWindow").OrderBy(e => e.time).ToList();
+
+                Assert.IsNotEmpty(opens, $"攻击片段 {path} 缺少 OnOpenHitWindow 关键帧事件（挥刀将无任何判定）！");
+                Assert.AreEqual(opens.Count, closes.Count,
+                    $"攻击片段 {path} 的开启事件({opens.Count})与关闭事件({closes.Count})数量不配对，会导致判定框常亮或卡死攻击态！");
+
+                for (int i = 0; i < opens.Count; i++)
+                {
+                    Assert.Less(opens[i].time, closes[i].time,
+                        $"攻击片段 {path} 第 {i} 组判定窗开启时间({opens[i].time:F3}s) 必须早于关闭时间({closes[i].time:F3}s)！");
+                    Assert.LessOrEqual(closes[i].time, clip.length + 0.001f,
+                        $"攻击片段 {path} 关闭事件({closes[i].time:F3}s) 超出片段总长({clip.length:F3}s)，过渡期将被吞掉！");
+                }
+            }
+        }
+    }
+}
+```
+
 | 接收问题 | 验证方式 | 典型 AI 失败 |
 |---|---|---|
-| 规则是否仍正确 | 现有规则测试核动作次数、消耗、伤害与移动权限；缺动画时仍给明确失败／回退 | 从 Animation Event 再结算一次，换 clip 偷改玩法时长 |
-| 动画是否真的在接线 | 原生 Play Mode 读状态／参数／层权重，退出再进入、换装备后复验 | 每帧 CrossFade 重启动作，字符串参数拼错，改了错误 Prefab |
+| 规则与参数契约是否完整 | 跑 `unity test . --mode EditMode --filter "AnimationContractTests"` 及规则单测 | 参数名拼错、事件未配对闭合、从 Animation Event 双重结算伤害 |
+| 动画是否真的在接线 | 原生 Play Mode 读状态／参数／层权重，退出再进入、换装备后复验 | 每帧 CrossFade 重启动作，改了错误 Prefab |
 | 连续运动是否自然 | 同镜头录起停、180°转向、坡阶、推墙；看支撑脚漂移与手部接触 | 只按输入驱动步态，把 IK 当成所有脚滑的修复器 |
 | 玩家是否仍控得住 | 正常速度试玩，分看按下到可见响应与动作承诺 | 以过长过渡遮跳变，导致输入已经接受、角色却迟迟不动 |
 | 最低设备是否负担得起 | 目标构建 Profiler 比较 1 名主角与典型同屏单位；逐开混合、层、IK、搜索 | 只测 Editor 平均 FPS；把主角所需高频骨骼修正复制给远处所有单位 |
