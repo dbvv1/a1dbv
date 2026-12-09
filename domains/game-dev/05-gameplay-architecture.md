@@ -930,9 +930,10 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
             continue
         pb_raw = m.get("pushback_meters", 0)
         adv_raw = m.get("forward_advance_meters", 0)
+        has_reach_key = "reach_meters" in m
         reach_raw = m.get("reach_meters")
         MAX_MELEE_M = Fraction(1000, 1)
-        reach_ok = reach_raw is None or (_is_num(reach_raw) and Fraction(0) < Fraction(reach_raw) <= MAX_MELEE_M)
+        reach_ok = (not has_reach_key) or (_is_num(reach_raw) and Fraction(0) < Fraction(reach_raw) <= MAX_MELEE_M)
         if not (
             _is_num(pb_raw)
             and Fraction(0) <= Fraction(pb_raw) <= MAX_MELEE_M
@@ -1053,13 +1054,14 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                                 for nm, _ in canon
                             )
                         )
+                        closing_rem = dict(state_adj[canon[-1]])[canon[0]]
                         cycle_str = " -> ".join(f"{nm}@f{hf}" for nm, hf in [*canon, canon[0]])
                         scope_kind = (
                             f"平地与版边通用硬直锁死风险环路 (整环平地净分离 {cycle_net_sep:.4f}m)"
                             if open_locks
                             else f"版边/墙角受阻硬直锁死风险环路 (平地净分离 {cycle_net_sep:.2f}m 可脱出，但墙角受阻净分离不足)"
                         )
-                        errors.append(f"{scope_kind}: {cycle_str} (末段剩余硬直 {rem}f >= 闭环命中帧 {start[1]}f)")
+                        errors.append(f"{scope_kind}: {cycle_str} (末段剩余硬直 {closing_rem}f >= 闭环命中帧 {canon[0][1]}f)")
                 elif nxt not in path:
                     stack.append((nxt, [*path, nxt]))
     return errors
