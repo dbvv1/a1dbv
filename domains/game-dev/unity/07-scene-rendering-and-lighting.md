@@ -2,7 +2,7 @@
 
 **✅ 保现有渲染管线，先做好一个可玩的室外—室内场景：主光与阴影定形，间接光连接静态环境和移动角色，反射交代材质，最后才用后处理统一气氛。** 已有 lightmap／Light Probe Groups 能满足就保留；Unity 6 URP 中，探针布置与动态对象光照一致性成为问题时再🧪比较 APV。不要为学习样例升级引擎或迁移管线。
 
-本页解决已经有模型、材质和玩法之后的场景呈现，不重做[材质／VFX 作者链](../assets/materials.md)，也不替代[性能归因](../04-client-modules.md#压低卡顿与设备耗用)。以下操作与源码以 Unity 6.3／URP 17.3 为研究基线，UE 只作方案对照。
+本页解决已经有模型、材质和玩法之后的场景呈现，不重做[材质／VFX 作者链](../assets/materials.md)，也不替代[性能归因](../04-client-modules.md#压低卡顿与设备耗用)。以下操作与源码以 Unity 6.3／URP 17.3 为研究基线，UE 5.8 Lumen 60fps 路径与正式版 MegaLights 详见 [UE 07 场景光照](../unreal/07-lumen-megalights-and-lighting.md)。
 
 ## 1. 先选够用的照明路线，不把“全实时”当质量目标
 

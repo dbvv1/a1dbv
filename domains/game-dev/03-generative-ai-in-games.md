@@ -252,17 +252,17 @@ Unity 原生生成器可作小批原型；正式生产仍核兼容包、Cloud／
 
 **按路线核已选版本与依赖，再判断能否商用。**
 
-| 路线 | 已核版本／合同怎样影响选择 |
+| 路线 | 已核版本／合同怎样影响选择（截至 2026-12 复核） |
 |---|---|
-| 本地图像 | Qwen-Image-2512／Edit-2511／Layered、FLUX.2-klein-4B／base-4B 可评估商用；Qwen-Image-2.1 研究版、FLUX.2-klein-9B／FLUX.2-dev 免费权重不作默认商用，新型号不继承旧许可 |
-| 云端图像 | 按地区、模型／供应商和合同；Firefly 自有与第三方、ChatGPT 与 API snapshot 分开，输出归属不保证独占 |
-| 本地3D／动作 | TRELLIS.2 主模型 MIT 不覆盖非商业 NVIDIA 依赖；Hunyuan3D-2.1／HY-Motion-1.0／Lite 有含 Output 的地域排除；GVHMR 和 MoCapAnything V2 默认组合不作免费商用 |
-| 3D与角色服务 | Meshy／Tripo／Rodin 按生成时套餐与正式导出；Mixamo／Spine／ActorCore 的素材嵌入权与原始文件再分发权另核，升级不清除旧限制 |
-| Meshy社区 | 免费输出 CC BY 4.0；Community 的 Customer Output 为 CC0，其余（如参考上传图）为 CC BY-NC 4.0，按资产身份核 |
-| 音效／配音／音乐 | Eleven TTS／SFX 与 Music 协议不同，声音克隆另需表演者与用途授权；Suno 付费仍须正式 Download，Remix 及免费旧歌不自动商用 |
-| 本地音频及下载 | 按权重与依赖核；Stable Audio 有注册／收入条件，TangoFlux 不默认商用；Udio 下载关闭且 ToS 未完整提取，暂不作新供给，旧合法下载权保留 |
-| 视频服务 | 商用成片、网页自动化与向玩家开放 API 是不同权利；Runway／Google API 按模式、地区、合同使用，Web 订阅不替 API 费用；Sora 历史服务不作新供给 |
-| 本地视频 | Wan2.2 三个指定权重可评估；LTX-2.5 社区许可有合并营收、依赖与机器生成披露条件；保存合法导出的母版，临时链接不是资产 |
+| 本地图像 | Qwen-Image-2512／Edit-2511／Layered、`FLUX.2-klein-4B` 可评估商用；**Qwen-Image-2.1（Qwen Research 许可）**、`FLUX.2-klein-9B`／`FLUX.2-dev` 免费权重禁止直接商用，新型号不继承旧版 Apache 许可 |
+| 云端图像 | OpenAI 现以 **`gpt-image-2.6-sunburst`／`flare`** 为主力（`1.5`／`1-mini` 已于 12-01 下线）；**Recraft V4.1** 预付费 API 享完整商用权（与免费 Studio 条款分开）；Gemini API `imagen-4.0-*` 已迁至 `gemini-nano-banana-2.1` |
+| 本地3D／动作 | TRELLIS.2 主模型 MIT 不覆盖非商业 NVIDIA 依赖；**`Hunyuan3D-3.1` 仅提供云端按次 API（约 `$0.40`/次，未开源权重）**，开源可本地部署版仍为 `2.1`（且含地域排除）；GVHMR 与 MoCapAnything V2 默认组合不作免费商用 |
+| 3D与角色服务 | **Tripo H3.1／P2.0**（免费档限非商用）、**Meshy 7.1／N1**、**Rodin Gen-2.5** 均按生成当时的付费套餐与正式导出计权；Mixamo／Spine／ActorCore 的游戏嵌入权与原始资产再分发权分开核 |
+| Meshy社区陷阱 | **Meshy Free 档输出为 CC BY 4.0（带署名与再分发传染性，不可闭源免署名直发）**；Community 的 Customer Output 为 CC0，参考上传图等其余内容为 CC BY-NC 4.0 |
+| 音效／配音／音乐 | **ElevenLabs Music 用于电子游戏／影视／广告发行须在普通 TTS／SFX API 之外单独核查游戏商用条款与营收上限**；Suno 付费仍须正式 Download，免费期旧歌追溯不自动转商用 |
+| 本地音频及下载 | Remiqora／ACE-Step 代码为 MIT，但混装的 **YuE2-3B 权重为 CC BY-NC 4.0（禁商用）**，Stable Audio 3 受年营收 `< $1M` 社区许可约束 |
+| 视频服务 | **OpenAI Sora 2 API 已于 2026-09-24 关停返回 404**；**Gemini API 三个 Veo 3.1 Preview ID 已于 2026-10-22 停服转 `gemini-omni-1.2-flash`**（Vertex AI 仍保留 `001` GA）；**Kling 4.0** 国际会员与 API 商用权分开计 |
+| 本地视频 | `Wan2.2-TI2V-5B` 等指定权重可评估本地商用；LTX-2.5 社区许可含合并年营收（`US$10M` 门槛）、依赖与披露约束；务必离线归档合法母版 |
 
 入口摘要见 [WP1](../../docs/research/2026-10-14-game-wp1-licensing.md)。
 
@@ -419,7 +419,7 @@ MatLat 免费权重为非商业许可，不作商用默认；Unity 原生包与 
 
 **何时不用：** 权限或渠道未清时不用；美术不符合授权与一致性验收时，改用重生成、程序处理或现成资源。
 
-- **Steam**：Content Survey 重点是随游戏交付、玩家消费的 AI 内容，区分预生成与运行时生成；后者还须说明防非法内容措施；普通效率工具不是重点。
+- **Steam（2026-01-16 披露表改版明确豁免 AI 编程助手）**：Valve 于 2026 年 1 月重写 AI 披露问卷后，明确**仅要求披露随游戏发布、由玩家实际消费（看到或听到）的 AI 生成内容**（美术、音频、叙事文本、本地化等，继续区分预生成与带安全护栏的运行时实时生成），**使用 Claude Code、Codex、Grok Build（原 Cursor）、GitHub Copilot 等编码助手编写游戏代码被明确列为开发效率工具豁免项，无需勾选 AI 内容披露**（[2026 规则详解](https://www.strayspark.studio/blog/steam-ai-disclosure-rules-2026-indie-developer-guide)）。
 - **Unity Asset Store**：AI 内容说明适用于资产销售提交，不是所有 Unity 游戏的统一条款
 - **Fab**：Standard License 允许商业整合、禁止独立再分发；购买时核完整 EULA 与商品许可
 - **Godot**：引擎贡献与 Asset Store 按各自渠道规则判断
@@ -429,7 +429,7 @@ MatLat 免费权重为非商业许可，不作商用默认；Unity 原生包与 
 | 事实 | 来源 |
 |---|---|
 | GDC 2026：36% 的受访从业者在工作中用生成式 AI；**52% 认为它对行业有害**，视觉／技术美术 64%、设计与叙事 63%、程序开发 59% 组内负面较高 | [GDC 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/) |
-| Steam：到 2026 年中的新发行游戏约 1/3 带 AI 披露；同发行月份比较，披露组达 ≥100 评测比例约为未披露组的 55%。失败组更常提 AI 美术，成功组更常提配音和本地化；**仅关联，不作因果** | [Sulka Haro 普查](https://fragwyz.substack.com/p/three-years-of-ai-on-steam) |
+| Steam：截至 2026-11-02，2026 年 Steam 新发游戏的 AI 披露率已升至 **40.1%**（2024 年为 13.2%，2026 年 10 月单月近半数新游披露）；早期普查中披露组达 ≥100 评测比例约为未披露组的 55%，失败组更集中于粗糙直出 AI 美术，成功组多用于配音与本地化（**仅关联，不作因果**） | [2026-11 统计](https://digg.com/entertainment/qm7i1ox2) · [Sulka Haro 普查](https://fragwyz.substack.com/p/three-years-of-ai-on-steam) |
 | 2025-12《光与影：33号远征队》因开发使用生成式AI 被撤销 Indie Game Awards 年度游戏与首作奖；Sandfall 澄清占位贴图在发售后五天内移除，而非发售前 | [开发方澄清](https://elpais.com/cultura/2025-06-28/la-revolucion-creativa-low-cost-cuando-la-tecnologia-pone-el-arte-al-alcance-de-todos.html)；[撤奖声明](https://www.gamesradar.com/games/rpg/clair-obscur-expedition-33s-controversial-goty-wins-at-the-indie-game-awards-retracted-after-the-rpgs-use-of-generative-ai/) |
 | Godot 2026-06-30 收紧贡献政策；有限辅助与实质生成分开，Asset Store 另有规则 | [Godot 官方贡献政策](https://contributing.godotengine.org/en/latest/development/contribution_rules.html#ai-assisted-contributions)、[核查记录](../../docs/research/2026-10-13-godot-contribution-policy.md) |
 

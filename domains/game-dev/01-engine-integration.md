@@ -221,6 +221,27 @@ Agent 可复用其中的固定 Git 取源与 hash 检查；导入候选只处理
 
 **本节来源与范围**：[WP9 §12](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#12-批量写入与消费新资产分两段) · [§3.4](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#34-unitygltf材质映射设置正确不代表冷导入结果正确) · [§3.5](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#35-fbx保留旧-clip-设置不代表发现新增动作) · [§3.6](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#36-spine先保用户材质再查导入器清理责任) · [§3.2/4.2](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#32-prefab-的官方-api-也不是任意重建无损) · [§4.3](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#43-修复链与反例不能抹平到最新版已好) · [§13](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#13-整组赛道二改共享源变了哪些消费者必须一起验)（2026-10-08~20）。
 
+### 5.4 四大引擎／DCC 命令行无头验证与“退出码假绿”防呆
+
+**让 Agent 在后台跑引擎或 DCC 批处理验收时，绝不能只看进程 `exit code == 0`——Godot 与 Blender 默认遇到脚本异常仍可能返回 `0`！** 将下面四条带严格失败退出的命令写入项目的 `AGENTS.md` 或验证脚本：
+
+```bash
+# 1. Unity 6（Unity CLI 1.0 / -batchmode）：跑完 EditMode 测试后必须同时校验 XML 报告非空且 failed==0
+unity test --project "$PROJECT_DIR" --platform EditMode --results "$PROJECT_DIR/Logs/editmode-results.xml"
+
+# 2. Unreal 5.8（无头自动化测试 + DataValidation 资产契约批检）
+UnrealEditor-Cmd "$UPROJECT" -NullRHI -Unattended -NOP4 -NoSplash \
+  -ExecCmds="Automation RunTests Project.; Quit" \
+  -TestExit="Automation Test Queue Empty" \
+  -ReportExportPath="$PROJECT_DIR/Saved/Automation"
+
+# 3. Godot 4.7.2（关键防坑：普通 --headless 遇 SCRIPT ERROR 默认仍可能 exit 0！必须跑在显式 SceneTree 测试器内调用 quit(1)，或先用 --check-only 检语法）
+godot --headless --path "$PROJECT_DIR" --script res://tests/test_runner.gd
+
+# 4. Blender 4.5 / 5.1（关键防坑：必须加 --python-exit-code 1，否则 Python 脚本抛异常时 Blender 默认仍返回退出码 0！）
+blender --background --factory-startup --python-exit-code 1 --python tools/process_glb.py -- "$INPUT_GLB"
+```
+
 ## 6. Unity 内生成器：少量原型资产的候选入口
 
 **🧪 已有 Unity 项目只缺少量占位图标或环境音时，对照原生生成器；正式批量生产先沿用已清权的资产管线。** 原生 Object Picker 可生成并赋到当前字段，Promote 可替换当前资产，`UnityAI` 标签帮助找回生成内容；价值假设是减少衔接步骤。生成器补核的固定条件见本节末来源。

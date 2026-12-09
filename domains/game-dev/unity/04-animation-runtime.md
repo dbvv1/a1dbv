@@ -13,7 +13,7 @@
 | 少量角色、动作集合稳定，现有 Animator 可维护 | ✅ 保 Animator；Base locomotion＋全身动作，确需边走边攻击才加 UpperBody 层 | 状态图已因武器／姿态组合膨胀，程序频繁动态换动作时，比较下一项 |
 | 程序主导组合动作、逐过渡调时长与事件，愿意引入付费依赖 | 🧪 Animancer 8.4；先从 Basic Character、Directional Mixers、Layers 和 Weapons 样例接一名角色 | 它是动画控制／创作工具，不赠送步态、碰撞或运动匹配；简单门和道具无需迁移 |
 | 近景角色持续起停、急转与复杂步态，已有足够动作覆盖 | 👀 Unity 的 JLPM22 MotionMatching；先在它的 Examples 验原动作库，再接自己的轨迹 | 少数循环动作、频繁改变体型／风格或要求即刻转向的俯视玩法，不宜先承担数据库生产与搜索调校 |
-| Unreal 新项目需要近景全身移动 | 🧪 Game Animation Sample／Pose Search，保原运动控制器与动作选择职责 | 不为样例迁移一个稳定项目；新版本样例依赖和 Mover 成熟度必须随选定引擎核对 |
+| Unreal 新项目需要近景全身移动 | 🧪 Game Animation Sample／Pose Search（5.8 已将 `Chooser` 与多 `Pose Search Database` 合一，详见 [UE 04 动画与运动](../unreal/04-animation-and-locomotion.md)） | 不为样例迁移一个稳定项目；新版本样例依赖和 Mover 成熟度必须随选定引擎核对 |
 
 **Animancer 值得试的是创作周转，不是“换了就更自然”。** 一个 2026 年开发者展示的攀爬使用普通状态机＋分层，没有用 Motion Matching；作者仍要逐动作处理物理胶囊与水平、竖直、旋转根运动的关系。其经验支持先调动作合同，再选更好调的播放器。相反，Motion Matching 的优势在于从覆盖充分的数据库中选合适姿态，缺少后退、急停或负重动作时，搜索不会创造它们。
 

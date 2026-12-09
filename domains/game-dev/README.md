@@ -154,7 +154,7 @@
 | [**09 Web 渲染与资产解耦**](09-web-rendering-and-pipelines.md) | 2026 主流 Web 3D 渲染方案横评（Three WebGPU/TSL、Babylon 9、PlayCanvas、Fable 5.2 实作机制）、glTF 资产解耦与防发灰校准 |
 | [游戏制作 Skill](templates/.claude/skills/) | 可放进自己项目的做法：[画面与手感质量单元](templates/.claude/skills/game-quality-pass/SKILL.md)（固定机位、目标效果图、整场景改、非作者判定）、[成套内容制作](templates/.claude/skills/game-content-production/SKILL.md)、[从案例需求做核心模块](templates/.claude/skills/game-module-from-case/SKILL.md)、[AI 做游戏实例](templates/.claude/skills/ai-made-games-scout/SKILL.md) |
 | [unity/](unity/README.md) | Unity：**引擎基础知识**（每节附 AI 要点）、Unity CLI 和官方插件、大型项目的编译和测试闭环、配置模板；[动画运行时](unity/04-animation-runtime.md)、[内容作者工具](unity/05-content-authoring-tools.md)、[物理道具与机关](unity/06-physics-interaction.md)、[场景光照](unity/07-scene-rendering-and-lighting.md) |
-| [unreal/](unreal/README.md) | Unreal：**引擎基础知识**（每节附 AI 要点）、UE 5.8 官方 MCP 和 Epic 插件、Live Coding 与 UBT、自动化测试、配置模板 |
+| [unreal/](unreal/README.md) | Unreal：**引擎基础知识**（每节附 AI 要点）、UE 5.8 官方 MCP 和 Epic 插件、Live Coding 与 UBT、自动化测试、配置模板；[角色动画与 Mover](unreal/04-animation-and-locomotion.md)、[内容工具与 PCG 5.8](unreal/05-pcg-and-content-authoring.md)、[Chaos 物理道具与机关](unreal/06-chaos-physics-and-interaction.md)、[Lumen 与 MegaLights 光照](unreal/07-lumen-megalights-and-lighting.md) |
 
 ## 5. 历史盘点与当前推进
 

@@ -16,7 +16,7 @@
 | 查看物品、手持装饰，不承诺推挡世界 | ✅ 可用显式的非物理展示／持有模式 | 不把此模式称为“有碰撞的重量搬运”；交还世界时仍找合法放置位置 |
 | 已有 XR Interaction Toolkit | ✅ 直接用官方 Grab／Physics Interactables 站点与项目兼容版本 | 三种运动模式有不同接触承诺；高级 TransformJoint 含瞬移策略，见 §3 |
 | 普通屏幕想先试现成资产 | 👀 Grab It 2.0.0：距离约束、旋转、投掷、质量曲线与铰链处理的候选 | 官方商店显示 2025-04-25、Input System、Standard EULA／Extension Asset；未试用 |
-| 已有 Unreal 项目 | ✅ Physics Handle 搬物＋Physics Constraint 做门／轨道 | 沿原 Actor、输入与物理资产，不移植 Unity 关节脚本 |
+| 已有 Unreal 项目 | ✅ Physics Handle 搬物＋Physics Constraint 做门／轨道（详见 [UE 06 Chaos 物理交互](../unreal/06-chaos-physics-and-interaction.md)） | 沿原 Actor、输入与物理资产，不移植 Unity 关节脚本 |
 | 只找到几行 Lerp／MovePosition 拾取教程 | 👀 用于理解输入与对象分工 | 没有受阻、质量、释放和机关验证时，不作为完整物理底座 |
 
 依据与核实（2026-10-26）：[R.E.P.O. 官方玩法](https://store.steampowered.com/app/3241660/REPO/)、[Unity 官方 XRI 样例](https://github.com/Unity-Technologies/XR-Interaction-Toolkit-Examples/tree/881f7e197c7b0958621ebd1a05f249bbe254d36f)、[Grab It 官方页](https://assetstore.unity.com/packages/tools/physics/grab-it-105735)、[UE Physics Components](https://dev.epicgames.com/documentation/en-us/unreal-engine/physics-components-in-unreal-engine)。推荐取代“看到一个平滑跟随脚本就用于所有交互”；最高水平与实际维护成本排名未知。

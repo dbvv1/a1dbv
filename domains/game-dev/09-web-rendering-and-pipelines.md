@@ -80,3 +80,58 @@ flowchart LR
 5. **1P 视图臂材质槽显式拆分、逐像素重心 UV 烘焙与建筑体净空退让**：由全身网格裁切生成的第一人称手臂若保留单一共享材质槽，整副手套会被误染成外套灰蓝色且产生错乱高光；编译期应显式拆分为双材质槽（例如 `[VP_ParkaSleeve, VP_TacticalGloves]`），移除强加的指关节硬块贴片盒体，并将袖口橙色反光带由逐三角面二值着色改为**逐像素重心坐标 UV 栅格化**以消除近距锯齿。同步地，户外地貌巨岩与随机散点碰撞体必须把避难舱、机房掩体等建筑占地列入显式排除区间，防止岩石模型与隐形碰撞盒切入室内堵死通行。
 
 **已用在哪里**：[《雪线回波》第 11 批](../../docs/collaboration/demo-trial-20261117.md#eleventh-batch-webgpu-remake)把管线和绑定角色接进独立可玩副本，静帧盲评两胜两平，却没检出用户实玩指出的错误握姿、随俯仰移动的反射截断和卡顿。[第 12 批](../../docs/collaboration/demo-trial-20261117.md#twelfth-batch-aaa-gates)加入俯仰扫线、不同姿态的握持和脚底检查，并覆盖后段战区的效果预热。复测记录显示俯仰扫线过关，关截图跑到第 3 阶段的稳态战斗未记录到超过 50 ms 的长帧。不能把这些结果归给单一手段，也还未验证第 4 阶段撤离结算、真人操控或其他硬件，不据此替换原默认。
+
+<a id="three-r187-webgpu-template"></a>
+
+## 8. Three.js `r187+` WebGPU + TSL 生产起手样板与高频模型幻觉防呆
+
+**大模型最常在 Three.js WebGPU 项目里写出过时甚至直接报错的四类旧 API：**
+- **后处理容器改名（`r183+`）**：旧 `EffectComposer`（GLSL Pass 链）无法在 `WebGPURenderer` 运行；`r183` 起节点式后处理正式类名为 **`THREE.RenderPipeline`**（旧名 `PostProcessing` 仅留弃用警告）。
+- **链式调用移除（`#29187` Tree-shaking 改造）**：禁止再写 `scenePassColor.fxaa()`，现统一改为从 `three/addons/tsl/display/` 按需导入纯函数 **`fxaa(outputNode)`、`bloom(colorNode)`**；`viewportTopLeft` 已更名为 `viewportUV`（翻转用 `viewportUV.flipY()`）。
+- **计时器换代**：`THREE.Clock` 已标记弃用，新循环统一改用 **`THREE.Timer`**（每帧 `timer.update(timestamp)` 后读 `timer.getDelta()`）。
+- **资产解码器漏挂**：导出带 `EXT_meshopt_compression` 与 `KTX2` 的 GLB 后，必须在首次 `loader.loadAsync` 前完成 `await renderer.init()` 与 `ktx2Loader.detectSupport(renderer)`。
+
+可直接放进项目 `AGENTS.md` 或渲染入口对齐契约的 `three@0.187.0` 最小生产骨架：
+
+```js
+import * as THREE from 'three/webgpu';
+import { pass } from 'three/tsl';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+export async function createWebGpuStage(canvas, scene, camera) {
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.PBRNeutralToneMapping; // 还原固有色，防盲开 AgX 暗部抬灰
+  renderer.toneMappingExposure = 1.0;
+  await renderer.init();
+
+  // 1. 引擎无关 GLB 解耦加载链（Meshopt + KTX2 GPU 压缩纹理）
+  const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer);
+  const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+
+  // 2. r183+ / r187 节点图后处理管线（保持默认 <=4 个 RGBA16Float 附件预算）
+  const pipeline = new THREE.RenderPipeline(renderer);
+  const scenePass = pass(scene, camera);
+  const sceneColor = scenePass.getTextureNode('output');
+  const bloomPass = bloom(sceneColor, 0.25, 0.4, 0.85);
+  pipeline.outputNode = fxaa(sceneColor.add(bloomPass));
+
+  // 3. 用 THREE.Timer 替代已弃用的 THREE.Clock
+  const timer = new THREE.Timer();
+  renderer.setAnimationLoop((timestamp) => {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 0.05);
+    scene.userData.onTick?.(dt);
+    pipeline.render();
+  });
+
+  return { renderer, pipeline, gltfLoader, timer };
+}
+```
+
+**依据**：[Three.js 官方 Migration Guide（2026-12-04 更新）](https://github.com/mrdoob/three.js/wiki/Migration-Guide)、[Three.js WebGPU Post-Processing `RenderPipeline` 指南](https://threejsresources.com/webgpu/post-processing)、[Khronos PBR Neutral 规范](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)；核实截至 2026-12-08。
