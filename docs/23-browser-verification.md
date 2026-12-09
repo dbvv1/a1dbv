@@ -1,13 +1,13 @@
 # 23 · 前端与浏览器验证：从可见到可用
 
-> 适用：Agent 实现 Web 页面、修交互 bug、生成端到端测试。
-> 评级：✅ 采用真实用户路径和多层证据；🧪 试用浏览器 Agent 探索，稳定流程沉淀为回归测试（详见[研究记录](research/2026-10-10-audit.md)）。
+> 适用：Agent 实现 Web 页面、修交互 bug、验证 Canvas／WebGL2 应用、生成端到端测试。
+> 评级：✅ 采用真实用户路径、四阶段时序断言与多层运行态证据；🧪 试用浏览器 MCP 交互探索与深层性能排障，稳定流程一律沉淀为原生 Playwright CLI 回归脚本（详见[研究记录](research/2026-10-10-audit.md)）。
 
 ## 30 秒结论
 
-✅ **沿用户实际失败的入口和阶段验收，优先复用项目现有 Playwright／trace。** 首屏短暂出错，就查脚本前、数据前、加载成功和错误恢复，不只看最终截图。Agent 准备复现、断言与修后证据；人确认内容、交互和恢复是否符合需求。⛔ 部署成功不能覆盖同版本未解释的 Test 失败；只有补足目标行为和相关检查，才接收修复。
+✅ **沿用户实际失败的入口和阶段验收，优先复用项目现有 Playwright CLI 测试代码／trace。** 首屏短暂出错或异步加载状态交错时，必须依次核验**脚本水合前（Pre-hydration）→ 慢网骨架态 → 交互终态 → 断网／报错恢复态**，同时挂接 `pageerror`、`console.error` 与 HTTP 4xx／5xx 拦截器，不只看最终一张静态截图。Agent 准备复现、多阶段断言与修后证据；人确认内容、交互手感和恢复是否符合需求。⛔ 部署成功不能覆盖同版本未解释的 Test 失败；Canvas／WebGL2 页面元素存在也不等于画面已正确着色；只有补足目标行为和相关检查，才接收修复。
 
-**依据**： 按失败入口与阶段验收、复用现有 Playwright／trace、部署成功不覆盖同版本失败；核实 2026-10-21。
+**依据**： 按失败入口与四阶段验收、复用现有 Playwright／trace、部署成功不覆盖同版本失败；核实 2026-12-08。
 
 <a id="当前最高水平真实失败会话还是现有阶段回归"></a>
 
@@ -19,7 +19,7 @@
 
 ## 1. 为什么编译通过仍然不够
 
-**按[产品承诺选证据](decisions/verification.md#按产品承诺选证据)，不要把构建、截图或 HTTP 200 当交付。** 截图不证明点击后的保存，HTTP 200 也可能携带业务错误；跨租户权限和完整无障碍须按各自承诺另验。
+**按[产品承诺选证据](decisions/verification.md#按产品承诺选证据)，不要把构建、截图或 HTTP 200 当交付。** 截图不证明点击后的保存，HTTP 200 也可能携带业务错误，`<canvas>` 节点挂载成功也可能因 Shader 编译失败或纹理未就绪而渲染全黑帧；跨租户权限和完整无障碍须按各自承诺另验。
 
 **实际案例：先确认检查覆盖的是哪个使用状态。** Ra & Apep 承诺无 JavaScript 可阅读，但旧版重启按钮依赖脚本。对端记录的本地前后对照显示：原有 12 项自检只覆盖滚动计算，旧版启用 JS 时全过，禁用 JS 时重启仍无效；换成原生锚点后，无 JS 场景恢复。动画、静态场景也复测通过。检查不必无限增加，应针对产品承诺选择状态；此处无需新工作流，关键是识别脚本依赖与原生功能。详见[固定版本和六场景记录](research/2026-10-12-codex-delivery-cases.md)。
 
@@ -27,16 +27,17 @@
 
 ## 2. MCP、CLI 与测试代码各做什么
 
-**先按缺失的观察选工具，默认复用项目现有 Playwright 配置与测试代码。** 截至 2026 年 12 月，四类主流浏览器接入路径的职责边界如下：
+**先按“一次性探索／深层排障／可重复回归”严分三者职责，默认把确定性验收写回项目原生 Playwright CLI 脚本。** 很多团队把 `@playwright/mcp`、`chrome-devtools-mcp` 和 `npx playwright test` 混用，导致每次回归都在烧多轮模型 token 或撞上宿主自动审批拦截。截至 2026 年 12 月，各路径的精确分工如下：
 
-| 工具路径 | 最新版本（2026-12 核实） | 最擅长解决什么 | 关键边界 |
+| 工具路径 | 基线版本（2026-12 核实） | 核心职责与最佳介入时机 | 成本、权限与工程边界（何时不该用它） |
 |---|---|---|---|
-| **[`@playwright/mcp`](https://github.com/microsoft/playwright-mcp)** | `v0.0.86`（`40.6k` stars） | 跨浏览器（Chromium／Firefox／WebKit）无障碍树快照驱动与可重复回归 | 仅对可信提示开启 `browser_run_code_unsafe`；高频固定测试优先直接跑 Playwright CLI 脚本 |
-| **[`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp)** | `v1.15.0`（12-02，`60.9k` stars） | Chrome 性能 trace（LCP／CLS）、网络请求载荷、实时会话 `autoConnect` 与内存堆快照排障 | 仅限 Chrome，定位慢页面与运行态错误强于跨端回归 |
-| **[`browser-use`](https://github.com/browser-use/browser-use) / [`stagehand`](https://www.npmjs.com/package/@browserbasehq/stagehand)** | `1.0.11`（`122.8k` stars）/ `4.5.0` | 开放页面探索与自然语言多步操作编排 | 适合探索未知流；核心业务路径跑通后仍应沉淀为确定性 Playwright 断言 |
-| **宿主内置浏览器（Claude in Chrome / Devin Browser tab）** | 随客户端更新 | 直接复用日常已登录态、Cookie 或框选 DOM 元素交 Agent 修改 | 依赖人工会话状态，不能替代 CI 干净环境下的可重复验收 |
+| **原生 Playwright CLI 测试脚本**（`npx playwright test`） | `1.58+` / `1.62.0` | **确定性门禁与多阶段回归主干**：精确控制 `page.route` 时序闸门、水合前断言、故障注入、Canvas 像素探针与 CI 无人值守放行 | **首选验收落点**：零每步 LLM 往返开销、毫秒级并发、产生可复查 `.zip` trace；不适合在完全未知 DOM 上盲猜定位器 |
+| **[`@playwright/mcp`](https://github.com/microsoft/playwright-mcp)** | `v0.0.86`（`40.6k` stars） | **交互式未知页面探索与定位器探路**：Agent 首次进入陌生页面读无障碍树（accessibility snapshot）、手工点通一次业务流并提炼稳定 role／locator | 仅对可信环境考虑 `browser_run_code_unsafe`；**跑通一次后应立即转写为 CLI `.spec.ts`**，不拿 MCP 对话循环充当日常回归套件 |
+| **[`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp)** | `v1.15.0`（`60.9k` stars） | **Chrome 运行态深层诊断**：采集性能火焰图（LCP／CLS／长任务归因）、检查原始网络载荷、实时 `autoConnect` 排障与 `--memoryDebugging` 堆快照持有链分析 | 仅支持 Chromium 内核；职责是**查清为什么慢或内存为何泄漏**，修好后仍用 Playwright CLI 锁死性能／错误阈值 |
+| **[`browser-use`](https://github.com/browser-use/browser-use) / [`stagehand`](https://www.npmjs.com/package/@browserbasehq/stagehand)** | `1.0.11` / `4.5.0` | 跨第三方动态站点的开放式自然语言操作编排 | 自身含模型推理不确定性，适合业务自动化探索，不适合作为被测前端仓库的零误报质量门禁 |
+| **宿主内置浏览器（Claude in Chrome / OpenCode Desktop Browser）** | 随客户端更新 | 直接复用开发者已登录态、手工框选局部 DOM 交 Agent 微调样式 | 强依赖个人本地 profile 与缓存，无法在干净 CI 容器复现，绝不能替代 `--isolated` 回归 |
 
-**最小可复制 `.mcp.json` 接入配置（按需二选一，用完即收，不同时挂载多套浏览器守护进程）：**
+**最小可复制 `.mcp.json` 接入配置（仅在探索或性能诊断会话按需启用其一，用完即收）：**
 
 ```json
 {
@@ -53,16 +54,19 @@
 }
 ```
 
-> **自动化权限注意（Claude Code `v2.1.340+`）**：在 `auto` 模式下，一旦安全分类器判定某次浏览器／模拟器 MCP 动作（如 Playwright 点击外部或敏感按钮）存疑，**即使 `settings.json` 已配 `allow` 也会直接阻断**；CI 与确定性回归优先直接运行仓库内 `npx playwright test` 脚本，仅把交互诊断留给 MCP。
+> **自动化权限注意（Claude Code `v2.1.340+`）**：在 `auto` 模式下，一旦安全分类器判定某次浏览器／模拟器 MCP 动作（如 Playwright 点击外部或敏感按钮）存疑，**即使 `settings.json` 已配 `allow` 也会直接阻断退出**；CI 与确定性回归优先直接运行仓库内 `npx playwright test` 脚本，仅把交互探路与火焰图诊断留给 MCP。
 
 ```mermaid
 flowchart TD
-  Change["前端代码或交互修改完成"] --> Build["1. 类型与构建通过（仅证明语法，不代表页面可用）"]
-  Build --> Sem["2. 真实输入与 DOM / 无障碍状态断言（Playwright / Story play）"]
-  Sem -->|"涉及布局、遮挡、首屏闪错或过渡"| Vis["3. 目标视口截图与 Trace 时间线（区分脚本前 / 数据前 / 恢复态）"]
-  Sem -->|"涉及卡顿、LCP/CLS 或内存驻留"| Perf["3b. Chrome DevTools MCP 采集 Trace 或离线 --memoryDebugging 堆快照"]
-  Vis --> Done["4. 沉淀可重跑回归断言，人审真实可读性与手感"]
-  Perf --> Done
+  Change["前端代码 / WebGL2 交互修改完成"] --> Build["1. 类型与构建通过 (仅证明语法，不代表页面可用)"]
+  Build --> KnowDOM{"目标页面结构与失败复现步骤是否已知？"}
+  KnowDOM -->|"未知页面：需先探路"| ExploreMCP["用 @playwright/mcp (--isolated) 读无障碍树走通一次路径"]
+  ExploreMCP --> WriteSpec["提炼稳定 role / testId，固化为原生 Playwright .spec.ts"]
+  KnowDOM -->|"已知：直接写或跑回归"| WriteSpec
+  WriteSpec --> MultiStage["2. 原生 Playwright CLI 跑四阶段断言 + 错误监听器 + Canvas/长任务探针"]
+  MultiStage -->|"报卡顿 / 内存驻留 / 复杂网络异常"| DevToolsMCP["3. 按需挂载 chrome-devtools-mcp 抓 Trace 或离线堆快照持有链"]
+  DevToolsMCP --> WriteSpec
+  MultiStage -->|"同 SHA 全阶段通过"| Done["4. 归档 Trace 与回执，人工复核真实可读性与交互手感"]
 ```
 
 **浏览器是运行环境；DOM／可访问性树、截图、动作与事件时间线提供不同证据。** 按验收缺口选择对应通道：
@@ -70,8 +74,8 @@ flowchart TD
 | 需要判断的问题 | 最小反馈与实施选择 | 何时已有测试足够；仍缺什么 |
 |---|---|---|
 | 选中、禁用、保存结果是否正确 | 用现有浏览器输入/点击路径，读 DOM/可访问性状态，并断言保存后的业务结果 | 已稳定触发并验证相关结果时，不必为该语义判断增加截图循环；不能据此宣布布局或整体 UI 质量通过 |
-| 间距、裁切、遮挡、素材或画布是否符合要求 | 查看当前构建在目标视口、目标状态的截图；指定需修正的区域，并保留功能断言 | 已有视觉基线能覆盖并判定该要求时，复用它；结构树不能替代视觉验收，截图不能证明保存与后续交互 |
-| 加载时点击无效、输入被重置或状态先后不对 | 保留真实输入发生时刻、动作前后状态及相关请求/事件顺序，先读已有 trace，必要时加定向日志 | 原测试能触发时序并验证结果时，复用测试；最终截图或最终 DOM 都可能漏掉中途丢失的输入 |
+| 间距、裁切、遮挡、素材或画布是否符合要求 | 查看当前构建在目标视口、目标状态的截图或帧像素统计；指定需修正的区域，并保留功能断言 | 已有视觉基线能覆盖并判定该要求时，复用它；结构树不能替代视觉验收，截图不能证明保存与后续交互 |
+| 加载时点击无效、输入被重置或状态先后不对 | 保留真实输入发生时刻、动作前后状态及相关请求/事件顺序，用 `page.route` 受控延迟锁住水合前与慢网阶段 | 原测试能触发时序并验证结果时，复用测试；最终截图或最终 DOM 都可能漏掉中途丢失的输入 |
 | 路径能完成，但用户找不到入口、误解结果或觉得难用 | 请代表用户完成具体任务，观察选择、误解和恢复，再把明确要求补进验收 | 自动检查继续覆盖客观要求；视觉相似度或模型评分不能独自替用户接受体验 |
 
 **✅ 改表单、弹窗或展开菜单时，复用现有语义与键盘回归；需要补查标签、对比度等自动可检问题，再把 axe 接入已有浏览器测试。** 扫描前实际触发并等到待验状态，首页初态扫描不覆盖未激活或未渲染的菜单、弹窗等内容。已有违规暂不能修时，可记录“规则＋目标元素”的窄基线，避免为一处问题排除整个容器；按既定验收级别关闭不适用规则仍合理。role 定位成功和零违规都不能代替焦点、键盘及辅助技术实际使用检查。详见[固定官方机制与 GOV.UK 采用](research/2026-10-12-development-conditions.md#无障碍反馈扫描当前状态与保留必要检查)。
@@ -84,7 +88,7 @@ flowchart TD
 
 不熟悉的页面可先探索真实结构和路径，稳定后写回现有测试。测试应通过浏览器输入接口执行点击、键盘等用户动作；直接用页面脚本设置组件状态或调用内部保存函数，只能辅助准备或诊断，不能代替该用户路径验收。不需要同时安装三套工具；优先复用项目 Playwright 配置、浏览器依赖与认证夹具，大量重复操作再比较 CLI/脚本的成本与日志完整性。
 
-**依据**： Playwright MCP README 的 accessibility snapshot 与 CLI／Skills 建议； 按验收缺口选择反馈； GOV.UK 无障碍扫描采用； 截图稳定化行为； 原生下拉菜单截图边界； Design2Code-HARD 自修订比较； 探索后写回测试、复用现有配置；核实 2026-10-21。
+**依据**： [Playwright MCP 仓库](https://github.com/microsoft/playwright-mcp)、[Chrome DevTools MCP 仓库](https://github.com/ChromeDevTools/chrome-devtools-mcp)、[OpenCode v2.4 内置桌面浏览器](https://opencode.ai/changelog/v2.4.0)； GOV.UK 无障碍扫描采用； 截图稳定化行为； 原生下拉菜单截图边界； Design2Code-HARD 自修订比较；核实 2026-12-08。
 
 ### 先让真实组件接住续改，再验完整应用
 
@@ -146,6 +150,155 @@ Maka 侧聊模型选择的独审发现两个问题：无效模型同时禁用了
 **接收与撤回**：修后仍从原入口进入，阶段断言和恢复路径通过才接收对应范围；等待更久才绿、原触发条件被删除，或恢复出口丢失，就撤回“已修好”并恢复原检查。上述公开测试使用模拟 Gist 响应，390 宽也不是移动设备实测；真实服务和目标设备依产品承诺另验，详见[来源与范围](research/2026-10-13-browser-healing-outcomes.md#p56真实失败阶段与同版本验收)。
 
 **依据**： Simon 的固定修订与新增 Playwright 测试； 四项阶段检查； 公开测试使用模拟 Gist 响应，390 宽不是移动设备实测；核实 2026-10-21。
+
+### Playwright 多阶段端到端与 Canvas／WebGL2 帧探针完整模板（TypeScript）
+
+**✅ 把“全局错误捕获 + 四阶段时序闸门 + Canvas／WebGL2 非黑屏非纯色像素探针 + `PerformanceObserver` 长任务断言”收进同一套可复制 TypeScript 测试模板。** 下方代码可直接放入 `tests/e2e/multistage-verify.spec.ts`：用受控 Promise 闸门精准停在**脚本水合前**与**慢网骨架态**，防止靠 `waitForTimeout` 碰运气；对 Web3D／Canvas 视图在下一渲染帧直接采样像素亮度方差与 WebGL 上下文健康度，彻底拦截“DOM 绿灯但画布全黑／纯色卡死”。
+
+```typescript
+import { test, expect, type Page, type Route } from '@playwright/test';
+
+function createGate() {
+  let release!: () => void;
+  const promise = new Promise<void>((resolve) => { release = resolve; });
+  return { promise, release };
+}
+
+function attachRuntimeGuards(page: Page, allowExpected503Paths: Set<string>) {
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  const failedRequests: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.stack ?? err.message));
+  page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+  page.on('response', (res) => {
+    const url = new URL(res.url());
+    if (res.status() >= 400 && !allowExpected503Paths.has(url.pathname)) {
+      failedRequests.push(`${res.status()} ${res.request().method()} ${url.pathname}`);
+    }
+  });
+  return {
+    assertClean() {
+      expect(pageErrors, 'Uncaught pageerror exceptions').toEqual([]);
+      expect(consoleErrors, 'Unexpected console.error logs').toEqual([]);
+      expect(failedRequests, 'Unexpected HTTP 4xx/5xx responses').toEqual([]);
+    },
+  };
+}
+
+test('四阶段生命周期 + Canvas/WebGL2 非纯色帧探针 + 长任务预算验收', async ({ page }) => {
+  const expectedFaultPaths = new Set<string>();
+  const guards = attachRuntimeGuards(page, expectedFaultPaths);
+
+  await page.addInitScript(() => {
+    (window as unknown as { __longTasksMs: number[] }).__longTasksMs = [];
+    if ('PerformanceObserver' in window) {
+      const obs = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          (window as unknown as { __longTasksMs: number[] }).__longTasksMs.push(entry.duration);
+        }
+      });
+      try { obs.observe({ entryTypes: ['longtask'] }); } catch { /* ignore unsupported headless mode */ }
+    }
+  });
+
+  const scriptGate = createGate();
+  const dataGate = createGate();
+  await page.route('**/assets/app-bundle*.js', async (route: Route) => {
+    await scriptGate.promise;
+    await route.continue();
+  });
+  await page.route('**/api/scene-config', async (route: Route) => {
+    await dataGate.promise;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"sceneTitle":"Orbital Dock","ready":true}' });
+  });
+
+  // 阶段 1：脚本水合前（Pre-hydration）——不闪错误横幅，交互提交按钮不可过早启用吞点击
+  await page.goto('/viewer?scene=orbital', { waitUntil: 'commit' });
+  await expect(page.locator('[data-testid="fatal-error-banner"]')).toBeHidden();
+  await expect(page.getByRole('button', { name: '保存视口标注' })).toBeDisabled();
+
+  // 阶段 2：慢网骨架态（Slow-network skeleton）——放行脚本、卡住业务数据
+  scriptGate.release();
+  const skeleton = page.locator('[data-testid="scene-skeleton"]');
+  await expect(skeleton).toBeVisible();
+  await expect(page.getByRole('button', { name: '保存视口标注' })).toBeDisabled();
+
+  // 阶段 3：交互终态 + Canvas/WebGL2 帧像素非黑屏/非纯色与长任务探针
+  dataGate.release();
+  await expect(skeleton).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Orbital Dock' })).toBeVisible();
+
+  const canvasHealth = await page.evaluate(async () => {
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const canvas = document.querySelector('canvas');
+    if (!canvas || canvas.width === 0 || canvas.height === 0) {
+      return { ok: false, reason: 'missing_or_zero_sized_canvas', maxLongTaskMs: 0 };
+    }
+    const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null;
+    const sampleW = Math.min(32, canvas.width);
+    const sampleH = Math.min(32, canvas.height);
+    let pixels: Uint8Array | Uint8ClampedArray;
+    if (gl) {
+      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) {
+        return { ok: false, reason: 'webgl_context_lost_or_gl_error', maxLongTaskMs: 0 };
+      }
+      pixels = new Uint8Array(sampleW * sampleH * 4);
+      gl.readPixels(0, 0, sampleW, sampleH, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    } else {
+      const ctx2d = canvas.getContext('2d');
+      if (!ctx2d) return { ok: false, reason: 'no_readable_context', maxLongTaskMs: 0 };
+      pixels = ctx2d.getImageData(0, 0, sampleW, sampleH).data;
+    }
+    let nonBlack = 0;
+    const luminances: number[] = [];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const lum = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      if (pixels[i + 3] > 0 && lum > 8) nonBlack += 1;
+      luminances.push(lum);
+    }
+    const mean = luminances.reduce((a, b) => a + b, 0) / Math.max(1, luminances.length);
+    const variance = luminances.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, luminances.length);
+    const tasks = (window as unknown as { __longTasksMs: number[] }).__longTasksMs ?? [];
+    return {
+      ok: nonBlack > 8 && variance > 12.0,
+      reason: `nonBlack=${nonBlack},variance=${variance.toFixed(2)}`,
+      maxLongTaskMs: tasks.length ? Math.max(...tasks) : 0,
+    };
+  });
+  expect(canvasHealth.ok, `Canvas frame probe failed: ${canvasHealth.reason}`).toBe(true);
+  expect(canvasHealth.maxLongTaskMs, 'Main-thread blocking LongTask exceeded 200ms').toBeLessThan(200);
+
+  // 阶段 4：断网/报错恢复态（HTTP 503 命中核验 -> 保留用户输入草稿 -> 重试成功）
+  let faultHits = 0;
+  let shouldFail = true;
+  expectedFaultPaths.add('/api/annotations');
+  await page.route('**/api/annotations', async (route: Route) => {
+    if (shouldFail) {
+      faultHits += 1;
+      await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"upstream_unavailable"}' });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"savedId":"ann-01"}' });
+  });
+
+  const noteInput = page.getByLabel('标注说明');
+  await noteInput.fill('主推进器法兰盘间隙正常');
+  await page.getByRole('button', { name: '保存视口标注' }).click();
+  expect(faultHits, '503 fault route must actually be hit (not bypassed by SW)').toBe(1);
+  await expect(page.getByRole('alert')).toContainText(/服务暂不可用|重试/);
+  await expect(noteInput).toHaveValue('主推进器法兰盘间隙正常');
+
+  shouldFail = false;
+  expectedFaultPaths.delete('/api/annotations');
+  await page.getByRole('button', { name: '重试保存' }).click();
+  await expect(page.getByRole('status')).toContainText('已保存');
+  guards.assertClean();
+});
+```
+
+> **WebGL2 `readPixels` 注意事项**：若产品渲染循环未开启 `preserveDrawingBuffer: true`，默认帧缓冲在合成提交后可能被浏览器清零；探针应在同一 `requestAnimationFrame` 渲染回调末尾采样，或仅在测试环境 URL 参数下开启 `preserveDrawingBuffer`，避免为测试常驻损耗移动端显存带宽。
+
+**依据**： [Playwright Hydration 官方指南](https://playwright.dev/docs/navigations#hydration)、[Simon Willison 多阶段测试提交 `822d40d`](https://github.com/simonw/tools/commit/822d40df85b67430f824a7aab6f2f474c04d5194)；本仓 TypeScript `tsc --noEmit` 严格模式语法与类型核验通过；核实 2026-12-08。
 
 ### 其他交互失败的分流
 
@@ -210,8 +363,8 @@ Playwright 官方 healer 允许修正断言与预期值，也允许在确信测�
 
 ## 8. 交付报告写到能复查
 
-**复用[交付回执字段](decisions/verification.md#怎样确认交付)，分开写浏览器可达、核心路径、视觉、测试和部署结果。** Simon 的 `822d40d` 上 Test #1862 退出 1、Pages #610 成功；公开摘要没显示失败用例。保留同一 SHA 的两份结果，再查失败日志和原路径；若失败与本次无关，给依据，不拿另一 SHA 的绿色补齐。
+**复用[交付回执字段](decisions/verification.md#怎样确认交付)，分开写浏览器可达、核心路径、视觉／帧探针、测试和部署结果。** Simon 的 `822d40d` 上 Test #1862 退出 1、Pages #610 成功；公开摘要没显示失败用例。保留同一 SHA 的两份结果，再查失败日志和原路径；若失败与本次无关，给依据，不拿另一 SHA 的绿色补齐。
 
-例如：“测试账号新增地址后刷新仍可见；缺必填字段被阻止；服务端 500 的恢复路径用 mock 验证；未测试真实支付或生产账号。”这比“页面看起来正常，全部完成”更能支持下一步决策。
+例如：“测试账号新增地址后刷新仍可见；水合前与慢网骨架态按钮均受控禁用；WebGL2 画布采样非黑屏且主线程长任务峰值 42ms；服务端 503 的恢复路径已确认命中并保留草稿重试成功；未测试真实支付或生产账号。”这比“页面看起来正常，全部完成”更能支持下一步决策。
 
 **依据**：[Test #1862](https://github.com/simonw/tools/actions/runs/35680726542)、[Pages #610](https://github.com/simonw/tools/actions/runs/35680726538)（`822d40d`，2026-10-21 核实）。

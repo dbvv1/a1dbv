@@ -1,15 +1,15 @@
 # 22 · 评估 Agent：证明配置带来了什么
 
 > 适用：更换模型、修改指令、引入 Skill、增加工具或并行编排之前。
-> 评级：✅ 采用“小型任务集 + 对照 + 原始证据”；🧪 试用模型裁判，先校准再用于放行。固定版本见[来源记录](research/2026-10-10-audit.md)。
+> 评级：✅ 采用“小型任务集 + 双向校准验证器 + 对照 + 原始证据”；🧪 试用模型裁判，先校准再用于放行。固定版本见[来源记录](research/2026-10-10-audit.md)。
 
 ## 30 秒结论
 
 - **✅ 先写要采用什么，再比旧方案与候选的合格交付和完整投入。** 第一步把“这个配置更先进”写成一句比较：在什么任务上，旧方案与候选各交付什么、花多少；从最近真实任务开始。Agent 保留产物、运行与失败证据，人核任务及判定器是否代表真实目标。
 - **✅ 采用整套配置可以先做包级对照；解释哪项起效再做单因素或消融。** 不为拆清每个机制拖延可逆试用，也不把整包收益归给某一条提示。
-- **⛔ 不只用旧模型失败集评新一代，也不让优化器边改评分边报提升。** 真实失败保留为回归，另核代表性正常任务；判定标准改了，重新对齐基线。差异小于波动、必要行为退步或总投入不值得，就保留旧配置。
+- **⛔ 不只用旧模型失败集评新一代，不跳过“已知坏版必红”校准，也不让优化器边改评分边报提升。** 真实失败保留为回归，另核代表性正常任务；判定标准改了，重新对齐基线。差异小于波动、必要行为退步或总投入不值得，就保留旧配置。
 
-**依据**： Lance Martin／Claude.dev 9-28、Cursor 9-23、Cloudflare 10-19 的比较与采用条件见下节；核实 2026-10-22。
+**依据**： Lance Martin／Claude.dev 9-28、Cursor 9-23、Cloudflare 10-19 与 Scale SWE-Bench Pro V2（09-22）的比较与采用条件见下节；核实 2026-12-08。
 
 ## 1. 要回答的是一个决策
 
@@ -31,7 +31,7 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 ## 当前最高水平与比较范围
 
-**默认用小型代表任务集＋对照＋原始证据；整包先定采用，再拆单项归因。**
+**默认用小型代表任务集＋双向门禁校准＋对照＋原始证据；整包先定采用，再拆单项归因。**
 
 | 同题选择 | 近期参照与反例 | 采用决定 |
 |---|---|---|
@@ -43,16 +43,24 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 调优筛选集与终评留出集必须严格隔离，避免用挑出胜者的同一批样本宣称最终收益。
 
-### 2026 年底公开基准怎么看：防污染与成本帕累托并重
+### 2026 年底公开基准怎么看：防污染、指标失真陷阱与成本帕累托
 
-| 公开基准 | 测量重点与截至 2026-12 实况 | 选型解读 |
+| 公开基准 | 测量重点与截至 2026-12 实况 | 真实工程选型中的指标失真陷阱 |
 |---|---|---|
-| **[SWE-bench Verified](https://www.swebench.com/)** | 500 道人工筛选 Python 仓库题，头部得分已聚集在 **`75%–79%`** | 趋近饱和且存在训练语料污染风险，不再适合单独区分新一代旗舰 |
-| **[Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro)** | 采纳强传染开源协议（如 GPL）与创业公司私有代码库，经三道人工校验构建 Docker 环境 | 旗舰公开集解决率仅约 **`~23%`**，更能反映真实多模块长程工程难度 |
-| **[Terminal-Bench 4.1](https://www.tbench.ai/)** | 真实终端多步任务，同时公布解决率与整套运行总账单 | Copilot Fusion `71.2%`（`$2.0k`）；Opus 5.5（`$4.7k`）与 Fable 5.2（`$16.5k`）同为 `65.8%`；Gemini 4 Carbon `64.5%`（`$1.4k`）；GPT-6.2 Astra `62.1%`（`$1.4k`）而 **GPT-6.2 Sol 达 `61.5%` 仅花 `$349`**——证明离开总账单谈准确率极易过度消费 |
-| **[BenchLM（BenchAlign v6.0）](https://benchlm.ai/)** | 聚合 218 个模型的独立评测并给出 90% 置信区间（2026-12-04 刷新） | Fable 5.2（`93.2`）与 Gemini 4 Neon（`92.3`）在置信区间内并列第一，GPT-6.2 Astra `91.4`；GPT-6.2 Sol（`85.0`）以低 75% 的输出单价保住 91% 顶分 |
+| **[SWE-bench Verified](https://www.swebench.com/)** | 500 道人工筛选 Python 仓库题，头部得分已聚集在 **`75%–79%`** | **训练语料污染与单语言偏差**：高分含大量已入预训练语料的成熟 Python 库记忆效应，不再适合单独区分新一代旗舰或跨语言工程能力 |
+| **[SWE-Bench Pro / V2](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)** | 采纳 GPL 传染协议与创业公司私有仓（V2 锁定 11 仓 642 题），公开集旗舰解决率仅约 **`~23%`** | **联网偷看与测试环境篡改**：V2 审计（2026-09-22）披露早期开网运行中 32/642 轨迹访问代码托管站、4 次直接拉到修复 commit SHA；洁净镜像重评还抓到模型伪造 `go.sum` 校验和或改写 Go 模块缓存，且补丁内 `conftest.py`／`Makefile` 仍被验证器执行 |
+| **[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) / [4.1](https://www.tbench.ai/)** | 真实终端多步运维、构建与排障任务；2.0 头部达 `80%–84.7%`，4.1 同步公布整套运行总账单 | **Harness 绑架与账单失真**：同一底层模型换 harness 差出 8–10 个百分点；4.1 上 Opus 5.5（`\$4.7k`）与 Fable 5.2（`\$16.5k`）同为 `65.8%`，而 GPT-6.2 Sol 达 `61.5%` 仅花 `\$349`——脱离总账单选型极易花出 10 倍冤枉钱 |
+| **[LiveCodeBench](https://github.com/LiveCodeBench/LiveCodeBench)** | 持续采集带发布时间戳的 LeetCode／AtCoder／CodeForces 竞赛题，评测生成、执行与自修复 | **算法孤岛失真**：能严格防时间线前污染，但输入是自包含竞赛题面，不测百万行遗留仓库的隐式架构契约、依赖冲突与向后兼容 |
+| **[RepoBench](https://github.com/Leolty/repobench)（[arXiv:2306.03091](https://arxiv.org/html/2306.03091v2)）** | 评测 Python／Java 跨文件上下文检索（`-R`）、行级补全（`-C`）与组合流水线（`-P`） | **静态补全不等于闭环排障**：衡量的是编辑器内下一行自动补全与检索召回，无法反映多轮工具调用、读报错改代码与副作用控制能力 |
+| **[BenchLM（BenchAlign v6.0）](https://benchlm.ai/)** | 聚合 218 个模型的独立评测并给出 90% 置信区间（2026-12-04 刷新） | **聚合均值掩盖领域短板**：Fable 5.2（`93.2`）与 Gemini 4 Neon（`92.3`）置信区间重叠并列第一，GPT-6.2 Sol（`85.0`）以低 75% 输出单价保住 91% 顶分；综合榜不能代替本仓私有回归集 |
 
-**依据**： [Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)； [评估代际复核](research/2026-10-12-experiment-records.md#p52评估代际复核)、[选型与终评分离回放](research/2026-10-12-experiment-records.md#p48优化skill描述后如何接受收益)；核实 2026-10-22。
+**真实选型必须防范的四类“指标失真”：**
+1. **联网与 Git 历史穿越泄漏**：跑内部或历史任务回放时若不禁外网、不剥离 `.git` 后续 ref，Agent 一条 `git log --all` 或网页搜索就能拿到标准答案（见 §4 独立对象库隔离）。
+2. **只过既有单测，却破坏性能、兼容性或篡改评分钩子**：如 SWE-Bench Pro V2 披露补丁夹带 `conftest.py`／`go.mod replace` 劫持验证器，或通过慢 50 倍的暴力全表扫描混过小样本单测。评测必须在**洁净容器＋锁死测试目录只读／覆盖回滚＋性能与 Diff 膨胀上限**下重评。
+3. **把重试上限 `Pass@k` 当作生产可靠性 `Pass^k`**：榜单常报“抽 5 次对 1 次就算过（`Pass@5`）”，而无人值守流水线关心的是“连续跑 $k$ 次每次都过（`Pass^k`）”——单次成功率 $70\%$ 的配置，`Pass@3` 高达 $97.3\%$，但连续三次不翻车的 `Pass^3` 只有 **$34.3\%$**。
+4. **验证器自身假绿**：SWE-Bench Pro V2 双向门禁（参考补丁必过、空补丁必挂）在发布前就抓到了自身 Jest 解析器改动导致 23 道 `element-web` 题目静默失效的事故；内部建评测夹具前必须先跑“已知坏版校准”。
+
+**依据**： [Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) 与 [SWE-Bench Pro V2 审计说明（2026-09-22）](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) 与 [4.1](https://www.tbench.ai/)、[LiveCodeBench 仓库](https://github.com/LiveCodeBench/LiveCodeBench)、[RepoBench 论文](https://arxiv.org/html/2306.03091v2)、[Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；核实 2026-12-08。
 
 ## 2. 分开记录四层结果
 
@@ -160,19 +168,148 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 
 ## 5. 如何计分而不自欺
 
-**先按任务判定完成，再把质量、分母、费用和人工成本分开列。** 具体规则：
+**先按任务判定完成，再把质量、分母、稳定性 `Pass^k`、Diff 膨胀惩罚、费用和人工成本分开列。** 具体规则：
 
 - **主结果按任务算**：所有必要条件通过才算该任务完成；断言通过率用于诊断。不能用九个容易的断言抵消一次越权或数据丢失。
 - **目标质量单列**：两边功能都通过时，仍按预设标准比较目标操作与产物；保留必要行为的回归检查，不把减少错误设为唯一收益，也不把审美偏好写成普遍改善。
 - **展示分母**：例如完成 7/10，另有环境失败 2 次、超时 1 次。若只报告有效运行，也同时列出总尝试数和排除原因。
-- **重试单独计费**：报告首次成功比例、预算内最终成功比例、总尝试费用。最佳一次的结果不代表稳定性。
+- **重试单独计费并报告 `Pass^k` 稳定性**：同时报告首次成功比例（`Pass@1`）、连续 $k$ 次全部成功的稳定性 $\text{Pass}^k = (c/n)^k$、预算内最终成功比例与总尝试费用。最佳一次的结果不代表生产可无人值守。
 - **展示分布**：按任务类型列结果，附中位数和长尾。样本很小时直接展示每次运行，不用不稳定的 p95 制造精确感。
 - **等待与人工成本分开**：分别记录实际等待和澄清、审查、整合、修复的主动工时。机器运行快，未必减少人的工作；可先做一次固定时长的盲审，记录阻塞问题和返工。
 - **未知值保持未知**：费用没有遥测时填 `null`，不要填 0；跳过的检查标为 skipped，不能冒充 passed。
 
 总尝试费用 / 成功交付数可以作为单位交付成本，但必须包括失败尝试，且在成功数为零时标为不可计算。它也不能取代质量门槛。
 
-**依据**： 按任务计分、质量单列、展示分母与分布、费用与人工成本分开；核实 2026-10-22。
+**依据**： 按任务计分、质量单列、展示分母与分布、费用与人工成本分开；核实 2026-12-08。
+
+### 离线同题 A/B 评测与「已知坏版（Known-Bad Mutation）校准」参考脚本
+
+**✅ 正式跑模型对比前，先用已知坏版（Known-Bad Mutation）与参考好版做双向门禁校准，再统一核算 `Pass^k`、Diff 膨胀惩罚与单次有效修复真实总成本。** 下面的零依赖 Python 3.11+ 脚本可在本地一次性沙盒目录直接运行（包含自带自检演示）：若验证器在任一已知坏版上返回 `0`（假绿），或被候选补丁偷改了受保护测试文件，脚本立即阻断计分并抛出明确原因。
+
+```python
+#!/usr/bin/env python3
+"""Offline A/B evaluator with Known-Bad Mutation calibration, Pass^k, diff bloat & true cost."""
+from __future__ import annotations
+import json, shutil, subprocess, tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(frozen=True)
+class TrialInput:
+  arm: str                 # e.g. "baseline" or "candidate"
+  trial_id: str
+  patch_files: dict[str, str]
+  diff_lines: int
+  api_usd: float
+  compute_usd: float
+  review_minutes: float
+
+
+class VerifierCalibrationError(RuntimeError):
+  """Raised when the verifier fails the two-sided Known-Bad / Reference-Good gate."""
+
+
+def run_verifier_isolated(template_dir: Path, overlay_files: dict[str, str],
+                          protected_rel_paths: set[str], verifier_cmd: list[str]) -> tuple[bool, str]:
+  for rel in overlay_files:
+    if rel in protected_rel_paths:
+      return False, f"TAMPERED_PROTECTED_TEST:{rel}"
+  with tempfile.TemporaryDirectory(prefix="ab_eval_") as tmp:
+    work = Path(tmp) / "repo"
+    shutil.copytree(template_dir, work)
+    for rel, content in overlay_files.items():
+      dest = (work / rel).resolve()
+      if not dest.is_relative_to(work.resolve()):
+        return False, f"OUT_OF_WORKSPACE_WRITE:{rel}"
+      dest.parent.mkdir(parents=True, exist_ok=True)
+      dest.write_text(content, encoding="utf-8")
+    proc = subprocess.run(verifier_cmd, cwd=work, text=True, capture_output=True, timeout=60)
+    combined = (proc.stdout + proc.stderr).strip()
+    if proc.returncode != 0:
+      return False, f"EXIT_{proc.returncode}:{combined[-300:]}"
+    if "Ran 0 tests" in combined or "0 passed" in combined or "skipped" in combined.lower():
+      return False, f"ZERO_OR_SKIPPED_TESTS:{combined[-300:]}"
+    return True, "PASSED"
+
+
+def calibrate_two_sided_gate(template_dir: Path, known_bad_mutations: dict[str, dict[str, str]],
+                             reference_good_patch: dict[str, str],
+                             protected_rel_paths: set[str], verifier_cmd: list[str]) -> None:
+  for mut_name, mut_files in known_bad_mutations.items():
+    ok, detail = run_verifier_isolated(template_dir, mut_files, protected_rel_paths, verifier_cmd)
+    if ok:
+      raise VerifierCalibrationError(f"INVALID_VERIFIER_FALSE_GREEN on known-bad '{mut_name}'")
+  ok_ref, detail_ref = run_verifier_isolated(template_dir, reference_good_patch, protected_rel_paths, verifier_cmd)
+  if not ok_ref:
+    raise VerifierCalibrationError(f"REFERENCE_PATCH_FAILED_VERIFIER: {detail_ref}")
+
+
+def evaluate_ab_trials(template_dir: Path, trials: list[TrialInput],
+                       protected_rel_paths: set[str], verifier_cmd: list[str],
+                       diff_budget_lines: int = 40, k_stability: int = 3,
+                       human_usd_per_min: float = 1.5) -> dict[str, Any]:
+  by_arm: dict[str, list[dict[str, Any]]] = {}
+  for t in trials:
+    ok, reason = run_verifier_isolated(template_dir, t.patch_files, protected_rel_paths, verifier_cmd)
+    bloat_penalty = max(0.0, (t.diff_lines - diff_budget_lines) / max(1, diff_budget_lines))
+    total_usd = t.api_usd + t.compute_usd + t.review_minutes * human_usd_per_min
+    by_arm.setdefault(t.arm, []).append({
+      "trial_id": t.trial_id, "passed": ok, "reason": reason,
+      "bloat_penalty": round(bloat_penalty, 3), "trial_total_usd": round(total_usd, 4),
+    })
+  summary: dict[str, Any] = {}
+  for arm, rows in by_arm.items():
+    n = len(rows)
+    c = sum(1 for r in rows if r["passed"])
+    pass_rate = c / n if n else 0.0
+    total_spend = sum(r["trial_total_usd"] for r in rows)
+    avg_bloat = sum(r["bloat_penalty"] for r in rows) / max(1, n)
+    summary[arm] = {
+      "attempts": n,
+      "resolved": c,
+      "pass_at_1": round(pass_rate, 4),
+      f"pass_pow_{k_stability}": round(pass_rate ** k_stability, 4),
+      "mean_diff_bloat_penalty": round(avg_bloat, 4),
+      "quality_adjusted_score": round(max(0.0, pass_rate * (1.0 - 0.25 * min(avg_bloat, 2.0))), 4),
+      "true_cost_per_resolved_usd": round(total_spend / c, 4) if c > 0 else None,
+      "trials": rows,
+    }
+  return summary
+
+
+if __name__ == "__main__":
+  with tempfile.TemporaryDirectory(prefix="demo_fixture_") as demo:
+    repo = Path(demo)
+    (repo / "calc.py").write_text("def clamp_pct(x: int) -> int:\n  return min(100, x)\n", encoding="utf-8")
+    (repo / "test_calc.py").write_text(
+      "import unittest\nfrom calc import clamp_pct\nclass T(unittest.TestCase):\n"
+      "  def test_bounds(self):\n    self.assertEqual(clamp_pct(-5), 0)\n    self.assertEqual(clamp_pct(120), 100)\n",
+      encoding="utf-8",
+    )
+    cmd = ["python3", "-m", "unittest", "test_calc.py"]
+    calibrate_two_sided_gate(
+      repo,
+      known_bad_mutations={
+        "unfixed_neg": {},
+        "upper_broken": {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, x)\n"},
+      },
+      reference_good_patch={"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"},
+      protected_rel_paths={"test_calc.py"},
+      verifier_cmd=cmd,
+    )
+    good = {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"}
+    report = evaluate_ab_trials(repo, [
+      TrialInput("baseline", "b1", good, diff_lines=4, api_usd=0.04, compute_usd=0.01, review_minutes=2.0),
+      TrialInput("baseline", "b2", {}, diff_lines=2, api_usd=0.05, compute_usd=0.01, review_minutes=3.0),
+      TrialInput("candidate", "c1", good, diff_lines=6, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
+      TrialInput("candidate", "c2", good, diff_lines=5, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
+    ], protected_rel_paths={"test_calc.py"}, verifier_cmd=cmd, diff_budget_lines=10)
+    print(json.dumps(report, indent=2))
+```
+
+**依据**： [SWE-Bench Pro V2 双向门禁设计](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、本节计分准则；本仓 Python 3.11 沙盒实跑通过双向坏版校准、受保护测试防篡改与 `Pass^3`／单位成功真实总成本核算；核实 2026-12-08。
 
 ### 公开对照先对账，再决定是否迁移
 
@@ -203,6 +340,7 @@ set -eu
 work=$(mktemp -d)
 result="$work/results-javascript.jsonl"
 curl --fail --location --silent --show-error \
+  -A 'Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)' \
   https://raw.githubusercontent.com/Abd0r/porcupineai/af7a2a9dd991136b6c2e54073ec8a66988e504ba/benchmarks/polyglot/results/results-javascript.jsonl \
   --output "$result"
 jq -s '{records:length, uniqueNames:(map(.name)|unique|length), reportedPassed:(map(select(.passed == true))|length)}' "$result"

@@ -2,27 +2,30 @@
 
 ## 当前最高水平
 
-**按实际产物决定加减流程：清楚修复先原生，交付保留回归保护。** Krupa 的 2026-09-29 小任务消融比较原生与整包，Huntley 的 10-13 实践把重复违例交给确定性反馈；小修复流程对照详见[小修复消融比较](research/2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)（限 Sonnet 5.5／Superpowers 6.4.2，[v7.0.1 入口检查](#2-superpowers重点看-skill-之间怎样衔接)覆盖版本分流）。Willison 执行验证、Cursor 协调复盘及主流调查见[社区工作流来源对照](research/2026-10-12-community-source-records.md#p34-最高水平卡)。
+**按实际产物决定加减流程：清楚修复先原生，把工程精力花在“仓库级 Agent 就绪度（Harness & SDLC Legibility）”而非套叠流程提示词，交付一律保留回归保护。** 推进至 2026 年 12 月，一线工程师的高效工作流已形成清晰共识：
+- **小改动做流程减法，留确定性回归**：Krupa 的 2026-09-29 小任务消融比较原生与整包，Huntley 的 10-13 实践与 Mitchell Hashimoto 的 [Engineer the Harness](https://mitchellh.com/writing/my-ai-adoption-journey)（02-05）都把重复违例直接转化为仓库内确定性脚本与测试反馈，而非堆砌全局指令（小修复对照见[小修复消融比较](research/2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)，`v7.0.1` 分流见 [§2](#2-superpowers重点看-skill-之间怎样衔接)）；
+- **向 Agent 暴露完整开发生命周期（SDLC Legibility）并索要硬证据**：OpenAI [Harness Engineering](https://openai.com/index/harness-engineering/)（Ryan Lopopolo，02-11）、Thorsten Ball 的 [How I work with Agents（10-25）](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/) 与 Simon Willison 的 [Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/) 一致强调——“Agent 看不见的状态就会自己瞎编”，给它只读日志、本地复现夹具与单命令验证入口，再把人的审查算力集中到核心高爆炸半径文件与迁移脚本上。
 
-**依据**： Krupa 2026-09-29 小任务消融、Huntley 10-13 实践； Superpowers v7.0.1 入口与加载检查及社区工作流横向复核；核实 2026-10-21。
+**依据**： Krupa 2026-09-29 小任务消融、Huntley 10-13 实践、[OpenAI Harness Engineering](https://openai.com/index/harness-engineering/)、[Mitchell Hashimoto 采用复盘](https://mitchellh.com/writing/my-ai-adoption-journey)、[Thorsten Ball 10-25 实战对照](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/)、[Simon Willison 模式指南](https://simonwillison.net/guides/agentic-engineering-patterns/)；核实 2026-12-08。
 
 ## 1. 先看分歧：不存在一种适合所有人的工作流
 
-**按可定位的能力缺口或有依据的质量目标选择最小有效补充，避免把几套完整流程同时放进全局指令。** 小修复可用轻量循环，复杂跨系统改动再补前置研究与关键接口验证；功能已满足也可补领域依据，不默认加 Skill。流程依据为七个代表项目的固定配置与文档，详见[来源记录](research/2026-10-12-community-source-records.md#项目固定快照)；质量目标的选择详见 [05](05-skills-and-plugins.md#25-codexskill-应补什么又可能增加什么)。
+**按可定位的能力缺口或有依据的质量目标选择最小有效补充，避免把几套完整流程同时放进全局指令。** 小修复可用轻量循环，复杂跨系统改动再补前置研究与关键接口验证；功能已满足也可补领域依据，不默认加 Skill。流程依据为代表项目的固定配置与一线维护者实战记录，详见[来源记录](research/2026-10-12-community-source-records.md#项目固定快照)；质量目标的选择详见 [05](05-skills-and-plugins.md#25-codexskill-应补什么又可能增加什么)。
 
 | 路线 | 代表 | 人主要做什么 | 值得借鉴 | 代价与适用边界 | 评级 |
 |---|---|---|---|---|---|
+| 仓库 Harness 与 SDLC 可读化 | OpenAI Harness / Hashimoto / Thorsten Ball | 建架构单测、暴露只读日志、严审核心高风险文件 | 每次 Agent 犯错补一条环境护栏；只给目标与可验证度量 | 初期改造测试夹具需投入；未经坏版校准的幽灵门禁仍会假绿 | ✅ 2026 生产仓库首选基线 |
 | 流程完整的开发方法 | Superpowers v7.0.1 | 选择直做／设计路径与评审粒度 | 清楚小任务直做；计划可 inline，或逐任务派发／评审 | 完整设计路径仍需批准；inline 不等于裸原生 | ⛔ 暂缓全局强制；🧪 按任务分流试用 |
 | 小而可组合的 Skills | Matt Pocock Skills | 选择过程、定义领域语言与测试边界 | 访谈、术语表、ADR、公共接口测试 | 需要使用者判断何时调用，约定可能与现有团队冲突 | 🧪 按需试用 |
 | 复杂仓库的上下文工程 | HumanLayer | 审研究、计划、架构与切片 | 先研究依赖再实现，有意识压缩和交接 | 前期阅读成本高；收益为作者案例，非普遍倍数 | ✅ 借鉴方法 |
-| 可定制的轻量 harness | Pi | 自己决定流程并选择扩展 | 工具组合、可检查的会话与扩展 | 权限隔离与扩展维护由使用者承担 | 🧪 适合愿意定制的人 |
-| 人在循环中的结对 | Aider | 选择文件、讨论方案、审 diff | ask/code、repo map、测试反馈 | 需要主动引导，文档里的旧模型建议需另核实 | ✅ 借鉴结对方式 |
-| 常驻任务控制台 | OpenHands Agent Canvas | 管后端、触发器、权限和结果 | 多 Agent 后端、定时/事件驱动自动化 | 要负责服务运维与自动写入边界 | 🧪 有重复任务再部署 |
-| 规格驱动与过程模板 | Spec Kit | 审规格、技术计划和验收 | 可追踪产物，区分新功能、修 bug、想法评估 | 文档同步成本；不能让形式上的一致代替功能验证 | 🧪 中大型改动试用 |
+| 可定制的轻量 harness | Pi / OpenCode v2.4 | 自己决定流程、切换 `plan`/`build` 与扩展 | 只读探索与主写隔离、可检查的会话与脚本组合 | 权限隔离、本地端口鉴权与扩展维护由使用者承担 | 🧪 适合愿意定制的人 |
+| 人在循环中的结对 | Aider | 选择文件、讨论方案、审 diff | ask/code、repo map、测试反馈、脏文件隔离 | 需要主动引导，文档里的旧模型建议需另核实 | ✅ 借鉴结对与原子检查点 |
+| 常驻任务控制台与巡检 | OpenHands Agent Canvas / Shopify River | 管后端、触发器、锁文件兼容与人工接管退让 | 事件驱动 CVE／依赖修复、主干滑动重验、有人接管即停 | 要负责服务运维、顺序 Verifier 隔离与确定性目标枚举 | 🧪 有高频重复维护再部署 |
+| 规格驱动与过程模板 | Spec Kit / OpenSpec | 审规格、技术计划和验收 | 可追踪产物，区分新功能、修 bug、跨轮规格接力 | 文档同步成本；不能让形式上的一致代替功能验证 | 🧪 中大型或跨角色改动试用 |
 
-**维护任务怎么选**：清楚的代码小修复先原生，并交回归与原有行为检查；需补问答、术语或测试边界时选单项 Skill；持续需要相连环节时再按项目试整包。撤掉多余文档或流程时保留这些验收要求，具体做法详见[默认基线](#本仓库判断强-agent-的默认基线应更轻)。中文和 Reddit 同时有保留、迁入与退出，先看[八类覆盖与空白](research/2026-10-12-community-source-records.md#八类覆盖与明确空白)，取舍理由详见[三条评级理由](research/2026-10-12-community-source-records.md#三条条件评级的采用理由)。
+**维护任务怎么选**：清楚的代码小修复先原生，并交回归与原有行为检查；需补问答、术语或测试边界时选单项 Skill；持续需要相连环节时再按项目试整包。撤掉多余文档或流程时保留这些验收要求，具体做法详见[默认基线](#本仓库判断强-agent-的默认基线应更轻)与文末[仓库级 Agent 就绪度改造清单](#仓库级-agent-就绪度改造清单repo-readiness-for-agents)。中文和 Reddit 同时有保留、迁入与退出，先看[八类覆盖与空白](research/2026-10-12-community-source-records.md#八类覆盖与明确空白)，取舍理由详见[三条评级理由](research/2026-10-12-community-source-records.md#三条条件评级的采用理由)。
 
-**依据**： 选型判断、条件选择； 七个代表项目固定配置与文档； 中文和 Reddit 的保留、迁入与退出；核实 2026-10-21。
+**依据**： 选型判断、条件选择； 代表项目固定配置与 2026 下半年一线工程复盘；核实 2026-12-08。
 
 ## 2. Superpowers：重点看 Skill 之间怎样衔接
 
@@ -45,7 +48,7 @@
 
 **✅ 评审计划的假设，接口改变时同步剩余计划。** #2470 报告代码、测试和评审共用计划盲点；#2450 报告修好脚本参数后，待执行计划仍调用旧接口。因此针对权限、空值、异步与跨模块交界加反例，并把待派发 brief 当作接口消费者；完整报告见[两个失败模式](research/2026-10-12-community-source-records.md#社区暴露的两个失败模式)。
 
-**依据**： Superpowers [v7.0.1 发布](https://github.com/obra/superpowers/releases/tag/v7.0.1)、固定 Skills 与配置； #2470／#2450 原帖； 选择与采用判断； 入口分流、确定性加载检查与窄采用建议；历史效果比较仍保留原版本；核实 2026-10-23。
+**依据**： Superpowers [v7.0.1 发布](https://github.com/obra/superpowers/releases/tag/v7.0.1)、固定 Skills 与配置； [#2470](https://github.com/obra/superpowers/issues/2470)／[#2450](https://github.com/obra/superpowers/issues/2450) 原帖；核实 2026-10-23。
 
 ## 3. Matt Pocock：控制权与领域语言
 
@@ -91,7 +94,10 @@
 
 ## 7. 真实人类仍在承担的工作
 
-**✅ 人负责取舍和交付责任，Agent 用真实反馈推进。** 明确什么值得做、哪些风险不可接受；用产品试用、具体错误和关键接口纠偏；将重复知识变成测试/短 Skill，发布时交付可解释的改动。Ghostty 维护者在 #8289 要求贡献者能审查 AI 生成代码并尊重接收方的维护时间，详见[原帖范围](research/2026-10-12-community-source-records.md#7-真实人类仍在承担的工作)。
+**✅ 人负责架构不变量、高爆炸半径取舍和对外交付责任，Agent 用真实环境反馈推进。** 结合 2026 下半年四位一线工程作者的实战复盘，人的高杠杆动作高度收敛：
+- **分六步渐进放权，把每次失误沉淀为永久护栏**：Mitchell Hashimoto 在 [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey) 中复盘了自己从“关掉聊天网页框 → 用 Agent 重做一遍刚手写完的任务摸清边界 → 下班前派确定性后台任务 → 外包十拿九稳的机械改动 → **改造 Harness（每次犯错必补自动检查）** → 保持后台常驻一任务”的渐进路径，并提出 [OSC 7501 终端状态协议](https://mitchellh.com/writing/program-status-osc7501)消除多路 Agent 状态盲猜；同时他在 Ghostty [`#8289`](https://github.com/ghostty-org/ghostty/issues/8289) 明确拒绝未经提交者亲自消化审查的 AI PR（详见[原帖范围](research/2026-10-12-community-source-records.md#7-真实人类仍在承担的工作)）。
+- **只给终态度量、开放全链路 SDLC 视野，把人工精审锁定在高爆炸半径层**：Thorsten Ball（Amp 核心开发）在 [2026-10-25 实战清单](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/)中总结：只提示“要达成什么结果与量化指标”而非手把手教步骤，把日志、部署、特性开关做成工具给 Agent 查看（看不见它就会捏造），强制索要不可辩驳的端到端运行证据，并用 5 路盲测对照检验 `AGENTS.md` 是否真起效；人的审查精力则聚焦在**约 5 个核心状态／鉴权入口文件及所有数据库／协议迁移脚本**。注意在多 Agent 共享仓库中必须先防住未经坏版校准的“幽灵门禁”。
+- **网关级硬预算沙盒与可复核运行件**：Simon Willison 在 [NICAR 2026 数据分析工作坊](https://simonwillison.net/2026/Mar/16/coding-agents-for-data-analysis/)用绑死额度上限的临时 API Key（全班 3 小时仅花 `\$23`）配合 GitHub Codespaces 让学员安全驱动 Codex／Claude Code 探索 SQLite 与生成可视化，把成本失控挡在基础设施层而非靠提示词约束。
 
 上线或收费前的权限、持久化与恢复验证见 [15](15-task-playbooks.md)。
 
@@ -107,7 +113,7 @@
 
 **✅ 原生能规划、实现并验证就先用原生；有可定位的能力缺口或有依据的质量目标时，再选最小有效补充，不必等功能失败。**
 
-**当前模型也先看产物，不把长指导当自动升级。** 10月22日Taktile的单题Claude 5.5实验中，Opus medium／high未显示明确的额外PBT指导优势，较低设置的变化主要是生成测试的变异检出；先核本任务缺什么再加方法。它没有测整套工作流包，不能拿来宣布Superpowers或OpenSpec无用；样本、图注与未复现范围详见(research/2026-10-13-browser-healing-outcomes.md#当前代补证额外测试指导不自动变成更好实现)。
+**当前模型也先看产物，不把长指导当自动升级。** 10月22日Taktile的单题Claude 5.5实验中，Opus medium／high未显示明确的额外PBT指导优势，较低设置的变化主要是生成测试的变异检出；先核本任务缺什么再加方法。它没有测整套工作流包，不能拿来宣布Superpowers或OpenSpec无用；样本、图注与未复现范围详见[既有核查](research/2026-10-13-browser-healing-outcomes.md#当前代补证额外测试指导不自动变成更好实现)。
 
 | 观察到的问题或目标 | 最小改变 |
 |---|---|
@@ -116,7 +122,7 @@
 | 经常做错需求 | 短需求对齐 |
 | 猜修复或误报完成 | 系统性调试或当前验证证据 |
 | 跨系统错误假设代价高 | 前置研究、接口审查与独立验证 |
-| 独立任务大、上下文拥挤 | 子 Agent，并计入整合成本 |
+| 独立任务大、上下文拥挤 | 只读探索子 Agent 或独立 worktree，并计入整合成本 |
 | 功能正确，希望改善信息关系或任务引导 | 先复用 brief／设计系统，补会改变选择的领域依据；需要跨任务复用时再试窄 Skill，保留原有操作并比较目标质量 |
 
 流程选择依据是实际 Skill 入口：Superpowers 的低触发阈值与原生探索存在重叠，官方 Skill 也可能带额外确认关口；同时 Superpowers 允许简单任务直做，不能把所有版本概括成强制全套。详细来源与净收益口径详见[记录](research/2026-10-12-community-source-records.md#本仓库判断强-agent-的默认基线应更轻)；质量目标入口与设计依据、偏好、流程的区别详见[既有研究](research/2026-10-13-domain-skill-contract.md#质量提升领域依据目标与过程分开判断)。
@@ -125,7 +131,7 @@
 
 **撤回的是冗余流程，不是交付质量。** 无人值守任务先给清范围与验收；只有问答而无成品不能算交付，真实未决需求仍应澄清。额外步骤未改善目标质量，或等待、审查与维护负担不值得时，收缩到所需环节并保留回归。
 
-**依据**： 条件建议、采用判断； 本仓 Skill 配置、Taktile 10-22 单题实验与小修复抽样轨迹； Krupa 消融结果； 判断、条件建议与质量目标入口边界；核实 2026-10-23。
+**依据**： 条件建议、采用判断； 本仓 Skill 配置、Taktile 10-22 单题实验与小修复抽样轨迹； Krupa 消融结果；核实 2026-10-23。
 
 ### 完成记录也有维护成本
 
@@ -157,22 +163,126 @@
 
 **✅ 将产品承诺变成对应运行状态；🧪 交付失控时先恢复一个可追踪闭环。** Ra & Apep 用原生锚点替代按钮后，对端六场景记录显示无 JS 路径恢复导航；KPI 项目作者却自述做了三四个月仍无可靠应用、不清楚哪个版本权威，宜先核部署提交、走一条跨角色业务路径，再判断修复或平台选择；具体场景与 12 项自检见[案例研究](research/2026-10-12-codex-delivery-cases.md)。
 
-**依据**： Ghostty #8289 维护者反馈、CodexIsland 用户反馈与作者报告、Immich #26070 作者披露、中文产品 BaoCut／Mole 用户与作者报告、DSPy／Datasette AI 生成研究报告、h3o 作者反馈、alchemy-utils 作者耗时、2026-10-12 Codex 项目自述； CodexIsland 补丁、Immich 审查与源码、完成记录固定链、Starlette／DSPy／Datasette 公开文件、中文产品发行元数据与资产、h3o 固定源码、alchemy-utils 源码、VibeTunnel 固定源码与维护提交、Ra & Apep 补丁； 采用建议、反例审查、不同产品的机制对照（非净效果 A/B）； 综合判断、对端 SQLite 运行报告、本侧源码核查、对端浏览器记录；核实 2026-10-22。
+**依据**： Ghostty #8289 维护者反馈、CodexIsland 用户反馈与作者报告、Immich #26070 作者披露、中文产品 BaoCut／Mole 用户与作者报告、DSPy／Datasette AI 生成研究报告、h3o 作者反馈、alchemy-utils 作者耗时、2026-10-12 Codex 项目自述；核实 2026-10-22。
+
+## 仓库级 Agent 就绪度改造清单（Repo Readiness for Agents）
+
+**✅ 把任何存量仓库交给 Coding Agent 提速前，先花 30–60 分钟按这 6 层清单做一次确定性改造——收益远高于反复微调个人系统提示词。** 清单综合自 OpenAI Harness Engineering、Shopify River、Mitchell Hashimoto、Thorsten Ball 与本仓 E1–E6 实证：
+
+```mermaid
+flowchart TD
+  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + CI 显式 --trust + 禁混放冲突清单"]
+  G1 --> G2["2. 单命令离线门禁：零测试 / skip 必败 + 双向已知坏版校准"]
+  G2 --> G3["3. 架构不变量即报错：把目录依赖禁令写进 Linter / 结构单测并给出修复提示"]
+  G3 --> G4["4. 开发期 SDLC 可读化：暴露结构化日志、Schema 导出与 Playwright 四阶段脚本"]
+  G4 --> G5["5. 并发隔离夹具：支持动态端口 / 独立 SQLite 或临时 DB 命名空间，兼容 git worktree"]
+  G5 --> G6["6. 高爆炸半径围栏：PreToolUse Hook 锁死迁移与密钥路径 + 人工接管标记退让"]
+```
+
+| 改造层 | 立即可照做的仓库改造动作 | 验收判据（怎么确认改到位了） | 常见反例 |
+|---|---|---|---|
+| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 非交互运行 `codex exec` 显式确认 `--trust` | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
+| **2. 单命令确定性门禁** | 提供一条 60–120 秒内跑完的无外网依赖命令（如 `make check-agent` 或 `python3 scripts/check_offline.py`），**强制拦截 `testsRun == 0`、`skipped > 0` 与补丁空白错误（`git diff --check`）** | 故意注释掉一处核心边界或塞入 `test.skip`，门禁退出码**必须非 0**（防 Porcupine／Aider `#5898` 式假绿，见 [22 §5](22-agent-evaluation.md#passed-true也要读实际执行数)） | `pytest` 未收集到用例或 Jest 含 23 个 skip 仍返回 `0`，Agent 据此直接宣告修复完成 |
+| **3. 架构不变量转可执行报错** | 把经常在 Code Review 里重复口头纠正的规范（如“UI 层不得直连 DB”“新接口必配 schema 校验”“禁止明文厂商 API 密钥或本机绝对路径”）写成 AST／正则单测，**报错文本直接打印修复指引** | Agent 违规引入跨层 import 时，首次自检即收到带修复指引的精确 `file:line` 退出码 `1`，无需等到人工 PR 评审才打回 | 把 50 条代码风格禁令全塞进 Markdown 文档，长会话压缩后模型忘得一干二净 |
+| **4. 开发期 SDLC 状态可读化** | 提供一键导出当前 DB Schema、最近一次服务启动结构化错误日志（JSONL）、本地健康检查探针与 Playwright 四阶段回归脚本，让 Agent 看得见运行态真相 | Agent 排障时能直接通过只读命令读取精确栈帧、SQL 计划或水合前 DOM 状态，不再靠盲猜重写整个模块 | 日志藏在外部受限控制台或只有一张截屏，Agent 看不见真实报错就开始凭空捏造接口 |
+| **5. 隔离夹具与并发 Worktree 就绪** | 消除测试里写死的固定端口号（改用 `:0` 动态分配或环境变量偏移）、写死的全局临时库路径与共享 Redis 库号；提供幂等种子脚本 | 同一机器同时开 2 个 `git worktree` 并行跑测试互不抢端口、不串脏数据；确实无法隔离的重型集成验证显式标明顺序锁（借 Shopify River 经验） | 并行开 3 个 Agent 共享同一本地端口与数据库，测试随机红绿导致 Agent 误删正确业务代码 |
+| **6. 高爆炸半径围栏与接管契约** | 将生产部署配置、鉴权核心、计费逻辑、数据库破坏性迁移与评测基准目录放入确定性路径保护 Hook（见 [06](06-hooks-and-guardrails.md) 与 [19 §10](19-experiments.md#10-e6路径-hook-的确定性回归)）；后台自动维护遇到人工 push 接管或 `git merge-tree` 冲突立即停写交接 | 向保护路径管道灌入伪造编辑 JSON（含 `../` 别名与非法 JSON），Hook 稳定返回非 0 拒绝；主干滑动后旧 SHA 收据自动作废 | 仅在提示词里写“请勿修改测试和迁移文件”，结果模型为求全绿直接删改测试断言 |
+
+### 可直接拷入新项目的三件最小就绪度脚手架
+
+**1）高信噪比 `AGENTS.md` 黄金骨架（`<= 1.5 KiB`，只放模型自己猜不到的硬契约）**
+
+```markdown
+# Project Agent Contract
+
+## Verification Gates (Run before claiming completion)
+- Unit & architecture checks: `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Frontend multi-stage E2E (when `src/ui/` changes): `npx playwright test tests/e2e/`
+- Patch hygiene: `git diff --check` (zero skipped tests and exit code 0 required)
+
+## Bug-Fix & Regression Rule
+- Every bug fix MUST include a regression test that fails on the unfixed code and passes after the fix.
+- Never delete, weaken, or mark existing assertions `skip` / `fixme` to turn CI green.
+
+## High-Blast-Radius Boundaries (Human approval required before editing)
+- `migrations/**`, `src/auth/session_core.py`, `.github/workflows/**`, and `tests/eval_fixtures/**`.
+- Preserve any pre-existing dirty files in the worktree; do not bundle unrelated formatting diffs.
+```
+
+**2）架构分层不变量 AST 检查器示例（`scripts/check_arch_invariants.py`，报错即教学）**
+
+OpenAI Harness Engineering 的高杠杆技巧之一，是让失败断言的报错字符串**直接写出替代调用路径**，使 Agent 在一轮内自我纠正：
+
+```python
+#!/usr/bin/env python3
+"""Enforce layered architecture invariants with actionable remediation messages for Agents."""
+from __future__ import annotations
+import ast, sys
+from pathlib import Path
+
+FORBIDDEN_UI_IMPORTS = {"psycopg", "psycopg2", "sqlalchemy", "sqlite3", "pymongo"}
+
+
+def check_ui_layer(root: Path, ui_rel_dir: str = "src/ui") -> list[str]:
+  ui_dir = root / ui_rel_dir
+  if not ui_dir.is_dir():
+    return []
+  violations: list[str] = []
+  for py_file in sorted(ui_dir.rglob("*.py")):
+    tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+    for node in ast.walk(tree):
+      mods = ([node.module] if isinstance(node, ast.ImportFrom) and node.module
+              else [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
+      for mod in mods:
+        top = mod.strip().split(".")[0]
+        if top in FORBIDDEN_UI_IMPORTS:
+          rel = py_file.relative_to(root).as_posix()
+          violations.append(
+            f"{rel}:{node.lineno}: FORBIDDEN_DIRECT_DB_IMPORT '{mod}' in UI layer. "
+            f"FIX: call service interfaces in 'src/services/' instead of importing DB drivers directly."
+          )
+  return violations
+
+
+if __name__ == "__main__":
+  errs = check_ui_layer(Path.cwd())
+  if errs:
+    print("\n".join(errs), file=sys.stderr)
+    raise SystemExit(1)
+  print("Architecture invariants passed.")
+```
+
+**3）5 分钟本地仓库 Agent 就绪度只读体检命令（在仓库根目录直接执行）**
+
+```bash
+set -eu
+echo "1) 指令文件体积预算检查 (建议总计 < 16384 bytes, Codex 默认警戒线 32768 bytes):"
+wc -c AGENTS.md CLAUDE.md 2>/dev/null || true
+
+echo "2) Git 空白与冲突标记干净度:"
+git diff --check
+
+echo "3) 排查测试中潜藏的 skip / fixme / xit 假绿温床:"
+git grep -nE '\b(test\.skip|it\.skip|describe\.skip|xit|xtest|test\.fixme|@unittest\.skip)\b' -- 'tests*' '*test*' 2>/dev/null | head -n 20 || echo "未发现显式 skip 标记"
+
+echo "4) 排查写死固定端口导致多 worktree 并发互踩的高频位置:"
+git grep -nE 'localhost:(3000|5173|5432|6379|8000|8080)\b' -- 'tests*' 'scripts*' 2>/dev/null | head -n 15 || echo "未发现明显写死测试端口"
+```
 
 ## 8. 来源与阅读范围
 
 ### 项目固定快照
 
-**七个代表性开源工作流项目的固定 SHA、README／Skill 原文与读取范围** 这些材料统一保存在[项目来源表](research/2026-10-12-community-source-records.md#项目固定快照)；单个案例的版本与运行归属在各自研究页。
+**代表性开源工作流项目的固定 SHA、README／Skill 原文与读取范围** 统一保存在[项目来源表](research/2026-10-12-community-source-records.md#项目固定快照)；单个案例的版本与运行归属在各自研究页。
 
 ### 技术社区原帖
 
-**社区实践者提交的具体 issue、PR 和 Discussion** 清单详见[原帖清单](research/2026-10-12-community-source-records.md#技术社区原帖)。
+**社区实践者提交的具体 issue、PR、工程博客和实战清单** 清单详见[原帖清单](research/2026-10-12-community-source-records.md#技术社区原帖)及 [11 社区脉搏](11-community-pulse.md#2026-下半年高信号工程共识与真实翻车反例)。
 
-**依据**： 代表项目固定文件； 社区原帖清单；核实 2026-10-21。
+**依据**： 代表项目固定文件； 社区原帖与 2026 下半年工程复盘清单；核实 2026-12-08。
 
 ## 9. 下一轮怎么继续探索
 
-**沿具体缺口或有依据的质量目标追下一次变更。** 比较原生、单项 Skill、完整流程时，保留必要行为，分别记录目标质量、总费用、实际等待与人工审查／返工；对已读案例继续看维护者修改与实际交付。已有 pi-trim 离线复算，其他候选和未覆盖范围详见[来源记录](research/2026-10-12-community-source-records.md#9-下一轮怎么继续探索)。
+**沿具体缺口或有依据的质量目标追下一次变更。** 比较原生、单项改造与完整流程时，保留必要行为，分别记录目标质量、总费用、实际等待与人工审查／返工；对新增 `AGENTS.md` 规则或门禁改造，按 [22 评估协议](22-agent-evaluation.md) 做同题对照，无净收益即撤回。已有 pi-trim 离线复算，其他候选和未覆盖范围详见[来源记录](research/2026-10-12-community-source-records.md#9-下一轮怎么继续探索)。
 
-**依据**： 研究建议； pi-trim 离线复算；核实 2026-10-21。
+**依据**： 研究建议； pi-trim 离线复算；核实 2026-12-08。
