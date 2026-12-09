@@ -1,6 +1,6 @@
 # 独立游戏路线图：先证明值得玩，再证明能够持续做
 
-> 2026-11-19 更新自主制作研究与桌面浏览器复验。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
+> 2026-12-08 深度补齐单人垂直切片「第二次需求修改」五层验收细则、跨引擎暂停／顿帧／蓄力打断代码契约、自动化切片门禁脚本与 2026 渠道合规细则（保留 2026-11-19 自主制作研究与桌面浏览器复验）。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal／Godot／Web3D 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
 
 **✅ 先用许可清楚的现成资产与可修改的程序化表示验证玩法，生成只补缺口；通过真人试玩和第二次需求修改后，再扩大内容量。** AI 负责加快代码、参数、导入和检查，人决定目标玩家、玩法取舍、体验质量与是否继续投入。
 
@@ -15,6 +15,22 @@
 | 第一版表现可用 | 改一次需求，同时检查旧引用、状态、旧档和预算 | 批量生产内容 |
 | 内容结构已经足够 | 冻结新增类别，补完核心承接；清权、目标设备测试与平台审核 | 按当前版本与反馈用途选择发行方式 |
 | 已发布 | 看真实失败与反馈，保留可回退版本 | 有证据再扩内容或升级管线 |
+
+```mermaid
+flowchart TD
+  S1["1. 概念期：定目标玩家、最低设备与合法资产源"] --> G1{"核心资产无需人工手修即可持续供给？"}
+  G1 -->|"否（需刷权重/逐帧手绘兜底）"| Stop1["收窄视角/刚体表现，或换概念"]
+  G1 -->|"是"| S2["2. 原型期：占位/现成资产跑通完整一局（含玩法必需音效）"]
+  S2 --> G2{"陌生目标玩家无作者旁白能看懂选择差异并主动重玩？"}
+  G2 -->|"否"| Fix2["修反馈可读性或核心取舍；超时未成立则止损"]
+  G2 -->|"是"| S3["3. 垂直切片：含最高风险资产＋强制执行一次跨系统『第二次需求修改』"]
+  S3 --> G3{"五层二改门禁全过？<br/>（零断链/状态不锁死/旧档幂等保真/10次重开零泄漏/同机位不退步）"}
+  G3 -->|"否"| Fix3["回退到认可基线修导入/状态机/迁移契约，严禁带病扩量"]
+  G3 -->|"是"| S4["4. 内容生产：按已验证母版与脚本扩充新类别，逐批抽检预算"]
+  S4 --> S5["5. 内容冻结与打磨：停止新增类别，锁死冷启动/最坏并发/失焦恢复"]
+  S5 --> S6["6. 发布分流：按权利清单、2026 AI 披露边界与当前价值选 Playtest / EA / 正式版"]
+  S6 --> S7["7. 上线后：先守旧档与复现路径窄修复，再按可持续产能扩内容"]
+```
 
 这些是阶段选择；除 G1 标注的本仓实验与源码证据外，本页其余来源性质、核实日期与验证范围见各节末，均不是本仓已经通过真实游戏验收的记录。
 
@@ -99,6 +115,232 @@
 
 **本节来源与范围**：门槛、修改题与分工为本仓研究／经验；Kraven Manor 的修订与体验者反例见 WP12 缩减表现补研（一手／体验者报告，2026-10-20 核）。
 
+<a id="vertical-slice-second-mod-gate"></a>
+### 3.1 单人垂直切片「第二次需求修改」五层硬核验收细则与跨引擎实现契约
+
+单人项目最昂贵的翻车不是“第一版切片跑不起来”，而是**第一版靠 AI 一次生成跑通后，第二次加蓄力、暂停、顿帧或改武器尺寸时，引用断链、按键被吞、旧档错乱或连续重开泄漏崩溃**。在正式批准进入 §4 批量内容生产前，切片二改必须逐层通过以下五层验收矩阵：
+
+| 验收层级 | 二改必测破坏点 | 机器自动判据（未过直接阻断扩量） | 真人最终裁决项 |
+|---|---|---|---|
+| **L1 资产身份与引用完整** | 原位加长武器／新增蓄力变体时产生 `sword_1` 幽灵副本，或改坏嵌套碰撞体覆盖／`.uid` | 零 `_1` 冗余资产；Unity XML / UE `DataValidation` / Godot `check_godot_scenes.py` 零断链；未触碰关卡实例保原值 | 新旧资产同屏比例、握持锚点与挥砍轨迹无脱手穿模 |
+| **L2 状态打断与多时钟解耦** | 在已有移动普攻中插入**蓄力＋受击击退＋顿帧（Hitstop）＋暂停菜单**后，暂停期间松键恢复误挥刀或顿帧锁死 | 覆盖「蓄力→暂停→松键→恢复」「蓄力→顿帧→受击击退→恢复移动」两条确定性序列，零死锁、零幽灵挥刀 | 顿帧分量、击退硬直与暂停恢复后的操控衔接是否跟手 |
+| **L3 旧档幂等迁移与语义保真** | v1→v2 新增字段（如 `chargeAttackUnlocked` 或新税率／货币单位）导致旧档坏档、凭空赠送未解锁能力或购买力贬值 | `migrate(migrate(v1)) == migrate(v1)` 严格幂等；既有金币／检查点不变且不误赠新能力；损坏 JSON 恢复抛错且不污染当前运行态 | 老玩家读旧档继续推进 1 局，难度与成长曲线无突兀断层 |
+| **L4 连续重开零泄漏与设备预算** | 新增特效／计时器／事件订阅未随重开销毁，第 10 局帧耗劣化或孤儿节点暴涨 | 关录屏跑 **10 次连续重开＋最坏同屏并发**：`P95 帧耗 <= 预算`、`orphanNodeDelta == 0`、`unhandledErrors == 0` | 目标最低设备冷启动首战无明显编译卡顿 |
+| **L5 同机位防发灰与盲评可读** | 加蓄力光效／改色调映射把暗部抬灰，或特效遮住敌方危险预警 | 同机位 [`visual_pregate.py`](templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py) 黑电平 P5 与对比度不退步 | 未看代码者一眼辨出“何时蓄满、哪里危险” |
+
+#### 1. 实战代码契约：在已有移动攻击链中插入「蓄力＋顿帧 Hitstop＋击退＋暂停菜单」而不吞输入
+
+AI 改动作代码最常犯的错误是把顿帧直接写成改全局 `Engine.time_scale = 0.0`（与暂停菜单抢同一个全局倍率，取消暂停时把顿帧覆盖或永久卡在 `0`），以及在暂停期间漏处理按键松开事件。
+
+下面以强静态类型 **Godot `4.7.2` `CharacterBody2D`** 为参考实现（Unity `CharacterController` / UE `CMC` / Web3D 固定步长遵循完全相同的三时钟隔离法：**① 暂停树由 `PROCESS_MODE_ALWAYS` 菜单独占；② 顿帧是角色局部 `_hitstop_sec` 冻结计时器，绝不碰全局 `time_scale`；③ 恢复暂停首帧主动同步物理按键当前按压态**）：
+
+```gdscript
+# res://entities/player/player_combat_controller.gd
+class_name PlayerCombatController
+extends CharacterBody2D
+
+# 严禁在代码各处散落魔法位掩码整数：集中声明命名碰撞层常量
+const LAYER_WORLD: int = 1 << 0
+const LAYER_PLAYER: int = 1 << 1
+const LAYER_ENEMY_HURTBOX: int = 1 << 2
+
+enum State { MOVE, CHARGING, ATTACK_ACTIVE, KNOCKBACK }
+
+@export var move_speed: float = 220.0
+@export var accel: float = 1800.0
+@export var min_charge_sec: float = 0.35
+
+var state: State = State.MOVE
+var _charge_elapsed: float = 0.0
+var _hitstop_sec: float = 0.0
+var _state_timer_sec: float = 0.0
+var _was_paused_last_tick: bool = false
+
+signal attack_executed(charged: bool)
+signal charge_cancelled()
+
+
+func _ready() -> void:
+	# 角色自身遵守场景树暂停（PROCESS_MODE_PAUSABLE），暂停菜单根节点单独设 PROCESS_MODE_ALWAYS
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	collision_layer = LAYER_PLAYER
+	collision_mask = LAYER_WORLD
+
+
+func notify_unpaused_reconcile_input() -> void:
+	# 关键二改契约：若玩家在暂停菜单打开期间松开了攻击键，恢复首帧立即优雅取消蓄力，严禁误释放或卡死蓄力！
+	if state == State.CHARGING and not Input.is_action_pressed("attack"):
+		state = State.MOVE
+		_charge_elapsed = 0.0
+		charge_cancelled.emit()
+
+
+func apply_hitstop_and_knockback(hitstop_duration: float, impulse: Vector2, stun_duration: float) -> void:
+	# 多目标同时命中取剩余最大顿帧，不无界累加；受击立即打断蓄力并清理计时
+	_hitstop_sec = maxf(_hitstop_sec, hitstop_duration)
+	if state == State.CHARGING:
+		_charge_elapsed = 0.0
+		charge_cancelled.emit()
+	state = State.KNOCKBACK
+	_state_timer_sec = stun_duration
+	velocity = impulse
+
+
+func _physics_process(delta: float) -> void:
+	# 1. 局部顿帧时钟优先扣减：冻结当前姿态与位移求解，但绝不污染全局 Engine.time_scale
+	if _hitstop_sec > 0.0:
+		_hitstop_sec = maxf(0.0, _hitstop_sec - delta)
+		return
+
+	# 2. 状态推进与唯一位移裁决（全角色仅此一处调用 move_and_slide）
+	match state:
+		State.MOVE:
+			var dir: float = Input.get_axis("move_left", "move_right")
+			velocity.x = move_toward(velocity.x, dir * move_speed, accel * delta)
+			if Input.is_action_just_pressed("attack"):
+				state = State.CHARGING
+				_charge_elapsed = 0.0
+		State.CHARGING:
+			if not Input.is_action_pressed("attack"):
+				var is_charged: bool = _charge_elapsed >= min_charge_sec
+				state = State.ATTACK_ACTIVE
+				_state_timer_sec = 0.18
+				attack_executed.emit(is_charged)
+			else:
+				_charge_elapsed += delta
+				velocity.x = move_toward(velocity.x, 0.0, accel * delta)
+		State.ATTACK_ACTIVE:
+			_state_timer_sec -= delta
+			velocity.x = move_toward(velocity.x, 0.0, accel * delta)
+			if _state_timer_sec <= 0.0:
+				state = State.MOVE
+		State.KNOCKBACK:
+			_state_timer_sec -= delta
+			velocity = velocity.move_toward(Vector2.ZERO, accel * 0.8 * delta)
+			if _state_timer_sec <= 0.0:
+				state = State.MOVE
+
+	move_and_slide()
+```
+
+配套的 `PauseMenu` 控制器（`process_mode = Node.PROCESS_MODE_ALWAYS`）在取消暂停时先置 `get_tree().paused = false`，随即对主角调用 `player.notify_unpaused_reconcile_input()`，并在恢复按钮上消费当前 `ui_accept` 事件，彻底阻断“按手柄 A 键关闭暂停菜单的同时挥出一刀”。
+
+#### 2. 垂直切片二改与预发布五层自动化审计门禁：`tools/verify_slice_second_mod.py`
+
+将切片的资产清权清单、v1 旧档样本与 10 次重开遥测汇总为一份 `slice-manifest.json`，每次二改后运行以下零依赖 Python 3.11+ 门禁脚本（任一层违约均非零退出）：
+
+```python
+#!/usr/bin/env python3
+"""Vertical-slice Second-Modification & Pre-Release Audit Gate (L1-L4)."""
+import argparse
+import copy
+import json
+from pathlib import Path
+import sys
+
+ALLOWED_LICENSES = {"CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "OFL-1.1", "OWNED_GEN"}
+
+
+def migrate_save_v1_to_v2(raw: dict) -> dict:
+    """Deterministic, idempotent v1 -> v2 save migrator preserving player semantics."""
+    if not isinstance(raw, dict) or "schemaVersion" not in raw:
+        raise ValueError("corrupted save: missing schemaVersion")
+    ver = raw["schemaVersion"]
+    if ver == 1:
+        if not isinstance(raw.get("coins"), int) or raw["coins"] < 0:
+            raise ValueError("corrupted v1 coins")
+        return {
+            "schemaVersion": 2,
+            "checkpointId": str(raw["checkpointId"]),
+            "coins": raw["coins"],
+            "inventory": list(raw.get("inventory", [])),
+            # 二改新增能力默认置 False，严禁向未解锁旧档凭空赠送新机制
+            "chargeAttackUnlocked": False,
+            "activeBuffIds": [],
+        }
+    if ver == 2:
+        req = {"checkpointId", "coins", "inventory", "chargeAttackUnlocked", "activeBuffIds"}
+        if not req.issubset(raw.keys()):
+            raise ValueError("corrupted v2 fields")
+        return copy.deepcopy(raw)
+    raise ValueError(f"unsupported schemaVersion: {ver}")
+
+
+def audit_slice(manifest_path: Path) -> list[str]:
+    errors: list[str] = []
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    # L1: 资产稳定 ID、零 _1 幽灵副本、许可证白名单与 Steam 2026 玩家可见 AI 内容披露对齐
+    seen_ids: set[str] = set()
+    has_player_visible_ai = False
+    for asset in data.get("assets", []):
+        aid, lic = asset.get("id", ""), asset.get("license", "")
+        if not aid or aid in seen_ids:
+            errors.append(f"L1 duplicate or empty asset id: '{aid}'")
+        seen_ids.add(aid)
+        if aid.endswith("_1"):
+            errors.append(f"L1 ghost duplicate suffix detected on asset id: '{aid}'")
+        if lic not in ALLOWED_LICENSES:
+            errors.append(f"L1 asset '{aid}' has unapproved license '{lic}'")
+        if asset.get("playerVisibleAI", False):
+            has_player_visible_ai = True
+            if not asset.get("provenance"):
+                errors.append(f"L1 AI asset '{aid}' missing generation provenance")
+
+    if has_player_visible_ai and not data.get("steamAiDisclosurePrepared", False):
+        errors.append("L1 player-visible AI assets exist, but steamAiDisclosurePrepared is false")
+
+    # L3: 旧档迁移幂等性、金币/检查点保真与坏档隔离（恢复失败绝不污染当前运行局）
+    for idx, fixture in enumerate(data.get("v1SaveFixtures", [])):
+        orig = copy.deepcopy(fixture)
+        once = migrate_save_v1_to_v2(fixture)
+        twice = migrate_save_v1_to_v2(once)
+        if once != twice:
+            errors.append(f"L3 v1SaveFixtures[{idx}]: migration is not idempotent")
+        if once["coins"] != orig["coins"] or once["checkpointId"] != orig["checkpointId"]:
+            errors.append(f"L3 v1SaveFixtures[{idx}]: player coins or checkpoint altered")
+        if once["chargeAttackUnlocked"] is not False:
+            errors.append(f"L3 v1SaveFixtures[{idx}]: old save illegally granted v2 ability")
+
+    active_session = {"checkpointId": "dock_02", "coins": 120}
+    before = copy.deepcopy(active_session)
+    try:
+        migrate_save_v1_to_v2({"schemaVersion": 1, "checkpointId": "bad", "coins": -99})
+        errors.append("L3 corrupted save fixture unexpectedly succeeded")
+    except ValueError:
+        if active_session != before:
+            errors.append("L3 failed save restore mutated active runtime state")
+
+    # L4: 连续 10 次重开零孤儿节点泄漏与 P95 帧耗预算
+    perf = data.get("telemetry", {})
+    budget = data.get("budget", {"p95FrameMs": 16.67, "maxOrphanDelta": 0})
+    if perf.get("restartsCompleted", 0) < 10:
+        errors.append(f"L4 restartsCompleted={perf.get('restartsCompleted', 0)} (< 10 required)")
+    if perf.get("p95FrameMs", 999.0) > budget["p95FrameMs"]:
+        errors.append(f"L4 p95FrameMs {perf.get('p95FrameMs')} > budget {budget['p95FrameMs']}")
+    if perf.get("orphanNodeDelta", 999) > budget["maxOrphanDelta"]:
+        errors.append(f"L4 orphanNodeDelta {perf.get('orphanNodeDelta')} > {budget['maxOrphanDelta']}")
+    if perf.get("unhandledErrors", 1) != 0:
+        errors.append(f"L4 unhandledErrors={perf.get('unhandledErrors')} (must be 0)")
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    errs = audit_slice(parser.parse_args().manifest)
+    if errs:
+        for err in errs:
+            print(f"SLICE_GATE_FAIL: {err}", file=sys.stderr)
+        return 1
+    print("SLICE_GATE_OK: L1 license/ID, L3 idempotent save, L4 10-restart leak & budget passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
 ## 4. 内容生产：复制已通过的做法，不复制一次好运
 
 **质量标准**：切片与二改留下的源、参数、规格和引用契约可以扩到新的语义类别；每批在真实尺寸／背景／声音状态下与旧件比较。先小批抽查新轮廓、连接、角色动作和性能，再扩量；同色、同 seed 或高相似度不能替代“仍是正确的东西”。
@@ -141,9 +383,18 @@
 
 **✅ 渠道准备从切片／内容生产期并行开始，实际放行仍在发布阶段。** Steam 的商店页与构建分别审核，商店页先提交；Coming Soon 至少两周，批准后也不会自动发售。不能等到打包成功才给这些步骤留时间；上线前按当时官方规则重查，而不是把本文当完整平台清单。
 
+**✅ 2026 发布前四项硬核对（AI 披露豁免边界、分项署名、托管头与净机冷启动）：**
+
+| 发布核对项 | 2026 明确边界与常见踩坑 | 出包必做验证 |
+|---|---|---|
+| **Steam AI 披露表口径（2026-01 改版）** | Valve 明确**仅要求披露随包交付、由玩家实际消费的 AI 生成内容**（美术、音频、叙事文本、本地化等，区分预生成与带护栏的实时生成）；**使用 Claude Code、Codex、Copilot 等 AI 编码助手写代码属开发效率工具豁免项，纯手写/现成 CC0 资产＋AI 写代码无需勾选 AI 内容披露**（[2026 披露规则详解](https://www.strayspark.studio/blog/steam-ai-disclosure-rules-2026-indie-developer-guide)，详见 [03 外部约束](03-generative-ai-in-games.md#3-外部约束披露与玩家态度)） | 用上文 `verify_slice_second_mod.py` 扫描 `playerVisibleAI` 标记，逐件对齐商店问卷与训练源商用条款 |
+| **开源引擎与混合资产署名打包** | 同一工程常混用 MIT 代码、CC0 贴图、CC-BY 音乐与 SIL OFL 1.1 字体（保留字体名限制）；把整包笼统标成 MIT 属违规 | 在安装包根目录与游戏内 Credits 界面同步捆绑分项 `THIRD_PARTY_NOTICES.txt`，验证打包脚本未剔除许可文本 |
+| **Web / 桌面导出运行环境契约** | Godot 4 多线程 Web 导出依赖 `SharedArrayBuffer`（要求宿主配 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`），itch.io 或含第三方脚本页易挂死；Godot 4 C# 仍不支持 Web 导出 | 面向 itch.io／网页试玩优先用**单线程 Web 导出**或 Three.js/WebGL2 构建，并在实际托管域名（非本地 `localhost`）实测音频首播与焦点捕获 |
+| **净机冷启动与跨目录路径大小写** | Windows 开发机不区分文件名大小写，导出到 Linux / Steam Deck（Proton/原生）或 Web 静态服务器后因 `Hero.png` vs `hero.png` 直接丢贴图 | 在无开发环境、新建空白用户目录的干净环境（或 Linux 容器）解压正式包，跑完「冷启动→首战→保存→退出重进→恢复旧档」全链 |
+
 **收窄或停止**：权利不明的资源隔离并替换，测试不足的功能撤出公开承诺；无法安全恢复进度或必达流程仍软锁时不放行。披露了 AI 不代表许可或商店审核已经通过，平台批准也不代表玩家喜欢。
 
-**本节来源与范围**：Playtest、Early Access 与 Release Process 均为 Steam 官方文档（一手：[Playtest](https://partner.steamgames.com/doc/features/playtest)、[Early Access](https://partner.steamgames.com/doc/store/earlyaccess)、[Release Process](https://partner.steamgames.com/doc/store/releasing)），核实 2026-10-14（UTC+8）；渠道前移与分流判断为本仓研究。
+**本节来源与范围**：Playtest、Early Access 与 Release Process 均为 Steam 官方文档（一手：[Playtest](https://partner.steamgames.com/doc/features/playtest)、[Early Access](https://partner.steamgames.com/doc/store/earlyaccess)、[Release Process](https://partner.steamgames.com/doc/store/releasing)），初版核实 2026-10-14（UTC+8），2026-12-08 同步 Steam 2026-01 AI 编码助手豁免规则与 Web/Linux 导出核对表；渠道前移与分流判断为本仓研究。
 
 ## 7. 上线后：先守玩家进度，再扩作品
 
@@ -354,7 +605,7 @@ flowchart LR
 | 成套现成＋少量程序图形 | ✅ 通常先选；来源、尺寸和风格齐全时省掉跨件生成问题 | 必要角色／语义找不到，且生成有明确接收规格时再补 |
 | 本次参考生图＋原生 Canvas／DOM | 🧪 已生成并编写接入；48 格、静态离散回合不需要完整引擎系统 | 动画、场景管理、碰撞或资源生命周期扩张时重比框架；没有测得 Canvas 性能胜出 |
 | Phaser | 👀 [4.2.1 官方发布](https://github.com/phaserjs/phaser/releases/tag/v4.2.1)为完整网页游戏框架候选 | 需要其成套系统时先做同玩法最小接入，不为当前小地图默认迁移 |
-| Unity／Unreal | 保留本路线图正式引擎主线／对照 | 目标平台、3D、编辑器与现有工程需要时回[接入专题](01-engine-integration.md)，不以浏览器实验替代引擎证据 |
+| Unity／Unreal／Godot | 保留本路线图正式引擎主线／对照 | 目标平台、3D、编辑器与现有工程需要时回[接入专题](01-engine-integration.md)，不以浏览器实验替代引擎证据 |
 
 中文实践的反例是 [V2EX 原作者记录](https://www.v2ex.com/t/1139433?p=1)（2025-06-18）：作者自报用 Phaser＋Cursor 一天半做小游戏，并因生图效果不好改用现成资产。可借的是“生成不合格就换来源”，不是把他的耗时当本轮速度基准。英文 [Kenney Jam 2025 多包整合讨论](https://itch.io/jam/kenney-jam-2025/topic/5105310/how-many-assets-packs-did-you-use)中，Luise 还为 Tiny Town 湖面重着色以匹配其他包，提醒现成也有筛选与风格整合成本；这类人工改色不属于本例允许的零手修证据。
 

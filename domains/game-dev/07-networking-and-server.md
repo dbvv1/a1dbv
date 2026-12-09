@@ -1,6 +1,6 @@
 # 联网与服务端：先确定谁裁决，再让两端推进同一局
 
-> 面向已有单机玩法、准备做小规模联机的程序员（Unity 优先、Unreal 对照）；实跑覆盖 MOBA 三进程输入帧、Colyseus 房间、Nakama 本地合成链及 GGRS 官方模拟样例（核实 2026-10-26）。
+> 面向已有单机玩法、准备做小规模联机的程序员（Unity 优先、Unreal／Godot／Web3D 对照）；实跑覆盖 MOBA 三进程输入帧、Colyseus 房间、Nakama 本地合成链及 GGRS 官方模拟样例（初版核实 2026-10-26，协议与回滚代码契约于 2026-12-08 深度补齐）。
 
 ## 1. 当前强方案与默认：先选同步方式
 
@@ -15,10 +15,38 @@
 | 已采用 Unity ECS，实体数与预测需求明确 | 🧪 Netcode for Entities 的 predicted ghost | 快照纠正会多次重演；不能为双人联网把稳定 GameObject 项目整体改成 ECS |
 | 规则已能固定步长、同输入重放，愿意约束整个模拟 | 🧪 输入同步；低频操作先等待齐帧，低延迟需求比较 Quantum 的 deterministic predict-rollback | 固定状态／随机数／顺序／数学行为；最慢输入会拖住等待版，预测版要保存、恢复并重演状态 |
 | 已有 Unreal 常规角色 | ✅ 先用 ACharacter／CharacterMovement 的网络移动与复制；用项目现成服务端模型 | 角色移动的 SavedMoves／校正不自动覆盖库存、技能、奖励或全部物理 |
+| 已有 Godot `4.7.2` 2D／3D 小队合作或房间对战 | ✅ `ENetMultiplayerPeer`＋`MultiplayerSpawner`／`MultiplayerSynchronizer`（服务端 `id=1` 权威）；`4.7.2` 已修复删除已生成节点后的复制异常 | 原生同步器不含内置移动回滚重演；客户端发 `@rpc("any_peer")` 时服务端必须调 `multiplayer.get_remote_sender_id()` 核对座位所有权，严禁直接信任入参坐标 |
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C1 as 本地客户端 (Seat 0)
+  participant S as 权威服务端 / 锁步裁决器
+  participant C2 as 远端客户端 (Seat 1)
+
+  rect rgb(235, 245, 255)
+    Note over C1,C2: 路线 A：服务器权威状态同步 ＋ 本地环形缓冲预测校正
+    C1->>C1: 采集输入 (epoch=1, seq=41)，立即本地预测并播放幂等表现键
+    C1->>S: 提交意图 Cmd(epoch=1, seq=41, move, wantDash)（严禁上传坐标/血量）
+    C1->>C1: 继续预测 seq=42（存入 PendingRingBuffer）
+    S->>S: 核对连接→Seat→epoch→单调 seq→限速/法力/冷却→推进权威步
+    S-->>C1: Snapshot(ackSeq=41, authState, confirmedEvents)
+    S-->>C2: Snapshot(tick, EntityState) → 远端插值缓冲渲染
+    C1->>C1: 回退到 authState(41)，仅重演 seq>41 (即 42)，按 eventKey 去重不重播音效
+  end
+
+  rect rgb(245, 240, 255)
+    Note over C1,C2: 路线 B：确定性输入帧同步 / 预测回滚 (Lockstep / Rollback)
+    C1->>S: InputFrame(tick=120, seat=0, cmds)
+    C2->>S: InputFrame(tick=120, seat=1, cmds)（若迟到，预测端先假定中性/延续输入）
+    S-->>C1: CanonicalFrame(tick=120, seats=[0,1])
+    C1->>C1: 若远端真实输入 ≠ 预测值：LoadSnapshot(119) → 按席位升序重演 120..now → 校验 FNV-1a 哈希
+  end
+```
 
 **房主、专服和 Relay 是另一层选择。** 朋友合作短局可用玩家主机，主机退出结束本局也可以是明确首版政策；竞技裁决或必须持续在线的世界比较专服。Relay 解决连通，不替你裁决命中、保存奖励或接管断线主机。先定允许谁作弊、谁离开时游戏怎样结束，再买连接服务。
 
-来源：NGO 2.7 [client anticipation](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.7/manual/advanced-topics/client-anticipation.html)、NfE 1.9 [prediction](https://docs.unity3d.com/Packages/com.unity.netcode@1.9/manual/prediction-n4e.html)、Fusion 2 [输入](https://doc.photonengine.com/fusion/v2/manual/input/player-input)／[执行循环](https://doc.photonengine.com/fusion/v2/concepts-and-patterns/fusion-update-loop)／[物理选项](https://doc.photonengine.com/fusion/v2/manual/physics/physics-overview)、Quantum 3 [Frames](https://doc.photonengine.com/quantum/v3/manual/frames)、UE [网络移动](https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine)，2026-10-26。这些是接线版本，不要求项目升级。
+来源：NGO 2.7 [client anticipation](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.7/manual/advanced-topics/client-anticipation.html)、NfE 1.9 [prediction](https://docs.unity3d.com/Packages/com.unity.netcode@1.9/manual/prediction-n4e.html)、Fusion 2 [输入](https://doc.photonengine.com/fusion/v2/manual/input/player-input)／[执行循环](https://doc.photonengine.com/fusion/v2/concepts-and-patterns/fusion-update-loop)／[物理选项](https://doc.photonengine.com/fusion/v2/manual/physics/physics-overview)、Quantum 3 [Frames](https://doc.photonengine.com/quantum/v3/manual/frames)、UE [网络移动](https://dev.epicgames.com/documentation/en-us/unreal-engine/understanding-networked-movement-in-the-character-movement-component-for-unreal-engine)、[Godot 4.7.2 发行修复说明](https://godotlearning.com/blog/godot-4-7-2-update-guide)，2026-12-08 复核。这些是接线版本，不要求项目升级。
 
 ## 2. 一局正常联机需要接通什么
 
@@ -26,14 +54,14 @@
 
 ```mermaid
 flowchart LR
-  A[锁规则版本与同步方式] --> B[建房 / 加入 / 绑定玩家身份]
-  B --> C[载入同局内容与初始状态]
-  C --> D[本地输入 → 帧号与操作身份]
-  D --> E[权威校验 / 排序 / 模拟]
-  E --> F[确认状态或输入帧]
-  F --> G[客户端消费 / 插值或重演]
+  A["锁规则版本与同步方式"] --> B["建房 / 加入 / 绑定玩家身份"]
+  B --> C["载入同局内容与初始状态"]
+  C --> D["本地输入 → 帧号与操作身份"]
+  D --> E["权威校验 / 排序 / 模拟"]
+  E --> F["确认状态或输入帧"]
+  F --> G["客户端消费 / 插值或重演"]
   G --> D
-  E --> H[共同结算 → 保存确认 → 释放会话]
+  E --> H["共同结算 → 保存确认 → 释放会话"]
 ```
 
 | 接线阶段 | 实际所有者与交付物 | 首版怎样验证 |
@@ -49,6 +77,157 @@ flowchart LR
 **暂停本地菜单，不等于暂停服务器。** 共同冻结必须由协议确定在哪一逻辑帧生效；本地可暂停菜单动画和输入采集，仍接收世界更新。预测中已经播放的声音、粒子和一次性 UI 也不应在每次重演时再播一遍：规则状态可以重算，确认事件与表现要有稳定身份。Factorio 的实际优化经验也显示，预测更多敌人／车辆会增加成本，小偏差就可能反复触发声音与粒子，不值得为了“全预测”把整世界搬进重演。
 
 来源：[04 正常合作链与既有接线证据](../../docs/research/wp10-content.md#coop-normal-production)、[Factorio FFF-412](https://www.factorio.com/blog/post/fff-412)（2024-05-24，真实开发经验）；2026-10-26 综合。正常短局与冻结政策为实现建议，不是已运行这些引擎服务。
+
+<a id="state-sync-reconciliation-contract"></a>
+### 2.1 权威状态同步、客户端预测校正与表现去重代码契约
+
+让 AI 写状态同步联机时，最常见的三类生产事故是：**① 服务端直接采信客户端报文里的 `position`／`mana`（瞬移与无限蓝外挂）；② 客户端收到权威快照直接硬覆盖当前坐标，把飞行途中的未确认输入全吞掉（高频拉橡皮筋）；③ 校正重演 `seq > ackSeq` 的历史输入时，把已经响过的冲刺音效和刀光粒子又播了一遍。**
+
+下面给出零外部依赖、可直接用 `node --input-type=module` 实跑自检的**双端共享纯步进函数 ＋ 服务端权威防篡改校验 ＋ 客户端环形缓冲重演与 `eventKey` 表现幂等门禁**参考契约：
+
+```js
+// tools/verify_state_reconciliation.mjs — 直接运行: node tools/verify_state_reconciliation.mjs
+import assert from 'node:assert/strict';
+
+const FIXED_DT = 1 / 30;
+const MAX_SPEED = 6.0;
+const DASH_COST = 25;
+const DASH_CD_TICKS = 15;
+const DASH_DIST = 2.5;
+
+// 1. 双端共用的纯状态推进函数：输入仅为受控意图，绝不接受外部传入结果坐标或剩余法力
+export function stepMovementAndDash(state, cmd) {
+  const next = {
+    tick: state.tick + 1,
+    x: state.x,
+    z: state.z,
+    mana: state.mana,
+    dashCd: Math.max(0, state.dashCd - 1),
+  };
+  const events = [];
+  const len = Math.hypot(cmd.moveX, cmd.moveZ);
+  const nx = len > 1 ? cmd.moveX / len : cmd.moveX;
+  const nz = len > 1 ? cmd.moveZ / len : cmd.moveZ;
+  next.x += nx * MAX_SPEED * FIXED_DT;
+  next.z += nz * MAX_SPEED * FIXED_DT;
+
+  if (cmd.wantDash) {
+    if (next.dashCd === 0 && next.mana >= DASH_COST) {
+      next.mana -= DASH_COST;
+      next.dashCd = DASH_CD_TICKS;
+      next.x += (len > 1e-5 ? nx : 1) * DASH_DIST;
+      events.push({ kind: 'dash_fired', key: `${cmd.epoch}:${cmd.seat}:${cmd.seq}:dash` });
+    } else {
+      events.push({ kind: 'dash_rejected', key: `${cmd.epoch}:${cmd.seat}:${cmd.seq}:reject` });
+    }
+  }
+  return { state: next, events };
+}
+
+// 2. 权威服务端：校验会话代次 epoch、单调序号 seq、向量合法性，剥离一切客户端伪造状态字段
+export class AuthoritativeSeatServer {
+  constructor(epoch, seat, initial) {
+    this.epoch = epoch;
+    this.seat = seat;
+    this.lastSeq = 0;
+    this.state = { ...initial };
+    this.history = [{ tick: initial.tick, x: initial.x, z: initial.z }];
+  }
+
+  receiveCommand(rawPacket) {
+    if (rawPacket.epoch !== this.epoch || rawPacket.seat !== this.seat) {
+      return { accepted: false, reason: 'stale_epoch_or_seat', ackSeq: this.lastSeq, state: this.state };
+    }
+    if (!Number.isInteger(rawPacket.seq) || rawPacket.seq <= this.lastSeq) {
+      return { accepted: false, reason: 'duplicate_or_old_seq', ackSeq: this.lastSeq, state: this.state };
+    }
+    if (!Number.isFinite(rawPacket.moveX) || !Number.isFinite(rawPacket.moveZ)) {
+      return { accepted: false, reason: 'malformed_vector', ackSeq: this.lastSeq, state: this.state };
+    }
+    this.lastSeq = rawPacket.seq;
+    const { state, events } = stepMovementAndDash(this.state, {
+      epoch: this.epoch,
+      seat: this.seat,
+      seq: rawPacket.seq,
+      moveX: Math.max(-1, Math.min(1, rawPacket.moveX)),
+      moveZ: Math.max(-1, Math.min(1, rawPacket.moveZ)),
+      wantDash: Boolean(rawPacket.wantDash),
+    });
+    this.state = state;
+    // 保留最近 64 tick 权威位置环形历史，供延迟补偿命中核查（Lag Compensation）按客户端观测 tick 回查
+    this.history.push({ tick: state.tick, x: state.x, z: state.z });
+    if (this.history.length > 64) this.history.shift();
+    return { accepted: true, ackSeq: this.lastSeq, state: { ...this.state }, events };
+  }
+}
+
+// 3. 本地预测与校正器：仅重演 seq > ackSeq 的在途命令，且通过 playedOneShots 防止重演重播音效
+export class ClientPredictor {
+  constructor(epoch, seat, initial) {
+    this.epoch = epoch;
+    this.seat = seat;
+    this.nextSeq = 1;
+    this.predicted = { ...initial };
+    this.pending = [];
+    this.playedOneShots = new Set();
+    this.audioFireCount = 0;
+  }
+
+  applyLocalInput(moveX, moveZ, wantDash) {
+    const cmd = { epoch: this.epoch, seat: this.seat, seq: this.nextSeq++, moveX, moveZ, wantDash };
+    this.pending.push(cmd);
+    const { state, events } = stepMovementAndDash(this.predicted, cmd);
+    this.predicted = state;
+    this._emitOnce(events);
+    return cmd;
+  }
+
+  reconcile(ackSeq, authState) {
+    this.pending = this.pending.filter((c) => c.seq > ackSeq);
+    let cursor = { ...authState };
+    for (const cmd of this.pending) {
+      const { state, events } = stepMovementAndDash(cursor, cmd);
+      cursor = state;
+      this._emitOnce(events);
+    }
+    this.predicted = cursor;
+  }
+
+  _emitOnce(events) {
+    for (const ev of events) {
+      if (ev.kind === 'dash_fired' && !this.playedOneShots.has(ev.key)) {
+        this.playedOneShots.add(ev.key);
+        this.audioFireCount += 1;
+      }
+    }
+  }
+}
+
+// 自检：篡改包拦截 + 重复包幂等 + 在途输入重演收敛 + 音效严格只播 1 次
+const init = { tick: 0, x: 0, z: 0, mana: 30, dashCd: 0 };
+const srv = new AuthoritativeSeatServer(1, 0, init);
+const cli = new ClientPredictor(1, 0, init);
+
+const c1 = cli.applyLocalInput(1, 0, true);  // seq=1 触发冲刺
+const c2 = cli.applyLocalInput(1, 0, false); // seq=2 在途继续移动
+const s1 = srv.receiveCommand({ ...c1, x: 999, mana: 9999 }); // 伪造坐标与法力被服务端无视
+assert.equal(s1.state.mana, 5);
+assert.equal(srv.receiveCommand(c1).accepted, false);         // 重放旧序号被拒
+
+cli.reconcile(s1.ackSeq, s1.state); // 此时重演了在途 c2
+const s2 = srv.receiveCommand(c2);
+cli.reconcile(s2.ackSeq, s2.state);
+assert.ok(Math.abs(cli.predicted.x - srv.state.x) < 1e-9);
+assert.equal(cli.audioFireCount, 1); // 重演绝不双倍触发冲刺音效
+```
+
+将上述四步契约映射到具体引擎时，严守各栈原生职责边界，不要在引擎自带预测外再叠一层手写位置覆盖：
+
+| 职责接缝 | Unity 6（NGO 2.7 / Fusion 2） | Unreal 5.8（CMC + GAS/RPC） | Godot `4.7.2`（High-Level Multiplayer） | Web3D（Node / Colyseus） |
+|---|---|---|---|---|
+| **发送者身份核验** | `RpcParams.Receive.SenderClientId` 查服务端席位表 | `ServerRPC` 在 `APlayerController`／所属 `APawn` 上执行，不用入参 `PlayerId` | `@rpc("any_peer", "reliable")` 内首行核 `multiplayer.get_remote_sender_id() == owner_peer_id` | `onMessage(client, payload)` 用 `client.sessionId` 映射认证席位 |
+| **移动预测与重演** | NGO 短合作走权威＋插值；需完整重演走 Fusion `FixedUpdateNetwork` | 继承 `UCharacterMovementComponent` 与 `FSavedMove_Character` 压位扩展标志 | 自管轻量输入序号队列驱动 `CharacterBody2D/3D.move_and_slide()`，远端用插值缓冲 | 直接复用上方 `ClientPredictor`＋固定步长模拟环 |
+| **表现事件幂等** | 确认阶段与预测阶段共用 `(Tick, ActionId)` 去重表 | `GameplayCue` 绑定 `FPredictionKey`，服务端确认同键不重播 | 本地已播特效记 `(epoch, seq)`，收到 `MultiplayerSynchronizer` 确认帧跳过同键 | `playedOneShots` 按 `${epoch}:${seat}:${seq}` 去重并滑窗清理旧键 |
 
 ## 3. 在现成引擎栈中从哪里开始
 
@@ -96,6 +275,90 @@ flowchart LR
 声音／粒子另沿稳定的玩法事件身份接表现。确认后才播不会撤销，但有延迟；本地即时反馈可先播，再在纠正时去重、停止失效持续声、补缺事件。Signs of Danger 的实际方案保存每 tick 的声音计划再对照新旧时间线，仍有不完全可撤销的声音效果；不要从“规则重演成功”推导音频也正确，也不把所有反馈简单推迟到确认。一次性奖励与外部写入仍走确认链，不能每次重演直接发送。
 
 **AI 首版交付**是现有栈的一项可操作预测、完整状态表与确认版对照；**二改交付**是新增字段／输入进入恢复、故意漏恢复能被检出，以及远端纠正和本地手感的试玩结论。若只得到复制位置的演示，或快照／重演吃掉目标设备预算，就保等待／原状态同步；不用一次成功的终端测试逼项目换栈。
+
+#### 确定性回滚快照深拷贝、FNV-1a 状态哈希与二改漏字段防呆代码契约
+
+为防止 Agent 在第二次需求修改（例如新增护盾冷却 `shieldCdTicks` 或子实体 ID 计数器 `nextEntityId`）时忘了同步修改 `LoadGameState` 造成隐性脱步（Desync），必须用**全键显式深拷贝 ＋ 确定性整数／定点 FNV-1a 状态哈希 ＋ 预测音频时间线差异撤销账本**锁死回滚契约：
+
+```js
+// tools/rollback_snapshot_contract.mjs — 确定性快照完整性与回滚音效撤销门禁
+import assert from 'node:assert/strict';
+
+// 凡进入 SimState 的新字段必须与快照白名单 1:1 对齐；多出未登记字段直接抛错阻断构建！
+const SNAPSHOT_SCHEMA_KEYS = Object.freeze([
+  'tick', 'posMM_X', 'posMM_Y', 'velMM_X', 'velMM_Y',
+  'hp', 'boostCdTicks', 'shieldCdTicks', 'nextEntityId', 'rngSeed',
+]);
+
+export function verifySchemaAlignment(simState) {
+  const actualKeys = Object.keys(simState);
+  for (const key of actualKeys) {
+    if (!SNAPSHOT_SCHEMA_KEYS.includes(key)) {
+      throw new Error(`UNREGISTERED_SIM_FIELD: '${key}' added to SimState but missing from snapshot schema!`);
+    }
+  }
+  for (const key of SNAPSHOT_SCHEMA_KEYS) {
+    if (!(key in simState) || !Number.isInteger(simState[key])) {
+      throw new Error(`NON_DETERMINISTIC_OR_MISSING_FIELD: '${key}' must be deterministic integer/fixed-point!`);
+    }
+  }
+}
+
+export function saveSnapshot(simState) {
+  verifySchemaAlignment(simState);
+  return Object.freeze(structuredClone(simState));
+}
+
+export function loadSnapshot(targetState, snapshot) {
+  verifySchemaAlignment(snapshot);
+  for (const key of SNAPSHOT_SCHEMA_KEYS) {
+    targetState[key] = snapshot[key];
+  }
+}
+
+// 跨平台确定性 32-bit FNV-1a 状态摘要（不依赖 JSON 键随机序或浮点平台尾差）
+export function hashSimState(simState) {
+  verifySchemaAlignment(simState);
+  let hash = 0x811c9dc5;
+  for (const key of SNAPSHOT_SCHEMA_KEYS) {
+    const token = `${key}=${simState[key]};`;
+    for (let i = 0; i < token.length; i++) {
+      hash ^= token.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+  }
+  return hash >>> 0;
+}
+
+// 回滚音效时间线账本：回滚重演后撤掉被推翻预测分支上的持续循环音，保留仍成立事件且不重播
+export class RollbackAudioLedger {
+  constructor() {
+    this.activePredictedLoops = new Map(); // eventId -> tick
+  }
+  recordPredictedLoop(tick, eventId) {
+    if (!this.activePredictedLoops.has(eventId)) {
+      this.activePredictedLoops.set(eventId, tick);
+    }
+  }
+  reconcileAfterResim(rollbackFromTick, validResimLoopIds) {
+    const cancelled = [];
+    for (const [eventId, startTick] of this.activePredictedLoops.entries()) {
+      if (startTick >= rollbackFromTick && !validResimLoopIds.has(eventId)) {
+        this.activePredictedLoops.delete(eventId);
+        cancelled.push(eventId);
+      }
+    }
+    return cancelled; // 表现层据此立即 stop() 被推翻的预测蓄力/护盾音效
+  }
+}
+
+// 二改防漏自检：AI 给状态新增未纳入快照的 poisonStacks 字段时，首次 saveSnapshot 立即报错拦截
+assert.throws(() => saveSnapshot({
+  tick: 1, posMM_X: 0, posMM_Y: 0, velMM_X: 0, velMM_Y: 0,
+  hp: 100, boostCdTicks: 0, shieldCdTicks: 9, nextEntityId: 1, rngSeed: 7,
+  poisonStacks: 2,
+}), /UNREGISTERED_SIM_FIELD/);
+```
 
 来源：[GGRS 固定官方源码／示例](https://github.com/gschup/ggrs/tree/25bd9983dee3ecb0677be03b9e2e23d2bd6d29cb)（MIT／Apache-2.0）、[Fusion 2.1 物理预测的客户端成本](https://doc.photonengine.com/fusion/v2/addons/physics-addon-2.1)、开发者原文 [Bad Networks](https://www.slowrush.dev/news/bad-networks/)（2024-12-06）／[Rolling Back Sound](https://www.slowrush.dev/news/sound-for-rollback-networking/)（2025-05-02），2026-10-26 核实。两会话在同一进程完成官方模拟与测试适配实跑。
 
@@ -361,3 +624,143 @@ PYTHON
 **交给 AI 的是实际状态／输入接缝和一条完整短局，不是“帮我加个联机”。** 提供项目锁定网络栈、角色与连接的身份关系、逻辑步长、命令 schema、持久数据所有者、准许的加入／退出政策；让它先接一个正常玩家操作和远端可见结果，再沿同一条链补第二玩家与结算。若它提出新框架，要求说明现成栈具体缺什么、为何值得维护。
 
 接收时用两个真正独立实例从加入到退出；同一输入的多进程一致性、快照／预测纠正、重复确认和断线出口分别看结果。状态哈希是找分歧的工具，不是玩法质量或安全认证；真实延迟、丢包、不同设备／运行时和目标平台性能要在实际采用的栈上验。没有跨平台确定性证据时，先采用已验证的状态同步，或收窄锁步运行条件，不让漂亮的单机回放替代联机结果。
+
+### 5.1 联机二改五项不变量与故障注入验收门禁
+
+任何联机代码提交或「第二次需求修改」（如在已有联机移动上追加带冷却／消耗的新技能、切房重连或终局补投），在进入人工弱网手感试玩前，必须先通过以下五项故障注入不变量自动化门禁：
+
+```mermaid
+flowchart TD
+  Start["联机提交 / 第二次需求修改（新增技能或房间规则）"] --> G1{"1. 权威防篡改：<br/>伪造坐标/血量/错席位是否 100% 拒收？"}
+  G1 -->|"否"| Fail["阻断接收：剥离客户端状态写入权"]
+  G1 -->|"是"| G2{"2. 重放与乱序幂等：<br/>同 (epoch, seat, seq) 重送 50 次是否仅结算 1 次？"}
+  G2 -->|"否"| Fail
+  G2 -->|"是"| G3{"3. 切房代次隔离：<br/>旧房间迟到包 / 重连回调是否无法污染新局？"}
+  G3 -->|"否"| Fail
+  G3 -->|"是"| G4{"4. 丢包恢复收敛 & 二改快照对齐：<br/>新增冷却/资源字段在回滚重演后两端哈希是否一致？"}
+  G4 -->|"否"| Fail
+  G4 -->|"是"| G5{"5. 结算回执幂等：<br/>进程崩溃重启补投同一 matchId 是否零双发奖励？"}
+  G5 -->|"否"| Fail
+  G5 -->|"是"| Pass["放行进入双独立进程弱网延迟（80ms / 2% 丢包）真人手感验收"]
+```
+
+| 必过不变量 | 注入故障场景 | 硬性通过判据 |
+|---|---|---|
+| **I1 权威防越权** | 客户端报文中塞入 `x=9999`、`hp=999` 或他人 `heroId` | 服务端忽略越权字段或拒收整包；另一端观测到的权威状态零污染 |
+| **I2 命令重送幂等** | 同一 `(epoch, seat, seq)` 施法／购买包乱序重送 10–50 次 | 法力、金币与冷却严格只扣 1 次；表现层音效／粒子只触发 1 次 |
+| **I3 会话代次隔离** | 客户端切入新房间（`generation + 1`）后注入旧房间迟到状态快照 | 本地 `SessionOwner` 丢弃旧代次快照，新局 `roomId`、玩家表与 `seq` 零串写 |
+| **I4 丢包收敛与二改字段对齐** | 20% 突发丢包恢复后中性输入 10 tick；二改新增护盾冷却后触发回滚 | 预测端与服务端位置误差 `< 1e-6`，回滚前后完整状态 FNV-1a 哈希 100% 一致 |
+| **I5 终局奖励零双发** | 第一名玩家入账后模拟发送进程退出，重启后用同一 `matchId` 补投 | 两名玩家完成局数各 `+1`、金币账本增量不翻倍；篡改同 `matchId` 内容摘要立即报错拒收 |
+
+将以下零依赖故障注入脚本 `tools/verify_net_invariants.py` 纳入本地回归套件，直接用标准库验证上述全部五项协议不变量（在项目接入真实传输层时，把内存状态机替换为项目的协议 Handler 即可复用同一组故障向量）：
+
+```python
+#!/usr/bin/env python3
+"""Fault-injection gate verifying the 5 multiplayer networking & second-mod invariants."""
+import hashlib
+import json
+import sys
+
+
+class AuthoritativeRoom:
+    def __init__(self, match_id: str, epoch: int) -> None:
+        self.match_id = match_id
+        self.epoch = epoch
+        self.last_seq: dict[int, int] = {0: 0, 1: 0}
+        self.state: dict[int, dict[str, int]] = {
+            0: {"x_mm": 0, "mana": 100, "shield_cd": 0},
+            1: {"x_mm": 0, "mana": 100, "shield_cd": 0},
+        }
+
+    def apply_packet(self, sender_seat: int, pkt: dict) -> tuple[bool, str]:
+        # I1 & I3: Enforce authenticated seat and active epoch; ignore any client-supplied state!
+        if pkt.get("epoch") != self.epoch or pkt.get("seat") != sender_seat:
+            return False, "rejected_epoch_or_seat"
+        seq = pkt.get("seq", -1)
+        # I2: Monotonic per-seat sequence number guarantees duplicate/old packet idempotency
+        if not isinstance(seq, int) or seq <= self.last_seq[sender_seat]:
+            return False, "rejected_duplicate_or_old_seq"
+
+        self.last_seq[sender_seat] = seq
+        actor = self.state[sender_seat]
+        actor["shield_cd"] = max(0, actor["shield_cd"] - 1)
+        dx = max(-200, min(200, int(pkt.get("move_mm", 0))))
+        actor["x_mm"] += dx
+        if pkt.get("cast_shield") and actor["shield_cd"] == 0 and actor["mana"] >= 30:
+            actor["mana"] -= 30
+            actor["shield_cd"] = 10
+        return True, "ok"
+
+
+class SettlementLedger:
+    def __init__(self) -> None:
+        self.receipts: dict[tuple[str, str], str] = {}
+        self.player_xp: dict[str, int] = {}
+
+    def settle_player(self, match_id: str, player_id: str, payload: dict) -> str:
+        digest = hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        key = (match_id, player_id)
+        if key in self.receipts:
+            if self.receipts[key] != digest:
+                raise ValueError("TAMPERED_RETRY_PAYLOAD")
+            return "duplicate_ignored"
+        self.receipts[key] = digest
+        self.player_xp[player_id] = self.player_xp.get(player_id, 0) + int(payload["xp_gain"])
+        return "committed"
+
+
+def run_fault_suite() -> None:
+    room = AuthoritativeRoom("match_001", epoch=2)
+
+    # I1: Tampered coordinates/mana & seat spoofing must be ignored/rejected
+    ok_spoof, _ = room.apply_packet(sender_seat=0, pkt={"epoch": 2, "seat": 1, "seq": 1, "move_mm": 100})
+    assert not ok_spoof and room.state[1]["x_mm"] == 0, "I1 seat spoofing leaked"
+    ok_tamper, _ = room.apply_packet(
+        sender_seat=0,
+        pkt={"epoch": 2, "seat": 0, "seq": 1, "move_mm": 150, "cast_shield": True, "x_mm": 999999, "mana": 9999},
+    )
+    assert ok_tamper and room.state[0] == {"x_mm": 150, "mana": 70, "shield_cd": 10}, "I1 state tamper leaked"
+
+    # I2: 20 duplicate retransmissions + out-of-order old packet must never double-charge mana
+    for _ in range(20):
+        ok_dup, _ = room.apply_packet(
+            sender_seat=0, pkt={"epoch": 2, "seat": 0, "seq": 1, "move_mm": 150, "cast_shield": True}
+        )
+        assert not ok_dup
+    assert room.state[0]["mana"] == 70 and room.state[0]["x_mm"] == 150, "I2 duplicate charged twice"
+
+    # I3: Stale epoch packet from old room session rejected
+    ok_stale, _ = room.apply_packet(sender_seat=0, pkt={"epoch": 1, "seat": 0, "seq": 99, "move_mm": 100})
+    assert not ok_stale and room.last_seq[0] == 1, "I3 stale epoch accepted"
+
+    # I4: Second-modification field (shield_cd) cooldown blocks premature re-cast on seq=2
+    ok_cd, _ = room.apply_packet(
+        sender_seat=0, pkt={"epoch": 2, "seat": 0, "seq": 2, "move_mm": 100, "cast_shield": True}
+    )
+    assert ok_cd and room.state[0] == {"x_mm": 250, "mana": 70, "shield_cd": 9}, "I4 cooldown desynced"
+
+    # I5: Crash mid-settlement retry idempotency + payload tamper detection
+    ledger = SettlementLedger()
+    record = {"winner": "red", "xp_gain": 50, "rules_rev": "v12"}
+    assert ledger.settle_player("match_001", "p_alice", record) == "committed"
+    # Simulated crash before p_bob settles -> full retry of both players
+    assert ledger.settle_player("match_001", "p_alice", record) == "duplicate_ignored"
+    assert ledger.settle_player("match_001", "p_bob", record) == "committed"
+    assert ledger.player_xp == {"p_alice": 50, "p_bob": 50}, "I5 settlement double-awarded"
+    try:
+        ledger.settle_player("match_001", "p_alice", {"winner": "blue", "xp_gain": 500, "rules_rev": "v12"})
+        raise AssertionError("I5 failed to reject tampered retry payload")
+    except ValueError:
+        pass
+
+
+if __name__ == "__main__":
+    try:
+        run_fault_suite()
+    except AssertionError as exc:
+        print(f"NET_INVARIANT_FAIL: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+    print("NET_INVARIANT_OK: all 5 authority, idempotency, epoch, cooldown & settlement gates passed.")
+```

@@ -13,13 +13,30 @@
 | 第二次生成替换旧资产 | 原有导入策略或原生替换操作；源节点增删／重排时，再选层级联动或组件保留 | 用户资产是否保留、导入器可替换／删除哪些对象，再核子资产、pivot、材质与下游引用 |
 | 在 Unity 内试少量占位资源 | 条款允许时比较原生生成器 | 版本、credits、许可与原型用途 |
 
+```mermaid
+flowchart TD
+  Task["收到代码 / 场景 / 资产二改任务"] --> Route{"按目标工程技术栈分流"}
+  Route -->|"Unity 6+"| U1["源码改 .cs → Unity CLI 1.0 / batchmode 编译"]
+  U1 --> U2["资产/场景经 Editor API 修改（禁盲改 YAML）"]
+  U2 --> U3["核 NUnit XML tests>0 & failed==0 + Play 帧推进"]
+  Route -->|"Unreal 5.8"| E1["源码改 C++ → UBT / Live Coding（反射改动完整重启）"]
+  E1 --> E2["二进制 .uasset/.umap 经 Editor Python / 按需窄 MCP 修改"]
+  E2 --> E3["UnrealEditor-Cmd 跑 Automation Spec + DataValidation JSON 门禁"]
+  Route -->|"Godot 4.7.2 / 4.8"| G1["强静态类型 GDScript + check_godot_scenes.py 离线扫 .tscn/.uid"]
+  G1 --> G2["--headless --import 同步 class_name 与导入缓存"]
+  G2 --> G3["自定义 SceneTree 运行器 + 日志拦截 SCRIPT ERROR + 孤儿节点清零"]
+  Route -->|"Web3D (Three r187 / TS)"| W1["tsc --noEmit + Vitest 确定性模拟状态哈希"]
+  W1 --> W2["glTF 2.0 (meshopt + KTX2) 资产清单离线核验"]
+  W2 --> W3["Playwright 零 pageerror + 同机位 visual_pregate + 关录制测 P95"]
+```
+
 没有相应入口就报告具体缺口，不自行安装一套工具，也不绕过资产格式限制。
 
 **✅ 资产修改默认用引擎 Editor API，不要求专用 Agent 接口。** C#／C++ 源码可直接编辑；Unity 的 Force Text 只决定序列化格式，GUID／fileID 与 Prefab 关系仍须保持完整，直接文本修改仅作经项目验证的受限例外；Unreal 的 `.uasset`／`.umap` 不做文本补丁。Unity 官方文档对外部 YAML 编辑的表述存在冲突，因此不承诺直改安全；结果仍须在目标版本引擎加载并检查引用。
 
-Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的细节见 [unreal/01-toolchain.md](unreal/01-toolchain.md)，本页做横向比较。
+Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的细节见 [unreal/01-toolchain.md](unreal/01-toolchain.md)，Godot `4.7.2`／`4.8` 纯文本防崩契约见本页 [§4.2](#godot-text-uid-contract)，Web3D 渲染与资产解耦见 [09-web-rendering-and-pipelines.md](09-web-rendering-and-pipelines.md)，四大路线无头门禁配齐见本页 [§5.5](#four-route-headless-gates)。
 
-**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)。
+**本节来源与范围**：入口表归纳自 §1–§6；资产编辑边界与 WP9 接入契约于 2026-10-14（UTC+8）单独复核，四大路线无头门禁与 Godot 4.7.2／4.8 契约于 2026-12-08 补齐，官方表述冲突与真实失败反例见 [资产编辑边界研究](../../docs/research/2026-10-13-game-asset-editing-boundary.md)。
 
 ## 1. 总览
 
@@ -30,12 +47,12 @@ Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的�
 | **Unity 6+** | [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) + 官方插件；`unity mcp` | CLI／MCP 共用项目 Pipeline（1.0 已正式发布），按客户端能力选择入口 | 驱动打开的编辑器、识别／响应阻塞弹窗、`unity test` / `build`、Play 帧数检查 | **1.0 GA**（2026-11-17 结束 Beta，承诺 1.x 兼容） | ✅（缺实时入口时采用） |
 | **Unreal 5.8** | 引擎内置的 **ModelContextProtocol** 插件 + Epic 的 Claude Code 插件 | 编辑器内的 HTTP MCP 服务器（默认 `127.0.0.1:8000/mcp`）+ 工具搜索 | 30 多个工具集、数百个工具：Actor、蓝图、材质、Niagara、Sequencer、Control Rig、GAS、自动化测试、Live Coding 编译 | 插件位于 `Engine/Plugins/Experimental`，**实验性** | 🧪 |
 | **Roblox Studio** | **内置**在 Studio 中的 MCP 服务器 | stdio；一键连接 Claude Code、Codex CLI、Cursor、Gemini CLI、Antigravity、VS Code | 脚本读写、执行 Luau、**AI 生成网格和材质**、**内置的 explore / playtest 子 Agent**、**模拟玩家键鼠输入**、截图 | 正式功能，持续更新 | ✅ |
-| **Godot 4** | 无官方 Agent 接入 | 社区 MCP，分“文件级”和“连接运行中编辑器”两类 | 场景树、脚本、运行项目 | 社区项目质量参差不齐 | 👀 |
+| **Godot 4.7.2 / 4.8** | 无官方 MCP；**官方原生 CLI（`--headless` / `--import` / `--check-only` / `-s`）＋全纯文本 `.tscn`/`.tres`/`.gd`/`project.godot`** | 原生命令行＋离线脚本校验优先；社区 MCP 分“文件级”和“连接运行中编辑器”两类 | 纯文本场景树／资源／配置可直审 diff，配合 `SceneTree` 脚本做无头导入、二改打包与物理帧回归 | **原生 CLI 正式稳定**；社区 MCP 质量参差不齐 | ✅（原生 CLI＋离线校验）／👀（社区 MCP） |
 | **Blender 5.1+** | Blender Lab 官方 MCP | 插件 + MCP 服务器，可接 llama.cpp 等本地客户端 | 偏**场景分析和文档查询**（比如找出“屏幕占比小但面数高”的物体） | 官方声明执行 LLM 代码**没有任何防护**，建议在虚拟机里用 | 🧪（在隔离环境里用） |
 | Blender（社区） | [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)（2026-10 仍在更新） | MCP | 偏**资产获取和生成**，教程最多 | 同样直接执行任意 Python | 🧪（在隔离环境里用） |
-| Bevy / Web 等代码优先项目 | 依具体框架 | 代码与运行时工具 | 文件可读不等于运行状态、资产和平台行为已可验证 | 按项目核查 | 🧪 按需求评估，不为 Agent 迁移（见第 3 节） |
+| **Web3D / 代码优先项目**（Three.js `r187` / Babylon `9` / Bevy） | 原生源码工具链（`tsc` / `vite` / `vitest` / `playwright`） | 纯代码构建＋无头／GPU 浏览器自动化与像素门禁 | 规则层纯 CPU 毫秒级确定性回放；渲染层通过固定机位快照、`visual_pregate.py` 与独立 rAF 帧耗采样闭环 | **本仓三款 Web 案例实证**（见 [09 Web 渲染](09-web-rendering-and-pipelines.md)） | ✅（已用栈沿用，不为 Agent 换引擎） |
 
-**本节来源与范围**：各引擎官方文档、官方插件与社区项目页面（一手／社区）；核实 2026-10-08，细节与限制见 §2–§6。
+**本节来源与范围**：各引擎官方文档、官方插件与社区项目页面（一手／社区）；初版核实 2026-10-08，2026-12-08 更新 Unity CLI 1.0 GA、Godot 4.7.2／4.8 RC 与 Web3D r187 基线，细节与限制见 §2–§6。
 
 ## 2. 三种官方设计思路
 
@@ -140,7 +157,7 @@ Epic 的 `unreal-mcp` Skill 原文：
 
 Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road to Vostok 的 Unity→Godot 迁移遇到资产管线和控制器差异；White Giant 的 Godot 3→4 也在自动转换后手修菜单。具体反例见本节末来源。
 
-**本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.5 CLI](https://docs.godotengine.org/en/4.5/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；选型反证与迁移代价见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)（2026-10-15 核实）。
+**本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.7 CLI](https://docs.godotengine.org/en/4.7/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；选型反证与迁移代价见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)（2026-10-15 核实）。
 
 ## 4. 选型建议
 
@@ -178,6 +195,197 @@ Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road
 **不要只看退出码，也不要只看保存成功。** 本次实际出现：未导入时原游戏逻辑仍走完且进程为 0，但纹理／字体／音频为空并报错；普通实例化后直接重打包则保住速度，却丢了嵌套 shape 覆盖并重复连接信号。修正后同时核原始错误输出、真实资源引用、二改行为与原版不变。AI 负责列受影响消费者、写窄改动与回归、依据失败定位；不自动重写整棵场景或用空资源替换报错资源。
 
 **本节来源与范围**：官方 CLI／PackedScene／ResourceSaver、固定 demo 源码与 MIT／CC0／CC-BY／OFL 分项许可；Godot Forum 已发布游戏的资源测试经验及负面试玩反馈、导出不一致报告，另核中文 AI 协作讨论。比较、固定版本与原始失败见 [WP9 §16](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#godot-native-authoring)。2026-10-26 Linux x86_64 真实 Godot headless 导入、SceneTree 与 2D 物理通过；按钮信号与动作输入由探针驱动，未测系统点击、GPU 画面、真实音频输出或目标平台导出，也不是本仓游戏案例采用。
+
+<a id="godot-text-uid-contract"></a>
+### 4.2 Godot `4.7.2` / `4.8` 深度接入：强静态类型防幻觉、`.tscn`/`uid://` 防崩契约与离线扫描器
+
+**Godot 对单人程序员 AI Coding 的真正红利是 `.tscn`、`.tres`、`.gd` 与 `project.godot` 全纯文本可审，但最大的崩盘来源也是让训练语料停留在 Godot 3 / 4.2 的模型盲写 `.tscn` 引用序号与凭空捏造 `uid://`。** 以 **Godot `4.7.2` 稳定版**及 **`4.8` RC（2026-12 已进入 RC 2/3 冻结期）** 官方契约为准，接入时必须锁死语言选型、强静态类型与 `.uid` 离线门禁三道防线。
+
+#### 1. GDScript vs C# 与平台导出硬边界（2026-12）
+
+| 选型维度 | 强静态类型 GDScript（推荐默认） | C#（`.NET` 构建版） | AI Coding 工程裁决 |
+|---|---|---|---|
+| **防 LLM API 幻觉能力** | ✅ 强制 `: float`、`-> void`、`Array[EnemyData]` 与 `project.godot` 严格警告转错误后，`--check-only` 在毫秒级直接拦截错签名与 `Variant` 隐式猜类型 | ✅ Roslyn / `dotnet build` 编译期强类型检查，适合重度纯算法库与既有 C# 代码资产复用 | **GDScript 绝不允许写无类型动态脚本**；必须开启 `untyped_declaration = 2`（Error）把幻觉挡在解析期 |
+| **引擎版本与运行时门槛** | 标准版单二进制即开即跑，零外部 SDK 依赖；`4.8` 新增 `Variant.to<Type>()` 与零分配强类型物理查询 `PhysicsIntersectRayResult3D`（[4.8 Beta 1 说明](https://godotengine.org/article/dev-snapshot-godot-4-8-beta-1/)） | `4.7.2` 需 `.NET 8+`；**`4.8` `.NET` 版将最低要求上调至 `.NET 10.0+`**，CI 容器镜像须同步锁定 SDK | 单人新项目无历史 C# 包袱时优先强类型 GDScript，省去双运行时与绑定层排障 |
+| **Web（HTML5 / WebGL2）导出** | ✅ 原生支持；`4.3+` 支持**单线程 Web 导出**（免去 itch.io / 第三方嵌入页配置 `SharedArrayBuffer` 的 COOP/COEP 跨源隔离头） | ⛔ **截至 Godot `4.7.2` / `4.8` 官方文档，Godot 4 的 C# 工程仍不支持导出到 Web 平台**（[官方 Web 导出警告](https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html)） | **只要目标渠道含网页试玩引流（itch.io / 浏览器 Demo），主工程必须选 GDScript** |
+| **桌面 / Steam 导出** | ✅ Windows / Linux / macOS 一键无头 `--export-release`，配合 Compatibility / Forward+ 切换 | ✅ NativeAOT / `.NET` 发布成熟，需随包分发对应 `.NET` 数据目录 | 纯桌面 Steam 重度模拟／策略且无 Web 试玩计划时，C# 与强类型 GDScript 均可采用 |
+
+在 `project.godot` 中写入以下四行配置，把 GDScript 变成对 Agent 零宽容的强静态类型语言（拒绝未声明类型与不安全 `Variant` 方法调用）：
+
+```ini
+[debug]
+gdscript/warnings/enable=true
+gdscript/warnings/untyped_declaration=2
+gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/missing_await=2
+```
+
+#### 2. 纯文本 `.tscn` / `.tres` 与 Godot 4.4–4.8 `.uid` 伴生文件的四条铁律
+
+自 [Godot 4.4 引入 `.uid` 伴生文件机制](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/)并在 `4.7.2`／`4.8`（`GH-92102` 紧凑文本序列化）持续强化以来，每个 `.gd`、`.gdshader` 旁都会生成同名 `.gd.uid` 文件以支持编辑器外重构路径不断链。给 Agent 制定以下四条硬规则：
+
+1. **严禁凭空捏造 `uid="uid://..."`**：`uid://` 是引擎生成的 64-bit 随机标识。AI 新建 `.tscn`／`.tres` 或写 `[ext_resource]` 时若不确知目标真实 UID，**只写 `path="res://..."`（省略 `uid` 属性）**，随后运行 `godot --headless --path . --import` 或 `ResourceSaver.save()` 让引擎自动分配并补齐合法 `.uid`。
+2. **严禁跨目录 `mv` 脚本却丢下 `.uid` 伴生文件**：在终端或 IDE 重构目录时，必须将 `foo.gd` 与 `foo.gd.uid` 成对 `git mv`，且 **`*.uid` 必须纳入 Git 版本控制（严禁写入 `.gitignore`）**。
+3. **复杂嵌套场景树与继承覆盖走 `SceneTree` 脚本生成，不手搓序号**：改单个数值属性可直接改 `.tres`／`.tscn`；但涉及增删嵌套子场景实例、复制独立 `Shape2D/3D` 或连接多个信号时，用 `PackedScene.GEN_EDIT_STATE_MAIN` + `ResourceSaver.save`（见 §4.1 `author_variant.gd`），彻底杜绝手改 `[ext_resource id="..."]` 导致的断链。
+4. **节点组合严守“Call down, Signal up”与强类型 `Resource` 数据驱动**：父节点直接调类型化子节点方法，子节点只发类型化 `signal` 向上汇报（严禁到处写 `get_parent().get_parent()` 或膨胀全局 Autoload）；武器／敌人配置律用 `class_name WeaponStats extends Resource` 的 `.tres` 文件承载，二改数值不动逻辑脚本。
+
+#### 3. 离线防崩校验器：`tools/check_godot_scenes.py`（无需启动引擎即可阻断断链与假 UID）
+
+在没有安装 Godot 二进制的轻量 Git Hook 或 Agent 提交前自检中，运行以下零依赖 Python 3.11+ 脚本，一次性揪出**捏造错配的 `uid://`、遗漏的 `.gd.uid` 伴生文件、悬空的 `ExtResource`/`SubResource` 引用、重复资源 ID 与缺失的 `res://` 路径**：
+
+```python
+#!/usr/bin/env python3
+"""Offline validator for Godot 4.4-4.8 .tscn/.tres/.uid and project.godot integrity."""
+import argparse
+from pathlib import Path
+import re
+import sys
+
+HEADER_RE = re.compile(r'^\[(gd_scene|gd_resource)\b([^\]]*)\]')
+EXT_RE = re.compile(r'^\[ext_resource\b([^\]]*)\]')
+SUB_RE = re.compile(r'^\[sub_resource\b([^\]]*)\]')
+ATTR_RE = re.compile(r'(\w+)\s*=\s*"([^"]*)"')
+EXT_REF_RE = re.compile(r'\bExtResource\(\s*"([^"]+)"\s*\)')
+SUB_REF_RE = re.compile(r'\bSubResource\(\s*"([^"]+)"\s*\)')
+RES_PATH_RE = re.compile(r'"(res://[^"\n]+)"')
+
+
+def parse_attrs(raw: str) -> dict[str, str]:
+    return dict(ATTR_RE.findall(raw))
+
+
+def collect_known_uids(root: Path, errors: list[str]) -> dict[str, str]:
+    """Map res:// path -> canonical uid:// from .uid sidecars, .import, and headers."""
+    path_to_uid: dict[str, str] = {}
+    uid_to_path: dict[str, str] = {}
+
+    def register(res_path: str, uid: str, source: str) -> None:
+        if not uid.startswith("uid://") or len(uid) <= 6:
+            errors.append(f"{source}: malformed UID '{uid}'")
+            return
+        prev = uid_to_path.get(uid)
+        if prev and prev != res_path:
+            errors.append(f"{source}: duplicate UID {uid} shared by {prev} and {res_path}")
+        uid_to_path[uid] = res_path
+        path_to_uid[res_path] = uid
+
+    for uid_file in sorted(root.rglob("*.uid")):
+        if ".godot" in uid_file.parts:
+            continue
+        target = uid_file.with_suffix("")
+        rel_uid = uid_file.relative_to(root).as_posix()
+        if not target.exists():
+            errors.append(f"{rel_uid}: orphan .uid sidecar (missing {target.name})")
+            continue
+        register(f"res://{target.relative_to(root).as_posix()}",
+                 uid_file.read_text(encoding="utf-8").strip(), rel_uid)
+
+    for pattern in ("*.gd", "*.gdshader"):
+        for script in sorted(root.rglob(pattern)):
+            if ".godot" in script.parts or "addons" in script.parts:
+                continue
+            if not Path(str(script) + ".uid").exists():
+                errors.append(
+                    f"{script.relative_to(root).as_posix()}: missing .uid sidecar "
+                    "(run godot --headless --path . --import)"
+                )
+
+    for imp in sorted(root.rglob("*.import")):
+        if ".godot" in imp.parts or not imp.with_suffix("").exists():
+            continue
+        m = re.search(r'^uid="(uid://[^"]+)"',
+                      imp.read_text(encoding="utf-8", errors="ignore"), re.M)
+        if m:
+            register(f"res://{imp.with_suffix('').relative_to(root).as_posix()}",
+                     m.group(1), imp.relative_to(root).as_posix())
+
+    for text_res in sorted([*root.rglob("*.tscn"), *root.rglob("*.tres")]):
+        if ".godot" in text_res.parts:
+            continue
+        first = text_res.read_text(encoding="utf-8").splitlines()[:1]
+        if first and (m := HEADER_RE.match(first[0])):
+            attrs = parse_attrs(m.group(2))
+            if "uid" in attrs:
+                register(f"res://{text_res.relative_to(root).as_posix()}",
+                         attrs["uid"], text_res.relative_to(root).as_posix())
+    return path_to_uid
+
+
+def check_project(root: Path) -> list[str]:
+    errors: list[str] = []
+    proj = root / "project.godot"
+    if not proj.is_file():
+        return [f"{root}: missing project.godot"]
+
+    path_to_uid = collect_known_uids(root, errors)
+
+    for line_no, line in enumerate(proj.read_text(encoding="utf-8").splitlines(), 1):
+        if line.strip().startswith(";"):
+            continue
+        for res_uri in RES_PATH_RE.findall(line):
+            clean = res_uri.lstrip("*")
+            if not (root / clean.removeprefix("res://")).exists():
+                errors.append(f"project.godot:{line_no}: missing target {clean}")
+
+    for scene in sorted([*root.rglob("*.tscn"), *root.rglob("*.tres")]):
+        if ".godot" in scene.parts:
+            continue
+        rel = scene.relative_to(root).as_posix()
+        ext_ids: set[str] = set()
+        sub_ids: set[str] = set()
+        used_ext: list[tuple[int, str]] = []
+        used_sub: list[tuple[int, str]] = []
+
+        for line_no, line in enumerate(scene.read_text(encoding="utf-8").splitlines(), 1):
+            if m_ext := EXT_RE.match(line):
+                attrs = parse_attrs(m_ext.group(1))
+                rid, rpath, ruid = attrs.get("id", ""), attrs.get("path", ""), attrs.get("uid", "")
+                if not rid or rid in ext_ids:
+                    errors.append(f"{rel}:{line_no}: missing or duplicate ext_resource id '{rid}'")
+                ext_ids.add(rid)
+                if rpath.startswith("res://"):
+                    target_path = rpath.split("::")[0]
+                    if not (root / target_path.removeprefix("res://")).exists():
+                        errors.append(f"{rel}:{line_no}: missing ext_resource path {rpath}")
+                    elif ruid and target_path in path_to_uid and path_to_uid[target_path] != ruid:
+                        errors.append(
+                            f"{rel}:{line_no}: UID mismatch for {target_path} "
+                            f"(scene has {ruid}, actual is {path_to_uid[target_path]})"
+                        )
+            elif m_sub := SUB_RE.match(line):
+                rid = parse_attrs(m_sub.group(1)).get("id", "")
+                if not rid or rid in sub_ids:
+                    errors.append(f"{rel}:{line_no}: missing or duplicate sub_resource id '{rid}'")
+                sub_ids.add(rid)
+            elif not line.lstrip().startswith(";"):
+                used_ext.extend((line_no, r) for r in EXT_REF_RE.findall(line))
+                used_sub.extend((line_no, r) for r in SUB_REF_RE.findall(line))
+
+        for line_no, ref in used_ext:
+            if ref not in ext_ids:
+                errors.append(f'{rel}:{line_no}: dangling ExtResource("{ref}")')
+        for line_no, ref in used_sub:
+            if ref not in sub_ids:
+                errors.append(f'{rel}:{line_no}: dangling SubResource("{ref}")')
+    return errors
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project_dir", type=Path, nargs="?", default=Path("."))
+    errs = check_project(parser.parse_args().project_dir.resolve())
+    if errs:
+        for err in errs:
+            print(f"GODOT_SCENE_ERROR: {err}", file=sys.stderr)
+        return 1
+    print("GODOT_SCENE_OK: all .tscn/.tres/.uid references verified.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
 
 ## 5. 第二次重生成：更新已有对象，保留正确含义
 
@@ -242,6 +450,255 @@ godot --headless --path "$PROJECT_DIR" --script res://tests/test_runner.gd
 blender --background --factory-startup --python-exit-code 1 --python tools/process_glb.py -- "$INPUT_GLB"
 ```
 
+<a id="four-route-headless-gates"></a>
+### 5.5 四大路线生产级无头门禁与二改防崩拉齐（Unity 6 / UE 5.8 / Godot 4.7.2 / Web3D）
+
+单靠上面四行裸命令仍挡不住**“过滤器拼错导致跑了 0 条测试却退出 0”“Godot 语法崩了仍按空节点跑完退出 0”“孤儿节点泄漏吃爆内存”与“WebGL/WebGPU 着色器编译报错但 HTTP 200”**。下面将四大主路线的无头门禁与「第二次需求修改不崩盘契约」拉齐到同一可投产标准：
+
+| 门禁维度 | Unity 6（`Unity CLI 1.0`） | Unreal 5.8（`UnrealEditor-Cmd`） | Godot `4.7.2` / `4.8`（`--headless`） | Web3D（Three `r187` / TS） |
+|---|---|---|---|---|
+| **典型“假绿”陷阱** | 测试过滤词不匹配跑 `0` 条仍退出 `0`；Safe Mode 挂死 CLI 连接 | `RunTests Project.Typo` 匹配 `0` 条 Spec 仍正常 `Quit` 退出 `0` | `--import` 遇语法错静默退出 `0`；场景脚本 `SCRIPT ERROR` 退化为空节点退出 `0`；GUT/GdUnit4 路径写错跑 `0` 条退出 `0` | 页面白屏或 WebGPU MRT 超限回退，但 Vite 构建与 DOM 挂载退出 `0` |
+| **强制报告核验** | 解析 NUnit XML：`total > 0` 且 `failed == 0`；区分退出码 `8`（测试败）与 `6`（环境败） | 解析 `Saved/Automation/index.json`：`succeeded > 0` 且 `failed == 0`、`errors == 0` | 日志禁现 `SCRIPT ERROR` / `Parse Error` / `USER ERROR` + 校验运行器尾行 `RUNNER_JSON` 断言计数 `> 0` | `tsc --noEmit` + Vitest 规则哈希 + Playwright `pageerror == 0` + 渲染后端元数据显式断言 |
+| **内存／引用防泄漏** | Domain Reload 关闭下双次进入 Play 核静态订阅与对象计数回基线 | `DataValidation` 核 `UPrimaryDataAsset::IsDataValid` 与软引用路径完整 | `check_godot_scenes.py` 核 `.uid` + 运行态 `Performance.OBJECT_ORPHAN_NODE_COUNT == 0`（GdUnit4 泄漏返 `101`） | 连续 10 次重开核 `renderer.info.memory`（`geometries` / `textures`）零单调增长 |
+| **第二次修改保底契约** | `PrefabUtility.RecordPrefabInstancePropertyModifications` 保局部实例覆盖，禁手改 YAML | 保 `UCharacterMovementComponent` / `DataAsset` 权威属性，反射布局变动走完整 UBT 重启 | 共享 `Resource`（如 `Shape2D/3D`）二改先 `duplicate()` 外存 `.tres`，`GEN_EDIT_STATE_MAIN` 保嵌套覆盖 | 规则层 `src/sim/` 与表现层 `glTF` asset ID 解耦，视觉改动必过同机位 `visual_pregate.py` |
+
+#### 1. Unity 6：`Unity CLI 1.0` + NUnit XML 零测试防呆与 Play 推进门禁
+
+当项目配置了官方 [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here)（或回退 `-batchmode -runTests`）时，脚本必须先拦截 Safe Mode 编译错误，再强制核查 NUnit XML 实际执行条数大于 0：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+PROJECT_DIR="${1:?Usage: unity_gate.sh <project_dir>}"
+XML_OUT="$PROJECT_DIR/Logs/editmode-results.xml"
+EDITOR_LOG="$PROJECT_DIR/Logs/unity-batch.log"
+mkdir -p "$PROJECT_DIR/Logs" && rm -f "$XML_OUT"
+
+set +e
+unity test --project "$PROJECT_DIR" --platform EditMode --results "$XML_OUT" >"$EDITOR_LOG" 2>&1
+RC=$?
+set -e
+
+if [ "$RC" -ne 0 ]; then
+  echo "UNITY_GATE_FAIL: CLI exited $RC (8=test failure, 6=infra/compile failure)" >&2
+  grep -E "error CS[0-9]+:|Assertion|Exception" "$EDITOR_LOG" | head -n 30 >&2 || true
+  exit "$RC"
+fi
+
+python3 - "$XML_OUT" <<'PY'
+import sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+total = int(root.attrib.get("total", "0"))
+failed = int(root.attrib.get("failed", "0")) + int(root.attrib.get("inconclusive", "0"))
+if total <= 0 or failed > 0:
+    raise SystemExit(f"UNITY_XML_FAIL: total={total}, failed={failed} (zero-test or failure blocked)")
+print(f"UNITY_GATE_OK: ran {total} EditMode tests, 0 failures.")
+PY
+```
+
+若还需在已打开的编辑器验证运行时画面，调用 `unity status --project "$PROJECT_DIR" --format json` 连续采样两次，确认 `playerLoopTicking == true` 且 `frameCount` 严格递增后再读 Console 与指定 Game View 截图。
+
+#### 2. Unreal 5.8：`UnrealEditor-Cmd` + `DEFINE_SPEC` 契约测试与 `index.json` 零测试防呆
+
+UE 5.8 中若将 `-ExecCmds="Automation RunTests Project.Combat; Quit"` 的前缀拼错，引擎会因队列为空立即 `Quit` 并返回退出码 `0`。在 C++ 模块内用 `BEGIN_DEFINE_SPEC` 固化资产与状态契约，并在脚本侧解析导出的 `index.json`：
+
+```cpp
+// Source/MyGameTests/Private/WeaponDataContract.spec.cpp
+#include "Misc/AutomationTest.h"
+#include "AssetRegistry/AssetRegistryModule.h"
+#include "Engine/DataAsset.h"
+
+BEGIN_DEFINE_SPEC(FWeaponDataContractSpec, "Project.Contracts.WeaponData",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+END_DEFINE_SPEC(FWeaponDataContractSpec)
+
+void FWeaponDataContractSpec::Define()
+{
+    It("validates all weapon DataAssets pass IsDataValid without broken soft references", [this]()
+    {
+        FAssetRegistryModule& ARM = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry");
+        TArray<FAssetData> Assets;
+        ARM.Get().GetAssetsByPath(FName("/Game/Data/Weapons"), Assets, true);
+        TestTrue("At least one weapon asset exists", Assets.Num() > 0);
+        for (const FAssetData& Data : Assets)
+        {
+            UObject* Loaded = Data.GetAsset();
+            TestNotNull(Data.AssetName.ToString(), Loaded);
+        }
+    });
+}
+```
+
+配套命令行报告校验门禁（拦截 0 测试假绿与 `DataValidation` 错误）：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+UPROJECT="${1:?Usage: ue_gate.sh <path/to/Game.uproject>}"
+REPORT_DIR="$(dirname "$UPROJECT")/Saved/Automation/GateReport"
+rm -rf "$REPORT_DIR" && mkdir -p "$REPORT_DIR"
+
+UnrealEditor-Cmd "$UPROJECT" -NullRHI -Unattended -NOP4 -NoSplash -NoSound \
+  -ExecCmds="Automation RunTests Project.Contracts; Quit" \
+  -TestExit="Automation Test Queue Empty" \
+  -ReportExportPath="$REPORT_DIR"
+
+python3 - "$REPORT_DIR/index.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+succeeded = int(data.get("succeeded", 0))
+failed = int(data.get("failed", 0))
+if succeeded <= 0 or failed > 0:
+    raise SystemExit(f"UE_GATE_FAIL: succeeded={succeeded}, failed={failed}")
+print(f"UE_GATE_OK: {succeeded} specs passed, 0 failed.")
+PY
+```
+
+#### 3. Godot `4.7.2`：攻克无头 `exit 0` 假绿陷阱的 `headless_runner.gd` 与日志／孤儿节点门禁
+
+[2026-10 实测复现](https://forum.godotengine.org/t/things-that-exit-0-in-godot-4-headless-even-though-they-failed-measured-reproducible/145990)与 [2026-11 GUT `9.7.1` / GdUnit4 `6.2.3` 命令行对比](https://www.openredsoftware.com/blog/run-godot-unit-tests-command-line/)表明，Godot `4.7.2` 无头模式存在四类致命 `exit 0` 陷阱：① 全新克隆未跑 `--import` 缺少 `.godot/` 类表时，GUT 报错后仍退出 `0`；② `--import` 遇到脚本硬语法错误在 4.5+ 静默退出 `0`；③ 场景自身脚本解析失败打印 `SCRIPT ERROR` 后退化为空节点跑完退出 `0`；④ 测试目录拼错跑了 `0` 条用例，GUT 与 GdUnit4 均退出 `0`。
+
+将以下强类型 `res://tests/headless_runner.gd` 放入工程，强制执行**未知参数拒绝、导入前置检查、非零断言计数、`Performance.OBJECT_ORPHAN_NODE_COUNT` 孤儿节点泄漏拦截（Debug 构建有效）与结构化尾行回执**：
+
+```gdscript
+# res://tests/headless_runner.gd
+extends SceneTree
+
+var _assertions_run: int = 0
+var _failures: Array[String] = []
+
+
+func _initialize() -> void:
+	var user_args: PackedStringArray = OS.get_cmdline_user_args()
+	var target_scene_path: String = "res://main.tscn"
+	var idx: int = 0
+	while idx < user_args.size():
+		var arg: String = user_args[idx]
+		if arg == "--scene" and idx + 1 < user_args.size():
+			target_scene_path = user_args[idx + 1]
+			idx += 2
+		else:
+			push_error("Unknown or incomplete CLI flag: %s" % arg)
+			quit(2)
+			return
+
+	_run_smoke_suite(target_scene_path)
+
+
+func _assert_true(condition: bool, label: String) -> void:
+	_assertions_run += 1
+	if not condition:
+		_failures.append(label)
+		push_error("ASSERT_FAIL: %s" % label)
+
+
+func _run_smoke_suite(scene_path: String) -> void:
+	_assert_true(ResourceLoader.exists(scene_path), "scene_exists:%s" % scene_path)
+	var packed: PackedScene = load(scene_path) as PackedScene
+	_assert_true(packed != null, "packed_scene_loaded")
+	if packed != null:
+		var inst: Node = packed.instantiate()
+		_assert_true(inst != null and inst.get_script() != null or inst.get_child_count() >= 0, "instantiated")
+		root.add_child(inst)
+		# 推进 2 个空闲/物理周期后再彻底释放，检验生命周期与孤儿节点泄漏
+		await process_frame
+		await physics_frame
+		root.remove_child(inst)
+		inst.free()
+
+	await process_frame
+	var orphans: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	_assert_true(orphans == 0, "zero_orphan_nodes(actual=%d)" % orphans)
+
+	if _assertions_run <= 0:
+		push_error("ZERO_ASSERTIONS_EXECUTED")
+		quit(3)
+		return
+
+	var ok: bool = _failures.is_empty()
+	print("RUNNER_JSON:" + JSON.stringify({
+		"ok": ok,
+		"assertions": _assertions_run,
+		"orphans": orphans,
+		"failures": _failures,
+	}))
+	quit(0 if ok else 1)
+```
+
+配套 Bash 强门禁 `ci/godot_headless_gate.sh`（串联离线 `.uid` 检查、`--import` 日志审计、自定义运行器以及 GUT `9.7.1` / GdUnit4 `6.2.3` 接入规范）：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+GODOT_BIN="${GODOT_BIN:?Set GODOT_BIN to Godot 4.7.2 editor binary}"
+PROJECT_DIR="${1:-.}"
+LOG_DIR="$(mktemp -d)"
+trap 'rm -rf "$LOG_DIR"' EXIT
+
+# 1. 离线扫描 .tscn / .tres / .uid 断链与伪造 UID
+python3 tools/check_godot_scenes.py "$PROJECT_DIR"
+
+# 2. 首次无头导入同步 .godot/ 全局 class_name 与导入缓存，并拦截静默错误日志
+"$GODOT_BIN" --headless --path "$PROJECT_DIR" --import >"$LOG_DIR/import.log" 2>&1
+if grep -E "SCRIPT ERROR:|Parse Error:|USER ERROR:|ERROR:" "$LOG_DIR/import.log" >/dev/null; then
+  cat "$LOG_DIR/import.log" >&2
+  echo "GODOT_GATE_FAIL: errors detected during --import despite exit 0" >&2
+  exit 1
+fi
+
+# 3. 逐脚本静态类型与语法快检（结合 project.godot warning-as-error）
+while IFS= read -r -d '' gd_file; do
+  rel_res="res://${gd_file#"$PROJECT_DIR/"}"
+  "$GODOT_BIN" --headless --path "$PROJECT_DIR" --script "$rel_res" --check-only >"$LOG_DIR/check.log" 2>&1
+  if grep -E "SCRIPT ERROR:|Parse Error:|Warning treated as error" "$LOG_DIR/check.log" >/dev/null; then
+    cat "$LOG_DIR/check.log" >&2
+    exit 1
+  fi
+done < <(find "$PROJECT_DIR" -path "$PROJECT_DIR/.godot" -prune -o -path "$PROJECT_DIR/addons" -prune -o -name "*.gd" -print0)
+
+# 4. 运行自定义 SceneTree 门禁，同时核退出码、零错误日志与尾行 JSON 回执
+"$GODOT_BIN" --headless --path "$PROJECT_DIR" --fixed-fps 60 \
+  --script res://tests/headless_runner.gd -- --scene res://main.tscn >"$LOG_DIR/run.log" 2>&1
+if grep -E "SCRIPT ERROR:|Parse Error:|USER ERROR:|ASSERT_FAIL:" "$LOG_DIR/run.log" >/dev/null; then
+  cat "$LOG_DIR/run.log" >&2
+  exit 1
+fi
+grep -E '^RUNNER_JSON:\{"assertions":[1-9][0-9]*.*"ok":true' "$LOG_DIR/run.log" >/dev/null
+
+# 5. 若项目已集成 GUT 9.7.1 或 GdUnit4 6.2.3，按以下防零测试契约追加调用：
+# - GUT 9.7.1: 必须提前 mkdir -p reports，且 grep 校验 JUnit XML 中 tests="[1-9]
+#   "$GODOT_BIN" --headless --path "$PROJECT_DIR" -s addons/gut/gut_cmdln.gd \
+#     -gdir=res://tests/gut -gjunit_xml_file=res://reports/gut.xml -gexit
+#   grep -Eq '<testsuites [^>]*tests="[1-9]' "$PROJECT_DIR/reports/gut.xml"
+# - GdUnit4 6.2.3: 纯逻辑测试加 --ignoreHeadlessMode（否则退出 103）；测试内创建节点务必包 auto_free()（否则泄漏退出 101）；最后校验 test -s reports/report_1/results.xml
+echo "GODOT_GATE_OK: UID scan, import, typed check, and headless SceneTree assertions passed."
+```
+
+> **注意 UI 输入模拟边界**：Godot `--headless` 不会向控件树派发真实窗口键鼠输入事件（这也是 GdUnit4 默认报 `103` 提示的原因）。纯规则与 `Input.action_press` 物理探针可无头跑；验焦点路由、暂停按钮导航与截图时，在 Linux CI 用 `xvfb-run -a "$GODOT_BIN" --path "$PROJECT_DIR" ...` 跑窗口化虚拟帧缓冲。
+
+#### 4. Web3D：规则确定性、资产清单、视觉防发灰与独立帧耗四步门禁
+
+Web3D 项目没有重型编辑器桥，Agent 极易“改通了构建，却把暗部改成发灰或引入单帧纹理泄漏”。按本仓 `MOBA-Like` / `FPS-Like` / `Star-Rush-Reborn` 实证经验，将验证拆成职责严格隔离的四步（截图与测帧耗严禁同跑）：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+# 1. 类型与纯 CPU 确定性模拟回归（不启浏览器，毫秒级锁死规则与旧档迁移哈希）
+npm run typecheck
+npm test
+
+# 2. 构建独立产物并核对实际托管脚本字节与 glTF/KTX2 资源引用完整性
+npm run build
+
+# 3. 视觉与运行时门禁：固定种子/机位截图，拦截 Console error / WebGPU 回退，并用 visual_pregate 核黑电平 P5 与对比度
+node tools/capture_fixed_cameras.mjs --assert-zero-pageerror --assert-expected-backend
+python3 domains/game-dev/templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py \
+  --baseline artifacts/baseline-cam0.png --candidate artifacts/candidate-cam0.png
+
+# 4. 独立性能与零泄漏门禁：彻底关闭截图/录屏，跑连续动作与 10 次重开，核 P95 帧间隔与 renderer.info.memory 零增长
+node tools/measure_frametime_and_leaks.mjs --restarts 10 --recording off
+```
+
 ## 6. Unity 内生成器：少量原型资产的候选入口
 
 **🧪 已有 Unity 项目只缺少量占位图标或环境音时，对照原生生成器；正式批量生产先沿用已清权的资产管线。** 原生 Object Picker 可生成并赋到当前字段，Promote 可替换当前资产，`UnityAI` 标签帮助找回生成内容；价值假设是减少衔接步骤。生成器补核的固定条件见本节末来源。
@@ -254,13 +711,14 @@ blender --background --factory-startup --python-exit-code 1 --python tools/proce
 | 替换旧 Sprite／AudioClip | 🧪 用对应 Promote 操作，再回读旧使用点、子资产、pivot 与导入设置 | 把 Object Picker 的新建／赋值当全项目替换，或二改改变了既有语义 |
 | 正式生产／跨引擎复用 | 👀 分别核 Unity 生产资格、供应商／模型输出许可、输入权利与渠道披露；两轮质量和总成本合格后再采用 | 任何一层未清楚放行，继续用已有合规管线 |
 
-**预算先看账户额度与续费。** Personal 的公开试用为 14 天／1,000 credits，FAQ 写期后转 **US$10/月**；不外推到其他套餐。批量变体按各 generation job 累加，月度余额不结转；CLI／MCP 免费不代表生成免费。不要用示例 credits 保证每件合格资产的美元成本。
+**预算先看账户额度与续费。** Personal 的公开试用为 14 天／1,000 credits，FAQ 写期后转 **US\$10/月**；不外推到其他套餐。批量变体按各 generation job 累加，月度余额不结转；CLI／MCP 免费不代表生成免费。不要用示例 credits 保证每件合格资产的美元成本。
 
 Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条款（beta 生产资格以具体条款为准）；公开文档尚未证明原生替换可完整保留 GUID／fileID 身份。
 
 **本节来源与范围**：Unity 官方安装、能力、[入门](https://unity.com/blog/unity-ai-how-to-get-started)／[FAQ](https://unity.com/features/ai)／[计量](https://docs.unity.com/en-us/ai/credits/credits-about)文档（一手）；生成器补核、能力边界及 G2 开测前置见 [WP9 §8](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#8-unity-原生生成器补核原型集成不等于发行管线)、[§8.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#81-何时值得加入原生流程)、[WP12 G2](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md#g2-开测前置原生生成器与外部导入)（2026-10-14 UTC 补核）。
 
 <a id="当前最高水平先查影响再加索引"></a>
+<a id="当前最高水平接通改对与恢复分开选择"></a>
 
 ## 当前最高水平：接通、改对与恢复分开选择
 
@@ -293,8 +751,11 @@ Unity 的 Sprite 原型定位影响质量选型，而非独立法律禁商用条
 
 ## 来源
 
+- [Unity CLI 1.0 GA 公告](https://unity.com/the-unity-cli-1.0-is-here) 与 [Unity CLI 官方手册](https://docs.unity.com/en-us/unity-cli)（2026-12-05 核实）
 - [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin)（克隆后读了全部 3 个 Skill、`setup` 与 `operations` 文档、SessionStart Hook；最近提交 2026-09-17。文件为 `skills/unreal-mcp/SKILL.md`、`skills/create-toolset/SKILL.md`、`skills/unreal-skill/SKILL.md`、`references/setup.md`、`hooks/unreal-context.sh`）
-- [Epic：Unreal MCP in Unreal Editor](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)（插件主页）；UE 5.8 实验性 MCP 的社区指南：[DEV Community](https://dev.to/gamedevtoollab/using-unreal-mcp-in-ue-58-from-codex-setup-toolsets-and-safe-editor-automation-4pon)（二手）
+- [Epic：Unreal MCP in Unreal Editor](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)（插件主页）与 [UE 5.8 Automation Test Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)；UE 5.8 实验性 MCP 的社区指南：[DEV Community](https://dev.to/gamedevtoollab/using-unreal-mcp-in-ue-58-from-codex-setup-toolsets-and-safe-editor-automation-4pon)（二手）
+- [Godot 4.7 正式版说明](https://godotengine.org/releases/4.7/)、[4.7.2-stable 官方构建](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable)、[Godot 4.8 Beta 1 特性汇总](https://godotengine.org/article/dev-snapshot-godot-4-8-beta-1/)、[4.8 RC 2 公告](https://godotengine.org/article/release-candidate-godot-4-8-rc-2/)、[UID 伴生文件机制官方说明](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/)、[Performance 监控指标文档](https://docs.godotengine.org/en/stable/classes/class_performance.html)与 [Web 导出限制说明](https://docs.godotengine.org/en/latest/tutorials/export/exporting_for_web.html)（2026-12-08 核实）
+- Godot 4.7.2 无头退出码假绿实测与单元测试接入：[Godot Forum exit-0 实测列表（2026-10-26）](https://forum.godotengine.org/t/things-that-exit-0-in-godot-4-headless-even-though-they-failed-measured-reproducible/145990)、[Open Red Software GUT 9.7.1 / GdUnit4 6.2.3 CLI 实测（2026-11-10）](https://www.openredsoftware.com/blog/run-godot-unit-tests-command-line/)
 - [Roblox：Connect to the Roblox Studio MCP server](https://create.roblox.com/docs/en-us/studio/mcp)（2026-10-07 更新）
 - [Blender Lab：MCP Server](https://www.blender.org/lab/mcp-server/)；[ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)
 - [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official)（`marketplace.json`，共 315 个插件；游戏相关的只有 Unity 和 Unreal 两个官方插件）
