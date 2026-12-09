@@ -16,7 +16,7 @@
 | 需要脱离本机，或关机后继续执行 | 另核获准远程执行环境 | 执行主机、数据与验收可达性；Remote Control 仍依赖主机 |
 | 多模态任务 | 核实际模型、输入支持与额度 | 客户端实际可用性，而不是旧“1M 上下文”规格 |
 
-Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体验。新入口丢失必要能力或原验收时，回到仍有效的旧路或暂停迁移。以下按任务条件选择；
+Agent 据证据定位、改稿和跑检查，人核目标、兼容与真实体验。新入口丢失必要能力或原验收时，回到仍有效的旧路或暂停迁移。以下按任务条件展开：
 
 ## 当前最高水平
 
@@ -32,7 +32,27 @@ CLI、IDE、多任务桌面是不同交互面，原生契约足够时沿用原�
 
 ## 1. 基本情况
 
-Gemini CLI 开源（Apache-2.0），安装命令为 `npm install -g @google/gemini-cli`。截至 2026-12-05，GitHub 最新版本已推进至 **`v0.72.0`（稳定轨 `v0.71.1`）**：`v0.70`–`v0.72` 补齐了 `re2js` 线性时间策略正则匹配、跳过权限不安全的系统 MCP 服务、`a2a-server` Bearer Token 强制鉴权、恢复最近活跃会话（`#30389`）以及 Windows PowerShell 异步语法解析（消除终端微调器卡死，`#30334`）；下文沙箱与恢复源码细节基于 `v0.65.0` 固定核对，用法与更新日志见 [geminicli.com/docs](https://geminicli.com/docs/changelogs/)。
+Gemini CLI 开源（Apache-2.0，`109.8k` stars），安装命令为 `npm install -g @google/gemini-cli`。截至 **2026-12-08**，GitHub 最新版本已推进至 **`v0.73.0`**：`v0.70`–`v0.73` 补齐了 `re2js` 线性时间策略正则匹配、带前置环境变量赋值的 Hook 命令名归一化（`#30448`）、针对 shell 包装器与命令替换的策略穿透检查（`#30451`）、扩展安装／升级全内容知情同意（`#30441`）、`a2a-server` Bearer Token 强制鉴权以及 Windows `cmd.exe`／PowerShell 路径引用与异步语法解析修复（`#30334`、`#30390`）；用法与更新日志见 [geminicli.com/docs](https://geminicli.com/docs/changelogs/)。
+
+**日常与非交互起步配置（搭配 Gemini 4 新三档，避开将于 12-15 下架的 `gemini-4-argon`）：**
+
+```bash
+# 1. 指定高性价比日常模型或深度推理模型运行无头检查
+GEMINI_API_KEY="$YOUR_KEY" gemini -m gemini-4-neon -p "运行 pytest 并仅针对失败断言给出最小修复 diff"
+
+# 2. 启用沙箱隔离并恢复最近一次活跃会话（v0.72+）
+gemini -s -m gemini-4-carbon --resume latest
+```
+
+项目级 `.gemini/settings.json` 建议显式声明上下文文件名并锁住受信 MCP 服务，不开启全局自动批准：
+
+```json
+{
+  "contextFileName": ["GEMINI.md", "AGENTS.md"],
+  "sandbox": true,
+  "checkpointing": { "enabled": true }
+}
+```
 
 **先确认自己走哪条认证路径，再决定保留或迁移。**
 

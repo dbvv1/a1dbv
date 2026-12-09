@@ -4,7 +4,7 @@
 > 评级：✅ **采用**（日常开发或交叉评审）；内容成熟度 L3
 
 **已有可靠配置就保留。没有稳定配置的新任务，默认以 `codex --model gpt-6.2-sol` 配合 Standard 速度档完成首个有验收交付，再按缺口调整：**
-- **版本与速度档核对**：CLI 建议升至 `0.174.0+`（支持 `6.2` 最低需 `0.166.0+`，`0.174.0` 新增 `codex --cloud`／`resume --cloud` 与 `/rc` 远程控制）；`--model` 不会重置已保存的速度档，开跑前先按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认（ChatGPT Pro `$200/月` 现已在 GPT-6.2 Sol 上内置最高 `4.5x` 的 Ultrafast）。
+- **版本与速度档核对**：CLI 建议升至 **`0.175.0+`**（截至 2026-12-08 最新 `rust-v0.175.0`；支持 `6.2` 最低需 `0.166.0+`，`0.174.0`–`0.175.0` 新增终端直连 `codex --cloud`、脚本化云任务 `codex exec --cloud`、`plugin.json` Hook 声明、子目录全工作树 `/diff` 与 `/status` 自定义供应商限流显示）；`--model` 不会重置已保存的速度档，开跑前先按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认（ChatGPT Pro `$200/月` 在 GPT-6.2 Sol 上内置最高 `4.5x` Ultrafast）。
 - **非交互 `--trust` 必传门禁**：自 `0.169.0`（2026-11-13）起，在 CI 或全新未信任目录执行 `codex exec`／`codex review` 时，默认跳过仓库 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`（仅打印警告，`--sandbox workspace-write` 不自动视为信任），依赖项目规则时必须显式加 `--trust`（依据：[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)，2026-12-05 核实）。
 
 **何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
@@ -167,7 +167,7 @@
 
 **只按当前任务采用云环境、持续 Agent 或安全扫描。** DevDay 的发布背景见官方记录；本地 Codex CLI 的模型配置见 §2，持续任务见 §6。
 
-- **云环境与终端直连（0.174.0）**：新任务在云端隔离工作区启动，终端可直接用 `codex --cloud`（配合 `--env <ENV_ID>`）发起或用 `codex resume --cloud` 恢复云端会话；`/rc` 开启本机终端远程控制；Python 自动化可通过官方 SDK `pip install openai-codex`（`0.174.0`）复用本地登录态驱动线程
+- **云环境与脚本化直连（`0.174.0`–`0.175.0`）**：终端既可用 `codex --cloud`（配合 `--env <ENV_ID>`）交互发起、`codex resume --cloud` 恢复云端会话，也能在脚本中用 **`codex exec --cloud`** 触发或续跑云端线程并以 JSON 流式接收结果；`/rc` 开启本机终端远程控制；Python 自动化可通过 `pip install openai-codex` 复用本地登录态驱动线程
 - **Dots**：有云端电脑、浏览器，也可连接本地电脑；先核套餐、地区、年龄和工作区资格，符合资格仍可能等待 rollout
 - **安全扫描**：先区分 PR Security Review 与 Security Cloud。后者另需扫描资格、GitHub 仓库及兼容云环境
 
@@ -177,9 +177,36 @@
 
 **依据**： [DevDay 官方记录](https://learn.chatgpt.com/docs/whats-new/devday-2026)、[Dots 资格](https://learn.chatgpt.com/docs/dots#access)、[Security Cloud 资格](https://learn.chatgpt.com/docs/security#codex-security-cloud-access-and-prerequisites)、[计费规则](https://learn.chatgpt.com/docs/security/faq#billing)（2026-10-15）； [Cloud 默认模型](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability#set-a-clear-starting-experience-for-employees)、[主 dot 与委派任务](https://learn.chatgpt.com/docs/enterprise/dots-admin-guide#models-and-usage)（2026-11-03 复核）； 采用判断；原核实 2026-10-15。
 
-## 3.6 从说明到可验证配置（2026-10-11 增补）
+## 3.6 从说明到可验证配置：最小 `config.toml` 与非交互执行模板
 
-**需要可复用配置时，按需采用 [Codex 原生模板](../../templates/codex/README.md)；先核对运行时支持与生效状态，再选择受控写入范围，长任务使用 [验收和恢复记录](../20-codex-long-horizon.md)。**
+**需要固化团队或个人分档时，用 `.codex/config.toml` 的 `profiles` 区分日常实现与跨模块深审，避免把高消耗档设为全局默认；完整技能包见 [Codex 原生模板](../../templates/codex/README.md)，长任务恢复见 [20](../20-codex-long-horizon.md)。**
+
+```toml
+# .codex/config.toml —— 保持日常轻量默认，按任务切 profile
+model = "gpt-6.2-sol"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[profiles.deep-review]
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
+sandbox_mode = "read-only"
+```
+
+在 CI、脚本或云端批处理中调用 `codex exec` 时，务必注意 `0.169.0+` 的目录信任门禁与 `0.175.0+` 的云端 JSON 流入口：
+
+```bash
+# 1. 本地 / CI 非交互执行：显式传 --trust 才会加载仓库 AGENTS.md 与 .codex/config.toml
+codex exec --trust --sandbox workspace-write \
+  "修复 scripts/check_repo.py 报告的断链并运行 python3 -m unittest discover -s tests"
+
+# 2. 切换只读高阶 profile 做跨模块独立审查
+codex exec --trust --profile deep-review \
+  "审查 origin/main..HEAD 的权限边界与回归风险，仅输出会阻断合并的缺陷及文件行号"
+
+# 3. 触发云端隔离环境异步执行并以 JSON 流收回结果（rust-v0.175.0+）
+codex exec --cloud --json "在云端预置环境运行全量集成测试并回传失败根因"
+```
 
 ## 4. 优势与短板
 

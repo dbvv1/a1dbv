@@ -45,7 +45,15 @@
 
 **🟡 默认沿用能完成当前质量目标的原生入口，缺哪层就先改哪层。** 对同一已有 Web 仓库的可见问题与后续改稿，近期领先实践把实际运行反馈接回 Agent，而不是靠更换界面保证质量；Google 的[生产 profile 改稿](gemini-cli.md#当前最高水平)、Anthropic 的[真实客户端验证](ide-and-others.md#当前最高水平)与 Shopify 的[行为和同状态画面对照](https://shopify.engineering/helix)提供不同团队的参照。
 
-**三层可以组合。** IDE 可承载原 CLI，浏览工具可接现有 harness，独立环境也可运行这些组合；核心在于补齐缺失的那一层（参见 [Zed 两条路径](https://zed.dev/docs/ai/terminal-threads)与 [Nous 采用](https://github.com/NousResearch/hermes-agent/pull/81958)）。
+**三层可以组合。** IDE 可承载原 CLI，浏览工具可接现有 harness，独立环境也可运行这些组合；核心在于补齐缺失的那一层（参见 [Zed 两条路径](https://zed.dev/docs/ai/terminal-threads)与 [Nous 采用](https://github.com/NousResearch/hermes-agent/pull/81958)）：
+
+```mermaid
+flowchart TD
+  Start["现有 CLI / IDE 入口能跑通原验收吗？"] -->|"能，仅缺多会话整理或审阅视图"| UI["保留原 CLI，叠加 Zed Terminal Threads 或 IDE 集成终端"]
+  Start -->|"缺页面渲染、DOM 交互或性能反馈"| Browser["保留原 harness，按需接入 Playwright / Chrome DevTools MCP（见 23）"]
+  Start -->|"需要关机续跑或批量异步仓库任务"| Cloud["切 Codex Cloud（codex exec --cloud）或 Claude Projects 云端线程"]
+  Start -->|"必须自选模型端点、内网部署或改工具循环"| OSS["对比 OpenCode v2.4 / OpenHands v1.51 / Goose v1.62（先跑同题连续修改验收）"]
+```
 
 | 同一修改缺什么 | 当前选择 | 比较理由、验收与撤回 |
 |---|---|---|

@@ -56,7 +56,7 @@
 - **子 Agent 可以单独指定 effort**（v2.1.292，Agent 工具的 `effort` 参数）：目标清楚、结果可检查且有成本或等待缺口时，可试轻量模型；不因任务叫“检索”就固定低 effort。模型与 effort 按[02 的任务选择](../02-models-and-cost.md#1-原则按任务分档而不是追榜单)调整，跨文件代码质量审查可直接比较high；协调、实现与其他审查角色分别选档，复杂调查、漏约束或验证不足时保留较强配置。
 - Max／Ultra／Team 附带的 API 额度须领取并按运行入口核资格，不抵交互 Code 的订阅额度；金额与超额规则见 [18 成本治理](../18-team-adoption.md#5-成本治理)。
 
-**依据**：[官方价格](https://platform.claude.com/docs/en/about-claude/pricing)、[费用与缓存文档](https://code.claude.com/docs/en/costs#prompt-cache-statistics)、[官方更新日志（至 v2.1.337）](https://code.claude.com/docs/en/changelog)、[订阅与 API 赠额核对](../02-models-and-cost.md#3-订阅额度与成本控制)（模型价表复核 2026-12-05）。
+**依据**：[官方价格](https://platform.claude.com/docs/en/about-claude/pricing)、[费用与缓存文档](https://code.claude.com/docs/en/costs#prompt-cache-statistics)、[官方更新日志（至 v2.1.340，2026-12-08）](https://code.claude.com/docs/en/changelog)、[订阅与 API 赠额核对](../02-models-and-cost.md#3-订阅额度与成本控制)（模型价表与版本复核 2026-12-08）。
 
 ## 3. 能力全景
 
@@ -194,7 +194,7 @@
 | auto mode 的长会话处理（v2.1.289） | 会话太长、客户端安全分类器审不过来时，会先压缩而不是逐次弹出确认或失败 | — |
 | 自然语言写的 Hook 更可靠（v2.1.294） | 修复了写成指令（如“Block commands that…”）的 `prompt` / `agent` Hook 放行了本该拦截的操作；Stop Hook 写成“构建失败就继续”时，Claude 更少提前停下 | — |
 | 原生读取 AGENTS.md（v2.1.277） | 早期版本曾出现“只在开启遥测时才读 AGENTS.md”的 bug，已修复 | 早期 bug 已修复 |
-| **11–12 月关键安全与自动化更新**（v2.1.321–2.1.337） | `claude -p` 与 SDK 在 auto mode 无法审查某动作时默认报错退出 `1`（`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1` 可豁免）；终端支持 `/plugin install <git地址或owner/repo>`；新增实验性 **Code Mode**（单脚本批处理，**运行在 Claude Code 沙箱外**）与 **MCP 自带 Skills（beta）**；`/loop` 定时上限延至 30 天 | 接入不可信 MCP 时须用 Hook 拦截 Skill shell 命令；Code Mode 仅在隔离环境试用 |
+| **11–12 月关键安全与自动化更新**（v2.1.321–2.1.340） | `claude -p` 与 SDK 在 auto mode 无法审查某动作时默认退出 `1`；**`v2.1.340` 起 `acceptEdits` 模式对每次 `mv` 默认弹窗确认**（无头／定时运行须显式配置 `Bash(mv *)` 等放行规则），且 **auto mode 会拦截被安全分类器标记的浏览器／模拟器 MCP 动作（如 Playwright 点击），即使已有 allow 规则也不豁免**；项目或插件的 Skill／Command／Agent 若顶部 YAML frontmatter **超过 64 KB** 将拒绝加载（`/status` 会列出被拒文件）；托管设置新增 `lockedEffortLevel` 与网关 `managed.require_loaded_settings`；修复 Windows 本地 Python MCP 派生 `git` 子进程挂起；新增沙箱外实验性 **Code Mode** 与 **MCP 自带 Skills（beta）** | CI／无头流水线升级 `2.1.340+` 前先核 `mv` 放行规则与 Playwright MCP 权限模式；Code Mode 仅限隔离环境 |
 
 **Opus 5.5 的官方用法建议**：
 - 一条消息给出完整任务、完成标准和停下来的条件；
@@ -234,7 +234,33 @@
 
 ## 7. 推荐起步：先原生，扩展按需选择
 
-**首个任务这样配**：已有可靠配置不改；没有既有配置时，在项目目录以 `claude --model claude-sonnet-5-5 --effort medium` 启动本次会话，确认会话显示的实际模型与 effort。先交代“目标、允许改哪些文件、完成检查、不允许的外部动作”，让 Agent 完成一个可验收的小改动并报告实际结果。账号／provider 未提供该模型时，不绕过限制，保留可用的可靠配置并按 [02](../02-models-and-cost.md#1-原则按任务分档而不是追榜单)另选。此命令是单会话起点，不要求改全局配置；上述 medium 建议针对 Claude Code，不应当作 API 默认值。
+**首个任务与 CI 无头调用这样配**：已有可靠配置不改；新项目在交互终端从 `Sonnet 5.5 + medium` 起步，在 CI 或脚本中使用 `-p` 限定轮数、输出 JSON 并显式列出允许工具（注意 `v2.1.340+` 在 `acceptEdits` 模式下若需重命名移动文件，须显式加 `Bash(mv *)`）：
+
+```bash
+# 1. 本地交互起步（单次覆盖，不污染全局配置）
+claude --model claude-sonnet-5-5 --effort medium
+
+# 2. CI / 脚本无头定界执行（结构化 JSON 回执 + 显式工具白名单 + 轮数护栏）
+claude -p "复现并修复 tests/auth.test.ts 失败，保持公开导出兼容并跑通 npm test" \
+  --model claude-sonnet-5-5 \
+  --effort high \
+  --max-turns 20 \
+  --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test *),Bash(git diff *)" \
+  --output-format json
+```
+
+需要把常用安全边界固化进仓库时，先提交一份最小 `.claude/settings.json`（不预装多余插件，先把敏感文件读取拒绝掉）：
+
+```json
+{
+  "permissions": {
+    "allow": ["Bash(npm test *)", "Bash(git status)", "Bash(git diff *)"],
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./secrets/**)", "Bash(curl * | sh)"]
+  }
+}
+```
+
+账号／provider 未提供指定模型时，保留可用的可靠配置并按 [02](../02-models-and-cost.md#1-原则按任务分档而不是追榜单) 另选；上述 `medium` 建议针对 Claude Code harness，不当作裸 API 默认值。
 
 ✅ **先确认任务目标、范围、完成标准与授权，复用项目已有指令和检查。** 目标清楚、原生能力与检查充分的小任务可以直接完成，不必先安装插件或增加独立评审；需要规划、换会话或独立检查时，按上文及 [07](../07-workflows.md)、[09](../09-review-and-quality.md) 的条件选择。
 

@@ -24,17 +24,18 @@
 
 ## 总览
 
-| 项目 | 形态 | 亮点 | 最近提交 | 评级 |
+| 项目（许可 / Stars） | 形态 | 亮点与关键工程边界 | 最新版本（2026-12-08 核） | 评级 |
 |---|---|---|---|---|
-| [OpenCode](https://github.com/anomalyco/opencode)（原 sst/opencode） | TUI + 桌面 App（Beta） | 模型无关；内置 `build`（全权限）和 `plan`（规划，权限边界见下）两个 Agent，Tab 切换；`@general` 子 Agent；已跟进修复 GPT-6.2 缓存前缀 | 2026-12（v2.4.5） | 🧪 试用 |
-| [Cline](https://github.com/cline/cline) | VS Code / JetBrains / CLI / 桌面 App | IDE 可按工具类别配置审批；CLI 支持无头模式，但审批默认值须单独核对，见下；桌面版能定时运行 | 2026-12（v4.1.28） | 🧪 试用 |
-| [Kilo Code](https://github.com/Kilo-Org/kilocode) | VS Code / JetBrains / CLI | 开源，多种安装方式 | 2026-10 | 👀 评估 |
-| [Goose](https://github.com/aaif-goose/goose) | 桌面 / CLI / API（Rust） | 通用 Agent；Claude／Codex ACP 先核适配器、认证及资格；Gemini 旧订阅入口已弃用，改核 API key／Vertex AI（[接入条件](../research/2026-10-12-community-source-records.md#goose订阅接入先核适配器身份与资格)）；已加入 AAIF | 2026-12（v1.62.0） | 🧪 试用 |
-| [Qwen Code](https://github.com/QwenLM/qwen-code) | 终端 / IDE / 桌面 / Web / 聊天软件 | 内置 auto memory、子 Agent；auto skills 与实验性 Agent Teams 需启用；聊天渠道需配置机器人／账号（[采用前提](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）；支持多模型协议与本地模型 | 2026-10 | 🧪 试用（国内团队友好） |
-| [GitHub Copilot CLI](https://github.com/github/copilot-cli) | 终端 | Copilot Free 也含 CLI；本地 BYOK 可免 GitHub 登录，未登录时缺 GitHub MCP／云端委派等能力，受管设备另核组织限制，见[接入与治理边界](ide-and-others.md#copilot接入与治理边界)与[接入核查](../research/2026-10-12-community-source-records.md#copilot-cli接入与治理范围) | 2026-10-16 定点核查 | 🧪 试用（重度 GitHub 用户先核所需认证与能力） |
-| [Pi](https://pi.dev)（Earendil Works） | 终端 / SDK / RPC | 默认启用 4 个工具，可扩展 MCP／codemode；不内置子 Agent/plan mode；按进程权限运行，工具少不证明净成本低 | 2026-10-15 读取固定 main | 🧪 适合愿意定制并维护隔离的人；见 [固定来源与边界](../research/2026-10-12-community-source-records.md#2026-10-15-选型补核默认工具不是成本或隔离边界) |
-| [DeepSeek Harness](https://www.deepseek.com/en/harness/) | 桌面 App（macOS、Windows）+ Web UI | 2026-10-02 公开预览并开源；基于 Cordis 的“一切皆插件”架构，可以在“Creator 模式”里让它自己写插件；实验性功能包括 Agent Teams、自动审批评审、定时任务 | 2026-10 | 👀 评估：**桌面版默认开启遥测**（[HN 用户给出了关闭方法](https://news.ycombinator.com/item?id=49929489)），数据合规需要自行评估 |
-| [Aider](https://github.com/Aider-AI/aider) | 终端 | 老牌、git 友好、repo map | **2026-05-22** | ⛔ 依赖持续模型／接口适配的新项目暂缓；已有稳定工作流不据此迁移 |
+| [OpenCode](https://github.com/anomalyco/opencode)（MIT，`231.9k`★；npm `@opencode/cli`） | TUI + Rust 原生终端 `opencode-native` + 桌面 App | 模型无关；内置 `build`／`plan` 双 Agent 与 `@general` 子 Agent；`v2.4.6` 支持 Gemini 原生音视频读取与超大附件自动裁剪恢复，跟进修复 GPT-6.2 缓存前缀 | `v2.4.6`（2026-12-08） | 🧪 试用 |
+| [OpenHands](https://github.com/OpenHands/OpenHands)（MIT，`95.2k`★） | Web / CLI / 容器云 / SDK | 容器隔离执行与事件流架构；11–12 月推出 OpenHands Teams（联动 Trivy/Grype 自动提 CVE 修复 PR）、Model Router、对话直接转项目（`v1.51.0`）及本地回环 DNS rebinding／CSWSH 防护 | `v1.51.0`（2026-12-08） | 🧪 试用（容器自动化与自建流水线强候选） |
+| [Cline](https://github.com/cline/cline)（Apache-2.0，`72.1k`★） | VS Code / JetBrains / CLI / 桌面 App | IDE 可按工具类别配置审批；CLI 支持无头模式但默认自动批准工具（须单独核对，见下）；桌面版支持定时任务 | `v4.1.28`（2026-11-26） | 🧪 试用 |
+| [Goose](https://github.com/aaif-goose/goose)（Apache-2.0，`57.5k`★） | 桌面 / CLI / API（Rust） | 已迁入 Linux 基金会旗下 AAIF；Claude／Codex ACP 先核适配器、认证及资格；Gemini 旧订阅入口已弃用，改走 API key／Vertex AI（[接入条件](../research/2026-10-12-community-source-records.md#goose订阅接入先核适配器身份与资格)） | `v1.62.0`（2026-12-04） | 🧪 试用 |
+| [Qwen Code](https://github.com/QwenLM/qwen-code)（Apache-2.0，`31.2k`★） | 终端 / IDE / 桌面 / Web / TypeScript SDK | 内置 auto memory、子 Agent；auto skills 与实验性 Agent Teams 需显式启用（[采用前提](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）；兼容多模型协议与国产 Coding Plan | `sdk-ts v0.1.48`（2026-12-08） | 🧪 试用（国内团队友好） |
+| [Kilo Code](https://github.com/Kilo-Org/kilocode)（MIT，`28.3k`★） | VS Code / JetBrains / CLI | 2026-07 被 Anaconda 收购，仓库维持 MIT，CLI 基于 OpenCode 分支演进 | `v7.8.40`（2026-11-27） | 👀 评估 |
+| [Pi](https://pi.dev)（Earendil Works） | 终端 / SDK / RPC | 默认仅 4 个核心工具，可扩展 MCP／codemode；不内置子 Agent／plan mode，直接以宿主机进程权限运行 | 2026-10 固定核查 | 🧪 适合自建裁剪并自管沙箱隔离的团队 |
+| [DeepSeek Harness](https://www.deepseek.com/en/harness/) | 桌面 App + Web UI | 基于 Cordis 的“一切皆插件”架构，Creator 模式可自写插件 | 2026-10 预览 | 👀 评估：**桌面版默认开启遥测**（[关闭方法](https://news.ycombinator.com/item?id=49929489)） |
+| [Roo Code](https://github.com/RooCodeInc/Roo-Code)（Apache-2.0，`24.2k`★） | VS Code 扩展（**已归档下架**） | **2026-05-15 发布 `v3.54.0` 后仓库正式归档（`archived`）并从 VS Code Marketplace／Open VSX 下架**；官方 README 指引迁往社区分支 **Zoo Code（`v3.98.3`）** 或同源 **Cline** | **已归档停更**（`v3.54.0`） | ⛔ 新项目勿装，存量按[下架分析](https://particula.tech/blog/roo-code-vs-cline-vs-kilo-code)迁 Cline／Zoo Code |
+| [Aider](https://github.com/Aider-AI/aider) | 终端 | 老牌 Git 原子提交与 repo map 标杆，但主干长期停更 | **2026-05-22**（`v0.86.0`） | ⛔ 依赖新模型适配的新项目暂缓 |
 
 **维护状态补充（2026-12-05 复核）**：机制与范围见 [24](../24-community-workflows.md)。截至 2026-12-05，Aider `main` 末次提交仍停留在 `2026-05-22`（`5dc9490b`，最新稳定版仍为 `v0.86.0`）；同一 HEAD 已有较新 Claude 与 GPT-5.5 配置，不能由旧 README 推断模型兼容停在 Claude 3.7，也不能把 main 配置当成稳定版已发布，见[固定证据](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断)。
 
@@ -79,7 +80,19 @@
 
 **本地模型按任务与配置评估。** 不把家用模型统一对标 Haiku，也不以总参数量断言能否运行。先固定量化、上下文、并发与 CPU／GPU 卸载条件，再比较任务质量、延迟和含返工的总成本；可加载不等于性能满足需求。小模型在多步工具调用上容易出错，接入前要单独核工具调用的稳定性，见 [02 本地模型选择](../02-models-and-cost.md#5-本地--开源权重模型)。
 
-**同一 harness 接不同模型，差距可能很大。** 开源 Agent 的效果强依赖所接的模型；比较时固定任务、验收和配置，只换目标变量。
+**同一 harness 接不同模型，差距可能很大。** 开源 Agent 的效果强依赖所接的模型；比较时固定任务、验收和配置，只换目标变量。若在内网或私有网关下试用 OpenCode（`@opencode/cli`），务必在项目 `opencode.json` 中同时锁死允许的供应商并关掉默认外联的 `webfetch`：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "enabled_providers": ["local-vllm"],
+  "permission": {
+    "webfetch": "deny",
+    "bash": "ask",
+    "edit": "allow"
+  }
+}
+```
 
 <a id="来源"></a>
 
