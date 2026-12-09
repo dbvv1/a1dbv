@@ -720,7 +720,7 @@ if __name__ == "__main__":
 
 ### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅适用于标准 8 位 `sRGB` 编码（`RGB/RGBA`）的单一均质材质无缝平铺地表／墙面／岩石 AI 生成漫反射贴图**（剥离文生图附带的单侧斜射假阴影；脚本强制校验源文件位深为每通道 8 位（拦截 16 位 PNG／TIFF 等高位深源）、仅接受 `RGB/RGBA` 真彩色，并无条件拦截任何自定义 ICC 配置文件与偏离 `sRGB` `gAMA`（`[0.44, 0.47]`）的 gamma 元数据；对于无色彩元数据的裸 8 位栅格须由调用方保证输入为 `sRGB` 编码）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
+**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出标准每通道 8 位真彩色（`RGB/RGBA`）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 二进制块强制校验 `IHDR bit_depth=8, color_type∈{2,6}`，无条件拒绝非 PNG 容器以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT` 或 `gAMA∉[0.44,0.47]` 的非标准色彩／有效位深元数据；对于不含色彩块的裸 8 位 PNG 须由调用方保证按标准 `sRGB` 导出）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
 ```python
 #!/usr/bin/env python3
@@ -728,7 +728,9 @@ if __name__ == "__main__":
 import bisect
 import json
 from pathlib import Path
+import struct
 import sys
+import zlib
 from PIL import Image
 
 
@@ -754,12 +756,51 @@ def _lin_to_srgb_ceil(v: float) -> int:
     return max(0, min(255, bisect.bisect_left(_LUT_LIN, max(0.0, min(1.0, v)))))
 
 
-_LOSSLESS_EXTS = {".png", ".bmp", ".tif", ".tiff"}
+def _validate_strict_8bit_srgb_png(png_path: str) -> None:
+    data = Path(png_path).read_bytes()
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 33:
+        raise ValueError(f"输入须为合法的 8 位真彩色 PNG 文件: {png_path}")
+    pos = 8
+    saw_ihdr = False
+    saw_iend = False
+    forbidden_chunks = {b"iCCP", b"cICP", b"cHRM", b"eXIf", b"sBIT"}
+    while pos + 8 <= len(data):
+        length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
+        end_data = pos + 8 + length
+        if end_data + 4 > len(data):
+            raise ValueError(f"PNG 块长度越界或文件截断: {png_path}")
+        payload = data[pos + 8 : end_data]
+        expected_crc = struct.unpack(">I", data[end_data : end_data + 4])[0]
+        if (zlib.crc32(ctype + payload) & 0xFFFFFFFF) != expected_crc:
+            raise ValueError(f"PNG 块 {ctype!r} CRC 校验失败: {png_path}")
+        if not saw_ihdr:
+            if ctype != b"IHDR" or length != 13:
+                raise ValueError(f"PNG 首块须为 13 字节 IHDR: {png_path}")
+            w_i, h_i, bit_depth, color_type, _, _, _ = struct.unpack(">IIBBBBB", payload)
+            if w_i <= 0 or h_i <= 0 or bit_depth != 8 or color_type not in (2, 6):
+                raise ValueError(f"仅接受每通道 8 位真彩色 RGB/RGBA PNG (bit_depth={bit_depth}, color_type={color_type}): {png_path}")
+            saw_ihdr = True
+        elif ctype in forbidden_chunks:
+            raise ValueError(f"拒绝携带非标准色彩或有效位深元数据块 {ctype.decode('latin1')} 的 PNG: {png_path}")
+        elif ctype == b"gAMA":
+            if length != 4:
+                raise ValueError(f"非法 gAMA 块长度: {png_path}")
+            gama_val = struct.unpack(">I", payload)[0]
+            if not (44000 <= gama_val <= 47000):
+                raise ValueError(f"拒绝偏离 sRGB 的 gAMA={gama_val / 100000.0} (须在 [0.44, 0.47]): {png_path}")
+        elif ctype == b"IEND":
+            if length != 0 or end_data + 4 != len(data):
+                raise ValueError(f"非法 IEND 块或尾部附加字节: {png_path}")
+            saw_iend = True
+            break
+        pos = end_data + 4
+    if not (saw_ihdr and saw_iend):
+        raise ValueError(f"PNG 缺少完整 IHDR/IEND 块结构: {png_path}")
 
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
-    if Path(out_path).suffix.lower() not in _LOSSLESS_EXTS:
-        raise ValueError(f"输出路径须为无损 8 位栅格格式 ({sorted(_LOSSLESS_EXTS)})，禁止有损编码破坏反照率亮度上限: {out_path}")
+    if Path(in_path).suffix.lower() != ".png" or Path(out_path).suffix.lower() != ".png":
+        raise ValueError(f"输入与输出路径均须为无损 .png 文件: in={in_path}, out={out_path}")
     # Rec.709 纯蓝原色 (0,0,1) 线性亮度上限为 0.0722；限定炭黑下界 y_min <= 0.070 可从几何上保证任意色度射线在 sRGB [0,1]^3 内保色度可达 [y_min, y_max]
     if (
         isinstance(y_min, bool)
@@ -767,24 +808,8 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
         or not (0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95)
     ):
         raise ValueError(f"非法 PBR 非金属反照率线性亮度区间 (须满足 0.005 <= y_min <= 0.070 且 0.15 <= y_max <= 0.95): y_min={y_min}, y_max={y_max}")
-    head = Path(in_path).read_bytes()[:32]
-    if head.startswith(b"\x89PNG\r\n\x1a\n") and (len(head) < 26 or head[12:16] != b"IHDR" or head[24] != 8 or head[25] not in (2, 6)):
-        raise ValueError(f"PNG 源文件须为每通道 8 位真彩色 RGB/RGBA (IHDR bit_depth=8, color_type=2/6): {in_path}")
-    raw_img = Image.open(in_path)
-    if raw_img.format not in {"PNG", "JPEG", "BMP", "WEBP", "TIFF"} or raw_img.mode not in {"RGB", "RGBA"}:
-        raise ValueError(f"输入贴图须为受支持的 8 位 RGB/RGBA 栅格格式，拒绝 format={raw_img.format}, mode={raw_img.mode}: {in_path}")
-    if raw_img.format == "TIFF":
-        bps = raw_img.tag_v2.get(258)
-        if bps is not None and tuple(bps) not in {(8, 8, 8), (8, 8, 8, 8)}:
-            raise ValueError(f"TIFF 源文件须为每通道 8 位 (BitsPerSample={bps}): {in_path}")
-    raw_gamma = raw_img.info.get("gamma")
-    has_bad_gamma = raw_gamma is not None and (
-        isinstance(raw_gamma, bool) or not isinstance(raw_gamma, (int, float)) or not (0.44 <= float(raw_gamma) <= 0.47)
-    )
-    has_custom_icc = bool(raw_img.info.get("icc_profile"))
-    if has_bad_gamma or has_custom_icc:
-        raise ValueError(f"检测到非标准 sRGB 色彩元数据或自定义 ICC (gamma={raw_gamma}, custom_icc={has_custom_icc}): {in_path}")
-    img = raw_img.convert("RGB")
+    _validate_strict_8bit_srgb_png(in_path)
+    img = Image.open(in_path).convert("RGB")
     src_px = img.load()
     w, h = img.size
 
@@ -883,7 +908,7 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
                 qr, qg, qb = nxt
             out_px[px, py] = (qr, qg, qb)
 
-    out.save(out_path)
+    out.save(out_path, format="PNG")
     total = w * h
     return {
         "input": in_path,
