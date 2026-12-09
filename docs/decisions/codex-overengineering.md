@@ -81,6 +81,15 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 **依据**： [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
 
+### 过度防御自检分流：在提交前砍掉无消费方的抽象层
+
+```mermaid
+flowchart LR
+    A["审视 Agent 生成的补丁"] --> B{"新增的 try/fallback/wrapper 有真实上游触发路径吗?"}
+    B -- "没有: 纯防假设内部不可能状态" --> C["删除兜底包装! 让内部契约违例尽早直接暴露"]
+    B -- "有: 位于系统外部输入/网络/CLI 边界" --> D["按输入语言精确规范用原生解析器一次验清, 拒绝宽泛字符串猜测"]
+```
+
 ## 何时不适用
 
 - **安全加固、公开 API、支付、数据迁移或跨版本兼容本就是目标：** 把威胁、失败恢复和兼容矩阵纳入完成条件，保留对应检查；最少新机制仍须覆盖完整目标。

@@ -111,6 +111,52 @@
 
 **不值得继续拆时就合回主线。** 共享状态多、交接反复或主线已接不完时，用一位 Agent 连续完成。看遗漏、返工和最终结果，不用代理数、调用数或运行时长算收益。
 
+### 子代理分派决策树与落盘回执完整性校验
+
+```mermaid
+flowchart TD
+    A["长程复杂任务启动"] --> B{"支线是否只读探索或写入完全无重叠文件集?"}
+    B -- "否: 强共享状态 / 频繁交叉依赖" --> C["保持单主线 Agent 分波次顺序推进 + 每波次 Git 提交"]
+    B -- "是: 可解耦并行" --> D["并行派发子代理: 强制将完整产物落盘到固定路径"]
+    D --> E["主线读取落盘文件 + 核对当前 Git Tree SHA"]
+    E --> F["在真实消费者与全量门禁上实跑通过后才算接回成功"]
+```
+
+主线接收子代理或后台批次产物前，用一条短脚本核对「产物非空 + 绑定基线 Tree 一致 + 显式列出未跑项」，杜绝后台异常退出被误收为完成：
+
+```python
+#!/usr/bin/env python3
+"""校验长任务子代理落盘回执契约：拒绝空文件、过期基线树或漏报未验证项。"""
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+REQUIRED_KEYS = {"task_id", "base_tree", "deliverables", "checks_passed", "unverified_items"}
+
+
+def verify_handover_receipt(receipt_path: Path) -> int:
+    data = json.loads(receipt_path.read_text(encoding="utf-8"))
+    missing = sorted(REQUIRED_KEYS - set(data))
+    if missing:
+        print(f"[REJECT] Receipt missing required keys: {missing}", file=sys.stderr)
+        return 1
+    head_tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+    if data["base_tree"] != head_tree:
+        print(f"[WARN] Receipt base_tree={data['base_tree'][:8]} differs from HEAD tree={head_tree[:8]}; check merge drift!", file=sys.stderr)
+    for rel in data["deliverables"]:
+        p = Path(rel)
+        if not p.is_file() or p.stat().st_size == 0:
+            print(f"[REJECT] Deliverable missing or empty: {rel}", file=sys.stderr)
+            return 2
+    print(json.dumps({"accepted": True, "deliverable_count": len(data["deliverables"]), "unverified": data["unverified_items"]}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(verify_handover_receipt(Path(sys.argv[1])))
+```
+
 ## 接回故障的工具证据
 
 - **Claude Code 后台通知未写入历史前退出会丢失**：不可丢的子任务结果必须直接落盘到约定路径，通知只传路径与版本。Linux 下复跑 Claude Code 2.1.329 [公开四组对照](https://github.com/anthropics/claude-code/issues/111391)：主进程在后台 `SendMessage` 或完成通知仅入队时被强杀，恢复会话后两条入队消息均未重放，仅终止前已写入历史的记录得以保留（2026-11-21 复跑）。

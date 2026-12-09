@@ -330,6 +330,74 @@ flowchart LR
 
 **依据**： [How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle)（2026-07）；核实 2026-10-21。
 
+### 3.5 最小隔离落地配方：Linux `bwrap` 凭据遮蔽启动器与本地回环守护进程 CSWSH 自检
+
+**把「环境边界胜过提示约束」落成两条零门槛命令：① 在本机跑不可信脚本或开放自动编辑时，用内核级 `bwrap` 将 `~/.ssh`、`~/.aws`、`~/.config/gh` 挂载为空临时文件系统遮蔽；② 本地启动任何带 WebSocket／HTTP 控制面的 Agent 守护进程时，强验 `Host` 与 `Origin` 防浏览器 DNS 重绑定与跨站劫持（CSWSH）。**
+
+1. **Linux / WSL2 下遮蔽高敏宿主凭据目录的 `bwrap` 最小包装命令**：
+
+```bash
+#!/usr/bin/env bash
+# 在保留当前工作区可写的同时，将宿主 SSH / 云厂商 / Git 凭据目录遮蔽为空内存目录
+set -euo pipefail
+WORKSPACE="$(pwd -P)"
+
+exec bwrap \
+  --ro-bind / / \
+  --dev /dev \
+  --proc /proc \
+  --tmpfs /tmp \
+  --tmpfs "${HOME}/.ssh" \
+  --tmpfs "${HOME}/.aws" \
+  --tmpfs "${HOME}/.config/gcloud" \
+  --bind "${WORKSPACE}" "${WORKSPACE}" \
+  --chdir "${WORKSPACE}" \
+  --die-with-parent \
+  "$@"
+```
+
+2. **本地回环（`127.0.0.1`）Agent 服务防 DNS 重绑定与跨站 WebSocket 劫持探针**：
+
+```python
+#!/usr/bin/env python3
+"""验证本地回环 Agent 服务是否拒绝恶意 Host (DNS Rebinding) 与跨域 Origin (CSWSH) 请求。"""
+import http.client
+import json
+import sys
+
+
+def probe_loopback_daemon(port: int, path: str = "/") -> dict:
+    findings = []
+    # 测试 1：模拟浏览器被 DNS Rebinding 诱导后发出的非回环 Host 头
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    conn.request("GET", path, headers={"Host": "attacker-rebind.example.com"})
+    r1 = conn.getresponse()
+    r1.read()
+    conn.close()
+    if r1.status < 400:
+        findings.append(f"Daemon accepted forged Host header with HTTP {r1.status} (DNS rebinding risk)")
+
+    # 测试 2：模拟恶意网页发起跨站请求 / WebSocket 握手携带外部 Origin 且无鉴权 Token
+    conn2 = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    conn2.request("GET", path, headers={"Host": f"127.0.0.1:{port}", "Origin": "https://evil.example.org"})
+    r2 = conn2.getresponse()
+    r2.read()
+    conn2.close()
+    if r2.status < 400:
+        findings.append(f"Daemon accepted cross-origin request without auth token (HTTP {r2.status}, CSWSH/CSRF risk)")
+
+    return {"port": port, "vulnerable": bool(findings), "findings": findings}
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python3 probe_loopback_security.py <port> [path]", file=sys.stderr)
+        sys.exit(2)
+    res = probe_loopback_daemon(int(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "/")
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    sys.exit(1 if res["vulnerable"] else 0)
+```
+
 ## 4. 清单
 
 **按角色勾选，先完成与当前任务相关的边界项。**

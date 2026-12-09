@@ -355,6 +355,66 @@ MatLat 免费权重为非商业许可，不作商用默认；Unity 原生包与 
 
 **依据**：按 WP1 条款差异制定；核实 2026-10-23。
 
+### 1.12 机器可核的资产溯源与 Steam 2026 披露分类入库门禁
+
+**《33 号远征队》占位贴图漏删与独立游戏商店下架纠纷，本质都是靠人脑记「哪个文件是临时 AI 占位、哪个包禁商用或禁 AI 混用」。** 在项目根目录维护一份随 Git 提交的 `assets/provenance.json`，并在打包前用离线门禁强制核对「磁盘已打包资产 100% 登记 + 零 `NC`/未结清试用许可 + 自动汇总 Steam `2026-01-16` 披露类别」：
+
+```python
+#!/usr/bin/env python3
+"""游戏发行前资产溯源与 Steam 2026 AI 披露边界离线校验器。"""
+import json
+from pathlib import Path
+import sys
+
+SHIPPED_EXTS = {".png", ".jpg", ".ktx2", ".glb", ".gltf", ".fbx", ".ogg", ".wav", ".mp3", ".mp4", ".webm"}
+FORBIDDEN_LICENSES = {"CC-BY-NC", "CC-BY-NC-SA", "CC-BY-NC-ND", "TRIAL_UNLICENSED", "PLACEHOLDER_DO_NOT_SHIP"}
+# Steam 2026-01-16 规则：纯代码辅助 (code_only) 免披露；仅随包预生成资产与运行时实时生成需申报
+VALID_STEAM_AI_CLASSES = {"none_traditional", "exempt_code_assisted_procedural", "pre_generated_shipped", "live_generated_runtime"}
+
+
+def audit_shipped_assets(shipped_dir: Path, manifest_path: Path) -> dict:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    entries: dict[str, dict] = {item["path"]: item for item in manifest.get("assets", [])}
+    errors = []
+    steam_disclosure_buckets: dict[str, int] = {k: 0 for k in VALID_STEAM_AI_CLASSES}
+
+    for p in sorted(shipped_dir.rglob("*")):
+        if not p.is_file() or p.suffix.lower() not in SHIPPED_EXTS:
+            continue
+        rel = p.relative_to(shipped_dir).as_posix()
+        rec = entries.get(rel)
+        if not rec:
+            errors.append(f"Unregistered shipped asset (potential forgotten placeholder!): {rel}")
+            continue
+        lic = rec.get("license", "")
+        if lic in FORBIDDEN_LICENSES or "NC" in lic.upper().split("-"):
+            errors.append(f"Blocked non-commercial or placeholder license '{lic}' on shipped asset: {rel}")
+        ai_cls = rec.get("steam_ai_class", "")
+        if ai_cls not in VALID_STEAM_AI_CLASSES:
+            errors.append(f"Invalid steam_ai_class '{ai_cls}' on {rel}")
+        else:
+            steam_disclosure_buckets[ai_cls] += 1
+
+    requires_steam_pre_gen_disclosure = steam_disclosure_buckets["pre_generated_shipped"] > 0
+    requires_steam_live_gen_disclosure = steam_disclosure_buckets["live_generated_runtime"] > 0
+    return {
+        "checked_shipped_files": sum(steam_disclosure_buckets.values()),
+        "steam_2026_pre_generated_disclosure_required": requires_steam_pre_gen_disclosure,
+        "steam_2026_live_generated_disclosure_required": requires_steam_live_gen_disclosure,
+        "buckets": steam_disclosure_buckets,
+        "errors": errors,
+    }
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        print("Usage: python3 check_asset_provenance.py <shipped_assets_dir> <provenance.json>", file=sys.stderr)
+        sys.exit(2)
+    rep = audit_shipped_assets(Path(sys.argv[1]), Path(sys.argv[2]))
+    print(json.dumps(rep, ensure_ascii=False, indent=2))
+    sys.exit(1 if rep["errors"] else 0)
+```
+
 ## 2. 游戏运行时的 AI
 
 **固定叙事仍是默认起点。** ink 状态叙事与开放说服各适其玩法；见[叙事研究](../../docs/research/2026-10-14-game-wp11-gameplay-architecture.md#运行时叙事开放表达知识解锁与离线承诺)。

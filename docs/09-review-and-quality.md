@@ -446,6 +446,66 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 
 **依据**： [Catalog Compare 复核](research/2026-10-10-catalog-compare.md)； 独立性分类；核实 2026-10-24。
 
+### 3.3 改动风险自动分级与「改测试凑绿灯／抑制告警」静态抓手
+
+**人工评审注意力是最稀缺的瓶颈：把机械可查的「同时改了实现与旧断言」「偷偷塞入 `# type: ignore` / `eslint-disable` / 空 `except`」「触碰迁移／鉴权高危目录」用亚秒级脚本先筛出来，把人眼留给业务语义与跨模块副作用。**
+
+```mermaid
+flowchart TD
+    A["收到 Agent 提交或 PR Diff"] --> B["运行 score_diff_review_risk.py 静态风险分流"]
+    B --> C{"触碰旧测试断言 / 抑制注释 / 鉴权迁移?"}
+    C -- "是: 高风险信号" --> D["强制先审测试 Diff 与边界契约, 再跑独立验证"]
+    C -- "否: 纯局部实现且既有测试覆盖" --> E["核同 SHA 门禁回执 + 抽查关键路径即可合入"]
+```
+
+```python
+#!/usr/bin/env python3
+"""扫描 git diff 自动标记高风险评审信号：改旧测试、静默吞异常、告警抑制注释与敏感边界改动。"""
+import json
+import re
+import subprocess
+import sys
+
+SUPPRESSION_RE = re.compile(
+    r"^\+.*(?:#\s*type:\s*ignore|#\s*noqa|eslint-disable|@ts-ignore|@ts-expect-error|except\s+Exception:\s*pass)",
+    re.M,
+)
+HIGH_RISK_PATH_RE = re.compile(r"(?:^|/)(?:auth|security|migrations|billing|permissions|schema)(?:/|_|\.)")
+
+
+def analyze_diff(diff_range: str = "HEAD~1..HEAD") -> dict:
+    changed = subprocess.check_output(["git", "diff", "--name-status", diff_range], text=True).splitlines()
+    modified_existing_tests, added_tests, high_risk_files = [], [], []
+    for row in changed:
+        parts = row.split("\t")
+        st, path = parts[0], parts[-1]
+        is_test = ("test" in path.lower() or path.startswith("tests/"))
+        if is_test:
+            if st.startswith("M") or st.startswith("D"):
+                modified_existing_tests.append(path)
+            elif st.startswith("A"):
+                added_tests.append(path)
+        if HIGH_RISK_PATH_RE.search(path):
+            high_risk_files.append(path)
+
+    patch = subprocess.check_output(["git", "diff", "-U0", diff_range], text=True, errors="ignore")
+    suppressions = [m.strip() for m in SUPPRESSION_RE.findall(patch)]
+
+    tier = "HIGH_HUMAN_SCRUTINY" if (modified_existing_tests or high_risk_files or suppressions) else "STANDARD_RECEIPT_REVIEW"
+    return {
+        "review_tier": tier,
+        "modified_or_deleted_existing_tests": modified_existing_tests,
+        "newly_added_tests": added_tests,
+        "high_risk_surface_files": high_risk_files,
+        "injected_lint_or_error_suppressions": suppressions[:20],
+    }
+
+
+if __name__ == "__main__":
+    rng = sys.argv[1] if len(sys.argv) > 1 else "HEAD~1..HEAD"
+    print(json.dumps(analyze_diff(rng), ensure_ascii=False, indent=2))
+```
+
 ## 4. 实践清单
 
 - [ ] 按风险选择 AI 评审；保留独立测试和必要的人工评审，不把“每次都用”当成已证实收益
