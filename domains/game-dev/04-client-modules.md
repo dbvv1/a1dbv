@@ -1896,26 +1896,31 @@ def audit_hud_overlay(
             else:
                 g0 = float(frames[0]["uGhostRatio"])
                 hp0 = float(frames[0]["uHpRatio"])
-                if g0 <= hp0 + 0.02:
-                    issues.append("受击首帧未检测到 uGhostRatio > uHpRatio 的延迟残影差值")
-                if any(abs(float(f["uHpRatio"]) - hp0) > 1e-4 for f in frames):
-                    issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
-                if any(float(frames[i]["uGhostRatio"]) < g0 - 0.005 for i in range(hold_end_idx + 1)):
-                    issues.append(f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 前提前衰减，未满足 >=200ms 驻留保持")
-                monotone_ok = all(
-                    float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
-                    for i in range(1, len(frames))
-                )
-                mid_steps = {
-                    round(float(f["uGhostRatio"]), 3)
-                    for f in frames[hold_end_idx + 1 :]
-                    if hp0 + 0.01 < float(f["uGhostRatio"]) < g0 - 0.01
-                }
-                if not monotone_ok or len(mid_steps) < 2:
-                    issues.append("残影追赶阶段出现反向跳变或缺少平滑过渡中间帧")
-                last = frames[-1]
-                if abs(float(last["uGhostRatio"]) - hp0) > 0.01 or float(last["uHitPulse"]) > 0.01:
-                    issues.append("HUD 序列末帧未收敛至受击目标血量 hp0 或未完成受击脉冲复位")
+                delta = g0 - hp0
+                if delta <= 0.02:
+                    issues.append("受击首帧残影差值过小 (uGhostRatio - uHpRatio <= 0.02)，不足以检验追赶过程")
+                else:
+                    if any(abs(float(f["uHpRatio"]) - hp0) > 1e-4 for f in frames):
+                        issues.append("单次受击收敛测试序列中 uHpRatio 发生漂移，无法验证向该次受击目标血量的真实收敛")
+                    hold_tol = min(0.005, 0.05 * delta)
+                    if any(float(frames[i]["uGhostRatio"]) < g0 - hold_tol for i in range(hold_end_idx + 1)):
+                        issues.append(f"残影在 t={hold_end_idx * dt_sec * 1000:.0f}ms 前提前衰减，未满足 >=200ms 驻留保持")
+                    monotone_ok = all(
+                        float(frames[i]["uGhostRatio"]) <= float(frames[i - 1]["uGhostRatio"]) + 1e-4
+                        for i in range(1, len(frames))
+                    )
+                    # 按相对差值比例 (0.08..0.92)*delta 采样归一化过渡进度，兼容小伤血量 (如 delta=0.025, dt=0.05s) 的指数追赶轨迹
+                    mid_steps = {
+                        round((float(f["uGhostRatio"]) - hp0) / delta, 3)
+                        for f in frames[hold_end_idx + 1 :]
+                        if 0.08 * delta < (float(f["uGhostRatio"]) - hp0) < 0.92 * delta
+                    }
+                    if not monotone_ok or len(mid_steps) < 2:
+                        issues.append("残影追赶阶段出现反向跳变或缺少至少 2 个平滑过渡中间采样点")
+                    last = frames[-1]
+                    conv_tol = min(0.01, 0.08 * delta)
+                    if abs(float(last["uGhostRatio"]) - hp0) > conv_tol or float(last["uHitPulse"]) > 0.01:
+                        issues.append("HUD 序列末帧未收敛至受击目标血量 hp0 或未完成受击脉冲复位")
 
     return {
         "file": rgba_path,

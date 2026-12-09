@@ -882,7 +882,9 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
         for h in range(a0, a1 + 1):
             src_state: State = (name, h)
             state_adj[src_state] = []
-            if m.get("pushback_meters", 0.0) >= 1.0:
+            # 单击强制击飞 >=1.0m（或显式启用版边反推攻击方脱出 corner_pushback_recoil 且净分离 >0）方可豁免连锁边
+            net_step_sep = float(m.get("pushback_meters", 0.0)) - float(m.get("forward_advance_meters", 0.0))
+            if float(m.get("pushback_meters", 0.0)) >= 1.0 or (m.get("corner_pushback_recoil", False) and net_step_sep > 0.0):
                 continue
             best_to_dst: dict[State, int] = {}
             # 1. 从第 h 帧命中自然恢复至招式结束 (耗时 total - h)，再衔接目标招式第 nxt_h 有效帧命中
@@ -923,7 +925,16 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                     if move_canon not in reported_move_cycles:
                         reported_move_cycles.add(move_canon)
                         cycle_str = " -> ".join(f"{nm}@f{hf}" for nm, hf in [*canon, canon[0]])
-                        errors.append(f"无限硬直锁死环路: {cycle_str} (末段剩余硬直 {rem}f >= 闭环命中帧 {start[1]}f 且单步击退 < 1.0m)")
+                        cycle_net_sep = sum(
+                            max(0.0, float(valid_moves[nm].get("pushback_meters", 0.0)) - float(valid_moves[nm].get("forward_advance_meters", 0.0)))
+                            for nm, _ in canon
+                        )
+                        scope_kind = (
+                            "平地与版边通用无限硬直锁死环路 (整环净分离 <= 0m)"
+                            if cycle_net_sep <= 1e-6
+                            else f"版边/墙角受阻无限硬直锁死环路 (平地每环累积分离 {cycle_net_sep:.2f}m 可脱出，但墙角受阻位移归零且未配置 corner_pushback_recoil)"
+                        )
+                        errors.append(f"{scope_kind}: {cycle_str} (末段剩余硬直 {rem}f >= 闭环命中帧 {start[1]}f)")
                 elif nxt not in path:
                     stack.append((nxt, [*path, nxt]))
     return errors

@@ -529,7 +529,7 @@ flowchart LR
 无论使用中间件还是原生 WebAudio，以下三条听觉物理约束决定了玩家听到的是「精致反馈」还是「噪音轰炸」：
 
 1. **三层复合拟音（3-Layer Composite Foley）**：任何高频动作音（开火、挥刀、脚步）拆为 **`0–15ms` 瞬态脆响（Transient，保操作跟手感）+ 物理材质主体（Body，按脚下或受击面 `concrete/metal/dirt` 切换）+ 空间机械尾音（Tail，按室内外混响或距离衰减）**；同层至少准备 `4` 个微变体短样本，用**禁连抽洗牌袋（Non-Repeating Shuffle Bag）**配合 `±1.5` 半音（播放速率 `0.917–1.090`）与 `±1.8 dB` 随机微扰，彻底消灭单样本连续触发的「哒哒哒机关枪假音」。
-2. **纵向分轨（Vertical Stems）＋横向节拍量化（Beat-Quantized Transition）**：同一首战斗曲拆成同 BPM、严格零点对齐的 `AmbientPad`（常驻探索）、`TensionPerc`（接敌预警）与 `CombatLead`（高潮主奏）三轨同步静音领跑；状态切换**对齐到下一拍或下一小节边界**推子渐变，并施加**非对称迟滞（进战 `0.25s` 即响应，脱战需连续 `4.5s` 无威胁才回落）**，防止临界拉扯时音乐反复抽搐。
+2. **纵向分轨（Vertical Stems）＋横向节拍量化（Beat-Quantized Transition）**：同一首战斗曲拆成同 BPM、严格零点对齐的 `AmbientPad`（常驻探索）、`TensionPerc`（接敌预警）与 `CombatLead`（高潮主奏）三轨同步静音领跑；状态切换**对齐到下一拍边界**（如 `124 BPM` 下等待 `0–0.484s`）启动两拍平滑推子渐变，并施加**双级非对称脱战迟滞（威胁升温在下一拍立即切入；跌破战斗阈值需持续 `2.0s` 才降至警戒，彻底无威胁满 `4.5s` 才退回探索）**，防止临界拉扯时音乐反复抽搐。
 3. **主次瞬态侧链让位（Sidechain Ducking）**：重击命中、角色受击警报或关键语音触发瞬间，在 `15ms` 内把配乐总线压低 `5.5 dB` 并在 `320ms` 内指数恢复，让鼓点再密也盖不住战斗关键提示。
 
 下面是一套零外部依赖、可直接用于 Web 游戏或作为引擎音频控制器参考的 TypeScript 实现：
@@ -580,7 +580,8 @@ export class InteractiveAudioDirector {
   private musicStartTime: number | null = null;
   private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
-  private lastThreatAtSec = -999;
+  private lastCombatAtSec = -999;
+  private lastAlertAtSec = -999;
   private stemTimelines: Record<"pad" | "perc" | "lead", Array<{ t: number; v: number }>> = {
     pad: [{ t: 0, v: 0.85 }],
     perc: [{ t: 0, v: 0.0 }],
@@ -629,7 +630,8 @@ export class InteractiveAudioDirector {
     const startAt = now + 0.04;
     this.musicStartTime = startAt;
     this.desiredState = "explore";
-    this.lastThreatAtSec = -999;
+    this.lastCombatAtSec = -999;
+    this.lastAlertAtSec = -999;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setValueAtTime(1.0, now);
     const initGains: Record<"pad" | "perc" | "lead", number> = { pad: 0.85, perc: 0.0, lead: 0.0 };
@@ -701,11 +703,17 @@ export class InteractiveAudioDirector {
   updateCombatIntensity(threatScore: number): void {
     if (this.musicStartTime === null) return;
     const now = this.ctx.currentTime;
-    if (threatScore >= 0.6) this.lastThreatAtSec = now;
+    if (threatScore >= 0.6) {
+      this.lastCombatAtSec = now;
+      this.lastAlertAtSec = now;
+    } else if (threatScore >= 0.25) {
+      this.lastAlertAtSec = now;
+    }
+    const lastAnyThreat = Math.max(this.lastCombatAtSec, this.lastAlertAtSec);
     const nextState: CombatMusicState =
-      threatScore >= 0.6
+      threatScore >= 0.6 || now - this.lastCombatAtSec < 2.0
         ? "combat"
-        : now - this.lastThreatAtSec < 4.5 || threatScore >= 0.25
+        : threatScore >= 0.25 || now - lastAnyThreat < 4.5
           ? "alert"
           : "explore";
 
