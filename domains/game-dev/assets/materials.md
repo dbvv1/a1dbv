@@ -725,6 +725,7 @@ if __name__ == "__main__":
 ```python
 #!/usr/bin/env python3
 """delight_and_legalize_albedo.py —— 线性光空间保色度匀光与 PBR 非金属反照率亮度合法化（仅限单材质平铺贴图）。"""
+import bisect
 import json
 import sys
 from PIL import Image
@@ -744,7 +745,17 @@ def _lin_to_srgb(v: float) -> int:
 _LUT_LIN = [_srgb_to_lin(i) for i in range(256)]
 
 
+def _lin_to_srgb_floor(v: float) -> int:
+    return max(0, min(255, bisect.bisect_right(_LUT_LIN, max(0.0, min(1.0, v))) - 1))
+
+
+def _lin_to_srgb_ceil(v: float) -> int:
+    return max(0, min(255, bisect.bisect_left(_LUT_LIN, max(0.0, min(1.0, v)))))
+
+
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
+    if not (0.0 < y_min < y_max <= 1.0 and (y_max - y_min) >= 0.02):
+        raise ValueError(f"非法反照率线性亮度上下限: y_min={y_min}, y_max={y_max}")
     img = Image.open(in_path).convert("RGB")
     src_px = img.load()
     w, h = img.size
@@ -821,7 +832,13 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
                 inv_peak = 1.0 / peak_ch
                 rl, gl, bl = rl * inv_peak, gl * inv_peak, bl * inv_peak
 
-            out_px[px, py] = (_lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl))
+            qr, qg, qb = _lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl)
+            qy = 0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]
+            if qy > y_max:
+                qr, qg, qb = _lin_to_srgb_floor(rl), _lin_to_srgb_floor(gl), _lin_to_srgb_floor(bl)
+            elif qy < y_min:
+                qr, qg, qb = _lin_to_srgb_ceil(rl), _lin_to_srgb_ceil(gl), _lin_to_srgb_ceil(bl)
+            out_px[px, py] = (qr, qg, qb)
 
     out.save(out_path)
     total = w * h

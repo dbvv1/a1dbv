@@ -803,7 +803,7 @@ GAS 已提供叠加、到期等配置就用原生策略；`None` 是独立实例
 1. **前摇预兆下限（Startup Anticipation）**：玩家近战普攻至少 `6–10f`（`100–166ms`）、精英敌人重击至少 `18–26f`（`300–433ms`），且转向磁吸修正窗（`motion_warp_end_frame`）必须在进入 `Active` 判定帧前至少提前 `2f` 锁死方向，否则敌我贴身绕背时会出现「刀已经挥出还 `180°` 自动追踪吸人」的劣质滑步。
 2. **高速有效帧子步扫掠（Active Sub-Step Sweep）**：凡有效判定窗口短于或等于 `3f` 的高速挥砍／突刺，单帧胶囊重叠会因 `30fps` 掉帧漏过薄障碍或敌人，必须强制声明 `sweep_substeps >= 3` 对武器首尾挂点做上帧至本帧线性／球面插值扫掠。
 3. **优先级取消出口（Priority Cancel Routes）**：严格区分「高优保命取消（闪避／招架，可在前摇或后摇指定区间覆盖当前招式）」「命中确认派生取消（`on_hit_only: true`，仅命中后开放连段或特技取消）」与「移动早退窗口（`locomotion_early_out_frame`，裁掉末尾纯表演收刀帧）」。
-4. **帧差与防无限连死（On-Hit / On-Block Frame Advantage）**：记目标受击硬直帧数为 $H$，攻击方从命中帧算起的剩余后摇帧数为 $R_{\text{rem}}$，则击中帧差 $\Delta f = H - R_{\text{rem}}$。若某招可自循环或派生下一招的起手帧 $S_{\text{next}} \le \Delta f$，且未配置硬直递减（Hitstun Decay）或击退脱离距离（Pushback），就会构成**零博弈无限硬直锁死（Infinite Stunlock）**。
+4. **帧差与防无限连死（On-Hit / On-Block Frame Advantage）**：记目标受击硬直帧数为 $H$，攻击方从命中帧算起的剩余后摇帧数为 $R_{\text{rem}}$，则击中帧差 $\Delta f = H - R_{\text{rem}}$。若状态空间有向环路内每一步的命中帧均不晚于上一步剩余硬直帧，且整环净分离位移低于最低脱离阈值（`MIN_CYCLE_ESCAPE_M = 0.05m`）或版边受阻未配置全环反推（`corner_pushback_recoil`），就会构成**零博弈无限硬直锁死风险**（未配置可选招式射程 `reach_meters` 时按近战射程可达的保守上界审计；配置 `reach_meters` 后同时精确剔除中途超距断连环）。
 
 将下方 `audit_combat_frame_data.py` 挂入仓库离线门禁，即可在策划或 AI 改动技能 JSON 时秒级拦截上述四类手感与平衡退化：
 
@@ -865,8 +865,10 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
             continue
         pb_val = float(m.get("pushback_meters", 0.0))
         adv_val = float(m.get("forward_advance_meters", 0.0))
-        if not (math.isfinite(pb_val) and pb_val >= 0.0 and math.isfinite(adv_val) and adv_val >= 0.0):
-            errors.append(f"{name}: 位移参数非法 (pushback_meters 与 forward_advance_meters 须为有限非负数)")
+        reach_raw = m.get("reach_meters")
+        reach_ok = reach_raw is None or (math.isfinite(float(reach_raw)) and float(reach_raw) > 0.0)
+        if not (math.isfinite(pb_val) and pb_val >= 0.0 and math.isfinite(adv_val) and adv_val >= 0.0 and reach_ok):
+            errors.append(f"{name}: 位移或射程参数非法 (pushback/forward_advance 须为有限非负数，可选 reach_meters 须为有限正数)")
             continue
         valid_moves[name] = m
         min_startup = 6 if m.get("role") == "player" else 16
@@ -913,6 +915,31 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                             best_to_dst[dst] = max(best_to_dst.get(dst, -9999), can_rem)
             state_adj[src_state] = list(best_to_dst.items())
 
+    MIN_CYCLE_ESCAPE_M = 0.05  # 每环至少累积 >=0.05m (5cm) 净分离方视为有限连段有效脱出，拒绝亚毫米微扰死锁
+
+    def _cycle_connects_within_reach(seq: tuple[str, ...], corner_mode: bool) -> bool:
+        if all(valid_moves[nm].get("reach_meters") is None for nm in seq):
+            return True
+        n = len(seq)
+        for rot in range(n):
+            sep = 0.0
+            ok = True
+            for step in range(2 * n):
+                mv = valid_moves[seq[(rot + step) % n]]
+                adv = float(mv.get("forward_advance_meters", 0.0))
+                pb = float(mv.get("pushback_meters", 0.0))
+                if corner_mode and not bool(mv.get("corner_pushback_recoil", False)):
+                    pb = 0.0
+                hit_dist = max(0.0, sep - adv)
+                reach = mv.get("reach_meters")
+                if reach is not None and hit_dist > float(reach) + 1e-6:
+                    ok = False
+                    break
+                sep = hit_dist + pb
+            if ok:
+                return True
+        return False
+
     reported_move_cycles: set[tuple[str, ...]] = set()
     for start in state_adj:
         stack: list[tuple[State, list[State]]] = [(start, [start])]
@@ -922,33 +949,31 @@ def audit_moveset(moves: dict[str, dict]) -> list[str]:
                 if nxt == start:
                     min_idx = min(range(len(path)), key=lambda i: path[i])
                     canon = tuple(path[min_idx:] + path[:min_idx])
+                    move_seq = tuple(nm for nm, _ in canon)
                     cycle_net_sep = sum(
                         float(valid_moves[nm].get("pushback_meters", 0.0))
                         - float(valid_moves[nm].get("forward_advance_meters", 0.0))
                         for nm, _ in canon
                     )
-                    cycle_corner_sep = sum(
-                        (
-                            float(valid_moves[nm].get("pushback_meters", 0.0))
-                            if valid_moves[nm].get("corner_pushback_recoil", False)
-                            else 0.0
-                        )
-                        - float(valid_moves[nm].get("forward_advance_meters", 0.0))
-                        for nm, _ in canon
-                    )
-                    # 平地与墙角每环净分离均严格 > 0m 时，距离随循环无界累积直至超出有限攻击距离，不构成无限硬直锁死
-                    if cycle_net_sep > 1e-6 and cycle_corner_sep > 1e-6:
+                    all_corner_recoil = all(bool(valid_moves[nm].get("corner_pushback_recoil", False)) for nm, _ in canon)
+                    # 平地每环净分离 >= 0.05m 且全环招式均开启 corner_pushback_recoil 时，平地与墙角均逐环递增脱出
+                    if cycle_net_sep >= MIN_CYCLE_ESCAPE_M and all_corner_recoil:
                         continue
-                    move_seq = tuple(nm for nm, _ in canon)
+                    open_connects = _cycle_connects_within_reach(move_seq, corner_mode=False) and cycle_net_sep < MIN_CYCLE_ESCAPE_M
+                    corner_connects = _cycle_connects_within_reach(move_seq, corner_mode=True) and not (
+                        cycle_net_sep >= MIN_CYCLE_ESCAPE_M and all_corner_recoil
+                    )
+                    if not open_connects and not corner_connects:
+                        continue
                     m_min = min(range(len(move_seq)), key=lambda i: move_seq[i:])
                     move_canon = tuple(move_seq[m_min:] + move_seq[:m_min])
                     if move_canon not in reported_move_cycles:
                         reported_move_cycles.add(move_canon)
                         cycle_str = " -> ".join(f"{nm}@f{hf}" for nm, hf in [*canon, canon[0]])
                         scope_kind = (
-                            "平地与版边通用无限硬直锁死环路 (整环净分离 <= 0m)"
-                            if cycle_net_sep <= 1e-6
-                            else f"版边/墙角受阻无限硬直锁死环路 (平地每环净分离 {cycle_net_sep:.2f}m 可脱出，但墙角净分离 {cycle_corner_sep:.2f}m <= 0m)"
+                            f"平地与版边通用硬直锁死风险环路 (整环净分离 {cycle_net_sep:.4f}m < {MIN_CYCLE_ESCAPE_M}m)"
+                            if open_connects
+                            else f"版边/墙角受阻硬直锁死风险环路 (平地净分离 {cycle_net_sep:.2f}m 或中途超距可脱出，但墙角受阻且未全环开启 corner_pushback_recoil)"
                         )
                         errors.append(f"{scope_kind}: {cycle_str} (末段剩余硬直 {rem}f >= 闭环命中帧 {start[1]}f)")
                 elif nxt not in path:

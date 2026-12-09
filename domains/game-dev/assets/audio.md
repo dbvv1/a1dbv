@@ -580,8 +580,11 @@ export class InteractiveAudioDirector {
   private musicStartTime: number | null = null;
   private activeStems: AudioBufferSourceNode[] = [];
   private desiredState: CombatMusicState = "explore";
-  private lastCombatAtSec = -999;
-  private lastAlertAtSec = -999;
+  private lastUpdateAtSec: number | null = null;
+  private wasBelowCombat = false;
+  private wasBelowAlert = false;
+  private belowCombatSec = 0;
+  private belowAlertSec = 0;
   private stemTimelines: Record<"pad" | "perc" | "lead", Array<{ t: number; v: number }>> = {
     pad: [{ t: 0, v: 0.85 }],
     perc: [{ t: 0, v: 0.0 }],
@@ -630,8 +633,11 @@ export class InteractiveAudioDirector {
     const startAt = now + 0.04;
     this.musicStartTime = startAt;
     this.desiredState = "explore";
-    this.lastCombatAtSec = -999;
-    this.lastAlertAtSec = -999;
+    this.lastUpdateAtSec = null;
+    this.wasBelowCombat = false;
+    this.wasBelowAlert = false;
+    this.belowCombatSec = 0;
+    this.belowAlertSec = 0;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setValueAtTime(1.0, now);
     const initGains: Record<"pad" | "perc" | "lead", number> = { pad: 0.85, perc: 0.0, lead: 0.0 };
@@ -699,23 +705,53 @@ export class InteractiveAudioDirector {
     g.exponentialRampToValueAtTime(1.0, now + attackSec + releaseSec);
   }
 
-  // 非对称威胁迟滞 + 基于真实分轨起播时钟 musicStartTime 的下一拍量化平滑推子切换
+  // 非对称双级威胁迟滞（从首次观测到跌破阈值开始按帧步长上限 0.25s 累计持续时长）+ 下一拍量化平滑推子切换
   updateCombatIntensity(threatScore: number): void {
-    if (this.musicStartTime === null) return;
+    if (this.musicStartTime === null || !Number.isFinite(threatScore)) return;
     const now = this.ctx.currentTime;
+    const dt = this.lastUpdateAtSec === null ? 0 : Math.min(0.25, Math.max(0, now - this.lastUpdateAtSec));
+    this.lastUpdateAtSec = now;
+
     if (threatScore >= 0.6) {
-      this.lastCombatAtSec = now;
-      this.lastAlertAtSec = now;
+      this.wasBelowCombat = false;
+      this.belowCombatSec = 0;
+      this.wasBelowAlert = false;
+      this.belowAlertSec = 0;
     } else if (threatScore >= 0.25) {
-      this.lastAlertAtSec = now;
+      if (this.wasBelowCombat) this.belowCombatSec += dt;
+      else {
+        this.wasBelowCombat = true;
+        this.belowCombatSec = 0;
+      }
+      this.wasBelowAlert = false;
+      this.belowAlertSec = 0;
+    } else {
+      if (this.wasBelowCombat) this.belowCombatSec += dt;
+      else {
+        this.wasBelowCombat = true;
+        this.belowCombatSec = 0;
+      }
+      if (this.wasBelowAlert) this.belowAlertSec += dt;
+      else {
+        this.wasBelowAlert = true;
+        this.belowAlertSec = 0;
+      }
     }
-    const lastAnyThreat = Math.max(this.lastCombatAtSec, this.lastAlertAtSec);
-    const nextState: CombatMusicState =
-      threatScore >= 0.6 || now - this.lastCombatAtSec < 2.0
-        ? "combat"
-        : threatScore >= 0.25 || now - lastAnyThreat < 4.5
-          ? "alert"
-          : "explore";
+
+    let nextState: CombatMusicState = this.desiredState;
+    if (threatScore >= 0.6) {
+      nextState = "combat";
+    } else if (this.desiredState === "combat") {
+      if (this.belowCombatSec >= 2.0) {
+        nextState = threatScore < 0.25 && this.belowAlertSec >= 4.5 ? "explore" : "alert";
+      }
+    } else if (this.desiredState === "alert") {
+      if (threatScore < 0.25 && this.belowAlertSec >= 4.5) {
+        nextState = "explore";
+      }
+    } else if (threatScore >= 0.25) {
+      nextState = "alert";
+    }
 
     if (nextState === this.desiredState) return;
     this.desiredState = nextState;

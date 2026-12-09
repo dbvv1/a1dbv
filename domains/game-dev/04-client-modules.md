@@ -1886,13 +1886,19 @@ def audit_hud_overlay(
         raw_trace = json.loads(Path(trace_json_path).read_text(encoding="utf-8"))
         dt_sec = float(raw_trace.get("dtSec", 1 / 60)) if isinstance(raw_trace, dict) else 1 / 60
         frames = raw_trace.get("frames", []) if isinstance(raw_trace, dict) else raw_trace
-        if dt_sec <= 0.0 or dt_sec > 0.05:
-            issues.append(f"采样步长 dtSec={dt_sec} 非法（须满足 0 < dtSec <= 0.05s 以精确覆盖 200ms 驻留窗）")
+        if not math.isfinite(dt_sec) or dt_sec <= 0.0 or dt_sec > 0.05:
+            issues.append(f"采样步长 dtSec={dt_sec} 非法（须为满足 0 < dtSec <= 0.05s 的有限正数以精确覆盖 200ms 驻留窗）")
         else:
             # 采样点 k 对应时刻 t = k * dt_sec；必须完整覆盖至 ceil(0.20 / dt_sec) >= 200ms 仍处于驻留平台
             hold_end_idx = math.ceil(0.20 / dt_sec)
             if not isinstance(frames, list) or len(frames) < hold_end_idx + 4:
                 issues.append(f"HUD 动态轨迹帧数不足 (需 >= {hold_end_idx + 4} 帧以覆盖 >=200ms 驻留及追赶收敛)")
+            elif not all(
+                isinstance(f, dict)
+                and all(k in f and math.isfinite(float(f[k])) for k in ("uHpRatio", "uGhostRatio", "uHitPulse"))
+                for f in frames
+            ):
+                issues.append("HUD 动态轨迹包含缺失字段或非有限数值 (NaN/Inf)")
             else:
                 g0 = float(frames[0]["uGhostRatio"])
                 hp0 = float(frames[0]["uHpRatio"])
