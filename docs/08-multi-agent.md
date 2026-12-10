@@ -456,6 +456,428 @@ uv run -v skills/bmad-toolsmith/scripts/count_tokens.py skills/bmad-deep-recon/S
 
 **依据**：[官方脚本依赖与锁](https://docs.astral.sh/uv/guides/scripts/#declaring-script-dependencies)、[锁检查与同步](https://docs.astral.sh/uv/concepts/projects/sync/)、[临时额外依赖](https://docs.astral.sh/uv/concepts/projects/run/#requesting-additional-dependencies)；[BMAD 项目配置](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/pyproject.toml)与[生产计数脚本](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/skills/bmad-toolsmith/scripts/count_tokens.py)；[真实用户的缺锁仍安装报告及修复](https://github.com/astral-sh/uv/issues/18826)。2026-11-11，在 Linux、uv 0.13.6、Python 3.11.18 的独立副本实跑上述生产入口；未验证其他平台、整套项目或模型提效。
 
+<a id="multi-agent-dispatch-gate"></a>
+## 12. 并行派发前置门禁：写集隔离、DAG 无环与预算硬校验
+
+**并行派发多子 Agent 或多 worktree 前，先用静态门禁拦截写集重叠、读-写竞争、依赖成环、嵌套/预算超限与保护路径越界，再启动执行器。** 仅靠提示词嘱咐“不要改别人的文件”无法防止路径前缀包含（如 `src/auth/` 与 `src/auth/login.py`）、递归派生失控或无序并发读到半成品文件。
+
+下方零依赖参考脚本（可保存为 `tools/verify_multi_agent_dispatch.py`）使用有界 `Decimal` 解析与 `fractions.Fraction` 精确有理数核验预算，以**路径段前缀匹配**（默认 `case_sensitive_paths: false` 按大小写不敏感保守比对，以覆盖 Windows/macOS 工作树，同时避免字符串 `startswith` 把 `src/auth` 与 `src/auth_v2` 误判重叠；Linux 严格大小写仓库可显式设为 `true`）检测保护路径越界与全部拓扑不可比（可并发）任务对之间的写-写冲突与读-写竞争，并按拓扑波次屏障核验最大波次并发度。脚本提供 `--selftest` 离线自检与 JSON 派发计划校验入口；实际运行时的动态文件生成、符号链接穿透与真实模型 token 消耗仍须结合容器/worktree 沙箱与真实账单复核（未验证）：
+
+```python
+#!/usr/bin/env python3
+"""Exact static dispatch gate for multi-agent DAG acyclicity, write-scope isolation & budgets."""
+from collections import deque
+from decimal import Decimal
+from fractions import Fraction
+import json
+import pathlib
+import re
+import sys
+import unicodedata
+
+PathSegs = tuple[str, ...]
+_DRIVE_RE = re.compile(r"^[A-Za-z]:")
+_MAX_NUM = 10**12
+_MAX_DEC = Decimal(_MAX_NUM)
+
+
+def _reject_constant(token: str) -> None:
+    raise ValueError(f"NON_FINITE_JSON_CONSTANT: {token}")
+
+
+def _parse_int(raw: str) -> int:
+    if len(raw) > 32:
+        raise ValueError(f"INT_TOKEN_TOO_LONG: {raw[:32]}")
+    val = int(raw)
+    if abs(val) > _MAX_NUM:
+        raise ValueError(f"INT_OUT_OF_RANGE: {raw}")
+    return val
+
+
+def _parse_decimal(raw: str) -> Decimal:
+    if len(raw) > 32:
+        raise ValueError(f"DECIMAL_TOKEN_TOO_LONG: {raw[:32]}")
+    mant = raw.split("e", 1)[0].split("E", 1)[0]
+    if not any(ch in "123456789" for ch in mant):
+        return Decimal(0)
+    val = Decimal(raw)
+    _to_frac(val, "json_decimal")
+    return val
+
+
+def _to_int(val: object, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"INVALID_INT: {name}")
+    if abs(val) > _MAX_NUM:
+        raise ValueError(f"INT_OUT_OF_RANGE: {name}")
+    return val
+
+
+def _to_bool(val: object, name: str) -> bool:
+    if not isinstance(val, bool):
+        raise ValueError(f"INVALID_BOOL: {name}")
+    return val
+
+
+def _no_dup_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    obj: dict[str, object] = {}
+    for k, v in pairs:
+        if k in obj:
+            raise ValueError(f"DUPLICATE_JSON_KEY: {k}")
+        obj[k] = v
+    return obj
+
+
+def _to_frac(val: object, name: str) -> Fraction:
+    if isinstance(val, bool):
+        raise ValueError(f"INVALID_NUMBER_BOOL: {name}")
+    if isinstance(val, int):
+        if abs(val) > _MAX_NUM:
+            raise ValueError(f"NUMBER_OUT_OF_RANGE: {name}")
+        return Fraction(val)
+    if isinstance(val, Decimal):
+        if not val.is_finite():
+            raise ValueError(f"NON_FINITE_DECIMAL: {name}")
+        tup = val.as_tuple()
+        if not isinstance(tup.exponent, int):
+            raise ValueError(f"NON_FINITE_DECIMAL: {name}")
+        if not any(tup.digits):
+            return Fraction(0)
+        digits = list(tup.digits)
+        exp = tup.exponent
+        while digits and digits[-1] == 0:
+            digits.pop()
+            exp += 1
+        if len(digits) > 18 or abs(exp) > 12 or abs(val.adjusted()) > 12 or val.copy_abs() > _MAX_DEC:
+            raise ValueError(f"DECIMAL_OUT_OF_RANGE: {name}")
+        return Fraction(val)
+    raise ValueError(f"INVALID_NUMBER: {name}")
+
+
+def _norm_rel_path(raw: object, name: str) -> PathSegs:
+    if not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+        raise ValueError(f"INVALID_PATH: {name}")
+    s = raw.replace("\\", "/")
+    if s.startswith("/") or _DRIVE_RE.match(s):
+        raise ValueError(f"ABSOLUTE_PATH_FORBIDDEN: {name}={raw}")
+    segs: list[str] = []
+    for part in s.split("/"):
+        if part == "" or part == ".":
+            continue
+        if part == "..":
+            raise ValueError(f"PATH_TRAVERSAL_FORBIDDEN: {name}={raw}")
+        if ":" in part or part.endswith((".", " ")) or any(unicodedata.category(ch) == "Cc" for ch in part):
+            raise ValueError(f"AMBIGUOUS_PATH_SEGMENT: {name}={raw}")
+        segs.append(part)
+    if not segs:
+        raise ValueError(f"EMPTY_RELATIVE_PATH: {name}={raw}")
+    return tuple(segs)
+
+
+def _fold_seg(seg: str) -> str:
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFD", seg).casefold())
+
+
+def _paths_overlap(a: PathSegs, b: PathSegs, *, case_sensitive: bool = False) -> bool:
+    n = min(len(a), len(b))
+    if case_sensitive:
+        return a[:n] == b[:n]
+    return tuple(_fold_seg(seg) for seg in a[:n]) == tuple(_fold_seg(seg) for seg in b[:n])
+
+
+def _parse_path_list(val: object, name: str) -> list[PathSegs]:
+    if not isinstance(val, list):
+        raise ValueError(f"INVALID_PATH_LIST: {name}")
+    return [_norm_rel_path(item, f"{name}[{i}]") for i, item in enumerate(val)]
+
+
+def validate_dispatch_plan(plan: dict) -> dict[str, object]:
+    if not isinstance(plan, dict):
+        raise ValueError("PLAN_MUST_BE_OBJECT")
+    max_conc = _to_int(plan.get("max_concurrent_agents"), "max_concurrent_agents")
+    max_depth = _to_int(plan.get("max_spawn_depth"), "max_spawn_depth")
+    if max_conc < 1 or max_depth < 1:
+        raise ValueError("LIMITS_MUST_BE_POSITIVE")
+    max_budget = _to_frac(plan.get("max_total_budget_usd"), "max_total_budget_usd")
+    if max_budget < 0:
+        raise ValueError("NEGATIVE_MAX_BUDGET")
+    case_sensitive = _to_bool(plan.get("case_sensitive_paths", False), "case_sensitive_paths")
+    protected = _parse_path_list(plan.get("protected_paths", []), "protected_paths")
+
+    raw_tasks = plan.get("tasks")
+    if not isinstance(raw_tasks, list) or not raw_tasks:
+        raise ValueError("EMPTY_TASKS")
+
+    tasks: dict[str, dict[str, object]] = {}
+    for idx, item in enumerate(raw_tasks):
+        if not isinstance(item, dict):
+            raise ValueError(f"INVALID_TASK[{idx}]")
+        tid = item.get("id")
+        if not isinstance(tid, str) or not tid.strip():
+            raise ValueError(f"INVALID_TASK_ID[{idx}]")
+        if tid in tasks:
+            raise ValueError(f"DUPLICATE_TASK_ID: {tid}")
+        depth = _to_int(item.get("spawn_depth", 1), f"tasks[{tid}].spawn_depth")
+        if depth < 1:
+            raise ValueError(f"INVALID_SPAWN_DEPTH: {tid}")
+        budget = _to_frac(item.get("budget_usd", 0), f"tasks[{tid}].budget_usd")
+        if budget < 0:
+            raise ValueError(f"NEGATIVE_TASK_BUDGET: {tid}")
+        raw_deps = item.get("depends_on", [])
+        if not isinstance(raw_deps, list) or any(not isinstance(d, str) or not d.strip() for d in raw_deps):
+            raise ValueError(f"INVALID_DEPENDS_ON: {tid}")
+        tasks[tid] = {
+            "id": tid,
+            "spawn_depth": depth,
+            "budget_usd": budget,
+            "depends_on": list(dict.fromkeys(raw_deps)),
+            "read_paths": _parse_path_list(item.get("read_paths", []), f"tasks[{tid}].read_paths"),
+            "write_paths": _parse_path_list(item.get("write_paths", []), f"tasks[{tid}].write_paths"),
+        }
+
+    violations: list[dict[str, object]] = []
+    children: dict[str, list[str]] = {tid: [] for tid in tasks}
+    in_deg: dict[str, int] = {tid: 0 for tid in tasks}
+
+    for tid in sorted(tasks):
+        t = tasks[tid]
+        if t["spawn_depth"] > max_depth:
+            violations.append({"code": "SPAWN_DEPTH_EXCEEDED", "task": tid, "depth": t["spawn_depth"], "limit": max_depth})
+        for w in t["write_paths"]:
+            for p in protected:
+                if _paths_overlap(w, p, case_sensitive=case_sensitive):
+                    violations.append({"code": "PROTECTED_PATH_VIOLATION", "task": tid, "path": "/".join(w), "protected": "/".join(p)})
+        for dep in t["depends_on"]:
+            if dep not in tasks:
+                violations.append({"code": "MISSING_DEPENDENCY", "task": tid, "dependency": dep})
+            else:
+                if dep == tid:
+                    violations.append({"code": "SELF_DEPENDENCY", "task": tid})
+                children[dep].append(tid)
+                in_deg[tid] += 1
+
+    total_budget = sum((t["budget_usd"] for t in tasks.values()), Fraction(0))
+    if total_budget > max_budget:
+        violations.append({"code": "BUDGET_EXCEEDED", "total_ratio": f"{total_budget.numerator}/{total_budget.denominator}"})
+
+    # Kahn topological sort + earliest-start wave levels + transitive ancestor sets
+    has_missing_dep = any(v["code"] == "MISSING_DEPENDENCY" for v in violations)
+    max_wave_width = 0
+    q = deque(sorted(tid for tid, d in in_deg.items() if d == 0))
+    topo: list[str] = []
+    level: dict[str, int] = {}
+    ancestors: dict[str, set[str]] = {}
+    while q:
+        u = q.popleft()
+        topo.append(u)
+        valid_deps = [d for d in tasks[u]["depends_on"] if d in tasks]
+        level[u] = 0 if not valid_deps else 1 + max(level[d] for d in valid_deps)
+        anc: set[str] = set(valid_deps)
+        for d in valid_deps:
+            anc.update(ancestors[d])
+        ancestors[u] = anc
+        for nxt in sorted(children[u]):
+            in_deg[nxt] -= 1
+            if in_deg[nxt] == 0:
+                q.append(nxt)
+
+    if len(topo) != len(tasks):
+        violations.append({"code": "DEPENDENCY_CYCLE", "blocked_tasks": sorted(set(tasks) - set(topo))})
+    elif not has_missing_dep:
+        wave_counts: dict[int, int] = {}
+        for tid, lv in level.items():
+            wave_counts[lv] = wave_counts.get(lv, 0) + 1
+        max_wave_width = max(wave_counts.values(), default=0)
+        if max_wave_width > max_conc:
+            violations.append({"code": "CONCURRENCY_LIMIT_EXCEEDED", "max_wave_width": max_wave_width, "limit": max_conc})
+
+        sorted_ids = sorted(tasks)
+        for i in range(len(sorted_ids)):
+            u = sorted_ids[i]
+            for j in range(i + 1, len(sorted_ids)):
+                v = sorted_ids[j]
+                if u in ancestors[v] or v in ancestors[u]:
+                    continue
+                wu, ru = tasks[u]["write_paths"], tasks[u]["read_paths"]
+                wv, rv = tasks[v]["write_paths"], tasks[v]["read_paths"]
+                if any(_paths_overlap(a, b, case_sensitive=case_sensitive) for a in wu for b in wv):
+                    violations.append({"code": "WRITE_WRITE_CONFLICT", "tasks": [u, v]})
+                if (
+                    any(_paths_overlap(a, b, case_sensitive=case_sensitive) for a in wu for b in rv)
+                    or any(_paths_overlap(a, b, case_sensitive=case_sensitive) for a in wv for b in ru)
+                ):
+                    violations.append({"code": "READ_WRITE_HAZARD", "tasks": [u, v]})
+
+    return {
+        "ok": len(violations) == 0,
+        "max_wave_width": max_wave_width,
+        "total_budget_ratio": f"{total_budget.numerator}/{total_budget.denominator}",
+        "violations": violations,
+    }
+
+
+def load_and_validate(raw_json: str) -> dict[str, object]:
+    data = json.loads(
+        raw_json,
+        parse_float=_parse_decimal,
+        parse_int=_parse_int,
+        parse_constant=_reject_constant,
+        object_pairs_hook=_no_dup_pairs,
+    )
+    return validate_dispatch_plan(data)
+
+
+def _check(cond: bool, msg: str) -> None:
+    if not cond:
+        raise AssertionError(msg)
+
+
+def run_selftest() -> None:
+    # 1. Valid 2-wave DAG (disjoint sibling dirs src/auth vs src/auth_v2) + transitive chain A->B->C sharing path
+    ok_res = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 2, "max_total_budget_usd": 0.6,
+        "protected_paths": ["AGENTS.md", "docs/collaboration/"],
+        "tasks": [
+            {"id": "A", "spawn_depth": 1, "budget_usd": 0.1, "read_paths": ["src/shared/types.ts"], "write_paths": ["src/auth/login.ts"]},
+            {"id": "B", "spawn_depth": 1, "budget_usd": 0.2, "read_paths": ["src/shared/types.ts"], "write_paths": ["src/auth_v2/token.ts"]},
+            {"id": "C", "spawn_depth": 2, "budget_usd": 0.3, "depends_on": ["A", "B"], "read_paths": ["src/auth/", "src/auth_v2/"], "write_paths": ["tests/auth.spec.ts"]},
+        ],
+    }))
+    _check(ok_res["ok"] is True and ok_res["max_wave_width"] == 2, f"valid plan failed: {ok_res}")
+
+    chain_res = load_and_validate(json.dumps({
+        "max_concurrent_agents": 1, "max_spawn_depth": 2, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "A", "write_paths": ["src/core/state.ts"]},
+            {"id": "B", "depends_on": ["A"], "write_paths": ["src/core/helper.ts"]},
+            {"id": "C", "depends_on": ["B"], "read_paths": ["src/core/"], "write_paths": ["src/core/state.ts"]},
+        ],
+    }))
+    _check(chain_res["ok"] is True and chain_res["max_wave_width"] == 1, f"transitive chain failed: {chain_res}")
+
+    # 2. Directory-prefix write-write conflict & read-write hazard on concurrent tasks
+    ww = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 2, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "A", "write_paths": ["src/auth/"]},
+            {"id": "B", "write_paths": ["src/auth/login.ts"]},
+        ],
+    }))
+    _check(any(v["code"] == "WRITE_WRITE_CONFLICT" for v in ww["violations"]), f"missed write-write: {ww}")
+
+    rw = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 2, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "A", "write_paths": ["src/api/schema.json"]},
+            {"id": "B", "read_paths": ["src/api/"], "write_paths": ["src/ui/form.ts"]},
+        ],
+    }))
+    _check(any(v["code"] == "READ_WRITE_HAZARD" for v in rw["violations"]), f"missed read-write: {rw}")
+
+    # 3. Case-insensitive protected path vs case_sensitive_paths=true, cycle blocked_tasks, depth & budget overflow
+    bad = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 1, "max_total_budget_usd": 0.3,
+        "protected_paths": ["AGENTS.md"],
+        "tasks": [
+            {"id": "W", "spawn_depth": 1, "budget_usd": 0, "write_paths": ["docs/ok.md"]},
+            {"id": "X", "spawn_depth": 2, "budget_usd": 0.11, "depends_on": ["Y"], "write_paths": ["agents.md"]},
+            {"id": "Y", "spawn_depth": 1, "budget_usd": 0.20, "depends_on": ["X"], "write_paths": ["docs/08-multi-agent.md"]},
+            {"id": "Z", "spawn_depth": 1, "budget_usd": 0, "depends_on": ["Y"], "write_paths": ["docs/downstream.md"]},
+        ],
+    }))
+    codes = {v["code"] for v in bad["violations"]}
+    _check({"SPAWN_DEPTH_EXCEEDED", "PROTECTED_PATH_VIOLATION", "BUDGET_EXCEEDED", "DEPENDENCY_CYCLE"} <= codes, f"missed codes: {codes}")
+    cyc = next(v for v in bad["violations"] if v["code"] == "DEPENDENCY_CYCLE")
+    _check(cyc["blocked_tasks"] == ["X", "Y", "Z"], f"wrong blocked_tasks: {cyc}")
+
+    cs_ok = load_and_validate(json.dumps({
+        "max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "case_sensitive_paths": True, "protected_paths": ["AGENTS.md"],
+        "tasks": [{"id": "A", "write_paths": ["agents.md"]}],
+    }))
+    _check(cs_ok["ok"] is True, f"case_sensitive_paths=True should allow distinct case: {cs_ok}")
+
+    nfc_nfd = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "protected_paths": ["docs/caf\u00e9.md", "docs/\u1f88/"],
+        "tasks": [
+            {"id": "A", "write_paths": ["docs/cafe\u0301.md"]},
+            {"id": "B", "write_paths": ["docs/\u0391\u0313\u0345/out.md"]},
+        ],
+    }))
+    prot_tasks = {v["task"] for v in nfc_nfd["violations"] if v["code"] == "PROTECTED_PATH_VIOLATION"}
+    _check(prot_tasks == {"A", "B"}, f"missed canonical caseless match: {nfc_nfd}")
+
+    # 4. Acyclic DAG exceeding max_concurrent_agents
+    wide = load_and_validate(json.dumps({
+        "max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "P1", "write_paths": ["src/a.ts"]},
+            {"id": "P2", "write_paths": ["src/b.ts"]},
+        ],
+    }))
+    _check(any(v["code"] == "CONCURRENCY_LIMIT_EXCEEDED" for v in wide["violations"]), f"missed concurrency limit: {wide}")
+
+    # 5. Self-dependency + unrelated missing dependency still surfaces blocked_tasks; malformed inputs rejected
+    self_dep = load_and_validate(json.dumps({
+        "max_concurrent_agents": 2, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "A", "depends_on": ["A"]},
+            {"id": "B", "depends_on": ["A"]},
+            {"id": "C", "depends_on": ["MISSING_X"]},
+        ],
+    }))
+    self_codes = {v["code"] for v in self_dep["violations"]}
+    _check({"SELF_DEPENDENCY", "MISSING_DEPENDENCY", "DEPENDENCY_CYCLE"} <= self_codes, f"missed self/missing/cycle: {self_dep}")
+    self_cyc = next(v for v in self_dep["violations"] if v["code"] == "DEPENDENCY_CYCLE")
+    _check(self_cyc["blocked_tasks"] == ["A", "B"], f"wrong self-dep blocked_tasks: {self_dep}")
+
+    for boundary_raw in (
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 0.0000000000000, "tasks": [{"id": "A", "budget_usd": 0e1000000000000000000}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1000000000000, "tasks": [{"id": "A", "budget_usd": 1000000000000}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1000000000000.000000, "tasks": [{"id": "A", "budget_usd": 1000000000000.000000}]}',
+    ):
+        _check(load_and_validate(boundary_raw)["ok"] is True, f"exact max boundary failed: {boundary_raw}")
+
+    for raw in (
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "protected_paths": ["AGENTS.md"], "protected_paths": [], "tasks": [{"id": "A", "write_paths": ["AGENTS.md"]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "budget_usd": 1.00000000000000000000000000001}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": NaN, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": true, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1000000000001, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": ' + "9" * 40 + ', "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1e1000000, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 9e12, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 9000000000000, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 0.' + "1" * 40 + ', "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "extra_int": 1000000000001, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "extra_dec": 9e12, "tasks": [{"id": "A"}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["../outside.txt"]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["/etc/hosts"]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["./C:/work/file.ts"]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["AGENTS.md."]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["AGENTS.md:stream"]}]}',
+        '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["docs/bad\\u007fname.md"]}]}',
+    ):
+        try:
+            load_and_validate(raw)
+            raise AssertionError("expected ValueError for malformed plan")
+        except ValueError:
+            pass
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+        run_selftest()
+        print("MULTI_AGENT_DISPATCH_OK: all DAG, write-isolation, depth, concurrency & budget gates passed.")
+    elif len(sys.argv) == 2:
+        res = load_and_validate(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        print(json.dumps(res, ensure_ascii=False))
+        raise SystemExit(0 if res["ok"] else 1)
+    else:
+        raise SystemExit("用法: verify_multi_agent_dispatch.py --selftest | <plan.json>")
+```
+
 ## 来源
 
 - [Run agents in parallel](https://code.claude.com/docs/en/agents)、[Agent teams](https://code.claude.com/docs/en/agent-teams)、[Dynamic workflows](https://code.claude.com/docs/en/workflows)、[Worktrees](https://code.claude.com/docs/en/worktrees)
