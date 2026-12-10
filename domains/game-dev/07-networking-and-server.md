@@ -764,3 +764,293 @@ if __name__ == "__main__":
         raise SystemExit(1)
     print("NET_INVARIANT_OK: all 5 authority, idempotency, epoch, cooldown & settlement gates passed.")
 ```
+
+<a id="lag-compensation-rewind-gate"></a>
+### 5.2 服务端延迟补偿回溯命中与静态掩体防穿墙精确有理数门禁
+
+射击与动作联机在服务端实现延迟补偿（Lag Compensation）时，最易引入三类隐性漏洞：**① 客户端伪造未来 tick 或超窗回溯（如声称 500ms 前开火击中已进掩体的目标）；② 跨快照线性插值与射线求交用浮点运算，在擦边切线与射程边界出现平台相关判别翻转；③ 只回溯目标受击球体而不做静态掩体遮挡裁剪，导致穿墙命中。**
+
+下方零依赖参考脚本（可保存为 `tools/verify_lag_compensation_rewind.py`）全程在 Python `fractions.Fraction` 精确有理数域完成亚 tick 快照线性插值、零 `sqrt` 代数等价的射线-球体求交与射程上限校验，以及闭盒静态掩体遮挡裁决（规定 `t_wall <= s_hit` 即判被掩体遮挡，保守防穿墙）。脚本提供 `--selftest` 离线自检与 JSON 文件校验入口；真实传输层延迟抖动与引擎碰撞体形状适配须在目标引擎实机复核（未验证）：
+
+```python
+#!/usr/bin/env python3
+"""Exact-rational server-side lag-compensation rewind hit & cover-occlusion gate."""
+from decimal import Decimal
+from fractions import Fraction
+import json
+import pathlib
+import sys
+
+Vec3 = tuple[Fraction, Fraction, Fraction]
+
+
+def _reject_constant(token: str) -> None:
+    raise ValueError(f"NON_FINITE_JSON_CONSTANT: {token}")
+
+
+def _to_int(val: object, name: str) -> int:
+    if isinstance(val, bool) or not isinstance(val, int):
+        raise ValueError(f"INVALID_INT: {name}")
+    return val
+
+
+def _to_frac(val: object, name: str) -> Fraction:
+    if isinstance(val, bool):
+        raise ValueError(f"INVALID_NUMBER_BOOL: {name}")
+    if isinstance(val, int):
+        return Fraction(val)
+    if isinstance(val, Decimal):
+        if not val.is_finite():
+            raise ValueError(f"NON_FINITE_DECIMAL: {name}")
+        return Fraction(val)
+    raise ValueError(f"INVALID_NUMBER: {name}")
+
+
+def _to_vec3(val: object, name: str) -> Vec3:
+    if not isinstance(val, (list, tuple)) or len(val) != 3:
+        raise ValueError(f"INVALID_VEC3: {name}")
+    return (_to_frac(val[0], f"{name}[0]"), _to_frac(val[1], f"{name}[1]"), _to_frac(val[2], f"{name}[2]"))
+
+
+def _sub(u: Vec3, v: Vec3) -> Vec3:
+    return (u[0] - v[0], u[1] - v[1], u[2] - v[2])
+
+
+def _dot(u: Vec3, v: Vec3) -> Fraction:
+    return u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+
+
+def _ray_aabb_entry(origin: Vec3, direction: Vec3, bmin: Vec3, bmax: Vec3) -> Fraction | None:
+    t_min = Fraction(0)
+    t_max: Fraction | None = None
+    for i in range(3):
+        d = direction[i]
+        o = origin[i]
+        if d == 0:
+            if o < bmin[i] or o > bmax[i]:
+                return None
+        else:
+            t1 = (bmin[i] - o) / d
+            t2 = (bmax[i] - o) / d
+            if t1 > t2:
+                t1, t2 = t2, t1
+            if t1 > t_min:
+                t_min = t1
+            t_max = t2 if t_max is None else min(t_max, t2)
+            if t_max < t_min:
+                return None
+    return t_min
+
+
+def _sphere_within_range(a: Fraction, b: Fraction, c: Fraction, max_range: Fraction) -> bool:
+    # Exact algebraic test for s_hit = (-b - sqrt(b^2 - a*c)) / a <= max_range / sqrt(a) (a>0, c>0, b<0)
+    m2 = max_range * max_range
+    if m2 * a >= b * b:
+        return True
+    lhs = a * (m2 + c) * (m2 + c)
+    rhs = 4 * b * b * m2
+    return lhs <= rhs
+
+
+def _sphere_strictly_before(a: Fraction, b: Fraction, c: Fraction, disc: Fraction, u: Fraction) -> bool:
+    # Exact algebraic test for s_hit = (-b - sqrt(disc)) / a < u (a>0, c>0, b<0, disc>=0)
+    if u <= 0:
+        return False
+    au = a * u
+    neg_b = -b
+    if au > neg_b:
+        return True
+    if au == neg_b:
+        return disc > 0
+    return a * u * u + 2 * b * u + c < 0
+
+
+def evaluate_rewind_shot(req: dict) -> dict[str, object]:
+    if not isinstance(req, dict):
+        raise ValueError("REQUEST_MUST_BE_OBJECT")
+    server_tick = _to_int(req.get("server_tick"), "server_tick")
+    max_rewind_ticks = _to_int(req.get("max_rewind_ticks"), "max_rewind_ticks")
+    if max_rewind_ticks < 0:
+        raise ValueError("NEGATIVE_MAX_REWIND")
+    client_view_tick = _to_frac(req.get("client_view_tick"), "client_view_tick")
+
+    raw_snaps = req.get("snapshots")
+    if not isinstance(raw_snaps, list) or not raw_snaps:
+        raise ValueError("EMPTY_SNAPSHOTS")
+    snaps: list[tuple[int, Vec3]] = []
+    for idx, item in enumerate(raw_snaps):
+        if not isinstance(item, dict):
+            raise ValueError(f"INVALID_SNAPSHOT[{idx}]")
+        t = _to_int(item.get("tick"), f"snapshots[{idx}].tick")
+        p = _to_vec3(item.get("pos"), f"snapshots[{idx}].pos")
+        if snaps and t <= snaps[-1][0]:
+            raise ValueError("NON_MONOTONIC_SNAPSHOTS")
+        snaps.append((t, p))
+    if snaps[-1][0] != server_tick:
+        raise ValueError("SERVER_TICK_MISMATCH")
+
+    origin = _to_vec3(req.get("ray_origin"), "ray_origin")
+    direction = _to_vec3(req.get("ray_dir"), "ray_dir")
+    a = _dot(direction, direction)
+    if a <= 0:
+        raise ValueError("ZERO_RAY_DIR")
+    max_range = _to_frac(req.get("max_range"), "max_range")
+    target_radius = _to_frac(req.get("target_radius"), "target_radius")
+    if max_range <= 0 or target_radius <= 0:
+        raise ValueError("NON_POSITIVE_RANGE_OR_RADIUS")
+
+    raw_occ = req.get("occluders", [])
+    if not isinstance(raw_occ, list):
+        raise ValueError("INVALID_OCCLUDERS")
+    occluders: list[tuple[Vec3, Vec3]] = []
+    for idx, box in enumerate(raw_occ):
+        if not isinstance(box, dict):
+            raise ValueError(f"INVALID_OCCLUDER[{idx}]")
+        bmin = _to_vec3(box.get("min"), f"occluders[{idx}].min")
+        bmax = _to_vec3(box.get("max"), f"occluders[{idx}].max")
+        if any(bmin[k] > bmax[k] for k in range(3)):
+            raise ValueError(f"INVERTED_OCCLUDER[{idx}]")
+        occluders.append((bmin, bmax))
+
+    if client_view_tick > server_tick:
+        return {"status": "REJECT_FUTURE_TICK", "hit": False}
+    if server_tick - client_view_tick > max_rewind_ticks:
+        return {"status": "REJECT_REWIND_WINDOW", "hit": False}
+    if client_view_tick < snaps[0][0]:
+        return {"status": "REJECT_HISTORY_MISS", "hit": False}
+
+    if len(snaps) == 1:
+        center = snaps[0][1]
+    else:
+        center = snaps[-1][1]
+        for i in range(len(snaps) - 1):
+            t0, p0 = snaps[i]
+            t1, p1 = snaps[i + 1]
+            if t0 <= client_view_tick <= t1:
+                alpha = (client_view_tick - t0) / (t1 - t0)
+                center = (
+                    p0[0] + alpha * (p1[0] - p0[0]),
+                    p0[1] + alpha * (p1[1] - p0[1]),
+                    p0[2] + alpha * (p1[2] - p0[2]),
+                )
+                break
+
+    rel = _sub(origin, center)
+    b = _dot(rel, direction)
+    c = _dot(rel, rel) - target_radius * target_radius
+
+    if c <= 0:
+        for bmin, bmax in occluders:
+            t_wall = _ray_aabb_entry(origin, direction, bmin, bmax)
+            if t_wall is not None and t_wall == 0:
+                return {"status": "MISS_OCCLUDED", "hit": False}
+        return {"status": "HIT", "hit": True}
+
+    if b >= 0:
+        return {"status": "MISS_RAY", "hit": False}
+    disc = b * b - a * c
+    if disc < 0:
+        return {"status": "MISS_RAY", "hit": False}
+    if not _sphere_within_range(a, b, c, max_range):
+        return {"status": "MISS_OUT_OF_RANGE", "hit": False}
+
+    for bmin, bmax in occluders:
+        t_wall = _ray_aabb_entry(origin, direction, bmin, bmax)
+        if t_wall is not None and not _sphere_strictly_before(a, b, c, disc, t_wall):
+            return {"status": "MISS_OCCLUDED", "hit": False}
+
+    return {"status": "HIT", "hit": True}
+
+
+def load_and_evaluate(raw_json: str) -> dict[str, object]:
+    data = json.loads(raw_json, parse_float=Decimal, parse_int=int, parse_constant=_reject_constant)
+    return evaluate_rewind_shot(data)
+
+
+def run_selftest() -> None:
+    base_snaps = [
+        {"tick": 100, "pos": [0, 0, 0]},
+        {"tick": 102, "pos": [4, 0, 0]},
+        {"tick": 104, "pos": [8, 0, 0]},
+    ]
+    # 1. Exact sub-tick interpolation at tick 101.5 -> rewound center = (3, 0, 0)
+    r_hit = load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 101.5,
+        "snapshots": base_snaps, "ray_origin": [3, 0, -10], "ray_dir": [0, 0, 2],
+        "max_range": 9.5, "target_radius": 0.5,
+    }))
+    assert r_hit == {"status": "HIT", "hit": True}, f"sub-tick hit failed: {r_hit}"
+
+    # 2. Grazing tangent hit (disc == 0) + exact max_range boundary (distance == 10.0)
+    r_tan = load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 102,
+        "snapshots": base_snaps, "ray_origin": [4.5, 0, -10], "ray_dir": [0, 0, 3],
+        "max_range": 10, "target_radius": 0.5,
+    }))
+    assert r_tan == {"status": "HIT", "hit": True}, f"tangent hit failed: {r_tan}"
+
+    # 3. Just outside max_range (9.999999 < 10) must miss cleanly
+    r_rng = load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 102,
+        "snapshots": base_snaps, "ray_origin": [4.5, 0, -10], "ray_dir": [0, 0, 3],
+        "max_range": 9.999999, "target_radius": 0.5,
+    }))
+    assert r_rng == {"status": "MISS_OUT_OF_RANGE", "hit": False}, f"range cap failed: {r_rng}"
+
+    # 4. Future-tick spoofing & rewind-window overflow & history miss
+    assert load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 104.1,
+        "snapshots": base_snaps, "ray_origin": [8, 0, -5], "ray_dir": [0, 0, 1],
+        "max_range": 20, "target_radius": 0.5,
+    }))["status"] == "REJECT_FUTURE_TICK"
+    assert load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 2, "client_view_tick": 101.9,
+        "snapshots": base_snaps, "ray_origin": [4, 0, -5], "ray_dir": [0, 0, 1],
+        "max_range": 20, "target_radius": 0.5,
+    }))["status"] == "REJECT_REWIND_WINDOW"
+    assert load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 10, "client_view_tick": 99.5,
+        "snapshots": base_snaps, "ray_origin": [0, 0, -5], "ray_dir": [0, 0, 1],
+        "max_range": 20, "target_radius": 0.5,
+    }))["status"] == "REJECT_HISTORY_MISS"
+
+    # 5. Static wall cover occluding target (z=-4..-2 before target z=-0.5) vs wall behind target (z=2..4)
+    r_wall = load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 101.5,
+        "snapshots": base_snaps, "ray_origin": [3, 0, -10], "ray_dir": [0, 0, 1],
+        "max_range": 20, "target_radius": 0.5,
+        "occluders": [{"min": [2, -2, -4], "max": [4, 2, -2]}],
+    }))
+    assert r_wall == {"status": "MISS_OCCLUDED", "hit": False}, f"wall occlusion failed: {r_wall}"
+    r_behind = load_and_evaluate(json.dumps({
+        "server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 101.5,
+        "snapshots": base_snaps, "ray_origin": [3, 0, -10], "ray_dir": [0, 0, 1],
+        "max_range": 20, "target_radius": 0.5,
+        "occluders": [{"min": [2, -2, 2], "max": [4, 2, 4]}],
+    }))
+    assert r_behind == {"status": "HIT", "hit": True}, f"wall behind target failed: {r_behind}"
+
+    # 6. Malformed inputs (NaN, bool-as-int, zero dir, non-monotonic snapshots) rejected
+    for bad in (
+        '{"server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": NaN, "snapshots": [{"tick": 104, "pos": [0,0,0]}], "ray_origin": [0,0,-1], "ray_dir": [0,0,1], "max_range": 5, "target_radius": 1}',
+        '{"server_tick": true, "max_rewind_ticks": 6, "client_view_tick": 1, "snapshots": [{"tick": 1, "pos": [0,0,0]}], "ray_origin": [0,0,-1], "ray_dir": [0,0,1], "max_range": 5, "target_radius": 1}',
+        '{"server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 104, "snapshots": [{"tick": 104, "pos": [0,0,0]}], "ray_origin": [0,0,-1], "ray_dir": [0,0,0], "max_range": 5, "target_radius": 1}',
+        '{"server_tick": 104, "max_rewind_ticks": 6, "client_view_tick": 104, "snapshots": [{"tick": 104, "pos": [0,0,0]}, {"tick": 104, "pos": [1,0,0]}], "ray_origin": [0,0,-1], "ray_dir": [0,0,1], "max_range": 5, "target_radius": 1}',
+    ):
+        try:
+            load_and_evaluate(bad)
+            raise AssertionError("expected ValueError for malformed input")
+        except ValueError:
+            pass
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+        run_selftest()
+        print("LAG_COMP_REWIND_OK: all exact-rational interpolation, range, window & cover gates passed.")
+    elif len(sys.argv) == 2:
+        res = load_and_evaluate(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+        print(json.dumps(res, ensure_ascii=False))
+    else:
+        raise SystemExit("用法: verify_lag_compensation_rewind.py --selftest | <request.json>")
+```
