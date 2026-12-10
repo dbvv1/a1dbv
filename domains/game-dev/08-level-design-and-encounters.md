@@ -316,6 +316,206 @@ Star 的现有自动驾驶提供了可用的复跑入口，但标准不同：`ro
 | **单线 MOBA 森林走道**（`MOBA-Like` [`forest-lane-v1`](https://github.com/dbvv1/MOBA-Like/blob/85793fe872c98ec9e2343cd6e0d1cf43b8fcede3/src/render/quiet-family.ts#L69-L90)） | 路肩草坡与废墟塔基挤进可行走带导致英雄脚踝陷地；兵群软分离跨过凹角折线把小兵推入树林 | ① `\|z\| <= 9 m`（`WALKABLE_HALF_DEPTH`）内地形高度恒为 `ROAD_SURFACE_Y = 0`；② 塔圈半径严格对齐 `attackRange + playerRadius`，200 局镜像胜率 95% 区间覆盖 `50%` | 俯视团战机位下，森林阴影与塔基碎石不吞掉敌塔普攻警戒闪边与地面技能预警圈 |
 | **闭环海岸公路**（`Star-Rush-Reborn` [`coast-reborn`](https://github.com/dbvv1/Star-Rush-Reborn/blob/fd9efc1069a89ce76a6ba4b817aae2ce4c2263ef/race.js#L60-L85)） | 盲目加宽路面导致急弯内缘自交；街屋／路障碰撞盒侵入车道，或弯道路牌在擦墙后遮挡出弯视线 | ① 任意里程站 $R_{\text{center}}(s) > W_{\text{half}}$，装饰锥桶外推至 `roadsideL = ±12 m` 非碰撞区；② 玩家＋3 名 AI 逐车完赛 `0 DNF` | 非作者无 HUD 连续帧盲认弯道箭头首次可辨秒数（[`B-STAR-COAST-READ-TURN-20261117`](../../docs/collaboration/local-jobs/B-STAR-COAST-READ-TURN-20261117.md)）及擦墙回看遮挡 |
 
+<a id="encounter-sightline-and-braking-gate"></a>
+
+### 遭遇刷怪视线遮挡与竞速入弯制动视距离线门禁
+
+**✅ 在把关卡 JSON 导入 3D 场景前，先离线拦截「触发区九宫采样点无遮挡近距刷怪骑脸」与「急弯提示牌前置弧长不足制动停车视距」两类高频空间硬伤。** AI 生成或二改关卡布局时最常见的两类体验崩塌，一是玩家踏入触发区 $Z = [x_{\min}, x_{\max}] \times [y_{\min}, y_{\max}]$ 瞬间，敌人在无任何不透明掩体阻挡的近距离视线内凭空刷出（Pop-in Ambush）；二是竞速赛道缩窄弯道半径 $R$ 或提高进弯车速 $v_0$ 后，弯前导向牌（Chevron／制动参照物）距入弯点弧长 $\Delta s = s_{\text{entry}} - s_{\text{cue}}$ 小于反应加减速所需制动距离：
+
+$$d_{\text{brake}} = v_0 \cdot t_{\text{react}} + \frac{\max\!\left(0,\, v_0^2 - \mu g R\right)}{2 a_{\text{brake}}}$$
+
+下方 `audit_encounter_and_sightline.py` 采用 `fractions.Fraction` 精确有理数 Liang-Barsky 线段裁剪判定触发区 9 个标准采样点（四角、四边中点与中心 $\{x_{\min}, x_{\text{mid}}, x_{\max}\} \times \{y_{\min}, y_{\text{mid}}, y_{\max}\}$）到刷怪点连线是否穿过不透明 AABB 掩体的**正长度线段区间**（$t_1 > t_0$，仅擦过单个角点 $t_1 = t_0$ 不算有效遮挡），并校验每处弯道制动提示前置弧长：
+
+**适用边界与「未验证」声明**：本脚本仅对 2D 平面俯视 AABB 触发区 9 个标准采样点与一维弧长运动学制动模型做离线几何校验（内置 `--selftest` 回归）；不含高低差地形跨越视线、复杂非凸网格缝隙透视与轮胎载荷转移非线性物理，进引擎后的三维相机实机遮挡与真人入弯手感仍属「未验证」项，须结合实机走图与试驾验收。
+
+```python
+#!/usr/bin/env python3
+"""audit_encounter_and_sightline.py —— 精确有理数刷怪视线遮挡与竞速弯前制动视距离线几何门禁。"""
+from fractions import Fraction
+import json
+import math
+import sys
+from pathlib import Path
+
+
+def _is_num(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def _to_q(v: object, label: str) -> Fraction:
+    if not _is_num(v):
+        raise ValueError(f"{label} 必须为有限数值")
+    return Fraction(v) if isinstance(v, int) else Fraction(float(v))
+
+
+def _parse_aabb(box: object, label: str) -> tuple[Fraction, Fraction, Fraction, Fraction]:
+    if not (isinstance(box, list) and len(box) == 4):
+        raise ValueError(f"{label} 必须为 [xmin, ymin, xmax, ymax] 四元数组")
+    x0, y0, x1, y1 = (_to_q(box[i], f"{label}[{i}]") for i in range(4))
+    if not (x0 < x1 and y0 < y1):
+        raise ValueError(f"{label} 退化或反转 (须满足 xmin < xmax 且 ymin < ymax)")
+    return x0, y0, x1, y1
+
+
+def _strictly_inside_aabb(px: Fraction, py: Fraction, box: tuple[Fraction, Fraction, Fraction, Fraction]) -> bool:
+    x0, y0, x1, y1 = box
+    return x0 < px < x1 and y0 < py < y1
+
+
+def _segment_occluded_by_aabb(
+    ax: Fraction, ay: Fraction, bx: Fraction, by: Fraction, box: tuple[Fraction, Fraction, Fraction, Fraction]
+) -> bool:
+    """Exact rational Liang-Barsky; requires positive clipped parameter chord (t1 > t0) so single-vertex grazing is not counted."""
+    x0, y0, x1, y1 = box
+    dx = bx - ax
+    dy = by - ay
+    t0 = Fraction(0)
+    t1 = Fraction(1)
+    for p, q in ((-dx, ax - x0), (dx, x1 - ax), (-dy, ay - y0), (dy, y1 - ay)):
+        if p == 0:
+            if q < 0:
+                return False
+        else:
+            r = q / p
+            if p < 0:
+                if r > t1:
+                    return False
+                if r > t0:
+                    t0 = r
+            else:
+                if r < t0:
+                    return False
+                if r < t1:
+                    t1 = r
+    return t1 > t0
+
+
+def audit_level_sightlines(spec: dict) -> list[str]:
+    if not isinstance(spec, dict):
+        return ["顶层关卡配置必须为 JSON 对象"]
+    errors: list[str] = []
+    try:
+        blockers = [_parse_aabb(b, f"opaque_blockers[{i}]") for i, b in enumerate(spec.get("opaque_blockers", []))]
+    except ValueError as exc:
+        return [str(exc)]
+
+    encounters = spec.get("encounters", [])
+    if not isinstance(encounters, list):
+        return ["encounters 必须为数组"]
+    for idx, enc in enumerate(encounters):
+        if not isinstance(enc, dict):
+            errors.append(f"encounters[{idx}]: 必须为对象")
+            continue
+        ename = str(enc.get("id", f"enc_{idx}"))
+        try:
+            zx0, zy0, zx1, zy1 = _parse_aabb(enc.get("trigger_aabb"), f"{ename}.trigger_aabb")
+            min_unocc_q = _to_q(enc.get("min_unoccluded_dist_m", 18.0), f"{ename}.min_unoccluded_dist_m")
+        except ValueError as exc:
+            errors.append(str(exc))
+            continue
+        if min_unocc_q <= 0:
+            errors.append(f"{ename}: min_unoccluded_dist_m 必须为正数")
+            continue
+        min_sq_q = min_unocc_q * min_unocc_q
+        xs = (zx0, (zx0 + zx1) / 2, zx1)
+        ys = (zy0, (zy0 + zy1) / 2, zy1)
+        samples = [(px, py) for px in xs for py in ys]
+        if any(_strictly_inside_aabb(px, py, blk) for px, py in samples for blk in blockers):
+            errors.append(f"{ename}: trigger_aabb 采样点嵌入不透明阻挡体内部")
+            continue
+
+        spawns = enc.get("spawns", [])
+        if not isinstance(spawns, list) or not spawns:
+            errors.append(f"{ename}: spawns 必须为非空数组")
+            continue
+        for s_idx, sp in enumerate(spawns):
+            if not (isinstance(sp, list) and len(sp) == 2):
+                errors.append(f"{ename}.spawns[{s_idx}]: 必须为 [x, y] 坐标")
+                continue
+            try:
+                sx, sy = _to_q(sp[0], "spawn.x"), _to_q(sp[1], "spawn.y")
+            except ValueError as exc:
+                errors.append(str(exc))
+                continue
+            if any(_strictly_inside_aabb(sx, sy, blk) for blk in blockers):
+                errors.append(f"{ename}.spawns[{s_idx}]: 刷怪点嵌入不透明阻挡体内部")
+                continue
+            for px, py in samples:
+                dist_sq = (sx - px) * (sx - px) + (sy - py) * (sy - py)
+                if dist_sq < min_sq_q and not any(_segment_occluded_by_aabb(px, py, sx, sy, blk) for blk in blockers):
+                    dist_m = math.sqrt(float(dist_sq))
+                    errors.append(
+                        f"{ename}.spawns[{s_idx}]: 距触发区采样点无遮挡直视距离 {dist_m:.2f}m < 安全下限 {float(min_unocc_q):.2f}m"
+                    )
+                    break
+
+    corners = spec.get("braking_zones", [])
+    if not isinstance(corners, list):
+        return [*errors, "braking_zones 必须为数组"]
+    for idx, cz in enumerate(corners):
+        if not isinstance(cz, dict):
+            errors.append(f"braking_zones[{idx}]: 必须为对象")
+            continue
+        cid = str(cz.get("id", f"corner_{idx}"))
+        fields = ("approach_speed_mps", "radius_m", "grip_mu", "gravity_mps2", "reaction_sec", "brake_decel_mps2", "cue_arc_m", "entry_arc_m")
+        raw_vals = {
+            "gravity_mps2": cz.get("gravity_mps2", 9.81),
+            "reaction_sec": cz.get("reaction_sec", 0.35),
+            **{k: cz.get(k) for k in ("approach_speed_mps", "radius_m", "grip_mu", "brake_decel_mps2", "cue_arc_m", "entry_arc_m")},
+        }
+        if not all(_is_num(raw_vals[k]) for k in fields):
+            errors.append(f"{cid}: 制动参数必须全部为有限数值")
+            continue
+        v0 = float(raw_vals["approach_speed_mps"])
+        rad = float(raw_vals["radius_m"])
+        mu = float(raw_vals["grip_mu"])
+        grav = float(raw_vals["gravity_mps2"])
+        t_react = float(raw_vals["reaction_sec"])
+        a_brake = float(raw_vals["brake_decel_mps2"])
+        cue_s = float(raw_vals["cue_arc_m"])
+        ent_s = float(raw_vals["entry_arc_m"])
+        if not (v0 > 0 and rad > 0 and mu > 0 and grav > 0 and t_react >= 0 and a_brake > 0 and ent_s >= cue_s):
+            errors.append(f"{cid}: 速度/半径/摩擦/减速度必须为正且 entry_arc_m >= cue_arc_m")
+            continue
+        v_corner_sq = mu * grav * rad
+        if v0 * v0 > v_corner_sq:
+            req_dist = v0 * t_react + (v0 * v0 - v_corner_sq) / (2.0 * a_brake)
+            avail_dist = ent_s - cue_s
+            if avail_dist + 1e-9 < req_dist:
+                errors.append(f"{cid}: 弯前提示前置弧长 {avail_dist:.2f}m < 所需制动视距 {req_dist:.2f}m")
+    return errors
+
+
+def _selftest() -> None:
+    # 1. Valid wall-occluded close spawn + sufficient hairpin braking cue
+    good = {
+        "opaque_blockers": [[4.0, -4.0, 6.0, 4.0]],
+        "encounters": [{"id": "arena_1", "trigger_aabb": [0.0, -1.0, 2.0, 1.0], "min_unoccluded_dist_m": 18.0, "spawns": [[10.0, 0.0]]}],
+        "braking_zones": [{"id": "turn_3", "approach_speed_mps": 45.0, "radius_m": 35.0, "grip_mu": 1.15, "brake_decel_mps2": 14.0, "cue_arc_m": 310.0, "entry_arc_m": 385.0}],
+    }
+    assert audit_level_sightlines(good) == [], f"Valid level rejected: {audit_level_sightlines(good)}"
+
+    # 2. Corner-grazing trap (segment (0,0)->(10,10) only touches blocker [5,0,10,5] at single vertex (5,5), t0==t1==0.5 -> NOT occluded!) + short braking cue
+    bad = {
+        "opaque_blockers": [[5.0, 0.0, 10.0, 5.0]],
+        "encounters": [{"id": "ambush_grazing", "trigger_aabb": [-1.0, -1.0, 0.0, 0.0], "min_unoccluded_dist_m": 20.0, "spawns": [[10.0, 10.0]]}],
+        "braking_zones": [{"id": "blind_hairpin", "approach_speed_mps": 50.0, "radius_m": 25.0, "grip_mu": 1.0, "brake_decel_mps2": 12.0, "cue_arc_m": 400.0, "entry_arc_m": 440.0}],
+    }
+    errs = audit_level_sightlines(bad)
+    assert any("ambush_grazing" in e for e in errs) and any("blind_hairpin" in e for e in errs), f"Expected failures missing: {errs}"
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        _selftest()
+        print("ENCOUNTER_SIGHTLINE_SELFTEST_OK")
+        sys.exit(0)
+    cfg = json.loads(Path(sys.argv[1]).read_text("utf-8"))
+    found = audit_level_sightlines(cfg)
+    print(json.dumps({"passed": not found, "errors": found}, ensure_ascii=False, indent=2))
+    sys.exit(1 if found else 0)
+```
+
 ## 7. AI 做什么，以及怎样判定可交付
 
 **让 AI 实现清楚的空间意图并找反例，人决定节奏是否成立。** 可以直接给 Agent 这一项：

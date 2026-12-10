@@ -622,6 +622,176 @@ flowchart LR
 
 依据：[`B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029`](../../docs/collaboration/local-jobs/B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029.md) · [`B-STAR-AUTO-PACING-20261120`](../../docs/collaboration/local-jobs/B-STAR-AUTO-PACING-20261120.md) · [`demo-trial` 第 8–14 批真机记录](../../docs/collaboration/demo-trial-20261117.md#ninth-batch-snowline-aaa)（2026-12-08 核实）。
 
+<a id="deterministic-replay-hash-bisector"></a>
+
+### 确定性回放分叉二分与未定点化浮点拦截门禁
+
+**✅ 用「带类型标签的累积前缀哈希链」而非「单帧裸状态哈希」执行 $O(\log N)$ 分叉二分，并在严苛定点模式下直接阻断原始浮点数混入权威状态。** 在帧同步与确定性模拟（如 `MOBA-Like` 多种子回归或回滚网络代码）排查回放漂移时，若仅对比单帧裸状态快照 `hash(state[t])`，一旦早期随机数或瞬态计时器在 `tick = 12` 发生分叉、随后在 `tick = 40` 恰好归零重收敛，对帧区间做普通二分查找就会因中点 `state[40]` 偶然相等而彻底漏掉真正的首发漂移帧 `tick = 12`。将每一帧哈希定义为绑定前序链与逻辑帧号的单向累积前缀哈希：
+
+$$H_i = \operatorname{SHA256}\!\left(H_{i-1} \,\|\, \text{tick}_i \,\|\, \operatorname{Canon}(\text{state}_i)\right), \quad H_{-1} = \text{GENESIS}$$
+
+即可保证「前缀无漂移谓词 $H_i^{(A)} = H_i^{(B)}$」在公共对齐前缀区间 $[0, \min(N_A, N_B))$ 上严格单调（一旦某帧分叉，后续所有前缀哈希永久不等），从而用 $\lceil \log_2 N \rceil$ 次二分探针精确锁定首个分叉帧及具体失配子系统键（`rng`、`physics`、`combat` 等）。
+
+**适用边界与「未验证」声明**：下方 `audit_replay_hash_drift.py` 仅对导出的两份 JSON 状态轨迹日志（须通过标准 JSON 语法校验且不含重复字典键）做离线规范化序列化与前缀链二分归因（内置 `--selftest` 回归）；跨 CPU 架构（x86_64 vs ARM64）或 WebAssembly／SIMD 运行时的真实硬件指令集一致性不在本脚本离线证明范围内（未接入多平台实机导出轨迹前标为「未验证」）。
+
+```python
+#!/usr/bin/env python3
+"""audit_replay_hash_drift.py —— 带类型标签与长度前缀编码的累积前缀哈希链确定性回放分叉二分器。"""
+import hashlib
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+
+def _load_strict_json(raw_text: str):
+    def _no_dup_pairs(pairs: list[tuple[str, object]]) -> dict:
+        out: dict[str, object] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"JSON 对象存在重复键: {k!r}")
+            out[k] = v
+        return out
+
+    return json.loads(
+        raw_text,
+        object_pairs_hook=_no_dup_pairs,
+        parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"非法非标准 JSON 常量: {c}")),
+    )
+
+
+def _canonical_encode(val: object, strict_fixed_point: bool = True) -> bytes:
+    if val is None:
+        return b"N;"
+    if isinstance(val, bool):
+        return b"B1;" if val else b"B0;"
+    if isinstance(val, int):
+        return f"I{val};".encode("ascii")
+    if isinstance(val, float):
+        if not math.isfinite(val):
+            raise ValueError("权威回放状态包含非有限浮点数 NaN/Inf")
+        if strict_fixed_point:
+            raise ValueError(f"strict_fixed_point 模式下禁止未定点化的原始浮点数混入权威状态: {val!r}")
+        norm_f = 0.0 if val == 0.0 else val
+        return b"F" + struct.pack(">d", norm_f).hex().encode("ascii") + b";"
+    if isinstance(val, str):
+        raw = val.encode("utf-8")
+        return f"S{len(raw)}:".encode("ascii") + raw + b";"
+    if isinstance(val, list):
+        body = b"".join(_canonical_encode(item, strict_fixed_point) for item in val)
+        return f"L{len(val)}[".encode("ascii") + body + b"]"
+    if isinstance(val, dict):
+        if not all(isinstance(k, str) for k in val):
+            raise ValueError("权威状态字典键必须全部为字符串")
+        parts: list[bytes] = []
+        for k in sorted(val.keys()):
+            parts.append(_canonical_encode(k, strict_fixed_point))
+            parts.append(_canonical_encode(val[k], strict_fixed_point))
+        return f"D{len(val)}{{".encode("ascii") + b"".join(parts) + b"}"
+    raise ValueError(f"不受支持的权威状态类型: {type(val).__name__}")
+
+
+def _build_prefix_chain(frames: list[dict], strict_fixed_point: bool) -> list[bytes]:
+    if not isinstance(frames, list) or not frames:
+        raise ValueError("回放轨迹必须为非空帧数组")
+    chain: list[bytes] = []
+    prev_hash = b"GENESIS_REPLAY_V1"
+    prev_tick: int | None = None
+    for idx, frame in enumerate(frames):
+        if not isinstance(frame, dict):
+            raise ValueError(f"帧索引 {idx} 必须为对象")
+        tick = frame.get("tick")
+        state = frame.get("state")
+        if not (isinstance(tick, int) and not isinstance(tick, bool)):
+            raise ValueError(f"帧索引 {idx} 的 tick 必须为严格整数")
+        if prev_tick is not None and tick <= prev_tick:
+            raise ValueError(f"帧索引 {idx} 的 tick ({tick}) 未保持严格递增 (上一帧 {prev_tick})")
+        if not isinstance(state, dict) or not all(isinstance(k, str) for k in state):
+            raise ValueError(f"帧索引 {idx} 的 state 必须为以子系统名为键的字典")
+        prev_tick = tick
+        payload = prev_hash + b"|" + f"T{tick};".encode("ascii") + _canonical_encode(state, strict_fixed_point)
+        prev_hash = hashlib.sha256(payload).digest()
+        chain.append(prev_hash)
+    return chain
+
+
+def bisect_replay_divergence(trace_a: list[dict], trace_b: list[dict], strict_fixed_point: bool = True) -> dict:
+    chain_a = _build_prefix_chain(trace_a, strict_fixed_point)
+    chain_b = _build_prefix_chain(trace_b, strict_fixed_point)
+    common = min(len(chain_a), len(chain_b))
+
+    if chain_a[common - 1] == chain_b[common - 1]:
+        if len(chain_a) == len(chain_b):
+            return {"diverged": False, "checked_frames": common, "final_prefix_sha256": chain_a[-1].hex()}
+        return {
+            "diverged": True,
+            "reason": "trace_length_mismatch",
+            "first_diverged_index": common,
+            "len_a": len(chain_a),
+            "len_b": len(chain_b),
+        }
+
+    lo, hi = 0, common - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if chain_a[mid] == chain_b[mid]:
+            lo = mid + 1
+        else:
+            hi = mid
+
+    fa, fb = trace_a[lo], trace_b[lo]
+    if fa["tick"] != fb["tick"]:
+        return {
+            "diverged": True,
+            "reason": "tick_schedule_mismatch",
+            "first_diverged_index": lo,
+            "tick_a": fa["tick"],
+            "tick_b": fb["tick"],
+        }
+    sa, sb = fa["state"], fb["state"]
+    subsystems = [
+        k for k in sorted(set(sa.keys()) | set(sb.keys()))
+        if (k not in sa) or (k not in sb) or (_canonical_encode(sa[k], strict_fixed_point) != _canonical_encode(sb[k], strict_fixed_point))
+    ]
+    return {
+        "diverged": True,
+        "reason": "state_mismatch",
+        "first_diverged_index": lo,
+        "tick": fa["tick"],
+        "diverged_subsystems": subsystems,
+    }
+
+
+def _selftest() -> None:
+    base = [{"tick": i, "state": {"rng": 100, "physics": [i * 10, -5], "combat": {"hp": 80}}} for i in range(32)]
+    fork = [_load_strict_json(json.dumps(f)) for f in base]
+    fork[3]["state"]["rng"] = 101
+    report = bisect_replay_divergence(base, fork, strict_fixed_point=True)
+    assert report["diverged"] and report["first_diverged_index"] == 3 and report["diverged_subsystems"] == ["rng"]
+
+    assert _canonical_encode(1) != _canonical_encode(True) and _canonical_encode(1) != _canonical_encode("1")
+    rejected_float = False
+    try:
+        bisect_replay_divergence([{"tick": 0, "state": {"physics": 0.1}}], [{"tick": 0, "state": {"physics": 0.1}}], strict_fixed_point=True)
+    except ValueError:
+        rejected_float = True
+    assert rejected_float
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        _selftest()
+        print("REPLAY_DRIFT_BISECTOR_SELFTEST_OK")
+        sys.exit(0)
+    ta = _load_strict_json(Path(sys.argv[1]).read_text("utf-8"))
+    tb = _load_strict_json(Path(sys.argv[2]).read_text("utf-8"))
+    strict = "--allow-float" not in sys.argv
+    res = bisect_replay_divergence(ta, tb, strict_fixed_point=strict)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    sys.exit(1 if res["diverged"] else 0)
+```
+
 ## 当前最高水平：保住旧体验，不能只看改进总分
 
 **✅ 默认沿用已有工程，补“真实动作路径＋必须保留条件”，不为评分换整套管线。** 试玩者／director 提供修改线索，独立评分裁判核对结果；反馈生成者不能凭自己的简报宣布放行。可以装入合法起始情境，但不能直接设成待验结果；动作须经过实际输入或明确的玩家级入口，并核可见游戏的同一状态。Thomas Ricouard 的 2026-09 实践把命名场景与着陆→步行→存档重载→起飞的真实行程分验；场景出现不等于行程走通。新增／替换动作和音效后，仍须在新版本重验旧关卡、引用与玩家反馈，不能让画面总分补偿旧关无法重开。
