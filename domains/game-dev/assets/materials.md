@@ -931,7 +931,7 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
             y_cur = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
             if y_cur < y_min:
                 clamped_dark += 1
-                if y_cur > 1e-6:
+                if y_cur > 0.0:
                     s = y_min / y_cur
                     rl, gl, bl = rl * s, gl * s, bl * s
                 else:

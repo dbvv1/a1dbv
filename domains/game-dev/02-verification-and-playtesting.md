@@ -678,9 +678,14 @@ def _canonical_encode(val: object, strict_fixed_point: bool = True) -> bytes:
             raise ValueError(f"strict_fixed_point 模式下禁止未定点化的小数混入权威状态: {val!r}")
         if dec_v == 0:
             return b"F0;"
-        nt = dec_v.normalize().as_tuple()
-        digits_s = "".join(str(d) for d in nt.digits)
-        return f"F{nt.sign}:{digits_s}e{nt.exponent};".encode("ascii")
+        sign, digits, exp = dec_v.as_tuple()
+        assert isinstance(exp, int)
+        end_d = len(digits)
+        while end_d > 1 and digits[end_d - 1] == 0:
+            end_d -= 1
+            exp += 1
+        digits_s = "".join(str(d) for d in digits[:end_d])
+        return f"F{sign}:{digits_s}e{exp};".encode("ascii")
     if isinstance(val, str):
         raw = val.encode("utf-8")
         return f"S{len(raw)}:".encode("ascii") + raw + b";"
@@ -780,7 +785,7 @@ def _selftest() -> None:
 
     assert _canonical_encode(1) != _canonical_encode(True) and _canonical_encode(1) != _canonical_encode("1")
     p_f1 = _load_strict_json('[{"tick": 0, "state": {"x": 1.0}}]')
-    p_f2 = _load_strict_json('[{"tick": 0, "state": {"x": 1.0000000000000001}}]')
+    p_f2 = _load_strict_json('[{"tick": 0, "state": {"x": 1.0000000000000000000000000000000000000001}}]')
     assert bisect_replay_divergence(p_f1, p_f2, strict_fixed_point=False)["diverged"]
     rejected_float = False
     try:
