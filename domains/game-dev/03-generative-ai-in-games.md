@@ -255,8 +255,8 @@ Unity 原生生成器可作小批原型；正式生产仍核兼容包、Cloud／
 | 路线 | 已核版本／合同怎样影响选择（截至 2026-12 复核） |
 |---|---|
 | 本地图像 | Qwen-Image-2512／Edit-2511／Layered、`FLUX.2-klein-4B` 可评估商用；**Qwen-Image-2.1（Qwen Research 许可）**、`FLUX.2-klein-9B`／`FLUX.2-dev` 免费权重禁止直接商用，新型号不继承旧版 Apache 许可 |
-| 云端图像 | OpenAI 现以 **`gpt-image-2.6-sunburst`／`flare`** 为主力（`1.5`／`1-mini` 已于 12-01 下线）；**Recraft V4.1** 预付费 API 享完整商用权（与免费 Studio 条款分开）；Gemini API `imagen-4.0-*` 已迁至 `gemini-nano-banana-2.1` |
-| 本地3D／动作 | TRELLIS.2 主模型 MIT 不覆盖非商业 NVIDIA 依赖；**`Hunyuan3D-3.1` 仅提供云端按次 API（约 `$0.40`/次，未开源权重）**，开源可本地部署版仍为 `2.1`（且含地域排除）；GVHMR 与 MoCapAnything V2 默认组合不作免费商用 |
+| 云端图像 | OpenAI 现以 **`gpt-image-2.6-sunburst`／`flare`** 为主力（`1.5`／`1-mini` 已于 12-01 下线）；**Recraft V4.1** 预付费 API 享完整商用权（与免费 Studio 条款分开）；Gemini API `imagen-4.0-*` 已迁至 **`gemini-nano-banana-3`**（2026-12-08 同价接替 `2.1`，无免费 API 档，新增原生 RGBA／分层／SVG；全链路派生见 [Nano Banana 3A 管线](assets/nano-banana-3a-pipeline.md)） |
+| 本地3D／动作 | TRELLIS.2 主仓／权重虽为 MIT，但 `o_voxel.postprocess.to_glb` 烘焙调非商用 NVIDIA `nvdiffrast`、默认去背 `RMBG-2.0` 为 `CC BY-NC` 且必选 `DINOv3` 需单核许可；**`Hunyuan3D-3.1` 仅提供云端按次 API（约 `$0.40`/次，未开源权重）**，开源版 `2.1` 许可证 `§5(c)` 禁止在欧盟／英国／韩国分发或展示生成 `Output`；GVHMR 与 MoCapAnything V2 默认组合不作免费商用 |
 | 3D与角色服务 | **Tripo H3.1／P2.0**（免费档限非商用）、**Meshy 7.1／N1**、**Rodin Gen-2.5** 均按生成当时的付费套餐与正式导出计权；Mixamo／Spine／ActorCore 的游戏嵌入权与原始资产再分发权分开核 |
 | Meshy社区陷阱 | **Meshy Free 档输出为 CC BY 4.0（带署名与再分发传染性，不可闭源免署名直发）**；Community 的 Customer Output 为 CC0，参考上传图等其余内容为 CC BY-NC 4.0 |
 | 音效／配音／音乐 | **ElevenLabs Music 用于电子游戏／影视／广告发行须在普通 TTS／SFX API 之外单独核查游戏商用条款与营收上限**；Suno 付费仍须正式 Download，免费期旧歌追溯不自动转商用 |

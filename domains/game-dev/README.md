@@ -143,6 +143,7 @@
 | [01 引擎接入](01-engine-integration.md) | Unity、Unreal、Roblox、Godot、Blender 的官方 Agent 接入；三种设计思路；引擎选择对 AI coding 的影响 |
 | [**02 验证与试玩**](02-verification-and-playtesting.md) | 按待证事实选测试、复用已有入口、暂停菜单的第二次修改、工具观察与人的体验取舍 |
 | [03 G1资产管线总览](03-generative-ai-in-games.md) | 四用途与十项整页选择图；区分可编辑场景、功能对象、NPC与交互视频，保供给、许可、二改及完整成本 |
+| [**Nano Banana 3A 全链路美术管线**](assets/nano-banana-3a-pipeline.md) | `gemini-nano-banana-3` 四类母版契约（Target Look、无缝 Albedo、`2:1` 全景天空、正交三视图／透明 UI）、零手修 PBR／自适应 RLE `.hdr`／KTX2／GLB 门禁与「反玩具 `≤ 4.0/10`」盲评红线 |
 | [2D资产（含法线贴图动态受光）](assets/2d.md#2d-normal-lit-polish-and-subpixel-camera) | 十组生产选择与领先替代；保源默认，风格按分工参考／适配／训练分流，动作区分换皮／配装／补帧，瓦片保旧连接补过渡；透明动画、重打光与引擎交付各守边界 |
 | [3D资产（含 Blender 5.1 MCP 重拓扑与 IK 重定向）](assets/3d.md#blender-mcp-sandwich-pipeline-and-ik-retarget) | 整页主要选择已比较；保源与合格资源族默认，植被缺结构比较源端恢复，角色按联合生成／衣物拟合分流；保布局、UV、身份、LOD与碰撞门槛 |
 | [动画与绑定](assets/animation.md) | 十二项选择图；固定骨架优先，成套供给、检索与在线生成分层比较，全部路线过权限／相机／二改检查 |
