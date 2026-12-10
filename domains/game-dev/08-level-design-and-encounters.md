@@ -324,13 +324,14 @@ Star 的现有自动驾驶提供了可用的复跑入口，但标准不同：`ro
 
 $$d_{\text{brake}} = v_0 \cdot t_{\text{react}} + \frac{\max\!\left(0,\, v_0^2 - \mu g R\right)}{2 a_{\text{brake}}}$$
 
-下方 `audit_encounter_and_sightline.py` 采用 `fractions.Fraction` 精确有理数 Liang-Barsky 线段裁剪判定触发区 9 个标准采样点（四角、四边中点与中心 $\{x_{\min}, x_{\text{mid}}, x_{\max}\} \times \{y_{\min}, y_{\text{mid}}, y_{\max}\}$）到刷怪点连线是否穿过不透明 AABB 掩体的**正长度线段区间**（$t_1 > t_0$，仅擦过单个角点 $t_1 = t_0$ 不算有效遮挡），并校验每处弯道制动提示前置弧长：
+下方 `audit_encounter_and_sightline.py` 采用 `fractions.Fraction` 精确有理数 Liang-Barsky 线段裁剪判定触发区 9 个标准采样点（四角、四边中点与中心 $\{x_{\min}, x_{\text{mid}}, x_{\max}\} \times \{y_{\min}, y_{\text{mid}}, y_{\max}\}$）到刷怪点连线是否穿过单个不透明 AABB 掩体的**开区间内部正长度线段**（即开线段 $\{P + t(S-P) : t \in (0,1)\}$ 与开矩形 $(x_{\min}, x_{\max}) \times (y_{\min}, y_{\max})$ 交集非空，仅擦过角点或沿掩体外边界滑行均不算有效遮挡；相邻拼接墙体须在导出前合并为完整凸块），并通过 `Decimal -> Fraction` 精确保留 JSON 十进制字面量校验每处弯道反应加减速视距：
 
 **适用边界与「未验证」声明**：本脚本仅对 2D 平面俯视 AABB 触发区 9 个标准采样点与一维弧长运动学制动模型做离线几何校验（内置 `--selftest` 回归）；不含高低差地形跨越视线、复杂非凸网格缝隙透视与轮胎载荷转移非线性物理，进引擎后的三维相机实机遮挡与真人入弯手感仍属「未验证」项，须结合实机走图与试驾验收。
 
 ```python
 #!/usr/bin/env python3
 """audit_encounter_and_sightline.py —— 精确有理数刷怪视线遮挡与竞速弯前制动视距离线几何门禁。"""
+from decimal import Decimal
 from fractions import Fraction
 import json
 import math
@@ -338,14 +339,38 @@ import sys
 from pathlib import Path
 
 
+def _load_strict_decimal_json(raw_text: str):
+    def _no_dup(pairs: list[tuple[str, object]]) -> dict:
+        out: dict[str, object] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"JSON 对象存在重复键: {k!r}")
+            out[k] = v
+        return out
+    return json.loads(
+        raw_text,
+        parse_float=Decimal,
+        object_pairs_hook=_no_dup,
+        parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"非法 JSON 常量: {c}")),
+    )
+
+
 def _is_num(v: object) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return True
+    if isinstance(v, Decimal):
+        return v.is_finite()
+    if isinstance(v, float):
+        return math.isfinite(v)
+    return False
 
 
 def _to_q(v: object, label: str) -> Fraction:
     if not _is_num(v):
         raise ValueError(f"{label} 必须为有限数值")
-    return Fraction(v) if isinstance(v, int) else Fraction(float(v))
+    return Fraction(v)
 
 
 def _parse_aabb(box: object, label: str) -> tuple[Fraction, Fraction, Fraction, Fraction]:
@@ -371,9 +396,11 @@ def _segment_occluded_by_aabb(
     dy = by - ay
     t0 = Fraction(0)
     t1 = Fraction(1)
+    if dx == 0 and dy == 0:
+        return False
     for p, q in ((-dx, ax - x0), (dx, x1 - ax), (-dy, ay - y0), (dy, y1 - ay)):
         if p == 0:
-            if q < 0:
+            if q <= 0:
                 return False
         else:
             r = q / p
@@ -459,30 +486,30 @@ def audit_level_sightlines(spec: dict) -> list[str]:
         cid = str(cz.get("id", f"corner_{idx}"))
         fields = ("approach_speed_mps", "radius_m", "grip_mu", "gravity_mps2", "reaction_sec", "brake_decel_mps2", "cue_arc_m", "entry_arc_m")
         raw_vals = {
-            "gravity_mps2": cz.get("gravity_mps2", 9.81),
-            "reaction_sec": cz.get("reaction_sec", 0.35),
+            "gravity_mps2": cz.get("gravity_mps2", Decimal("9.81")),
+            "reaction_sec": cz.get("reaction_sec", Decimal("0.35")),
             **{k: cz.get(k) for k in ("approach_speed_mps", "radius_m", "grip_mu", "brake_decel_mps2", "cue_arc_m", "entry_arc_m")},
         }
         if not all(_is_num(raw_vals[k]) for k in fields):
             errors.append(f"{cid}: 制动参数必须全部为有限数值")
             continue
-        v0 = float(raw_vals["approach_speed_mps"])
-        rad = float(raw_vals["radius_m"])
-        mu = float(raw_vals["grip_mu"])
-        grav = float(raw_vals["gravity_mps2"])
-        t_react = float(raw_vals["reaction_sec"])
-        a_brake = float(raw_vals["brake_decel_mps2"])
-        cue_s = float(raw_vals["cue_arc_m"])
-        ent_s = float(raw_vals["entry_arc_m"])
-        if not (v0 > 0 and rad > 0 and mu > 0 and grav > 0 and t_react >= 0 and a_brake > 0 and ent_s >= cue_s):
+        v0_q = _to_q(raw_vals["approach_speed_mps"], f"{cid}.approach_speed_mps")
+        rad_q = _to_q(raw_vals["radius_m"], f"{cid}.radius_m")
+        mu_q = _to_q(raw_vals["grip_mu"], f"{cid}.grip_mu")
+        grav_q = _to_q(raw_vals["gravity_mps2"], f"{cid}.gravity_mps2")
+        t_react_q = _to_q(raw_vals["reaction_sec"], f"{cid}.reaction_sec")
+        a_brake_q = _to_q(raw_vals["brake_decel_mps2"], f"{cid}.brake_decel_mps2")
+        cue_s_q = _to_q(raw_vals["cue_arc_m"], f"{cid}.cue_arc_m")
+        ent_s_q = _to_q(raw_vals["entry_arc_m"], f"{cid}.entry_arc_m")
+        if not (v0_q > 0 and rad_q > 0 and mu_q > 0 and grav_q > 0 and t_react_q >= 0 and a_brake_q > 0 and ent_s_q >= cue_s_q):
             errors.append(f"{cid}: 速度/半径/摩擦/减速度必须为正且 entry_arc_m >= cue_arc_m")
             continue
-        v_corner_sq = mu * grav * rad
-        if v0 * v0 > v_corner_sq:
-            req_dist = v0 * t_react + (v0 * v0 - v_corner_sq) / (2.0 * a_brake)
-            avail_dist = ent_s - cue_s
-            if avail_dist + 1e-9 < req_dist:
-                errors.append(f"{cid}: 弯前提示前置弧长 {avail_dist:.2f}m < 所需制动视距 {req_dist:.2f}m")
+        v_corner_sq_q = mu_q * grav_q * rad_q
+        decel_term_q = max(Fraction(0), v0_q * v0_q - v_corner_sq_q) / (2 * a_brake_q)
+        req_dist_q = v0_q * t_react_q + decel_term_q
+        avail_dist_q = ent_s_q - cue_s_q
+        if avail_dist_q < req_dist_q:
+            errors.append(f"{cid}: 弯前提示前置弧长 {float(avail_dist_q):.2f}m < 所需反应与制动视距 {float(req_dist_q):.2f}m")
     return errors
 
 
@@ -503,6 +530,12 @@ def _selftest() -> None:
     }
     errs = audit_level_sightlines(bad)
     assert any("ambush_grazing" in e for e in errs) and any("blind_hairpin" in e for e in errs), f"Expected failures missing: {errs}"
+    edge_cases = _load_strict_decimal_json('{"opaque_blockers":[[-1,-1,0,0],[0.5,0,1,0.50000000000000001]],'
+        '"encounters":[{"id":"zero_len","trigger_aabb":[0,0,1,1],"min_unoccluded_dist_m":5,"spawns":[[0,0]]},'
+        '{"id":"dec_occ","trigger_aabb":[0,-0.1,0.1,0],"min_unoccluded_dist_m":5,"spawns":[[1,1]]}],'
+        '"braking_zones":[{"id":"react_only","approach_speed_mps":10,"radius_m":20,"grip_mu":1,"gravity_mps2":10,"reaction_sec":0.35,"brake_decel_mps2":10,"cue_arc_m":100,"entry_arc_m":101}]}')
+    ec_errs = audit_level_sightlines(edge_cases)
+    assert any("zero_len" in e for e in ec_errs) and any("react_only" in e for e in ec_errs) and not any("dec_occ" in e for e in ec_errs), f"Edge cases failed: {ec_errs}"
 
 
 if __name__ == "__main__":
@@ -510,7 +543,7 @@ if __name__ == "__main__":
         _selftest()
         print("ENCOUNTER_SIGHTLINE_SELFTEST_OK")
         sys.exit(0)
-    cfg = json.loads(Path(sys.argv[1]).read_text("utf-8"))
+    cfg = _load_strict_decimal_json(Path(sys.argv[1]).read_text("utf-8"))
     found = audit_level_sightlines(cfg)
     print(json.dumps({"passed": not found, "errors": found}, ensure_ascii=False, indent=2))
     sys.exit(1 if found else 0)

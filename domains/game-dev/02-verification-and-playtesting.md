@@ -630,13 +630,14 @@ flowchart LR
 
 $$H_i = \operatorname{SHA256}\!\left(H_{i-1} \,\|\, \text{tick}_i \,\|\, \operatorname{Canon}(\text{state}_i)\right), \quad H_{-1} = \text{GENESIS}$$
 
-即可保证「前缀无漂移谓词 $H_i^{(A)} = H_i^{(B)}$」在公共对齐前缀区间 $[0, \min(N_A, N_B))$ 上严格单调（一旦某帧分叉，后续所有前缀哈希永久不等），从而用 $\lceil \log_2 N \rceil$ 次二分探针精确锁定首个分叉帧及具体失配子系统键（`rng`、`physics`、`combat` 等）。
+在标准 SHA-256 抗碰撞假设（所比较前缀未发生密码学哈希碰撞）下，「前缀相等谓词 $H_i^{(A)} = H_i^{(B)}$」在公共对齐前缀区间 $[0, \min(N_A, N_B))$ 上保持单调（一旦某帧分叉，后续前缀摘要不再重合并由分叉点逐键核验兜底），从而用 $\lceil \log_2 N \rceil$ 次二分探针定位首个分叉帧及具体失配子系统键（`rng`、`physics`、`combat` 等）；当启用 `--allow-float` 时，CLI 通过 `Decimal` 保留 JSON 原始十进制字面量精度（区分 `1.0` 与 `1.0000000000000001`），而 Python 内存态直接传入的 `float` 对象则按其 IEEE-754 `binary64` 精确有理值编码。
 
 **适用边界与「未验证」声明**：下方 `audit_replay_hash_drift.py` 仅对导出的两份 JSON 状态轨迹日志（须通过标准 JSON 语法校验且不含重复字典键）做离线规范化序列化与前缀链二分归因（内置 `--selftest` 回归）；跨 CPU 架构（x86_64 vs ARM64）或 WebAssembly／SIMD 运行时的真实硬件指令集一致性不在本脚本离线证明范围内（未接入多平台实机导出轨迹前标为「未验证」）。
 
 ```python
 #!/usr/bin/env python3
 """audit_replay_hash_drift.py —— 带类型标签与长度前缀编码的累积前缀哈希链确定性回放分叉二分器。"""
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -656,6 +657,7 @@ def _load_strict_json(raw_text: str):
 
     return json.loads(
         raw_text,
+        parse_float=Decimal,
         object_pairs_hook=_no_dup_pairs,
         parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"非法非标准 JSON 常量: {c}")),
     )
@@ -668,13 +670,17 @@ def _canonical_encode(val: object, strict_fixed_point: bool = True) -> bytes:
         return b"B1;" if val else b"B0;"
     if isinstance(val, int):
         return f"I{val};".encode("ascii")
-    if isinstance(val, float):
-        if not math.isfinite(val):
-            raise ValueError("权威回放状态包含非有限浮点数 NaN/Inf")
+    if isinstance(val, (float, Decimal)):
+        dec_v = Decimal.from_float(val) if isinstance(val, float) else val
+        if not dec_v.is_finite():
+            raise ValueError("权威回放状态包含非有限小数 NaN/Inf")
         if strict_fixed_point:
-            raise ValueError(f"strict_fixed_point 模式下禁止未定点化的原始浮点数混入权威状态: {val!r}")
-        norm_f = 0.0 if val == 0.0 else val
-        return b"F" + struct.pack(">d", norm_f).hex().encode("ascii") + b";"
+            raise ValueError(f"strict_fixed_point 模式下禁止未定点化的小数混入权威状态: {val!r}")
+        if dec_v == 0:
+            return b"F0;"
+        nt = dec_v.normalize().as_tuple()
+        digits_s = "".join(str(d) for d in nt.digits)
+        return f"F{nt.sign}:{digits_s}e{nt.exponent};".encode("ascii")
     if isinstance(val, str):
         raw = val.encode("utf-8")
         return f"S{len(raw)}:".encode("ascii") + raw + b";"
@@ -754,6 +760,8 @@ def bisect_replay_divergence(trace_a: list[dict], trace_b: list[dict], strict_fi
         k for k in sorted(set(sa.keys()) | set(sb.keys()))
         if (k not in sa) or (k not in sb) or (_canonical_encode(sa[k], strict_fixed_point) != _canonical_encode(sb[k], strict_fixed_point))
     ]
+    if not subsystems:
+        raise RuntimeError(f"前缀摘要在索引 {lo} 不等但当前帧状态一致，疑似前序帧发生哈希异常")
     return {
         "diverged": True,
         "reason": "state_mismatch",
@@ -771,6 +779,9 @@ def _selftest() -> None:
     assert report["diverged"] and report["first_diverged_index"] == 3 and report["diverged_subsystems"] == ["rng"]
 
     assert _canonical_encode(1) != _canonical_encode(True) and _canonical_encode(1) != _canonical_encode("1")
+    p_f1 = _load_strict_json('[{"tick": 0, "state": {"x": 1.0}}]')
+    p_f2 = _load_strict_json('[{"tick": 0, "state": {"x": 1.0000000000000001}}]')
+    assert bisect_replay_divergence(p_f1, p_f2, strict_fixed_point=False)["diverged"]
     rejected_float = False
     try:
         bisect_replay_divergence([{"tick": 0, "state": {"physics": 0.1}}], [{"tick": 0, "state": {"physics": 0.1}}], strict_fixed_point=True)
