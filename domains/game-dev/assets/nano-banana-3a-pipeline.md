@@ -74,3 +74,524 @@ flowchart LR
 ## 零依赖本地全自动转换与反玩具门禁脚本（纯 Python 3.10+ 标准库）
 
 **将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型与 `.glb` 缓冲越界、三角形整除、图元材质与纹理索引绑定、法线／UV、面数预算、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。脚本提供 `--selftest` 离线确定性自检；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
+
+```python
+#!/usr/bin/env python3
+"""Zero-dependency local post-processing & gate CLI for Gemini Nano Banana 3A game assets."""
+from __future__ import annotations
+
+import argparse, bisect, json, math, re, struct, sys, tempfile, zlib
+from pathlib import Path
+
+PNG_SIG, KTX2_SIG = b"\x89PNG\r\n\x1a\n", b"\xabKTX 20\xbb\r\n\x1a\n"
+MAX_FILE_BYTES, MAX_DIM, MAX_PBR_DIM, MAX_HDRI_HEIGHT = 64 << 20, 4096, 2048, 1024
+KHR_DF_MODEL_ETC1S, KHR_DF_MODEL_UASTC = 163, 166
+KHR_DF_TRANSFER_LINEAR, KHR_DF_TRANSFER_SRGB = 1, 2
+_COMP_BYTES = {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}
+_TYPE_ARITY = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
+_COLOR_TOKS = {"basecolor", "albedo", "diffuse", "color", "col", "emissive"}
+_DATA_TOKS = {"normal", "nrm", "nor", "orm", "roughness", "rough", "rgh", "metallic", "metalness", "ao", "occlusion", "height", "disp"}
+
+
+def _is_num(v: object) -> bool:
+  return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def _is_int(v: object) -> bool:
+  return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _srgb_to_lin(c: int) -> float:
+  v = c / 255.0
+  return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def _lin_to_srgb(v: float) -> int:
+  v = max(0.0, min(1.0, v))
+  s = 12.92 * v if v <= 0.0031308 else 1.055 * (v ** (1.0 / 2.4)) - 0.055
+  return int(round(max(0.0, min(255.0, s * 255.0))))
+
+
+_LUT_LIN = [_srgb_to_lin(i) for i in range(256)]
+
+
+def _lin_srgb_floor(v: float) -> int:
+  return max(0, min(255, bisect.bisect_right(_LUT_LIN, max(0.0, min(1.0, v))) - 1))
+
+
+def _lin_srgb_ceil(v: float) -> int:
+  return max(0, min(255, bisect.bisect_left(_LUT_LIN, max(0.0, min(1.0, v)))))
+
+
+def _read_bounded(path: Path) -> bytes:
+  if not path.is_file() or path.is_symlink():
+    raise ValueError(f"NOT_A_REGULAR_FILE: {path.name}")
+  if path.stat().st_size > MAX_FILE_BYTES:
+    raise ValueError(f"FILE_TOO_LARGE: {path.name}")
+  data = path.read_bytes()
+  if len(data) > MAX_FILE_BYTES:
+    raise ValueError(f"FILE_TOO_LARGE: {path.name}")
+  return data
+
+
+def _paeth(a: int, b: int, c: int) -> int:
+  p = a + b - c
+  pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+  return a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+
+
+def read_strict_png(path: Path) -> tuple[int, int, int, bytes, list[float]]:
+  data = _read_bounded(path)
+  if len(data) < 33 or data[:8] != PNG_SIG:
+    raise ValueError("INVALID_PNG_SIGNATURE")
+  pos, w, h, ch = 8, 0, 0, 0
+  saw_ihdr = saw_iend = saw_srgb = idat_closed = False
+  gama_u32: int | None = None
+  idat_parts: list[bytes] = []
+  forbidden = {b"iCCP", b"cICP", b"cHRM", b"sBIT", b"tRNS", b"PLTE"}
+  while pos < len(data):
+    if pos + 8 > len(data):
+      raise ValueError("TRUNCATED_PNG_CHUNK")
+    length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
+    end_d = pos + 8 + length
+    if end_d + 4 > len(data):
+      raise ValueError("TRUNCATED_PNG_PAYLOAD")
+    payload = data[pos + 8 : end_d]
+    if (zlib.crc32(ctype + payload) & 0xFFFFFFFF) != struct.unpack(">I", data[end_d : end_d + 4])[0]:
+      raise ValueError("PNG_CRC_MISMATCH")
+    if not saw_ihdr and ctype != b"IHDR":
+      raise ValueError("PNG_MISSING_LEADING_IHDR")
+    if idat_parts and ctype != b"IDAT":
+      idat_closed = True
+    if ctype == b"IHDR":
+      if saw_ihdr or length != 13:
+        raise ValueError("INVALID_PNG_IHDR")
+      w, h, bd, ct, cm, fm, im = struct.unpack(">IIBBBBB", payload)
+      if not (1 <= w <= MAX_DIM and 1 <= h <= MAX_DIM and bd == 8 and ct in (2, 6) and cm == 0 and fm == 0 and im == 0):
+        raise ValueError("UNSUPPORTED_PNG_REQUIRE_8BIT_NONINTERLACED_RGB_OR_RGBA_LE_4096")
+      ch, saw_ihdr = (3 if ct == 2 else 4), True
+    elif ctype in forbidden:
+      raise ValueError(f"UNSUPPORTED_PNG_COLOR_CHUNK: {ctype.decode('latin1')}")
+    elif ctype == b"gAMA":
+      if idat_parts or gama_u32 is not None or length != 4:
+        raise ValueError("INVALID_PNG_GAMA")
+      gama_u32 = struct.unpack(">I", payload)[0]
+      if gama_u32 == 0:
+        raise ValueError("ZERO_PNG_GAMA")
+    elif ctype == b"sRGB":
+      if idat_parts or saw_srgb or length != 1 or payload[0] not in (0, 1, 2, 3):
+        raise ValueError("INVALID_PNG_SRGB")
+      saw_srgb = True
+    elif ctype == b"IDAT":
+      if idat_closed:
+        raise ValueError("NON_CONTIGUOUS_PNG_IDAT")
+      idat_parts.append(payload)
+    elif ctype == b"IEND":
+      if length != 0 or end_d + 4 != len(data):
+        raise ValueError("INVALID_PNG_IEND")
+      saw_iend = True
+      break
+    elif (ctype[0] & 0x20) == 0:
+      raise ValueError("UNKNOWN_CRITICAL_PNG_CHUNK")
+    pos = end_d + 4
+
+  if not (saw_ihdr and idat_parts and saw_iend):
+    raise ValueError("INCOMPLETE_PNG_STREAM")
+  row_b, exp_len = w * ch, h * (1 + w * ch)
+  dec = zlib.decompressobj()
+  try:
+    raw = dec.decompress(b"".join(idat_parts), exp_len + 1)
+  except zlib.error as exc:
+    raise ValueError("CORRUPT_PNG_IDAT") from exc
+  if not dec.eof or dec.unused_data or dec.unconsumed_tail or len(raw) != exp_len or dec.flush():
+    raise ValueError("PNG_IDAT_LENGTH_MISMATCH")
+
+  px = bytearray(h * row_b)
+  for y in range(h):
+    fo = y * (1 + row_b)
+    filt, scan = raw[fo], raw[fo + 1 : fo + 1 + row_b]
+    do, po = y * row_b, (y - 1) * row_b
+    if filt == 0:
+      px[do : do + row_b] = scan
+    elif filt in (1, 2, 3, 4):
+      for i in range(row_b):
+        left = px[do + i - ch] if i >= ch else 0
+        up = px[po + i] if y > 0 else 0
+        ul = px[po + i - ch] if (y > 0 and i >= ch) else 0
+        pred = left if filt == 1 else (up if filt == 2 else (((left + up) >> 1) if filt == 3 else _paeth(left, up, ul)))
+        px[do + i] = (scan[i] + pred) & 0xFF
+    else:
+      raise ValueError(f"INVALID_PNG_FILTER: {filt}")
+
+  if saw_srgb or gama_u32 is None:
+    lut = _LUT_LIN
+  elif gama_u32 == 100000:
+    lut = [i / 255.0 for i in range(256)]
+  elif 44000 <= gama_u32 <= 47000:
+    lut = [(i / 255.0) ** (100000.0 / gama_u32) for i in range(256)]
+  else:
+    raise ValueError(f"UNSUPPORTED_PNG_GAMA: {gama_u32}")
+  return w, h, ch, bytes(px), lut
+
+
+def _png_chunk(ctype: bytes, payload: bytes) -> bytes:
+  return struct.pack(">I4s", len(payload), ctype) + payload + struct.pack(">I", zlib.crc32(ctype + payload) & 0xFFFFFFFF)
+
+
+def write_strict_png(path: Path, w: int, h: int, ch: int, pixels: bytes | bytearray, *, linear: bool) -> None:
+  if ch not in (3, 4) or len(pixels) != w * h * ch:
+    raise ValueError("INVALID_PNG_BUFFER_SIZE")
+  ihdr = struct.pack(">IIBBBBB", w, h, 8, 2 if ch == 3 else 6, 0, 0, 0)
+  cc = _png_chunk(b"gAMA", struct.pack(">I", 100000)) if linear else _png_chunk(b"sRGB", b"\x00")
+  rb = w * ch
+  raw = bytearray(h * (1 + rb))
+  for y in range(h):
+    raw[y * (1 + rb) + 1 : (y + 1) * (1 + rb)] = pixels[y * rb : (y + 1) * rb]
+  path.parent.mkdir(parents=True, exist_ok=True)
+  path.write_bytes(PNG_SIG + _png_chunk(b"IHDR", ihdr) + cc + _png_chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + _png_chunk(b"IEND", b""))
+
+
+def _periodic_blur(field: list[list[float]], rx: int, ry: int, passes: int = 2) -> list[list[float]]:
+  h, w = len(field), len(field[0])
+  rx, ry = min(w // 2, max(1, rx)), min(h // 2, max(1, ry))
+  wx, wy = 2 * rx + 1, 2 * ry + 1
+  cur = [r[:] for r in field]
+  for _ in range(passes):
+    hz = [[0.0] * w for _ in range(h)]
+    for y in range(h):
+      t, acc = cur[y] * 3, [0.0] * (3 * w + 1)
+      for i, v in enumerate(t):
+        acc[i + 1] = acc[i] + v
+      for x in range(w):
+        hz[y][x] = (acc[w + x + rx + 1] - acc[w + x - rx]) / wx
+    for x in range(w):
+      t, acc = [hz[y][x] for y in range(h)] * 3, [0.0] * (3 * h + 1)
+      for i, v in enumerate(t):
+        acc[i + 1] = acc[i] + v
+      for y in range(h):
+        cur[y][x] = (acc[h + y + ry + 1] - acc[h + y - ry]) / wy
+  return cur
+
+
+def _close_seam_h(rgb: list[list[list[float]]], band: int) -> None:
+  h, w = len(rgb), len(rgb[0])
+  bx = min(w // 3, max(1, band))
+  for y in range(h):
+    row = rgb[y]
+    delta = [row[w - 1][c] - row[0][c] for c in range(3)]
+    for d in range(bx):
+      wt = 0.5 * (math.cos(0.5 * math.pi * d / bx) ** 2)
+      for c in range(3):
+        row[d][c] = max(0.0, row[d][c] + wt * delta[c])
+      xr = w - 1 - d
+      if xr != d:
+        for c in range(3):
+          row[xr][c] = max(0.0, row[xr][c] - wt * delta[c])
+
+
+def _lum_stats(in_png: Path) -> tuple[int, int, float, float, float, float, float, float]:
+  w, h, ch, px, lut = read_strict_png(in_png)
+  if w < 8 or h < 8:
+    raise ValueError("TARGET_LOOK_IMAGE_TOO_SMALL")
+  n = w * h
+  ys = [0.0] * n
+  dark = white = 0
+  for i in range(n):
+    off = i * ch
+    r8, g8, b8 = px[off], px[off + 1], px[off + 2]
+    yv = 0.2126 * lut[r8] + 0.7152 * lut[g8] + 0.0722 * lut[b8]
+    ys[i] = yv
+    if yv < 0.005:
+      dark += 1
+    if r8 == 255 or g8 == 255 or b8 == 255:
+      white += 1
+  ys.sort()
+  mean_y = sum(ys) / n
+  rms = math.sqrt(sum((v - mean_y) ** 2 for v in ys) / n)
+  return (
+    w, h, ys[min(n - 1, int(0.05 * (n - 1)))], ys[min(n - 1, int(0.50 * (n - 1)))],
+    ys[min(n - 1, int(0.95 * (n - 1)))], rms, dark / n, white / n,
+  )
+
+
+def analyze_target_look(
+  target_png: Path, candidate_png: Path | None = None, *,
+  min_rms_ratio: float = 0.55, max_black_washout: float = 0.12,
+) -> dict[str, object]:
+  if not (_is_num(min_rms_ratio) and _is_num(max_black_washout)
+      and 0.1 <= min_rms_ratio <= 1.0 and 0.01 <= max_black_washout <= 0.5):
+    raise ValueError("INVALID_TARGET_LOOK_PARAMS")
+  tw, th, tp5, tp50, tp95, trms, tdark, twhite = _lum_stats(target_png)
+  out: dict[str, object] = {
+    "target_size": [tw, th], "p5_black_linear": round(tp5, 5), "p50_mid_linear": round(tp50, 5),
+    "p95_high_linear": round(tp95, 5), "p95_to_p5_ratio": round(tp95 / max(1e-4, tp5), 3),
+    "rms_contrast_linear": round(trms, 5), "crushed_black_ratio": round(tdark, 4),
+    "clipped_white_ratio": round(twhite, 4),
+  }
+  if candidate_png is not None:
+    cw, ch2, cp5, cp50, cp95, crms, cdark, cwhite = _lum_stats(candidate_png)
+    viols: list[str] = []
+    if crms < max(0.02, trms * min_rms_ratio):
+      viols.append("CANDIDATE_LOW_CONTRAST_WASHOUT")
+    if cp5 > max(max_black_washout, tp5 + 0.08):
+      viols.append("CANDIDATE_ELEVATED_BLACK_FLOOR")
+    if cdark > 0.45:
+      viols.append("CANDIDATE_EXCESSIVE_CRUSHED_BLACKS")
+    out["candidate"] = {
+      "ok": not viols, "size": [cw, ch2], "p5_black_linear": round(cp5, 5),
+      "p50_mid_linear": round(cp50, 5), "p95_high_linear": round(cp95, 5),
+      "rms_contrast_linear": round(crms, 5), "crushed_black_ratio": round(cdark, 4),
+      "clipped_white_ratio": round(cwhite, 4), "violations": viols,
+    }
+  return out
+
+
+def derive_pbr_pack(
+  in_png: Path, out_dir: Path, *, y_min: float = 0.016, y_max: float = 0.687,
+  normal_strength: float = 2.2, base_roughness: float = 0.72, metallic_const: int = 0, flip_green: bool = False,
+) -> dict[str, object]:
+  if not (_is_num(y_min) and _is_num(y_max) and 0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95 and y_min < y_max):
+    raise ValueError("INVALID_ALBEDO_LUMINANCE_BOUNDS")
+  if not (_is_num(normal_strength) and _is_num(base_roughness) and _is_int(metallic_const) and isinstance(flip_green, bool)
+      and 0.1 <= normal_strength <= 12.0 and 0.04 <= base_roughness <= 1.0 and 0 <= metallic_const <= 255):
+    raise ValueError("INVALID_PBR_DERIVATION_PARAMS")
+  w, h, ch, px, lut = read_strict_png(in_png)
+  if w < 8 or h < 8 or w > MAX_PBR_DIM or h > MAX_PBR_DIM or (w % 4) != 0 or (h % 4) != 0:
+    raise ValueError(f"PBR_DIMENSIONS_MUST_BE_MULTIPLE_OF_4_IN_8_TO_{MAX_PBR_DIM}: {w}x{h}")
+  if ch == 4 and any(px[i] < 255 for i in range(3, len(px), 4)):
+    raise ValueError("OPAQUE_PBR_SURFACE_CANNOT_CONTAIN_TRANSPARENCY")
+
+  def _seam(buf: bytes | bytearray, st: int) -> float:
+    sq = sum((float(buf[y * w * st + c]) - float(buf[(y * w + w - 1) * st + c])) ** 2 for y in range(h) for c in range(3))
+    sq += sum((float(buf[x * st + c]) - float(buf[((h - 1) * w + x) * st + c])) ** 2 for x in range(w) for c in range(3))
+    return math.sqrt(sq / max(1, 3 * (w + h)))
+
+  raw_seam = _seam(px, ch)
+  rgb = [[[lut[px[(y * w + x) * ch + c]] for c in range(3)] for x in range(w)] for y in range(h)]
+  _close_seam_h(rgb, max(2, w // 12))
+  by = min(h // 3, max(2, h // 12))
+  for x in range(w):
+    delta = [rgb[h - 1][x][c] - rgb[0][x][c] for c in range(3)]
+    for d in range(by):
+      wt = 0.5 * (math.cos(0.5 * math.pi * d / by) ** 2)
+      for c in range(3):
+        rgb[d][x][c] = max(0.0, rgb[d][x][c] + wt * delta[c])
+      yr = h - 1 - d
+      if yr != d:
+        for c in range(3):
+          rgb[yr][x][c] = max(0.0, rgb[yr][x][c] - wt * delta[c])
+
+  yf = [[0.2126 * rgb[y][x][0] + 0.7152 * rgb[y][x][1] + 0.0722 * rgb[y][x][2] for x in range(w)] for y in range(h)]
+  mean_y = max(1e-4, sum(sum(r) for r in yf) / (w * h))
+  lf_y = _periodic_blur(yf, max(2, w // 16), max(2, h // 16), 2)
+
+  alb_buf, dy = bytearray(w * h * 3), [[0.0] * w for _ in range(h)]
+  c_dark = c_bright = 0
+  for y in range(h):
+    for x in range(w):
+      rl, gl, bl = rgb[y][x]
+      g = max(0.55, min(1.85, (mean_y / max(0.008, lf_y[y][x])) ** 0.65))
+      rl, gl, bl = rl * g, gl * g, bl * g
+      yc = 0.2126 * rl + 0.7152 * gl + 0.0722 * bl
+      if yc < y_min:
+        c_dark += 1
+        rl, gl, bl = (rl * (y_min / yc), gl * (y_min / yc), bl * (y_min / yc)) if yc > 0.0 else (y_min, y_min, y_min)
+      elif yc > y_max:
+        c_bright += 1
+        rl, gl, bl = rl * (y_max / yc), gl * (y_max / yc), bl * (y_max / yc)
+      pk = max(rl, gl, bl)
+      if pk > 1.0:
+        rl, gl, bl = rl / pk, gl / pk, bl / pk
+      qr, qg, qb = _lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl)
+      qy = 0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]
+      if qy > y_max:
+        qr, qg, qb = _lin_srgb_floor(rl), _lin_srgb_floor(gl), _lin_srgb_floor(bl)
+      elif qy < y_min:
+        qr, qg, qb = _lin_srgb_ceil(rl), _lin_srgb_ceil(gl), _lin_srgb_ceil(bl)
+      alb_buf[(y * w + x) * 3 : (y * w + x + 1) * 3] = bytes((qr, qg, qb))
+      dy[y][x] = 0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]
+
+  meso, micro = _periodic_blur(dy, max(1, w // 32), max(1, h // 32), 2), _periodic_blur(dy, max(1, w // 128), max(1, h // 128), 1)
+  hmap = [[max(0.0, min(1.0, 0.5 + 3.0 * (0.65 * (dy[y][x] - micro[y][x]) + 0.35 * (dy[y][x] - meso[y][x])))) for x in range(w)] for y in range(h)]
+  ao_ref = _periodic_blur(hmap, max(1, w // 64), max(1, h // 64), 2)
+  nrm_buf, orm_buf, ys = bytearray(w * h * 3), bytearray(w * h * 3), (-1.0 if flip_green else 1.0)
+  for y in range(h):
+    ym, yp = (y - 1) % h, (y + 1) % h
+    for x in range(w):
+      xm, xp = (x - 1) % w, (x + 1) % w
+      gx = ((3 * hmap[ym][xp] + 10 * hmap[y][xp] + 3 * hmap[yp][xp]) - (3 * hmap[ym][xm] + 10 * hmap[y][xm] + 3 * hmap[yp][xm])) / 32.0
+      gy = ((3 * hmap[yp][xm] + 10 * hmap[yp][x] + 3 * hmap[yp][xp]) - (3 * hmap[ym][xm] + 10 * hmap[ym][x] + 3 * hmap[ym][xp])) / 32.0
+      nx, ny, nz = -normal_strength * gx, ys * normal_strength * gy, 1.0
+      inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+      cav = ao_ref[y][x] - hmap[y][x]
+      ao = max(0.25, min(1.0, 1.0 - 2.4 * max(0.0, cav)))
+      rgh = max(0.08, min(0.98, base_roughness + 0.45 * max(0.0, cav) - 0.30 * max(0.0, -cav) + 0.25 * math.sqrt(gx * gx + gy * gy)))
+      off = (y * w + x) * 3
+      nrm_buf[off : off + 3] = bytes((int(round((nx * inv * 0.5 + 0.5) * 255)), int(round((ny * inv * 0.5 + 0.5) * 255)), int(round(max(128.0, (nz * inv * 0.5 + 0.5) * 255)))))
+      orm_buf[off : off + 3] = bytes((int(round(ao * 255)), int(round(rgh * 255)), metallic_const))
+
+  stem = in_png.stem
+  pa, pn, po = out_dir / f"{stem}_basecolor.png", out_dir / f"{stem}_normal.png", out_dir / f"{stem}_orm.png"
+  write_strict_png(pa, w, h, 3, alb_buf, linear=False)
+  write_strict_png(pn, w, h, 3, nrm_buf, linear=True)
+  write_strict_png(po, w, h, 3, orm_buf, linear=True)
+  manifest = {
+    "asset_stem": stem, "resolution": [w, h], "normal_convention": "DirectX_-Y" if flip_green else "OpenGL_+Y",
+    "raw_boundary_seam_rmse_u8": round(raw_seam, 4), "post_boundary_seam_rmse_u8": round(_seam(alb_buf, 3), 4),
+    "clamped_dark_texels": c_dark, "clamped_bright_texels": c_bright,
+    "toktx_commands": [
+      f"toktx --t2 --genmipmap --encode etc1s --clevel 4 --qlevel 255 --assign_oetf srgb {stem}_basecolor.ktx2 {pa.name}",
+      f"toktx --t2 --genmipmap --encode uastc --uastc_quality 4 --uastc_rdo_l 0.25 --uastc_rdo_d 65536 --zcmp 22 --assign_oetf linear --assign_primaries none {stem}_normal.ktx2 {pn.name}",
+      f"toktx --t2 --genmipmap --encode uastc --uastc_quality 4 --uastc_rdo_l 0.50 --uastc_rdo_d 65536 --zcmp 22 --assign_oetf linear --assign_primaries none {stem}_orm.ktx2 {po.name}",
+    ],
+  }
+  (out_dir / f"{stem}_pbr_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+  return manifest
+
+
+def _float_to_rgbe(r: float, g: float, b: float) -> tuple[int, int, int, int]:
+  v = max(r, g, b)
+  if v < 1e-32:
+    return (0, 0, 0, 0)
+  m, e = math.frexp(v)
+  sc, ee = (m * 256.0) / v, e + 128
+  return (0, 0, 0, 0) if ee <= 0 else ((255, 255, 255, 255) if ee > 255 else (min(255, int(r * sc)), min(255, int(g * sc)), min(255, int(b * sc)), ee))
+
+
+def _rgbe_to_float(er: int, eg: int, eb: int, ee: int) -> tuple[float, float, float]:
+  if ee == 0:
+    return (0.0, 0.0, 0.0)
+  s = math.ldexp(1.0, ee - 136)
+  return (er * s, eg * s, eb * s)
+
+
+def _encode_rle_chan(chan: bytes) -> bytes:
+  out, n, i = bytearray(), len(chan), 0
+  while i < n:
+    re_i = i + 1
+    while re_i < n and (re_i - i) < 127 and chan[re_i] == chan[i]:
+      re_i += 1
+    if re_i - i >= 4:
+      out.extend((128 + (re_i - i), chan[i]))
+      i = re_i
+    else:
+      le = i + 1
+      while le < n and (le - i) < 128 and not (le + 3 < n and chan[le] == chan[le + 1] == chan[le + 2] == chan[le + 3]):
+        le += 1
+      out.append(le - i)
+      out.extend(chan[i:le])
+      i = le
+  return bytes(out)
+
+
+def _decode_rle_hdr(data: bytes) -> tuple[int, int, list[tuple[int, int, int, int]]]:
+  sep_idx = data.find(b"\n\n")
+  if sep_idx < 0:
+    raise ValueError("INVALID_RADIANCE_HEADER")
+  sep = sep_idx + 2
+  le = data.find(b"\n", sep)
+  if le < 0:
+    raise ValueError("INVALID_RADIANCE_HEADER")
+  try:
+    pts = data[sep:le].decode("ascii").split()
+    if len(pts) != 4 or pts[0] != "-Y" or pts[2] != "+X":
+      raise ValueError("INVALID_RADIANCE_HEADER")
+    h, w = int(pts[1]), int(pts[3])
+  except (UnicodeDecodeError, ValueError) as exc:
+    raise ValueError("INVALID_RADIANCE_HEADER") from exc
+  if not (8 <= w <= 0x7FFF and 1 <= h <= MAX_DIM):
+    raise ValueError("UNSUPPORTED_RADIANCE_RLE_DIMENSIONS")
+  pos, out = le + 1, []
+  for _ in range(h):
+    if pos + 4 > len(data) or data[pos] != 2 or data[pos + 1] != 2 or ((data[pos + 2] << 8) | data[pos + 3]) != w:
+      raise ValueError("INVALID_RLE_SCANLINE")
+    pos += 4
+    scan, ptr = bytearray(4 * w), 0
+    while ptr < 4 * w:
+      if pos >= len(data):
+        raise ValueError("TRUNCATED_RLE_STREAM")
+      cnt = data[pos]
+      pos += 1
+      if cnt > 128:
+        run = cnt - 128
+        if pos >= len(data) or ptr + run > 4 * w:
+          raise ValueError("INVALID_RLE_RUN")
+        val = data[pos]
+        pos += 1
+        scan[ptr : ptr + run] = bytes((val,)) * run
+        ptr += run
+      else:
+        if cnt == 0 or pos + cnt > len(data) or ptr + cnt > 4 * w:
+          raise ValueError("INVALID_RLE_COUNT")
+        scan[ptr : ptr + cnt] = data[pos : pos + cnt]
+        ptr += cnt
+        pos += cnt
+    for x in range(w):
+      out.append((scan[x], scan[x + w], scan[x + 2 * w], scan[x + 3 * w]))
+  if pos != len(data):
+    raise ValueError("TRAILING_HDR_BYTES")
+  return w, h, out
+
+
+def prepare_equirect_hdri(
+  in_png: Path, out_hdr: Path, *, target_height: int | None = None, knee: float = 0.78, peak_ev: float = 8.0,
+) -> dict[str, object]:
+  if not (_is_num(knee) and _is_num(peak_ev) and 0.35 <= knee < 0.99 and 1.0 <= peak_ev <= 64.0):
+    raise ValueError("INVALID_HDRI_PARAMS")
+  wi, hi, ch, px, lut = read_strict_png(in_png)
+  if wi < 16 or hi < 8 or wi > MAX_DIM or hi > MAX_PBR_DIM:
+    raise ValueError("EQUIRECT_INPUT_OUT_OF_BOUNDS")
+  ho = hi if target_height is None else target_height
+  if not _is_int(ho) or ho < 8 or ho > MAX_HDRI_HEIGHT or (ho % 2) != 0:
+    raise ValueError(f"INVALID_EQUIRECT_HEIGHT_REQUIRE_EVEN_8_TO_{MAX_HDRI_HEIGHT}")
+  wo = 2 * ho
+  src = [[[lut[px[(y * wi + x) * ch + c]] for c in range(3)] for x in range(wi)] for y in range(hi)]
+  _close_seam_h(src, max(2, wi // 24))
+  grid = [[[0.0, 0.0, 0.0] for _ in range(wo)] for _ in range(ho)]
+  for y in range(ho):
+    fy = ((y + 0.5) * hi / ho) - 0.5
+    y0 = max(0, min(hi - 1, int(math.floor(fy))))
+    y1, ty = min(hi - 1, y0 + 1), max(0.0, min(1.0, fy - y0))
+    for x in range(wo):
+      fx = ((x + 0.5) * wi / wo) - 0.5
+      xf = int(math.floor(fx))
+      tx = fx - xf
+      x0, x1 = xf % wi, (xf + 1) % wi
+      for c in range(3):
+        grid[y][x][c] = (src[y0][x0][c] * (1 - tx) + src[y0][x1][c] * tx) * (1 - ty) + (src[y1][x0][c] * (1 - tx) + src[y1][x1][c] * tx) * ty
+
+  _close_seam_h(grid, max(2, wo // 24))
+  pb = max(2, ho // 16)
+  for d in range(pb):
+    wt = math.cos(0.5 * math.pi * d / pb) ** 2
+    for yi in (d, ho - 1 - d):
+      row = grid[yi]
+      m = [sum(p[c] for p in row) / wo for c in range(3)]
+      for x in range(wo):
+        for c in range(3):
+          row[x][c] = row[x][c] * (1.0 - wt) + m[c] * wt
+
+  hdr = f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\nEXPOSURE=1.0\n\n-Y {ho} +X {wo}\n".encode("ascii")
+  body, max_rad, boosted, span, extra = bytearray(), 0.0, 0, 1.0 - knee, peak_ev - 1.0
+  shdr = bytes((2, 2, (wo >> 8) & 0xFF, wo & 0xFF))
+  for y in range(ho):
+    chans = (bytearray(wo), bytearray(wo), bytearray(wo), bytearray(wo))
+    for x in range(wo):
+      rl, gl, bl = grid[y][x]
+      pk = max(rl, gl, bl)
+      if pk > knee and extra > 0.0:
+        boosted += 1
+        t = min(1.0, (pk - knee) / span)
+        s = (pk + extra * (t * t)) / pk
+        rl, gl, bl = rl * s, gl * s, bl * s
+      rgbe = _float_to_rgbe(rl, gl, bl)
+      for c in range(4):
+        chans[c][x] = rgbe[c]
+      max_rad = max(max_rad, *_rgbe_to_float(*rgbe))
+    body.extend(shdr)
+    for cb in chans:
+      body.extend(_encode_rle_chan(bytes(cb)))
+  out_hdr.parent.mkdir(parents=True, exist_ok=True)
+  out_hdr.write_bytes(hdr + bytes(body))
+  return {"input_size": [wi, hi], "output_size": [wo, ho], "aspect_ratio": 2.0, "boosted_highlight_texels": boosted, "peak_linear_radiance": round(max_rad, 4), "output_hdr": out_hdr.name}
+```
