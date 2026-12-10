@@ -374,6 +374,232 @@ export function verifyCrossLayerIsolationContracts(): void {
 
 **失败反例与依据。** [《雪线回波》第 14 批](../../docs/collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)的静态高分漏过三人称俯仰反向、第一人称移动／开火／换弹故障，真人试玩后撤回通过结论。[Judging to Improve §3–4](https://arxiv.org/html/2606.20364v1#S3)的 100% 换序翻转来自特定七图家具网格设置，不是通用两图上限；[3D-DefectBench](https://arxiv.org/html/2607.10826v2#S5.SS4)与 [BlenderWorld](https://arxiv.org/html/2610.23986v1#S4.SS1)按各自任务使用多视角或有序帧。（2026-11-27 核实）。
 
+<a id="deterministic-replay-hash-drift-bisection"></a>
+
+### 确定性回放前缀链二分定位与子系统哈希树取证契约
+
+**✅ 终局单哈希不一致时，必须用「规范化子系统摘要树（`rng / physics / combat / status`）＋累积前缀哈希链（Cumulative Prefix Hash Chain）」做 $O(\log N)$ 二分取证，不能直接对单帧瞬态哈希做二分查找。**
+
+在 `MOBA-Like` 与 `FPS-Like` 的无头确定性回放排障中，直接比较单帧瞬态快照存在两大盲区：
+1. **瞬态重收敛或提前终局导致裸帧二分漏检首漂移点**：若第 `10` tick 某个持续 `3` tick 的护盾计时器多扣了 `1` 点，而第 `13` tick 护盾到期归零使两份回放的瞬态状态重新一致（甚至因早期漂移导致其中一局提前结束、检查点总长度不同），直接在瞬态 `frame_digest[mid]` 上二分查找若命中重收敛帧便会向右折半，彻底漏掉真正的根因第 `10` tick。将每帧摘要串入单向累积前缀链 $H_i = \operatorname{SHA256}(H_{i-1} \parallel t_i \parallel D_i)$ 后，先在两份轨迹对齐的公共 tick 前缀上检验前缀链末尾摘要：一旦 $i^*$ 处首次失配，所有 $i \ge i^*$ 必保持单调不等（碰撞抗性下零假重收敛），此时在 $H_i$ 上做 $\lceil \log_2 N \rceil$ 次二分比较即可严格锁定真正的最早漂移 tick $t_{i^*}$，再横向比对 $i^*$ 处的子系统分项摘要即可直接指认罪魁模块。
+2. **跨语言／跨平台序列化伪漂移与隐式浮点混入**：字典键插入顺序抖动、布尔值与整数混同（Python `isinstance(True, int)`）、`1` 与 `1.0` 类型漂移、`-0.0`／`NaN`／`Inf` 会制造假阳性或掩盖真失配。下方离线取证脚本用 `Decimal` 精确解析日志小数，显式携带类型标签并按 UTF-8 字典序排列映射键，在 `strict_fixed_point=True` 模式下直接阻断任何未定点化小数混入权威模拟快照。「未验证」：本离线脚本仅针对导出的确定性回放检查点 JSON 轨迹做静态哈希对账，不替代跨 CPU 架构（x86_64 vs ARM64）或跨浏览器 WASM SIMD 指令集的实机双端联机一致性验收。
+
+```python
+#!/usr/bin/env python3
+"""audit_replay_hash_drift.py —— 确定性回放前缀链 O(log N) 首漂移 Tick 二分定位与子系统摘要树对账器。"""
+from __future__ import annotations
+
+from decimal import Decimal
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+
+def canonicalize_sim_value(val: object, *, strict_fixed_point: bool = False) -> object:
+    if val is None:
+        return ["null"]
+    if isinstance(val, bool):
+        return ["bool", val]
+    if isinstance(val, int):
+        return ["int", str(val)]
+    if isinstance(val, (Decimal, float)):
+        if strict_fixed_point:
+            raise ValueError(f"strict_fixed_point 模式禁止未定点化小数进入权威状态快照: {val!r}")
+        d = val if isinstance(val, Decimal) else Decimal(str(val))
+        if not d.is_finite():
+            raise ValueError(f"状态快照包含非有限浮点值: {val!r}")
+        exp = d.as_tuple().exponent
+        if not isinstance(exp, int) or exp < -18 or d.adjusted() > 60:
+            raise ValueError(f"状态快照小数指数或数量级越界 (exponent={exp}, adjusted={d.adjusted()}): {val!r}")
+        norm_s = "0" if d == 0 else format(d.normalize(), "f")
+        return ["dec", norm_s]
+    if isinstance(val, str):
+        return ["str", val]
+    if isinstance(val, list):
+        return ["list", [canonicalize_sim_value(item, strict_fixed_point=strict_fixed_point) for item in val]]
+    if isinstance(val, dict):
+        if not all(isinstance(k, str) for k in val.keys()):
+            raise ValueError("状态映射键必须全部为字符串")
+        return [
+            "map",
+            [
+                [k, canonicalize_sim_value(val[k], strict_fixed_point=strict_fixed_point)]
+                for k in sorted(val.keys())
+            ],
+        ]
+    raise ValueError(f"不受支持的状态值类型: {type(val).__name__}")
+
+
+def _sha16(obj: object) -> str:
+    payload = json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()[:16]
+
+
+def build_trace_chain(
+    checkpoints: list[dict[str, object]],
+    *,
+    strict_fixed_point: bool = False,
+) -> list[dict[str, object]]:
+    if not isinstance(checkpoints, list) or not checkpoints:
+        raise ValueError("回放检查点序列必须为非空数组")
+    records: list[dict[str, object]] = []
+    prev_tick = -1
+    prev_chain = "genesis"
+    for idx, cp in enumerate(checkpoints):
+        if not isinstance(cp, dict):
+            raise ValueError(f"checkpoints[{idx}] 必须为对象")
+        tick = cp.get("tick")
+        subs = cp.get("subsystems")
+        if not (isinstance(tick, int) and not isinstance(tick, bool)) or tick <= prev_tick or tick < 0:
+            raise ValueError(f"checkpoints[{idx}].tick={tick!r} 必须为严格递增非负整数 (prev={prev_tick})")
+        if not isinstance(subs, dict) or not subs or not all(isinstance(k, str) and k for k in subs.keys()):
+            raise ValueError(f"checkpoints[{idx}].subsystems 必须为非空子系统字典")
+        sub_digests: dict[str, str] = {}
+        for s_name in sorted(subs.keys()):
+            canon_sub = canonicalize_sim_value(subs[s_name], strict_fixed_point=strict_fixed_point)
+            sub_digests[s_name] = _sha16(canon_sub)
+        frame_digest = _sha16([tick, [[k, sub_digests[k]] for k in sorted(sub_digests.keys())]])
+        chain_digest = _sha16([prev_chain, tick, frame_digest])
+        records.append(
+            {
+                "tick": tick,
+                "sub_digests": sub_digests,
+                "frame_digest": frame_digest,
+                "chain_digest": chain_digest,
+            }
+        )
+        prev_tick = tick
+        prev_chain = chain_digest
+    return records
+
+
+def audit_replay_pair(
+    trace_a: list[dict[str, object]],
+    trace_b: list[dict[str, object]],
+    *,
+    strict_fixed_point: bool = False,
+) -> dict[str, object]:
+    chain_a = build_trace_chain(trace_a, strict_fixed_point=strict_fixed_point)
+    chain_b = build_trace_chain(trace_b, strict_fixed_point=strict_fixed_point)
+    common_n = min(len(chain_a), len(chain_b))
+    aligned_n = common_n
+    for idx in range(common_n):
+        if chain_a[idx]["tick"] != chain_b[idx]["tick"]:
+            aligned_n = idx
+            break
+
+    # 若对齐的公共 tick 前缀内已发生状态漂移（含因状态漂移导致一局提前结束的情形），优先二分锁定最早状态分叉点
+    if aligned_n > 0 and chain_a[aligned_n - 1]["chain_digest"] != chain_b[aligned_n - 1]["chain_digest"]:
+        lo, hi = 0, aligned_n - 1
+        probes = 0
+        while lo < hi:
+            mid = (lo + hi) // 2
+            probes += 1
+            if chain_a[mid]["chain_digest"] != chain_b[mid]["chain_digest"]:
+                hi = mid
+            else:
+                lo = mid + 1
+
+        first_a = chain_a[lo]
+        first_b = chain_b[lo]
+        all_subs = sorted(set(first_a["sub_digests"].keys()) | set(first_b["sub_digests"].keys()))
+        culprits = [s for s in all_subs if first_a["sub_digests"].get(s) != first_b["sub_digests"].get(s)]
+        return {
+            "verdict": "FAIL",
+            "reason": "state_hash_drift",
+            "earliest_divergence_index": lo,
+            "earliest_divergence_tick": first_a["tick"],
+            "culprit_subsystems": culprits,
+            "bisection_probes": probes,
+            "digests_a": first_a["sub_digests"],
+            "digests_b": first_b["sub_digests"],
+        }
+
+    if aligned_n < common_n:
+        return {
+            "verdict": "FAIL",
+            "reason": "checkpoint_tick_grid_mismatch",
+            "index": aligned_n,
+            "tick_a": chain_a[aligned_n]["tick"],
+            "tick_b": chain_b[aligned_n]["tick"],
+        }
+
+    if len(chain_a) != len(chain_b):
+        return {
+            "verdict": "FAIL",
+            "reason": "checkpoint_length_mismatch",
+            "len_a": len(chain_a),
+            "len_b": len(chain_b),
+        }
+
+    return {
+        "verdict": "PASS",
+        "checked_checkpoints": len(chain_a),
+        "final_tick": chain_a[-1]["tick"],
+        "final_chain_digest": chain_a[-1]["chain_digest"],
+        "bisection_probes": 0,
+    }
+
+
+def _run_selftest() -> None:
+    a_ok = [
+        {"tick": 0, "subsystems": {"rng": {"s": 42, "tag": True}, "physics": {"vx": Decimal("0.0"), "x": 100}}},
+        {"tick": 1, "subsystems": {"physics": {"x": 105, "vx": Decimal("-0.0")}, "rng": {"tag": True, "s": 99}}},
+    ]
+    b_ok = [
+        {"tick": 0, "subsystems": {"physics": {"x": 100, "vx": Decimal("-0.00")}, "rng": {"tag": True, "s": 42}}},
+        {"tick": 1, "subsystems": {"rng": {"s": 99, "tag": True}, "physics": {"vx": Decimal("0"), "x": 105}}},
+    ]
+    assert audit_replay_pair(a_ok, b_ok)["verdict"] == "PASS"
+
+    b_bool_drift = [
+        {"tick": 0, "subsystems": {"rng": {"s": 42, "tag": 1}, "physics": {"vx": Decimal("0"), "x": 100}}},
+        b_ok[1],
+    ]
+    rep_type = audit_replay_pair(a_ok, b_bool_drift)
+    assert rep_type["verdict"] == "FAIL" and rep_type["earliest_divergence_tick"] == 0 and rep_type["culprit_subsystems"] == ["rng"]
+
+    # 瞬态重收敛 + 候选提前终局（长度不等）复合反例：tick=2 在 combat 分叉，tick=3..5 重收敛，B 在 tick=6 提前结束
+    trace_ref = [
+        {"tick": t, "subsystems": {"rng": t * 7, "physics": t * 10, "combat": {"shield": 0}, "status": []}}
+        for t in range(8)
+    ]
+    trace_reconv = json.loads(json.dumps(trace_ref[:6]))
+    trace_reconv[2]["subsystems"]["combat"]["shield"] = 1
+    rep_reconv = audit_replay_pair(trace_ref, trace_reconv, strict_fixed_point=True)
+    assert (
+        rep_reconv["verdict"] == "FAIL"
+        and rep_reconv["earliest_divergence_tick"] == 2
+        and rep_reconv["culprit_subsystems"] == ["combat"]
+        and rep_reconv["bisection_probes"] <= 3
+    ), f"Re-convergence/early-end bisection failed: {rep_reconv}"
+
+    caught_fp = False
+    try:
+        build_trace_chain(a_ok, strict_fixed_point=True)
+    except ValueError:
+        caught_fp = True
+    assert caught_fp, "strict_fixed_point should reject Decimal/float values"
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv[1:]:
+        _run_selftest()
+        print(json.dumps({"selftest": "PASS"}))
+        sys.exit(0)
+    pos = [a for a in sys.argv[1:] if a != "--strict-fixed-point"]
+    strict_fp = "--strict-fixed-point" in sys.argv[1:]
+    if len(pos) != 2:
+        print("Usage: python3 audit_replay_hash_drift.py [--strict-fixed-point] <trace_a.json> <trace_b.json>", file=sys.stderr)
+        sys.exit(2)
+    ta = json.loads(Path(pos[0]).read_text(encoding="utf-8"), parse_float=Decimal)
+    tb = json.loads(Path(pos[1]).read_text(encoding="utf-8"), parse_float=Decimal)
+    out = audit_replay_pair(ta, tb, strict_fixed_point=strict_fp)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    sys.exit(0 if out["verdict"] == "PASS" else 1)
+```
+
 <a id="dual-stage-cloud-local-gpu-pipeline"></a>
 
 ### 无 GPU 云端容器与本机真 GPU 的双段式门禁边界

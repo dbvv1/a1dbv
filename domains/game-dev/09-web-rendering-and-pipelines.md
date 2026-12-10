@@ -494,3 +494,330 @@ export class AutoQualityGovernor {
 ```
 
 **注意事项**：在 60 Hz 垂直同步显示器上，即使低档 GPU 余量充足，浏览器 `requestAnimationFrame` 间隔仍稳定在 `~16.7 ms`（恰落在 `[14.2, 22.0] ms` 滞回死区内）；控制器保守停留在已降档位属于防止盲目回跳的预期行为，若需在 VSync 下探测升档余量，须结合 WebGPU `timestamp-query` 或 CPU `drawMs` 渲染提交耗时辅助判定，不能把 `16.7 ms` rAF 间隔误读为 GPU 满载。
+<a id="webgpu-compute-mrt-telemetry-gate"></a>
+
+## 12. WebGPU 计算管线、MRT 字节对齐预算与时间戳／显存遥测离线门禁
+
+**✅ WebGPU 管线提交前必须用离线清单门禁同时核验「颜色附件字节与组件对齐成本（`maxColorAttachmentBytesPerSample <= 32`）」「WGSL 计算工作组调用与共享内存上限（`<= 256` 线程、`<= 16384 B`）」以及「`timestamp-query` 256 字节解析对齐与重载常驻显存泄漏斜率」，严禁只凭贴图存储字节估算渲染目标预算。**
+
+如 §6 与 §11 所述，浏览器 WebGPU 生产管线存在三类高频静态与遥测陷阱：
+1. **颜色附件像素字节成本与槽位对齐损耗**：按 [W3C WebGPU 规范 §26.1.1 颜色附件字节数计算](https://www.w3.org/TR/webgpu/#abstract-opdef-calculating-color-attachment-bytes-per-sample)及[素色格式表](https://www.w3.org/TR/webgpu/#plain-color-formats)，管线按附件槽位顺序递推 `total = round_up(total, renderTargetComponentAlignment) + renderTargetPixelByteCost`。其中可混合归一化格式 `rgba8unorm`／`bgra8unorm`（及 `-srgb`）因片上混合精度的验证成本高达 **`8` bytes/sample**（与 `rgba16float` 相同，而整数格式 `rgba8uint`／`rgb10a2uint` 成本为 `4` bytes），`rg11b10ufloat` 作为渲染目标成本为 `(8, 4)` 且必须显式启用 `"rg11b10ufloat-renderable"` 特性；此外，若把低对齐附件（如 `r8unorm` `(1, 1)`）排在 `rgba32float` `(16, 4)` 之前，对齐填充会额外吃掉 `3` bytes/sample，使原本可放进默认 `32` bytes/sample 的多目标延迟渲染直接触发 `createRenderPipeline` 校验失败。
+2. **WGSL 计算着色器工作组上限与非一致控制流屏障**：W3C 默认兼容限制要求 `workgroup_size` 满足 `x <= 256, y <= 256, z <= 64`、`x * y * z <= 256` 且 `var<workgroup>` 共享存储总字节 `<= 16384`；任何落入线程分歧分支（Non-Uniform Control Flow）的 `workgroupBarrier()`／`storageBarrier()` 均违反 WGSL 一致性静态规则。
+3. **GPU 时间戳量化噪声、计数器回绕与热重开显存泄漏**：[Chrome WebGPU 开发者特性文档](https://developer.chrome.com/docs/web-platform/webgpu/developer-features)明确说明，未开启开发者标志的常规用户浏览器会将 `timestamp-query` 结果量化至 `100 µs`（`0.1 ms`）防侧信道计时，且 `resolveQuerySet` 的 `destinationOffset` 必须按 `256` 字节对齐、单个 `GPUQuerySet` 容量 `<= 4096`；解析遥测日志时必须剔除硬件计时器偶发重置造成的 `end_ns < begin_ns` 负增量样本（异常比例 `> 5%` 直接阻断），并在连续 `>= 3` 次对局销毁重开快照中拦截未调用 `.destroy()` 的 `GPUBuffer`／`GPUTexture` 单调常驻显存增长。「未验证」：下方离线脚本仅在无 GPU CI 中静态校验 WebGPU 规范预算与遥测快照 JSON，不替代目标显卡驱动、浏览器 Dawn／wgpu 后端与真实页面帧率的实机验收。
+
+```python
+#!/usr/bin/env python3
+"""audit_webgpu_pipeline_budget.py —— WebGPU MRT 对齐字节成本、WGSL 工作组上限与时间戳/显存重开泄漏离线门禁。"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+import sys
+
+# W3C WebGPU Plain Color Formats: format -> (renderTargetPixelByteCost, renderTargetComponentAlignment)
+_COLOR_FORMAT_COST_ALIGN: dict[str, tuple[int, int]] = {
+    "r8unorm": (1, 1),
+    "r8uint": (1, 1),
+    "r8sint": (1, 1),
+    "r16uint": (2, 2),
+    "r16sint": (2, 2),
+    "r16float": (2, 2),
+    "rg8unorm": (2, 1),
+    "rg8uint": (2, 1),
+    "rg8sint": (2, 1),
+    "r32uint": (4, 4),
+    "r32sint": (4, 4),
+    "r32float": (4, 4),
+    "rg16uint": (4, 2),
+    "rg16sint": (4, 2),
+    "rg16float": (4, 2),
+    "rgba8unorm": (8, 1),
+    "rgba8unorm-srgb": (8, 1),
+    "bgra8unorm": (8, 1),
+    "bgra8unorm-srgb": (8, 1),
+    "rgba8uint": (4, 1),
+    "rgba8sint": (4, 1),
+    "rgb10a2uint": (4, 4),
+    "rgb10a2unorm": (8, 4),
+    "rg11b10ufloat": (8, 4),
+    "rg32uint": (8, 4),
+    "rg32sint": (8, 4),
+    "rg32float": (8, 4),
+    "rgba16uint": (8, 2),
+    "rgba16sint": (8, 2),
+    "rgba16float": (8, 2),
+    "rgba32uint": (16, 4),
+    "rgba32sint": (16, 4),
+    "rgba32float": (16, 4),
+}
+
+_DEFAULT_LIMITS: dict[str, int] = {
+    "maxColorAttachments": 8,
+    "maxColorAttachmentBytesPerSample": 32,
+    "maxComputeWorkgroupSizeX": 256,
+    "maxComputeWorkgroupSizeY": 256,
+    "maxComputeWorkgroupSizeZ": 64,
+    "maxComputeInvocationsPerWorkgroup": 256,
+    "maxComputeWorkgroupStorageSize": 16384,
+    "maxQuerySetCount": 4096,
+    "queryResolveAlignment": 256,
+}
+
+
+def _is_int(v: object) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_pos_finite_num(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) and float(v) > 0.0
+
+
+def compute_mrt_bytes_per_sample(
+    targets: list[str | None],
+    enabled_features: set[str],
+) -> tuple[int, list[str]]:
+    errs: list[str] = []
+    total = 0
+    for slot, fmt in enumerate(targets):
+        if fmt is None:
+            continue
+        if not isinstance(fmt, str) or fmt not in _COLOR_FORMAT_COST_ALIGN:
+            errs.append(f"slot[{slot}] 使用未知或不可作为颜色渲染目标的格式: {fmt!r}")
+            continue
+        if fmt == "rg11b10ufloat" and "rg11b10ufloat-renderable" not in enabled_features:
+            errs.append(f"slot[{slot}] 使用 rg11b10ufloat 渲染目标但未启用 'rg11b10ufloat-renderable' 特性")
+        cost, align = _COLOR_FORMAT_COST_ALIGN[fmt]
+        total = ((total + align - 1) // align) * align + cost
+    return total, errs
+
+
+def audit_webgpu_manifest(manifest: dict[str, object]) -> dict[str, object]:
+    errors: list[str] = []
+    if not isinstance(manifest, dict):
+        return {"verdict": "FAIL", "errors": ["顶层清单必须为 JSON 对象"]}
+
+    raw_feats = manifest.get("enabled_features", [])
+    if not isinstance(raw_feats, list) or not all(isinstance(x, str) for x in raw_feats):
+        return {"verdict": "FAIL", "errors": ["enabled_features 必须为字符串数组"]}
+    features = set(raw_feats)
+
+    limits = dict(_DEFAULT_LIMITS)
+    raw_limits = manifest.get("limits", {})
+    if not isinstance(raw_limits, dict):
+        return {"verdict": "FAIL", "errors": ["limits 必须为对象"]}
+    for k, v in raw_limits.items():
+        if k not in _DEFAULT_LIMITS or not _is_int(v) or int(v) < _DEFAULT_LIMITS[k]:
+            errors.append(f"limits.{k}={v!r} 非法（仅允许已知键且不得低于 W3C WebGPU 基础下界 {_DEFAULT_LIMITS.get(k)}）")
+        else:
+            limits[k] = int(v)
+
+    # 1. 渲染管线 MRT 颜色附件对齐字节成本校验
+    r_passes = manifest.get("render_pipelines", [])
+    mrt_summaries: list[dict[str, object]] = []
+    if not isinstance(r_passes, list):
+        errors.append("render_pipelines 必须为数组")
+    else:
+        for idx, rp in enumerate(r_passes):
+            if not isinstance(rp, dict):
+                errors.append(f"render_pipelines[{idx}] 必须为对象")
+                continue
+            name = str(rp.get("name", f"rp_{idx}"))
+            targets = rp.get("color_targets", [])
+            has_ds = rp.get("has_depth_stencil", False)
+            if not isinstance(targets, list) or not isinstance(has_ds, bool):
+                errors.append(f"{name}: color_targets 须为数组且 has_depth_stencil 须为布尔值")
+                continue
+            if len(targets) > limits["maxColorAttachments"]:
+                errors.append(f"{name}: 颜色附件槽位数 {len(targets)} 超出上限 {limits['maxColorAttachments']}")
+            if all(t is None for t in targets) and not has_ds:
+                errors.append(f"{name}: 渲染管线至少需包含一个有效颜色附件或深度模板附件")
+            bps, fmt_errs = compute_mrt_bytes_per_sample(targets, features)
+            errors.extend(f"{name}: {e}" for e in fmt_errs)
+            if bps > limits["maxColorAttachmentBytesPerSample"]:
+                errors.append(
+                    f"{name}: 颜色附件对齐后总成本 {bps} B/sample 超出上限 {limits['maxColorAttachmentBytesPerSample']} B/sample"
+                )
+            mrt_summaries.append({"name": name, "bytes_per_sample": bps})
+
+    # 2. WGSL 计算管线工作组线程、共享内存与一致性屏障校验
+    c_pipes = manifest.get("compute_pipelines", [])
+    if not isinstance(c_pipes, list):
+        errors.append("compute_pipelines 必须为数组")
+    else:
+        for idx, cp in enumerate(c_pipes):
+            if not isinstance(cp, dict):
+                errors.append(f"compute_pipelines[{idx}] 必须为对象")
+                continue
+            name = str(cp.get("name", f"cp_{idx}"))
+            wg = cp.get("workgroup_size")
+            smem = cp.get("workgroup_storage_bytes", 0)
+            bad_bar = cp.get("has_non_uniform_workgroup_barrier", False)
+            if (
+                not isinstance(wg, list)
+                or len(wg) != 3
+                or not all(_is_int(d) and int(d) >= 1 for d in wg)
+                or not _is_int(smem)
+                or int(smem) < 0
+                or not isinstance(bad_bar, bool)
+            ):
+                errors.append(f"{name}: workgroup_size/workgroup_storage_bytes/has_non_uniform_workgroup_barrier 字段类型非法")
+                continue
+            wx, wy, wz = int(wg[0]), int(wg[1]), int(wg[2])
+            inv = wx * wy * wz
+            if (
+                wx > limits["maxComputeWorkgroupSizeX"]
+                or wy > limits["maxComputeWorkgroupSizeY"]
+                or wz > limits["maxComputeWorkgroupSizeZ"]
+            ):
+                errors.append(f"{name}: workgroup_size=({wx},{wy},{wz}) 单维超出设备上限")
+            if inv > limits["maxComputeInvocationsPerWorkgroup"]:
+                errors.append(f"{name}: 工作组总调用数 {inv} 超出上限 {limits['maxComputeInvocationsPerWorkgroup']}")
+            if int(smem) > limits["maxComputeWorkgroupStorageSize"]:
+                errors.append(f"{name}: workgroup 共享存储 {smem} B 超出上限 {limits['maxComputeWorkgroupStorageSize']} B")
+            if bad_bar:
+                errors.append(f"{name}: 存在非一致控制流内的 workgroupBarrier/storageBarrier（违反 WGSL 一致性规则）")
+
+    # 3. timestamp-query 对齐/回绕过滤与重开常驻显存泄漏斜率校验
+    ts_cfg = manifest.get("timestamp_telemetry")
+    p95_gpu_ms: float | None = None
+    if ts_cfg is not None:
+        if not isinstance(ts_cfg, dict):
+            errors.append("timestamp_telemetry 必须为对象")
+        else:
+            if "timestamp-query" not in features:
+                errors.append("启用 timestamp_telemetry 时 enabled_features 必须声明 'timestamp-query'")
+            q_cnt = ts_cfg.get("query_count")
+            r_off = ts_cfg.get("resolve_offset_bytes", 0)
+            budget_ms = ts_cfg.get("gpu_frame_budget_ms")
+            pairs = ts_cfg.get("frame_pass_ns_pairs", [])
+            if not _is_int(q_cnt) or not (2 <= int(q_cnt) <= limits["maxQuerySetCount"]):
+                errors.append(f"query_count={q_cnt!r} 须为 [2, {limits['maxQuerySetCount']}] 内整数")
+            if not _is_int(r_off) or int(r_off) < 0 or (int(r_off) % limits["queryResolveAlignment"]) != 0:
+                errors.append(f"resolve_offset_bytes={r_off!r} 必须为 {limits['queryResolveAlignment']} 字节的非负整数倍")
+            if not _is_pos_finite_num(budget_ms):
+                errors.append("gpu_frame_budget_ms 须为有限正数")
+            if not isinstance(pairs, list) or len(pairs) == 0:
+                errors.append("frame_pass_ns_pairs 须为非空时间戳对数组")
+            else:
+                valid_ms: list[float] = []
+                reset_drops = 0
+                u64_max = (1 << 64) - 1
+                for p_i, pair in enumerate(pairs):
+                    if (
+                        not isinstance(pair, list)
+                        or len(pair) != 2
+                        or not (_is_int(pair[0]) and _is_int(pair[1]))
+                        or not (0 <= int(pair[0]) <= u64_max and 0 <= int(pair[1]) <= u64_max)
+                    ):
+                        errors.append(f"frame_pass_ns_pairs[{p_i}] 须为 uint64 整数对 [begin_ns, end_ns]")
+                        continue
+                    b_ns, e_ns = int(pair[0]), int(pair[1])
+                    if e_ns < b_ns:
+                        reset_drops += 1
+                    else:
+                        valid_ms.append((e_ns - b_ns) / 1_000_000.0)
+                if reset_drops * 20 > len(pairs):
+                    errors.append(f"GPU 时间戳回绕/负增量样本占比 {reset_drops}/{len(pairs)} > 5%")
+                if not valid_ms:
+                    errors.append("过滤回绕样本后无有效 GPU 帧耗时数据")
+                elif _is_pos_finite_num(budget_ms):
+                    valid_ms.sort()
+                    idx95 = min(len(valid_ms) - 1, max(0, math.ceil(0.95 * len(valid_ms)) - 1))
+                    p95_gpu_ms = round(valid_ms[idx95], 4)
+                    if valid_ms[idx95] > float(budget_ms):
+                        errors.append(f"GPU 渲染提交 P95={p95_gpu_ms} ms 超出帧预算 {float(budget_ms)} ms")
+
+    vram_snaps = manifest.get("vram_reload_snapshots_mib")
+    if vram_snaps is not None:
+        max_drift = manifest.get("max_vram_reload_drift_mib", 4.0)
+        if (
+            not isinstance(vram_snaps, list)
+            or len(vram_snaps) < 3
+            or not all(_is_pos_finite_num(x) for x in vram_snaps)
+            or not _is_pos_finite_num(max_drift)
+        ):
+            errors.append("vram_reload_snapshots_mib 须包含 >=3 个正有限数值快照，且 max_vram_reload_drift_mib > 0")
+        else:
+            vals = [float(x) for x in vram_snaps]
+            net_growth = vals[-1] - vals[0]
+            strictly_creeping = all((vals[i] - vals[i - 1]) > 0.5 for i in range(1, len(vals)))
+            if net_growth > float(max_drift) or strictly_creeping:
+                errors.append(
+                    f"连续重开后常驻显存疑似泄漏: 快照 {vals} MiB (净增长 {net_growth:.2f} MiB, 阈值 {float(max_drift):.2f} MiB)"
+                )
+
+    return {
+        "verdict": "FAIL" if errors else "PASS",
+        "mrt_pipelines": mrt_summaries,
+        "p95_gpu_ms": p95_gpu_ms,
+        "errors": errors,
+    }
+
+
+def _run_selftest() -> None:
+    good = {
+        "enabled_features": ["timestamp-query", "rg11b10ufloat-renderable"],
+        "render_pipelines": [
+            {
+                "name": "gbuffer_optimal_order",
+                "color_targets": ["rgba32float", "rgba16float", "rg16float", "r8unorm"],  # 16 + 8 + 4 + 1 = 29 <= 32
+                "has_depth_stencil": True,
+            },
+            {
+                "name": "hdr_bloom_rg11b10",
+                "color_targets": ["rg11b10ufloat"],
+                "has_depth_stencil": False,
+            },
+        ],
+        "compute_pipelines": [
+            {"name": "cull_tiles", "workgroup_size": [8, 8, 1], "workgroup_storage_bytes": 4096}
+        ],
+        "timestamp_telemetry": {
+            "query_count": 64,
+            "resolve_offset_bytes": 512,
+            "gpu_frame_budget_ms": 11.5,
+            "frame_pass_ns_pairs": [[1000, 9_400_000]] * 39 + [[5_000_000, 4_000_000]],
+        },
+        "vram_reload_snapshots_mib": [212.0, 213.1, 212.8, 213.0],
+    }
+    res_good = audit_webgpu_manifest(good)
+    assert res_good["verdict"] == "PASS", f"Expected PASS, got {res_good}"
+
+    bad_rgba8 = dict(good, render_pipelines=[{"name": "mrt5", "color_targets": ["rgba16float"] * 4 + ["rgba8unorm"]}])
+    assert audit_webgpu_manifest(bad_rgba8)["verdict"] == "FAIL"
+
+    bad_align = dict(
+        good,
+        render_pipelines=[
+            {"name": "misaligned_mrt", "color_targets": ["r8unorm", "rgba32float", "r8unorm", "rgba16float", "rg16float"]}
+        ],
+    )
+    rep_align = audit_webgpu_manifest(bad_align)
+    assert rep_align["verdict"] == "FAIL" and rep_align["mrt_pipelines"][0]["bytes_per_sample"] == 34
+
+    bad_feat = dict(
+        good,
+        enabled_features=["timestamp-query"],
+        timestamp_telemetry=dict(good["timestamp_telemetry"], resolve_offset_bytes=128),
+    )
+    assert len(audit_webgpu_manifest(bad_feat)["errors"]) >= 2
+
+    bad_vram = dict(good, vram_reload_snapshots_mib=[210.0, 210.8, 211.7, 212.6])
+    assert audit_webgpu_manifest(bad_vram)["verdict"] == "FAIL"
+
+
+if __name__ == "__main__":
+    if "--selftest" in sys.argv[1:]:
+        _run_selftest()
+        print(json.dumps({"selftest": "PASS"}))
+        sys.exit(0)
+    if len(sys.argv) != 2:
+        print("Usage: python3 audit_webgpu_pipeline_budget.py <manifest.json | --selftest>", file=sys.stderr)
+        sys.exit(2)
+    report = audit_webgpu_manifest(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    sys.exit(0 if report["verdict"] == "PASS" else 1)
+```
+
+依据：[W3C WebGPU 颜色附件字节成本算法](https://www.w3.org/TR/webgpu/#abstract-opdef-calculating-color-attachment-bytes-per-sample) · [W3C WebGPU 默认限制表](https://www.w3.org/TR/webgpu/#limits) · [Chrome WebGPU 时间戳量化与开发者特性](https://developer.chrome.com/docs/web-platform/webgpu/developer-features)（2026-12-09 核实）。
