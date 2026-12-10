@@ -530,7 +530,7 @@ flowchart LR
 
 1. **三层复合拟音（3-Layer Composite Foley）**：任何高频动作音（开火、挥刀、脚步）拆为 **`0–15ms` 瞬态脆响（Transient，保操作跟手感）+ 物理材质主体（Body，按脚下或受击面 `concrete/metal/dirt` 切换）+ 空间机械尾音（Tail，按室内外混响或距离衰减）**；同层至少准备 `4` 个微变体短样本，用**禁连抽洗牌袋（Non-Repeating Shuffle Bag）**配合 `±1.5` 半音（播放速率 `0.917–1.090`）与 `±1.8 dB` 随机微扰，彻底消灭单样本连续触发的「哒哒哒机关枪假音」。
 2. **纵向分轨（Vertical Stems）＋横向节拍量化（Beat-Quantized Transition）**：同一首战斗曲拆成同 BPM、严格零点对齐的 `AmbientPad`（常驻探索）、`TensionPerc`（接敌预警）与 `CombatLead`（高潮主奏）三轨同步静音领跑；状态切换**对齐到下一拍边界**（如 `124 BPM` 下等待 `0–0.484s`）启动两拍平滑推子渐变，并施加**双级非对称脱战迟滞（威胁升温在下一拍立即切入；跌破战斗阈值需持续 `2.0s` 才降至警戒，彻底无威胁满 `4.5s` 才退回探索）**，防止临界拉扯时音乐反复抽搐。
-3. **主次瞬态侧链让位（Sidechain Ducking）**：重击命中、角色受击警报或关键语音触发瞬间，在 `15ms` 内把配乐总线压低 `5.5 dB` 并在 `320ms` 内指数恢复，让鼓点再密也盖不住战斗关键提示。
+3. **主次瞬态侧链让位（Sidechain Ducking）**：重击命中、角色受击警报或关键语音触发瞬间，在 `15ms` 内把配乐总线压低 `5.5 dB` 并在 `320ms` 内指数恢复，降低战斗配乐对关键战术提示的掩蔽风险（「未验证」：固定衰减分贝的最终可闻性仍取决于提示音与配乐的相对电平、频谱分布及目标回放硬件，须在实机扬声器／耳机混音验收时复核）。
 
 下面是一套零外部依赖、可直接用于 Web 游戏或作为引擎音频控制器参考的 TypeScript 实现：
 
@@ -774,7 +774,7 @@ export class InteractiveAudioDirector {
       nextState = "combat";
     } else if (this.desiredState === "combat") {
       if (this.belowCombatSec >= 2.0) {
-        nextState = threatScore < 0.25 && this.belowAlertSec >= 4.5 ? "explore" : "alert";
+        nextState = "alert";
       }
     } else if (this.desiredState === "alert") {
       if (threatScore < 0.25 && this.belowAlertSec >= 4.5) {

@@ -726,6 +726,7 @@ if __name__ == "__main__":
 #!/usr/bin/env python3
 """delight_and_legalize_albedo.py —— 线性光空间保色度匀光与 PBR 非金属反照率亮度合法化（仅限单材质平铺贴图）。"""
 import bisect
+import io
 import json
 from pathlib import Path
 import struct
@@ -768,7 +769,7 @@ def _expected_rgb8_scanline_strides(w: int, h: int, interlace: int) -> list[int]
     return strides
 
 
-def _validate_strict_8bit_srgb_png(png_path: str) -> None:
+def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
     data = Path(png_path).read_bytes()
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 33:
         raise ValueError(f"输入须为合法的 8 位真彩色 PNG 文件: {png_path}")
@@ -836,17 +837,18 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
     dec = zlib.decompressobj()
     try:
         scan = dec.decompress(idat_raw, expected_len + 1)
-        if not dec.eof:
-            scan += dec.flush(1)
     except zlib.error as exc:
         raise ValueError(f"PNG IDAT zlib 压缩流损坏: {png_path}") from exc
     if not dec.eof or dec.unused_data or dec.unconsumed_tail or len(scan) != expected_len:
-        raise ValueError(f"PNG IDAT 压缩流未完整结束、存在尾随冗余数据或扫描线长度不匹配: {png_path}")
+        raise ValueError(f"PNG IDAT 压缩流未在预期扫描线字节内结束、存在尾随冗余数据或长度失配: {png_path}")
+    if dec.flush():
+        raise ValueError(f"PNG IDAT 终态冲刷产出额外字节: {png_path}")
     off = 0
     for st in strides:
         if scan[off] not in (0, 1, 2, 3, 4):
             raise ValueError(f"PNG 扫描线滤波器字节非法 ({scan[off]}): {png_path}")
         off += st
+    return data
 
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
@@ -859,9 +861,11 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
         or not (0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95)
     ):
         raise ValueError(f"非法 PBR 非金属反照率线性亮度区间 (须满足 0.005 <= y_min <= 0.070 且 0.15 <= y_max <= 0.95): y_min={y_min}, y_max={y_max}")
-    _validate_strict_8bit_srgb_png(in_path)
-    img = Image.open(in_path).convert("RGB")
+    validated_png = _validate_strict_8bit_srgb_png(in_path)
+    img = Image.open(io.BytesIO(validated_png))
     src_px = img.load()
+    if img.mode != "RGB":
+        raise ValueError(f"解码后图像模式非严格 8 位不透明 RGB ({img.mode}): {in_path}")
     w, h = img.size
 
     # 1. 先逐像素解码至线性光空间求浮点 Rec.709 亮度场，再做两次可分离前缀和滑动均值滤波（纯浮点近似高斯低频包络，严禁在非线性 sRGB 上先模糊再解码）
