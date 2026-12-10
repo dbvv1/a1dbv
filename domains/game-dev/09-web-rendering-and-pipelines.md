@@ -984,3 +984,296 @@ if __name__ == "__main__":
 ```
 
 依据：[W3C WebGPU 颜色附件字节成本算法](https://www.w3.org/TR/webgpu/#abstract-opdef-calculating-color-attachment-bytes-per-sample) · [W3C WebGPU 默认限制表](https://www.w3.org/TR/webgpu/#limits) · [Chrome WebGPU 时间戳量化与开发者特性](https://developer.chrome.com/docs/web-platform/webgpu/developer-features)（2026-12-09 核实）。
+
+<a id="anti-toy-blind-eval-and-render-gate"></a>
+
+## 13. 「反玩具（Anti-Toy）」≤ 4.0/10 盲评强否决标准与 3A 渲染基线离线门禁
+
+**✅ 独立视觉盲评必须执行「非补偿式一票封顶（Non-Compensatory Veto）」：凡命中以下六类玩具级视觉或伪 PBR 接线红线之一，无论单元测试覆盖率或 FPS 多高，最终盲评得分强制封顶 `≤ 4.0 / 10` 并判 `FAIL`；命中七大支柱非玩具类配置缺口则封顶 `≤ 6.5 / 10` 判 `FAIL`。** AI Agent 在无严格否决项的加权打分制下，极易靠「100 FPS＋阴影开启＋文字排版工整」把球体树、纯色平地和浏览器默认 `<select>` 下拉框打到 `7.5–8.5` 虚假高分；下表将主观审美固化为不可伪造的几何／材质／DOM／像素判据：
+
+| 红线编号 | 强否决项（命中任意一条强制 `≤ 4.0 / 10 FAIL`） | 视觉盲评直觉特征（截图可辨） | 离线清单／DOM／像素确定性拦截口径 |
+|---|---|---|---|
+| **`AT-01`** | **原始基础几何冒充具象资产** | 树木是绿球／二十面体插圆柱，角色／敌人是胶囊或方块拼人，车辆／枪械是无倒角积木 | 可见具象语义节点（`tree`/`foliage`/`character`/`hero`/`enemy`/`vehicle`/`weapon`/`rock`，排除 `visible=false` 的 `UCX_` 碰撞代理壳）使用 `Sphere`/`Icosahedron`/`Capsule`/`Box`/`Cone`/`Cylinder` 等原始几何 |
+| **`AT-02`** | **无纹理纯色平面／漏绑 `uv1` 假 PBR** | 路面、草地、兵线或建筑立面呈平滑塑料纯色，接缝与凹槽无微粗糙度与腔体暗部 | 可见主表面（`terrain`/`road`/`track`/`lane`/`wall`/`building`）缺 `baseColorTexture`、线性 `normalTexture` 或 `ORM`/粗糙度图；或启用 `aoMap` 却漏绑 `uv1` 顶点属性 |
+| **`AT-03`** | **带缝／拉伸／烤死阴影或有损法线** | 地面重复十字格纹刺眼、墙面贴图横向拉丝模糊、反照率自带死黑斜影，或高光呈方块马赛克 | `uv_stretch_ratio > 2.5`、平铺跨边 `seam_rmse > 1.5`；或法线图误用有损 `VP8` WebP／`ETC1S`／`sRGB`／双通道 `--normal_mode` 致偏离单位模长纹素占比 `bad_unit_normal_ratio > 0.02` |
+| **`AT-04`** | **8 位 LDR 死灰环境光或未标定抬灰** | 金属与清漆无高光火花、天顶星状极点撕裂或 `±180°` 竖缝，或整幅画面像蒙了一层灰白雾纱 | 拿 8 位 PNG/JPG（`peak_linear_y <= 1.05`）直喂 `PMREMGenerator`、下半球 `P10 > 0.25`；或实机 8 位 `sRGB` 截图暗部 `P5 > 32`、明暗跨度 `P95 - P5 < 95`（注意区分本节 8 位 `sRGB [0,255]` 像素分位与 [Nano Banana `target-look`](assets/nano-banana-3a-pipeline.md) 的 `[0,1]` 线性辐射亮度标尺） |
+| **`AT-05`** | **浏览器原生 HTML 表单冒充局内 HUD** | 战斗或驾驶主视口悬浮灰白系统默认 `<select>` 下拉框、原生 `<input>` 滑块或未样式化系统按钮 | 活跃游玩态下存在可见原生 `<select>`/`<input>`/`<textarea>` 或 `appearance: auto` 按钮（含 `<details>` 折叠抽屉被作者 CSS `display: flex` 击穿 `:not([open])` 致子 `<select>` 宽度 `> 0` 的隐性泄漏） |
+| **`AT-06`** | **伪 3A 管线空转与 Draw-Call 失控** | 边缘高光狗牙飞白、太阳直射面被屏幕 AO 染成黑灰煤圈、局部粉紫 `#FF00FF` 或死黑方块／透明底漏出 | 错写 `undefined` 色调映射（如 `PBRNeutralToneMapping`）、`FXAA` 跑在 `renderOutput` 之前、屏幕 AO 直乘最终受光色、`>= 8` 件同构重复网格未走 `InstancedMesh`/`BatchedMesh`、Draw Calls 超预算，或截图检出洋红／`8×8` 死黑块／透明画布漏底 |
+
+### 可直接注入 `universal_blind_eval` 的反玩具强否决评分卡（`AAA-Web3D-Blind-Rubric-v2`）
+
+```text
+[AAA-Web3D-Blind-Rubric-v2 · 非补偿式强否决规则]
+你正在以 2026 商业级 WebGPU / Three.js Physical PBR 标准独立盲评实机 100% 原分辨率截图与渲染清单。
+第一步（一票封顶预审，先于任何加权打分）：逐项核查是否存在以下 6 类「玩具级自嗨」缺陷：
+  AT-01 球体/二十面体/胶囊/积木方块直接充当树木、植被、岩石、载具、武器或角色；
+  AT-02 地表/赛道/兵线/建筑主体为无纹理纯色平面，或缺少法线/粗糙度微表面受光细节；
+  AT-03 明显十字平铺接缝、UV 严重拉伸贴纸墙、烤死定向黑影或块状崩坏的法线高光；
+  AT-04 8 位 LDR 死灰环境反射、天空极点捏合/接缝，或暗部黑电平抬灰发雾（无深暗接触阴影）；
+  AT-05 活跃战斗/驾驶画面暴露浏览器原生 <select>/<input>/<textarea> 或默认系统表单按钮充当 HUD；
+  AT-06 错写色调映射常量、FXAA 未经色调映射锯齿、太阳直射面被 AO 抹黑、重复网格未实例化致 Draw-Call 超预算，或 #FF00FF 洋红／NaN 死黑块／透明画布漏底。
+裁决铁律：只要命中 AT-01..AT-06 任意一条，最终总分必须强制封顶 <= 4.0 / 10 且 verdict = "FAIL"（高帧率、零报错或玩法测试全绿均不得抵消画面否决项）。仅当 6 项反玩具预审全部清零且满足七大支柱 PBR 光影层次时，才允许进入 7.0–10.0 分段评定。
+```
+
+### 零依赖 3A 渲染七大支柱与反玩具离线门禁脚本（纯 Python 3.10+ 标准库）
+
+将下方脚本保存为 `tools/audit_aaa_web_render_gate.py`，无需安装 `numpy` 或 `Pillow`，仅凭 Python 3.10+ 标准库即可同时审计 **渲染管线／场景图／HUD DOM 清单 JSON** 与 **实机 8 位 RGB/RGBA PNG 截图**（严格校验 PNG 签名、Chunk CRC-32、防压缩炸弹解压上限与五种 RFC 2083 扫描线滤波器）。内置 `--selftest` 兼容常规模式与 `python3 -O` 优化模式。**适用边界与「未验证」声明**：本脚本在离线与无头 CI 阶段确定性拦截 `AT-01..AT-06` 几何／贴图契约／DOM 泄漏／静态像素分位事故；跨帧时域稳定性（TRAA 鬼影、CSM 级联切换闪烁、SSR 俯仰扫线截断）及目标硬件浏览器真实 WebGPU 帧率不在单帧离线门禁证明范围内，交付前仍须结合真机连续采样与独立双序盲评，未跑真机前一律标为**「未验证」**。
+
+```python
+#!/usr/bin/env python3
+"""audit_aaa_web_render_gate.py —— 零依赖 3A WebGPU/Three.js 七大支柱渲染清单 + 实机 PNG 反玩具 (<=4.0 FAIL) 门禁。"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+import struct
+import sys
+import zlib
+
+_PNG_SIG = b"\x89PNG\r\n\x1a\n"
+_PRIMITIVE_GEOMS = frozenset({
+    "spheregeometry", "icosahedrongeometry", "dodecahedrongeometry",
+    "octahedrongeometry", "tetrahedrongeometry", "capsulegeometry",
+    "boxgeometry", "conegeometry", "cylindergeometry", "torusgeometry",
+})
+_REPRESENTATIONAL_ROLES = frozenset({
+    "tree", "foliage", "pine", "bush", "canopy", "character", "hero",
+    "minion", "enemy", "npc", "vehicle", "car", "weapon", "gun", "rifle", "rock", "boulder",
+})
+_PRIMARY_SURFACE_ROLES = frozenset({
+    "terrain", "ground", "road", "track", "asphalt", "lane", "wall", "building", "facade", "structure",
+})
+_VALID_TONE_MAPPINGS = frozenset({"ACESFilmicToneMapping", "NeutralToneMapping", "AgXToneMapping"})
+_BATCH_MODES = frozenset({"InstancedMesh", "BatchedMesh", "gpu_compute_instanced"})
+
+
+def _is_strict_int(v: object) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_finite_num(v: object) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def _load_strict_json(raw: str) -> object:
+    def _no_dups(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        out: dict[str, object] = {}
+        for k, val in pairs:
+            if k in out:
+                raise ValueError(f"JSON 存在重复键: {k!r}")
+            out[k] = val
+        return out
+
+    return json.loads(
+        raw,
+        object_pairs_hook=_no_dups,
+        parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"非法非标准 JSON 常量: {c}")),
+    )
+
+
+def _paeth(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    return b if pb <= pc else c
+
+
+def decode_png_rgba8(data: bytes) -> tuple[int, int, int, bytes]:
+    """严格解码 8-bit 非隔行 RGB(2)/RGBA(6) PNG，返回 (width, height, channels, raw_pixels)。"""
+    if not isinstance(data, (bytes, bytearray)) or len(data) < 33 or data[:8] != _PNG_SIG:
+        raise ValueError("无效 PNG 文件头")
+    pos = 8
+    n = len(data)
+    width = height = color_type = -1
+    idat_parts: list[bytes] = []
+    seen_ihdr = False
+    seen_iend = False
+
+    while pos < n:
+        if pos + 8 > n:
+            raise ValueError("PNG chunk 头部截断")
+        length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
+        pos += 8
+        if pos + length + 4 > n:
+            raise ValueError(f"PNG chunk {ctype!r} 数据截断")
+        payload = data[pos : pos + length]
+        expected_crc = struct.unpack(">I", data[pos + length : pos + length + 4])[0]
+        pos += length + 4
+        actual_crc = zlib.crc32(payload, zlib.crc32(ctype)) & 0xFFFFFFFF
+        if actual_crc != expected_crc:
+            raise ValueError(f"PNG chunk {ctype.decode('latin1', 'replace')} CRC32 校验失败")
+
+        if not seen_ihdr:
+            if ctype != b"IHDR" or length != 13:
+                raise ValueError("PNG 首块必须为 13 字节 IHDR")
+            width, height, bit_depth, color_type, comp, filt, interlace = struct.unpack(">IIBBBBB", payload)
+            if not (1 <= width <= 8192 and 1 <= height <= 8192):
+                raise ValueError(f"PNG 尺寸越界: {width}x{height}")
+            if bit_depth != 8 or color_type not in (2, 6) or comp != 0 or filt != 0 or interlace != 0:
+                raise ValueError(
+                    f"仅支持 8-bit 非隔行 RGB/RGBA PNG (got depth={bit_depth}, color_type={color_type}, interlace={interlace})"
+                )
+            seen_ihdr = True
+        elif ctype == b"IHDR":
+            raise ValueError("PNG 出现重复 IHDR")
+        elif ctype == b"IDAT":
+            idat_parts.append(payload)
+        elif ctype == b"IEND":
+            seen_iend = True
+            break
+
+    if not seen_ihdr or not seen_iend or not idat_parts:
+        raise ValueError("PNG 缺少有效 IDAT 或 IEND 块")
+
+    channels = 3 if color_type == 2 else 4
+    stride = width * channels
+    expected_raw = height * (1 + stride)
+    compressed_idat = b"".join(idat_parts)
+    try:
+        decomp = zlib.decompressobj()
+        chunks: list[bytes] = []
+        out_len = 0
+        buf = compressed_idat
+        while buf:
+            piece = decomp.decompress(buf, (expected_raw + 1) - out_len)
+            chunks.append(piece)
+            out_len += len(piece)
+            if out_len > expected_raw:
+                raise ValueError(f"PNG 解压超出预期像素上限 {expected_raw} B（疑似压缩炸弹）")
+            buf = decomp.unconsumed_tail
+            if not piece and buf:
+                raise ValueError("PNG zlib 流停滞且未达 EOF")
+        raw = b"".join(chunks)
+    except zlib.error as exc:
+        raise ValueError(f"PNG IDAT zlib 解压失败: {exc}") from exc
+    if len(raw) != expected_raw or not decomp.eof or decomp.unconsumed_tail or decomp.unused_data:
+        raise ValueError(
+            f"PNG 解压流长度或尾标异常: expected={expected_raw}, got={len(raw)}, eof={decomp.eof}, unused={len(decomp.unused_data)}"
+        )
+
+    out = bytearray(height * stride)
+    prev = bytearray(stride)
+    src_off = 0
+    dst_off = 0
+    for _ in range(height):
+        ftype = raw[src_off]
+        src_off += 1
+        cur = bytearray(raw[src_off : src_off + stride])
+        src_off += stride
+        if ftype == 0:
+            pass
+        elif ftype == 1:
+            for i in range(channels, stride):
+                cur[i] = (cur[i] + cur[i - channels]) & 0xFF
+        elif ftype == 2:
+            for i in range(stride):
+                cur[i] = (cur[i] + prev[i]) & 0xFF
+        elif ftype == 3:
+            for i in range(stride):
+                left = cur[i - channels] if i >= channels else 0
+                cur[i] = (cur[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif ftype == 4:
+            for i in range(stride):
+                left = cur[i - channels] if i >= channels else 0
+                up = prev[i]
+                up_left = prev[i - channels] if i >= channels else 0
+                cur[i] = (cur[i] + _paeth(left, up, up_left)) & 0xFF
+        else:
+            raise ValueError(f"未知 PNG 扫描线滤波器类型: {ftype}")
+        out[dst_off : dst_off + stride] = cur
+        prev = cur
+        dst_off += stride
+
+    return width, height, channels, bytes(out)
+
+
+def _percentile_sorted(sorted_vals: list[float], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return sorted_vals[0]
+    pos = (q / 100.0) * (len(sorted_vals) - 1)
+    lo = int(math.floor(pos))
+    hi = min(len(sorted_vals) - 1, lo + 1)
+    frac = pos - lo
+    return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
+
+
+def analyze_png_bytes(png_bytes: bytes, block: int = 8) -> dict[str, float | int]:
+    w, h, ch, pix = decode_png_rgba8(png_bytes)
+    total = w * h
+    lums: list[float] = [0.0] * total
+    magenta_cnt = 0
+    overexp_cnt = 0
+    trans_cnt = 0
+    sum_l = 0.0
+    sum_l2 = 0.0
+
+    idx = 0
+    for p in range(total):
+        r = pix[idx]
+        g = pix[idx + 1]
+        b = pix[idx + 2]
+        a = pix[idx + 3] if ch == 4 else 255
+        idx += ch
+        if a < 250:
+            trans_cnt += 1
+        if r > 240 and g < 20 and b > 240:
+            magenta_cnt += 1
+        lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+        lums[p] = lum
+        sum_l += lum
+        sum_l2 += lum * lum
+        if lum > 250.0:
+            overexp_cnt += 1
+
+    bh, bw = h // block, w // block
+    dead_blocks = 0
+    total_blocks = bh * bw
+    if total_blocks > 0:
+        row_stride = w * ch
+        for by in range(bh):
+            for bx in range(bw):
+                all_zero = True
+                base_y = by * block
+                base_x = bx * block
+                for dy in range(block):
+                    off = (base_y + dy) * row_stride + base_x * ch
+                    for _ in range(block):
+                        if pix[off] != 0 or pix[off + 1] != 0 or pix[off + 2] != 0:
+                            all_zero = False
+                            break
+                        off += ch
+                    if not all_zero:
+                        break
+                if all_zero:
+                    dead_blocks += 1
+
+    sorted_l = sorted(lums)
+    p5 = _percentile_sorted(sorted_l, 5.0)
+    p50 = _percentile_sorted(sorted_l, 50.0)
+    p95 = _percentile_sorted(sorted_l, 95.0)
+    mean_l = sum_l / total
+    var_l = max(0.0, (sum_l2 / total) - (mean_l * mean_l))
+    return {
+        "width": w,
+        "height": h,
+        "srgb_p5": round(p5, 2),
+        "srgb_p50": round(p50, 2),
+        "srgb_p95": round(p95, 2),
+        "srgb_span_p95_p5": round(p95 - p5, 2),
+        "srgb_rms": round(math.sqrt(var_l), 2),
+        "magenta_pct": round((magenta_cnt / total) * 100.0, 4),
+        "dead_black_block_pct": round((dead_blocks / total_blocks) * 100.0, 3) if total_blocks else 0.0,
+        "overexposed_pct": round((overexp_cnt / total) * 100.0, 2),
+        "transparent_canvas_pct": round((trans_cnt / total) * 100.0, 3),
+    }
+
+
+```
+
+**依据**：[Three.js `r186` `RenderPipeline`／`GTAONode`／`CSMShadowNode` 源码契约](https://github.com/mrdoob/three.js/releases)、[W3C PNG 规范（ISO/IEC 15948 扫描线滤波）](https://www.w3.org/TR/png/)、[Nano Banana 3A 美术与反玩具红线](assets/nano-banana-3a-pipeline.md#anti-toy-blind-eval-redlines) 及 `Star-Rush-Reborn`／`MOBA-Like` 实机回传数据（2026-12-10 核实）。

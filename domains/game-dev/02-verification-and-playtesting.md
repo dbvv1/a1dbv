@@ -618,7 +618,7 @@ flowchart LR
 | **玩法模拟与 AI** | `npm run sim -- --games 200 --seed 1` 零死锁、3 次回放哈希一致、视线/烟幕不透视 | 无需重复跑纯 CPU 百场模拟 | 把模拟胜率 `50%` 当成玩家第一分钟看得懂技能 |
 | **前端接线与存档** | `happy-dom`/`jsdom` 验证 `RunOrigin` 隔离、改键持久化、服务路由字节 SHA256；SwiftShader 验页面零未捕获异常 | 真实浏览器点击锁定鼠标、`Esc` 退出恢复、真实材质槽激活上屏 | 拿 SwiftShader 或 Canvas2D 兼容回退截图宣称 PBR 质感或 60 FPS 达标 |
 | **帧时间与自动画质** | 热循环每 tick 堆分配上限（`<= 256 B/tick`）与 `AutoQualityGovernor` 离线状态机 240 项回归 | 关闭截图与录屏，单进程跑自然整局至结算尾窗，采原始前台 `rAF` P95／最长帧 | 边截图录屏边测帧耗（曾把 `33.4 ms` 拖成 `283.4 ms`），或过滤 `>=1 s` 卡顿 |
-| **画面与 3C 手感** | 离线贴图 KTX2 色彩空间检查、模型水密/材质槽预算检查 | 锁机位过 `visual_pregate.py`（含 `--pitch-sweep`）→ 非作者双序盲评 → 真人实玩签收 | 用虚拟 Pointer Lock 垫片通过代替真人鼠标瞄准与急停手感验收 |
+| **画面与 3C 手感** | 离线贴图 KTX2 色彩空间检查、模型水密/材质槽预算检查、[`09 §13` 3A 渲染与反玩具清单门禁](09-web-rendering-and-pipelines.md#anti-toy-blind-eval-and-render-gate) | 锁机位过 `visual_pregate.py`（含 `--pitch-sweep`）→ 非作者双序盲评（**命中原始几何冒充树／人、无纹理纯色平面、8 位 LDR IBL 或原生 `<select>`/`<input>` HUD 等反玩具红线强制封顶 `≤ 4.0 / 10 FAIL`**）→ 真人实玩签收 | 用虚拟 Pointer Lock 垫片通过代替真人鼠标瞄准与急停手感验收，或拿高帧率抵消玩具级几何／原生表单 HUD 缺陷 |
 
 依据：[`B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029`](../../docs/collaboration/local-jobs/B-MOBA-COMMAND-ENVELOPE-SMOKE-20261029.md) · [`B-STAR-AUTO-PACING-20261120`](../../docs/collaboration/local-jobs/B-STAR-AUTO-PACING-20261120.md) · [`demo-trial` 第 8–14 批真机记录](../../docs/collaboration/demo-trial-20261117.md#ninth-batch-snowline-aaa)（2026-12-08 核实）。
 
