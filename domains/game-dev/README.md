@@ -42,7 +42,7 @@
 | 关卡与遭遇 | [08 关卡与遭遇](08-level-design-and-encounters.md) | 可用 |
 | 动画运行时 | [动画](assets/animation.md)、[Unity 动画运行时](unity/04-animation-runtime.md)、[UE 动画与运动](unreal/04-animation-and-locomotion.md) | 案例证实（网页） |
 | 物理、碰撞与交互 | [04](04-client-modules.md)、[Unity 物理交互](unity/06-physics-interaction.md)、[UE Chaos 物理交互](unreal/06-chaos-physics-and-interaction.md) | 可用 |
-| 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 Web 渲染方案与资产解耦](09-web-rendering-and-pipelines.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md)、[UE Lumen 与 MegaLights](unreal/07-lumen-megalights-and-lighting.md) | 可用（WebGL2 案例证实；WebGPU 方案已梳理待同景基准验证） |
+| 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 WebGPU/TSL 七大支柱 Physical PBR 基线与反玩具 `≤4.0` 门禁](09-web-rendering-and-pipelines.md#aaa-webgpu-physical-pbr-baseline)、[Nano Banana 3A 美术管线](assets/nano-banana-3a-pipeline.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md)、[UE Lumen 与 MegaLights](unreal/07-lumen-megalights-and-lighting.md) | 案例证实（WebGL2／RTX 5070 PBR+HDRI 实测；WebGPU 七大支柱基线与离线门禁已落地） |
 | 资源加载与内存 | [04](04-client-modules.md) | 案例证实（网页） |
 | UI 与 HUD（含主机级 SDF 斜切着色器、幽灵血条与 `<12%` 墨水预算） | [04 主机级 HUD 动效与 SDF](04-client-modules.md#host-grade-hud-sdf-and-motion-craft) | 可用 |
 | 音频事件与混音（含 Wwise 2026.1.3 MCP、三层洗牌袋 Foley 与节拍量化配乐） | [04](04-client-modules.md)、[音频 Wwise MCP 与动态混音](assets/audio.md#wwise-2026-mcp-layered-foley-and-beat-sync-music) | 案例证实（听感待评） |

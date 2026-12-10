@@ -52,11 +52,11 @@ flowchart LR
 1. **资产年代与粗糙度响应断层（“缝合怪”成因）**：场景主体 80% 仍为平坦 `BoxGeometry`，却混入 2005 年代低模 `Rocketbox Military_Male_01`、Blender 硬粘的无贴图灰方块护肩／枪件、被放大到 `1.6 m` 的塑料质感探照灯，以及高精 Poly Haven 扫描岩壁；空手平民步态动捕强套双骨手腕 IK 后左肘外撇、枪身陷胸。高精局部件非但没有拉高总分，反而把相邻程序方块的廉价感衬托得更刺眼。
 2. **线性空间环境底光越界碰上 `AgX` 宽趾部曲线（P5 抬灰机理）**：`AgXToneMapping` 为保护高光不死白，压缩了中高频对比度斜率并放宽了暗部趾部（Toe）。当场景同时开启高 `HemisphereLight`、高 `environmentIntensity` IBL 与柔化暗隙的 `N8AO halfRes` 时，线性暗部辐照度被垫高至非零常数底，经 `AgX` 与 sRGB OETF 映射后，同机位阴影黑电平 `P5` 从 **`18.31` 暴涨至 `49.92`**（`+31.61`），深暗像素（`Y < 40`）占比从 **`19.85%` 坍塌到 `2.62%`**，`RMS` 亮度对比度跌去 **`32.33%`**（`50.7 → 34.31`），平均饱和度腰斩 **`45.01%`**（`0.2984 → 0.1641`），整幅冷暖光影退化为灰白雾纱。
 
-| 色调映射路线 | 适用场景 | 典型误用与防发灰校准规则 |
+| 色调映射路线（Three.js `r186+` 精确常量） | 适用场景 | 典型误用与防发灰校准规则 |
 |---|---|---|
-| **`Khronos PBR Neutral`** | 需要精确还原贴图固有色、避免色相漂移与过饱和发灰的写实 PBR 资产展示（[Khronos 官方说明](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)） | 动态范围极宽的强逆光/霓虹爆炸场景高光过渡较陡，需配柔和光源衰减 |
-| **`ACESFilmic`** | 强明暗反差、冷暖对撞强烈的硬朗战术／工业夜景与雪地日光场景 | 低饱和暗景易轻微压暗吃细节，禁止为此把环境底光硬抬到 `>0.4` |
-| **`AgXToneMapping`** | 高亮度色彩保持自然不偏色的宽动态 HDR 管线 | **严禁配合高强度 `HemisphereLight`＋高 `envIntensity`＋大半径屏幕 AO 直接套用**，否则会把暗部阴影黑电平抬灰（如第 9 批实测 `P5: 18.31 → 49.92`、`RMS: 50.7 → 34.31`） |
+| **`THREE.ACESFilmicToneMapping`**（`4`） | **3A 户外／战术／竞速默认基线**：强明暗反差、冷暖对撞强烈的日光赛道、工业中继站与夜景交战 | 配合太阳辐射峰 `Y_max ≈ 8..16` 与下半球锁黑（`P10 <= 0.05`）的真 `.hdr` IBL（如 `Star-Rush-Reborn` RTX 5070 实测 `peak_linear_y = 15.19..15.54`、下半球 `P10 <= 0.0032`，四机位 `P5 = 2..27 <= 28`、`P95 - P5 = 131..221`）；严禁为提亮暗景把环境底光硬抬到 `> 0.4` |
+| **`THREE.NeutralToneMapping`**（`7`，即 Khronos PBR Neutral） | 需要精确还原贴图固有色、避免色相漂移与过饱和发灰的写实 PBR 资产审视（[Khronos 官方说明](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)） | **严禁幻觉写成不存在的 `THREE.PBRNeutralToneMapping`（实测值为 `undefined`，会静默回退无色调映射）**；强逆光／爆炸高光滚落较陡，需配选择性 `emissive` Bloom |
+| **`THREE.AgXToneMapping`**（`6`） | 高亮度色彩保持自然不偏色的极宽动态 HDR 管线 | **严禁配合高强度 `HemisphereLight`＋高 `environmentIntensity`＋全屏后乘 AO 直接套用**，宽趾部曲线会把暗部阴影黑电平抬灰（第 9 批实测 `P5: 18.31 → 49.92`、`RMS: 50.7 → 34.31`） |
 
 **强制硬约束**：任何渲染后端、自定义 Shader、HDRI、AO 或 Tone Mapping 改动后，必须先跑 [`visual_pregate.py`](templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py) 与下方的离线异常像素预检脚本（完整门禁流程见 [02 视觉反负优化四道门](02-verification-and-playtesting.md#visual-anti-regression-gates)）。AI 没有眼睛，常把材质丢失的洋红（`#FF00FF`）、法线除零导致的 `NaN` 死黑块或未标定 Bloom 引发的全屏泛白放进交付物；以下 `numpy`/`Pillow` 自检脚本可在无头 CI 或提审前毫秒级阻断这四类事故：
 
@@ -146,47 +146,192 @@ if __name__ == "__main__":
 **已用在哪里**：[《雪线回波》第 11 批](../../docs/collaboration/demo-trial-20261117.md#eleventh-batch-webgpu-remake)把管线和绑定角色接进独立可玩副本，静帧盲评两胜两平，却没检出用户实玩指出的错误握姿、随俯仰移动的反射截断和卡顿。[第 12 批](../../docs/collaboration/demo-trial-20261117.md#twelfth-batch-aaa-gates)加入俯仰扫线、不同姿态的握持和脚底检查，并覆盖后段战区的效果预热。复测记录显示俯仰扫线过关，关截图跑到第 3 阶段的稳态战斗未记录到超过 50 ms 的长帧。不能把这些结果归给单一手段，也还未验证第 4 阶段撤离结算、真人操控或其他硬件，不据此替换原默认。
 
 <a id="three-r187-webgpu-template"></a>
+<a id="aaa-webgpu-physical-pbr-baseline"></a>
 
-## 8. Three.js `r187+` WebGPU + TSL 生产起手样板与高频模型幻觉防呆
+## 8. 3A 级 WebGPU / Three.js `r186+` 七大支柱 Physical PBR 统一渲染基线
 
-**大模型最常在 Three.js WebGPU 项目里写出过时甚至直接报错的四类旧 API：**
-- **后处理容器改名（`r183+`）**：旧 `EffectComposer`（GLSL Pass 链）无法在 `WebGPURenderer` 运行；`r183` 起节点式后处理正式类名为 **`THREE.RenderPipeline`**（旧名 `PostProcessing` 仅留弃用警告）。
-- **链式调用移除（`#29187` Tree-shaking 改造）**：禁止再写 `scenePassColor.fxaa()`，现统一改为从 `three/addons/tsl/display/` 按需导入纯函数 **`fxaa(outputNode)`、`bloom(colorNode)`**；`viewportTopLeft` 已更名为 `viewportUV`（翻转用 `viewportUV.flipY()`）。
-- **计时器换代**：`THREE.Clock` 已标记弃用，新循环统一改用 **`THREE.Timer`**（每帧 `timer.update(timestamp)` 后读 `timer.getDelta()`）。
-- **资产解码器漏挂**：导出带 `EXT_meshopt_compression` 与 `KTX2` 的 GLB 后，必须在首次 `loader.loadAsync` 前完成 `await renderer.init()` 与 `ktx2Loader.detectSupport(renderer)`。
+**✅ 新建或重构写实／高质感 Web3D 游戏统一对齐以下七大支柱 Physical PBR 基线（`three@0.186+` `WebGPURenderer` + TSL `RenderPipeline`），严禁把「有阴影＋开了 Bloom」的纯色几何白盒冒充 3A 管线。** 下表整合 Three.js `r180–r187` 源码契约、[Nano Banana 3A 资产管线](assets/nano-banana-3a-pipeline.md)以及三大案例仓（`Star-Rush-Reborn` RTX 5070 实机与 `MOBA-Like` 双后端实测）的一手参数边界：
 
-可直接放进项目 `AGENTS.md` 或渲染入口对齐契约的 `three@0.187.0` 最小生产骨架：
+| 渲染支柱 | 推荐 API 与推荐起手区间（`three@0.186+`） | 硬红线与实证踩坑反例 |
+|---|---|---|
+| **1. PMREM IBL 环境光** | `HDRLoader`（`r180+` 替代 `RGBELoader`）读 `.hdr` → `await renderer.init()` 后同步调 `pmrem.fromEquirectangular(hdrTex)`，立即 `.dispose()` 原始贴图与生成器；太阳辐射峰 `Y_max ≈ 8..16`、下半球 `P10 <= 0.05` | **严禁拿 8 位 PNG/JPG 直喂 `PMREMGenerator`**（高光被钳死在 `<= 1.0`，清漆车身与金属枪身瞬间死灰，触发 [§13 反玩具 `<= 4.0` 红线](#anti-toy-blind-eval-and-render-gate)）；`MOBA-Like` 实测 SwiftShader 软件 WebGL2 下全局 `scene.environment` 会对 `100%` 哑光地面跑 16-tap CubeUV（5 次冷启烟雾慢 `+50–60 s` 且 `P5` 抬灰 `+4.43`），软件 CI 回退档应改为仅英雄／建筑／金属材质按需绑定 `material.envMap`（`envMapIntensity = 0.30..0.65`） |
+| **2. ACES Filmic 色调映射** | 户外／战术／竞速默认 `THREE.ACESFilmicToneMapping`（`4`，`toneMappingExposure = 0.95..1.10`）；严苛固有色审视用 `THREE.NeutralToneMapping`（`7`）；技能预警圈与世界空间准星强制 `material.toneMapped = false` | 实机截图须满足暗部黑电平 `sRGB P5 <= 28`、动态跨度 `P95 - P5 >= 110`；严禁误写 `THREE.PBRNeutralToneMapping`（`undefined`）或未压低半球底光就盲套 `AgXToneMapping` |
+| **3. 间接光专属 SSAO / GTAO** | 单采样不透明预通道 `prePass` 输出 `normalView` + `depth` → `ao(depth, normal, camera)`（`resolutionScale = 0.5`，世界半径 `radius = 0.25..0.6 m`）→ **`rtt(denoise(...))` 离屏物化一次** → `scenePass.contextNode = builtinAOContext(aoRtt.sample(screenUV).r)` | **严禁把屏幕 AO 直接乘在最终已受光 `sceneColor` 上**（会把太阳直射高光面一并抹黑成煤灰圈）；`DenoiseNode` 属 `TempNode`（无 `.sample()` 方法，若直连 `denoised.r` 会在主场景每个过绘制片元内重复执行 17-tap 双边核），须经 `rtt()` 物化为单次离屏纹理；传 `MRT normalView` 约 `52` 次采样／像素，传 `normalNode = null` 则飙至 `~188` 次／像素 |
+| **4. 软阴影与分级 CSM** | `renderer.shadowMap.type = THREE.PCFShadowMap`（`r186+` 原生内置 5 点 Vogel 圆盘＋逐像素 IGN 旋转＋4-tap 硬件 PCF＝等效 `20` tap 软阴影，由 `shadow.radius = 1.5..2.5` 控制）；`> 40 m` 场地挂 `CSMShadowNode`（`cascades: 3`，`mode: 'practical'`，`maxFar: 140..180`，`fade: true`） | **`THREE.PCFSoftShadowMap` 自 `r186` 起已正式弃用**；`CSMShadowNode` 仅限 `WebGPURenderer`（`WebGLRenderer` 回退档须切 `CSM`），且须配 `bias = -0.0005`、`normalBias = 0.02 m` 防自阴影摩尔纹与脚底浮空（Peter-Panning） |
+| **5. 选择性泛光与大气散射** | 主通道 `scenePass.setMRT(mrt({ output, emissive }))`（`2 × rgba16float = 16 B/sample <= 32 B/sample` 默认上限）→ `bloom(scenePass.getTextureNode('emissive'), 0.35, 0.4, 0.0)`；天空用 Preetham `SkyMesh` 锁同一归一化太阳向量，远景挂 `scene.fogNode = fog(horizonColor, exponentialHeightFogFactor(density, height))` | **严禁对全屏 `output` 跑低阈值（`< 0.8`）泛光**（亮色水泥路面与 HUD 瞬间泛白）；`SkyMesh.sunPosition`、`DirectionalLight.position` 与程序 IBL 太阳方位余弦夹角必须 `>= 0.98`，高度指数雾只退晕远景中低空，不得把近景暗部 `P5` 垫高成白雾 |
+| **6. GPU Instancing 与合批** | 同网格重复 `>= 8` 件（树木、护栏、弹壳、朝相机软粒子四边形）强制用 `THREE.InstancedMesh`（或 TSL `instancedArray` 计算裁剪）；共享图集／材质的异构模块化建筑／岩石（`10..200` 种）装入 `THREE.BatchedMesh`（`perObjectFrustumCulled = true`） | 桌面单帧 Draw Calls 预算 `<= 150`（移动端 `<= 100`）；严禁用数百个独立 `new THREE.Mesh()` 逐棵摆树或逐块拼墙 |
+| **7. KTX2 双轨与 Physical PBR** | `baseColor`/`emissive` 走 `ETC1S + SRGBColorSpace`；`normal` 与 `ORM (R=AO, G=Roughness, B=Metalness)` 强制走 `UASTC + Zstd + LinearSRGBColorSpace`；几何体复用同一 `BufferAttribute` 零拷贝挂载 `uv1`（`g.setAttribute('uv1', g.attributes.uv)`）；仅主角车漆／武器机匣／湿水洼升 `MeshPhysicalNodeMaterial`（`clearcoat` / `ior` / `anisotropy`） | **法线贴图严禁走有损 `VP8` WebP 或 `ETC1S`**（`Star-Rush-Reborn` 实测有损 VP8 `quality=88` 的 4:2:0 色度下采样令玄武岩法线 `5.81%` 纹素偏离单位模长，切无损 `VP8L`／`UASTC` 后降至 `0.0000`）；哑光大地形保持 `MeshStandardNodeMaterial`，避免全场景无差别开 Clearcoat 双层镜面 |
+
+### 大模型在 `three@0.180–0.187` 最常写错的六类过时／幻觉 API
+
+1. **幻觉常量 `THREE.PBRNeutralToneMapping`（实为 `undefined`）**：Three.js 真实导出名为 **`THREE.NeutralToneMapping`（`7`）** 与 **`THREE.ACESFilmicToneMapping`（`4`）**，写错属性名会导致 `renderer.toneMapping = undefined` 静默失灵。
+2. **`FXAA` 误跑在线性 HDR 空间**：`THREE.RenderPipeline`（`r183+` 替代 `PostProcessing` 与 `EffectComposer`）默认 `outputColorTransform = true`，会在 `outputNode` **之后**才执行色调映射与 sRGB 转换；接 `fxaa()` 时必须显式设 **`pipeline.outputColorTransform = false`** 并包裹 **`fxaa(renderOutput(hdrColor))`**，否则高光边缘抗锯齿失效且泛光火萤扩散。
+3. **已弃用的异步预过滤与纹理解码入口**：`r180+` 已将 `RGBELoader` 更名为 **`HDRLoader`**，并弃用 `KTX2Loader.detectSupportAsync()`；`r181+` 弃用 `pmrem.fromEquirectangularAsync()`／`fromSceneAsync()`——统一在 **`await renderer.init()` 之后**调用同步方法。
+4. **已弃用的软阴影与雾函数**：`r186` 弃用 `THREE.PCFSoftShadowMap`（合并入 Vogel 20-tap **`THREE.PCFShadowMap`**）及 `GTAONode.distanceExponent`；`r172+` 弃用 `densityFog()`／`rangeFog()`，统一改写为 **`fog(color, densityFogFactor(d))`** 或 **`fog(color, exponentialHeightFogFactor(d, h))`**。
+5. **链式后处理与旧内置变量移除**：`#29187` 移除 `scenePassColor.fxaa()` 链式写法，统一从 `three/addons/tsl/display/` 导入纯函数 `ao()`、`denoise()`、`bloom()`、`fxaa()`；`THREE.Clock` 改用 **`THREE.Timer`**（非活跃标签页兼容按需调 `timer.connect(document)`）。
+6. **漏绑 `uv1` 致 `aoMap` 静默失效**：Three.js 标准与节点 PBR 材质默认在 `uv` 采样 `roughnessMap`/`metalnessMap`，而在 **`uv1`** 采样 `aoMap`；单张 `ORM` 贴图若未执行 `geometry.setAttribute('uv1', geometry.attributes.uv)`，腔体环境光遮蔽会静默归零或读错坐标。
+
+### 可直接接入项目的 `three@0.186+` 七大支柱 Physical PBR 生产骨架
+
+以下模块已在 Node 22 + `three@0.186.1`（`three/webgpu`、`three/tsl` 与 `three/addons`）下完成真实符号导入、节点图构造、`BatchedMesh` 几何打包与 `uv1` 零拷贝绑定校验（完整浏览器 WebGPU 设备初始化与真机帧率需在目标硬件浏览器独立实测，离线阶段标为「未验证」），同时严格守住 W3C 默认 `<= 32 B/sample` MRT 附件预算（`prePass` `8 B/sample`，`scenePass` `16 B/sample`）：
 
 ```js
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
+import {
+  pass, mrt, output, emissive, normalView, renderOutput, rtt,
+  builtinAOContext, screenUV, fog, exponentialHeightFogFactor, color
+} from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export async function createWebGpuStage(canvas, scene, camera) {
+/** 零额外顶点缓冲绑定单张线性 ORM (R=AO->uv1, G=Roughness->uv, B=Metalness->uv) */
+export function bindZeroCopyOrmAndPhysicalMaterial(root, { allowClearcoat = false } = {}) {
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.geometry) return;
+    const uvAttr = obj.geometry.getAttribute('uv');
+    if (uvAttr && !obj.geometry.getAttribute('uv1')) {
+      obj.geometry.setAttribute('uv1', uvAttr);
+    }
+    obj.castShadow = true;
+    obj.receiveShadow = true;
+    if (allowClearcoat && obj.userData.heroClearcoat === true && obj.material) {
+      const src = obj.material;
+      obj.material = new THREE.MeshPhysicalNodeMaterial({
+        map: src.map ?? null,
+        normalMap: src.normalMap ?? null,
+        roughnessMap: src.roughnessMap ?? null,
+        metalnessMap: src.metalnessMap ?? null,
+        aoMap: src.aoMap ?? src.roughnessMap ?? null,
+        aoMapIntensity: 0.85,
+        roughness: src.roughness ?? 0.35,
+        metalness: src.metalness ?? 0.8,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.12,
+      });
+    }
+  });
+}
+
+/** 将共享材质图集的异构静态模块件（建筑立面/护栏/岩块）合并为单次 Multi-Draw BatchedMesh */
+export function packStaticModularKitToBatchedMesh(geometries, placements, sharedMaterial) {
+  let maxVerts = 0;
+  let maxIndices = 0;
+  for (const g of geometries) {
+    const uvAttr = g.getAttribute('uv');
+    if (uvAttr && !g.getAttribute('uv1')) g.setAttribute('uv1', uvAttr);
+    maxVerts += g.attributes.position.count;
+    maxIndices += g.index ? g.index.count : g.attributes.position.count;
+  }
+  const batched = new THREE.BatchedMesh(placements.length, maxVerts, maxIndices, sharedMaterial);
+  batched.perObjectFrustumCulled = true;
+  batched.sortObjects = true;
+  batched.castShadow = true;
+  batched.receiveShadow = true;
+
+  const geomIds = geometries.map((g) => batched.addGeometry(g));
+  const mat4 = new THREE.Matrix4();
+  for (const item of placements) {
+    const instId = batched.addInstance(geomIds[item.geometryIndex]);
+    mat4.compose(item.position, item.quaternion, item.scale);
+    batched.setMatrixAt(instId, mat4);
+  }
+  return batched;
+}
+
+/** 构建对齐 3A 七大支柱的 WebGPU Physical PBR 舞台 */
+export async function createAaaPhysicalPbrStage(canvas, scene, camera, opts = {}) {
+  const {
+    hdrUrl = '/assets/env/coast_golden_2k.hdr',
+    basisPath = '/basis/',
+    sunDirection = new THREE.Vector3(0.52, 0.42, -0.74).normalize(),
+    isSoftwareFallback = false,
+    arenaMaxFar = 160,
+  } = opts;
+
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.toneMapping = THREE.PBRNeutralToneMapping; // 还原固有色，防盲开 AgX 暗部抬灰
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // r186+ 20-tap Vogel + IGN 软阴影
   await renderer.init();
 
-  // 1. 引擎无关 GLB 解耦加载链（Meshopt + KTX2 GPU 压缩纹理）
-  const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer);
+  // 1. KTX2 (UASTC/ETC1S) + Meshopt 引擎无关资产加载链
+  const ktx2 = new KTX2Loader().setTranscoderPath(basisPath).detectSupport(renderer);
   const gltfLoader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
 
-  // 2. r183+ / r187 节点图后处理管线（保持默认 <=4 个 RGBA16Float 附件预算）
-  const pipeline = new THREE.RenderPipeline(renderer);
-  const scenePass = pass(scene, camera);
-  const sceneColor = scenePass.getTextureNode('output');
-  const bloomPass = bloom(sceneColor, 0.25, 0.4, 0.85);
-  pipeline.outputNode = fxaa(sceneColor.add(bloomPass));
+  // 2. 大气瑞利/米氏散射天空盒 + 高度指数退晕雾（与主太阳光严格同向）
+  const sky = new SkyMesh();
+  sky.scale.setScalar(10000);
+  sky.turbidity.value = 2.2;
+  sky.rayleigh.value = 1.15;
+  sky.mieCoefficient.value = 0.0045;
+  sky.mieDirectionalG.value = 0.82;
+  sky.sunPosition.value.copy(sunDirection);
+  scene.add(sky);
+  scene.fogNode = fog(color(0x9bb2c9), exponentialHeightFogFactor(0.0018, 22.0));
 
-  // 3. 用 THREE.Timer 替代已弃用的 THREE.Clock
+  // 3. 真浮点 HDR -> PMREM GGX VNDF 预过滤 IBL（软件渲染回退档禁挂全局重度 CubeUV）
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const hdrTex = await new HDRLoader().loadAsync(hdrUrl);
+  const envRT = pmrem.fromEquirectangular(hdrTex);
+  hdrTex.dispose();
+  pmrem.dispose();
+  if (!isSoftwareFallback) {
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.65;
+  }
+
+  // 4. 主太阳光 + 3 级 Practical CSM 级联软阴影
+  const sunLight = new THREE.DirectionalLight(0xfff1dc, 3.2);
+  sunLight.position.copy(sunDirection).multiplyScalar(120);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.radius = 2.0;
+  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.normalBias = 0.02;
+  const csm = new CSMShadowNode(sunLight, { cascades: 3, maxFar: arenaMaxFar, mode: 'practical' });
+  csm.fade = true;
+  sunLight.shadow.shadowNode = csm;
+  scene.add(sunLight);
+
+  // 5. RenderPipeline: 半分辨率 GTAO 仅作用于间接光 + 单遍 Emissive 选择性泛光 + 显示域 FXAA
+  const pipeline = new THREE.RenderPipeline(renderer);
+  pipeline.outputColorTransform = false; // 必须先 renderOutput 到 sRGB 再跑 FXAA
+
+  const scenePass = pass(scene, camera);
+  scenePass.setMRT(mrt({ output, emissive })); // 2 x rgba16float = 16 B/sample <= 32 B
+
+  let aoRtt = null;
+  if (!isSoftwareFallback) {
+    const prePass = pass(scene, camera, { samples: 0 });
+    prePass.transparent = false;
+    prePass.setMRT(mrt({ output: normalView })); // 1 x rgba16float = 8 B/sample
+    const preDepth = prePass.getTextureNode('depth');
+    const preNormal = prePass.getTextureNode();
+    const aoPass = ao(preDepth, preNormal, camera);
+    aoPass.resolutionScale = 0.5;
+    aoPass.radius.value = 0.4;
+    // DenoiseNode 为 TempNode，必须经 rtt() 离屏物化一次，避免在主场景过绘制片元内重复跑 17-tap 核
+    aoRtt = rtt(denoise(aoPass.getTextureNode(), preDepth, preNormal, camera));
+    scenePass.contextNode = builtinAOContext(aoRtt.sample(screenUV).r);
+  }
+
+  const hdrLit = scenePass.getTextureNode('output');
+  const selectiveBloom = bloom(scenePass.getTextureNode('emissive'), 0.35, 0.4, 0.0);
+  pipeline.outputNode = fxaa(renderOutput(hdrLit.add(selectiveBloom)));
+
   const timer = new THREE.Timer();
+  timer.connect(document);
   renderer.setAnimationLoop((timestamp) => {
     timer.update(timestamp);
     const dt = Math.min(timer.getDelta(), 0.05);
@@ -194,11 +339,29 @@ export async function createWebGpuStage(canvas, scene, camera) {
     pipeline.render();
   });
 
-  return { renderer, pipeline, gltfLoader, timer };
+  return {
+    renderer,
+    pipeline,
+    gltfLoader,
+    ktx2,
+    sunLight,
+    csm,
+    envTexture: envRT.texture,
+    dispose() {
+      renderer.setAnimationLoop(null);
+      timer.dispose();
+      aoRtt?.dispose();
+      csm.dispose();
+      ktx2.dispose();
+      envRT.dispose();
+      pipeline.dispose();
+      renderer.dispose();
+    },
+  };
 }
 ```
 
-**依据**：[Three.js 官方 Migration Guide（2026-12-04 更新）](https://github.com/mrdoob/three.js/wiki/Migration-Guide)、[Three.js WebGPU Post-Processing `RenderPipeline` 指南](https://threejsresources.com/webgpu/post-processing)、[Khronos PBR Neutral 规范](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)；核实截至 2026-12-08。
+**依据**：[Three.js 官方 Migration Guide（r171–r186，2026-12-04 更新）](https://github.com/mrdoob/three.js/wiki/Migration-Guide)、[`CSMShadowNode` 文档](https://threejs.org/docs/pages/CSMShadowNode.html)、[`GTAONode` 源码契约](https://threejs.org/docs/pages/GTAONode.html)、[`RenderPipeline` 后处理架构指南](https://threejsresources.com/webgpu/post-processing)、[Khronos PBR Neutral 规范](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products) 及 `three@0.186.1` 发行包源码与 `Star-Rush-Reborn`（RTX 5070 `92.25 FPS`）／`MOBA-Like` 双端实证；核实截至 2026-12-10。
 
 <a id="ai-technical-art-shaders"></a>
 
@@ -350,8 +513,8 @@ export function projectIsolatedDecal(
 | 贴图语义槽位 | KTX2 编码格式 | 传输函数（OETF） | 压缩比／显存收益与必守防反转红线 |
 |---|---|---|---|
 | `baseColorTexture` / `emissiveTexture` | **BasisLZ / `ETC1S`**（近景英雄主角特写可升 `UASTC`） | **`sRGB`** | 磁盘体积小、GPU 实时转码 BC1/ETC2；漏标 `sRGB` 会令上屏固有色整体发白泛灰 |
-| `normalTexture` | **`UASTC`（Level 2–4）+ Zstd（`18`）** | **`Linear`** | GPU 转码 BC7/ASTC 4×4；**标准 glTF 禁用 `--normal_mode`**，且须统一 OpenGL `+Y` 朝上约定（DirectX `-Y` 法线须先翻转绿通道 G，否则凹凸受光方向上下颠倒） |
-| `metallicRoughnessTexture` / `occlusionTexture` | **`UASTC` + Zstd**（低频纯色块才试 `ETC1S`） | **`Linear`** | 属物理标量通道（G=Roughness, B=Metalness），错标 `sRGB` 会将 `0.5` 中等粗糙度压成 `~0.21` 塑料镜面 |
+| `normalTexture` | **`UASTC`（Level 2–4）+ Zstd（`18`）**（散图过渡期仅准用**无损 `VP8L` WebP / PNG**） | **`Linear`** | GPU 转码 BC7/ASTC 4×4；**标准 glTF 禁用 `--normal_mode` 且严禁有损 `VP8` WebP**（4:2:0 色度下采样实测破坏 `5.81%` 单位法线模长），统一 OpenGL `+Y` 朝上约定（DirectX `-Y` 须先翻转绿通道 G） |
+| `metallicRoughnessTexture` / `occlusionTexture` | **`UASTC` + Zstd**（低频纯色块才试 `ETC1S`） | **`Linear`** | 物理标量通道（R=AO 读 `uv1`、G=Roughness 读 `uv`、B=Metalness 读 `uv`），几何体须零拷贝别名绑定 `uv1 = uv`；错标 `sRGB` 会将 `0.5` 中等粗糙度压成 `~0.21` 塑料镜面 |
 
 可直接放入离线 `asset-pipeline/` 的批处理构建脚本（依赖 [`meshoptimizer` `gltfpack`](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md)、[`@gltf-transform/cli`](https://gltf-transform.dev/cli) 与 Khronos [`KTX-Software`](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html)；KTX-Software 4.3+ 新版推荐 `ktx create` 替代逐步弃用的 `toktx`）：
 
