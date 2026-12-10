@@ -1,6 +1,6 @@
 # 独立游戏路线图：先证明值得玩，再证明能够持续做
 
-> 2026-12-09 深度补齐 2026 大中型工作室 TA-策划-程序人机协作工业管线 vs 纯 AI Coding 精品项目「去 AI 味＋12 帧动作连拍遥测」方法论、三款 Web 3D 案例离线对照方案与归档轨迹复算，以及单人垂直切片「第二次需求修改」五层验收细则、跨引擎暂停／顿帧／蓄力打断代码契约与 2026 渠道合规细则（保留 2026-11-19 自主制作研究与桌面浏览器复验）。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal／Godot／Web3D 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
+> 2026-12-10 吸收三款外部 Web 3D 案例仓 AAA Phase 1 重做遥测（Nano Banana 水印／同心纹／有损法线暗坑、逆光机位太阳锁死、SwiftShader 选择性 IBL 与近景程序化几何 `4.5–5.8` 分天花板）及 2026 前沿 3D／音频管线商用选型与离线准入门禁；保留 2026-12-09 大中型工作室四轨协作 vs 纯 AI 精品「去 AI 味＋12 帧手感遥测」、单人切片「第二次需求修改」五层验收与 2026 渠道合规细则（及 2026-11-19 自主制作研究与桌面浏览器复验）。G1「潮汐邮差」保留真实生图、网页源码与预设二改：v1 已有独立浏览器操作与真实截图，v2 桌面浏览器回路与旧档迁移已复验，真人试玩与目标设备待补。原有测试／发行分流、内容冻结及玩家接收条件保留。面向单人程序员、无人工美术与音频修补；Unity 主线、Unreal／Godot／Web3D 对照。历史核实范围与未实测边界见 [WP12 研究记录](../../docs/research/2026-10-14-game-wp12-indie-roadmap.md)。
 
 **✅ 先用许可清楚的现成资产与可修改的程序化表示验证玩法，生成只补缺口；通过真人试玩和第二次需求修改后，再扩大内容量。** AI 负责加快代码、参数、导入和检查，人决定目标玩家、玩法取舍、体验质量与是否继续投入。
 
@@ -715,6 +715,56 @@ if __name__ == "__main__":
 | **Star-Rush-Reborn**<br/>外部基线 `fd9efc10`<br/>（离线对照方案） | ① `racer.js` `animateCar` 采用代数式 `roll = -steer * .09`（`target = -0.08644 rad`），`frame 0->1` 单步跳变 **`96.4% > 68%`**（`algebraic snap`，`Accel = 3498.38 s⁻²`，`Jerk = 209902.82 s⁻³`），急刹无俯仰；<br/>② `/road` 公路模式 `FOV` 固定 `62.00°` | ① `racer.js` 注入 `(f=3.4Hz, ζ=0.62, r=0.85)` 半隐式二阶底盘悬架动力学（融合横向侧滑载荷与纵向加减速俯仰 `pitch`）；<br/>② `race.js` 在非固定机位录制下引入 `(speedRatio^1.35)` 动态 FOV 扩张；<br/>③ `.speedline` 升级发光转速条并保持 `>=4.5:1` 对比度 | `FEEL_AUDIT_OK`：首帧响应 **`31.19%`**、最大单步跳变 **`31.19%`**、过冲 **`1.87%`**、尾帧误差 **`1.27%`**；归一化峰值加速度从 `3498.38` 降至 **`233.77 s⁻²`（`-93.3%`）**，峰值急动度从 `209902.82` 降至 **`3106.06 s⁻³`（`-98.5%`）** |
 
 **本节来源、可复算范围与「未验证」边界（2026-12-09 核）**：行业采用率与负面评价分岗统计引自 [GDC 2026 State of the Game Industry 官方摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)及 [52-52 悖论交叉解读](https://www.strayspark.studio/blog/52-52-paradox-ai-game-developers-2026)；大厂管线效率边界引自 [Capcom R&D RE Engine 公开技术讲义](https://www.docswell.com/s/CAPCOM_RandD/5RXJ42-RE2023)、[Autodesk Flow Studio GDC 2026 工作坊](https://blogs.autodesk.com/media-and-entertainment/2026/02/23/gdc-2026-autodesk-flow-studio-for-games-workshop/)与 [Arm GDC 2026 技术总结](https://newsroom.arm.com/blog/takeaways-from-gdc-festival-of-gaming-2026)；Vibe Coding 手感缺陷归纳引自 [2026 独立游戏 Vibe Coding 工程观察](https://www.strayspark.studio/blog/vibe-coding-game-development-2026)。**核验边界**：本知识库（`a1dbv`）内可独立离线核验的范围严格限定为 `ARCHIVED_CASE_TRACES` 内嵌序列经 `audit_feel_trajectory.py --selftest` 复算的门禁结论（`0/3 -> 3/3`）及差分加速度／急动度数值；三款外部独立案例仓的远端分支合并状态、外部构建产物、浏览器采样环境、外部单测回执、连续实机画面、真机 GPU 帧耗与真人主观爽感均未随本知识库分发，在本仓内统一标为「未验证」（须在对应外部案例仓独立构建后按 §5 复验）。
+
+<a id="aaa-phase1-cross-repo-empirical-and-3d-audio-comparison"></a>
+### 8.4 三大外部 Web 3D 案例仓 AAA Phase 1 重做实证回收：真实渲染遥测、Nano Banana 暗坑与程序化几何天花板
+
+**✅ 环境材质与 IBL 光照可用 `gemini-nano-banana-3` 加本地确定性脚本一次跨过 3A 光度标尺，但近景角色、1P 枪械与超跑车壳若继续靠纯代码原语拼接或截面放样，在严苛对标盲评下已跨仓证实封顶 `4.5–5.8 / 10 FAIL`——必须切换为清权高精网格（CC0 摄影测量／物理剥离商标节点的 `CC-BY-4.0`／付费商用档 Image-to-3D）加 16-bit 顶点量化混合管线。**
+
+三款外部独立 Web 3D 案例仓对齐 [Nano Banana 3A 五合一管线](assets/nano-banana-3a-pipeline.md) 与 [Three.js `r186+` 七大支柱 Physical PBR 基线](09-web-rendering-and-pipelines.md#aaa-webgpu-physical-pbr-baseline) 执行 Phase 1 重做后，回传了以下经实机或软件 CI 测量的性能遥测、成功配方与踩坑反例（外部真机采样与构建包未随本知识库分发，详见节末核验边界）：
+
+| 外部案例与阶段状态 | 渲染帧耗、包体与光度实测报告 | 已验证成功的 3A 资产与引擎配方 | 实测踩坑反例与修复准则 |
+|---|---|---|---|
+| **Star-Rush-Reborn**<br/>海岸公路竞速 Phase 1 → 混合高模升级 | Playwright 无头直连物理 `ANGLE (RTX 5070 D3D11)` 连续 250 帧均值 **`92.25 FPS`**（`p50 10.0 ms`、`p95 20.0 ms`），换装高精车壳与海岸岩壁后稳 **`60.0 FPS`**；15 项 PBR+HDRI 资产合计 **`863.9 KB`**（Cloudflare Worker 总包 **`9.76 MiB < 10 MiB`** 上限）；高精量化网格包 `AAAM` 仅 **`518 KB`**；四机位 `sRGB P5 = 2..27`、`P95-P5 = 131..221`、洋红 `0.0000%`；`296/296` 单测零回归 | ① 剥离 `License Plate` 与 `InteriorSteeringEmblem` 商标节点的 Khronos `CarConcept`（`CC-BY-4.0`，`13.4k` 车身＋`5.6k` 轮毂）配 Poly Haven `CC0` 摄影测量岩壁／灌木（`rock_09` `4.6k`＋`rock_face_01` `5.0k`＋`shrub_03` `2.2k`）16-bit 量化打包；<br/>② `256×256` 贴图做 `2-LSB` 熵友好量化（`(u8 & 0xFC) \| 0x02`）后存无损 `VP8L`，兼顾 `< 10 MiB` 单包与 `bad_unit = 0.0000`；<br/>③ `uv1 = uv` 零额外缓冲驱动 `aoMap`＋外挂世界覆写层零侵入淘汰粉球樱花树（含 `'cherry'+(i%3)` 动态拼接漏网的 `cherry2`） | ① **截面放样天花板**：17 截面平滑法线放样＋Clearcoat 纯代码车身对标 Forza 盲评仅 **`4.5/10 FAIL`**；<br/>② **有损法线崩塌**：VP8 有损 WebP（`q=88`）4:2:0 色度下采样致玄武岩法线 **`5.81%`** 纹素偏离单位模长（`> 0.02`），而 `512×512` 直存无损 VP8L 达 `3.55 MB` 撑爆 Worker（`13.59 MiB`）；<br/>③ **半球颠倒与逆光塌缩**：`HDRLoader.parse()` 手动包 `DataTexture` 漏设 `flipY = true` 致天地颠倒；`sky.yaw = -0.75` 时向西逆光俯瞰机位 `P95 = 0.308` 灰塌，旋转至 `yaw = 1.0472` 并同步 `.hdr` 列偏移与世界 `DirectionalLight`（`cos_sun = 0.9866 >= 0.98`）根治；<br/>④ **长直道同心纹与并发竞态**：柏油母版中心微弱柔光须用 `rad=w/42, exp=0.98` 小半径高频去光影消除；`build.mjs` 顶层 `rmSync('dist/...')` 须加 `isMainBuild` 守卫防并行 `node --test` 触发 Windows NTFS `ENOTEMPTY` |
+| **FPS-LIke**<br/>战术庭院爆破 Phase 1（WIP 分支，严守红线未合入 `main`） | 物理 `RTX 5070` WebGL2 六回合烟雾实测中位帧耗 **`16.70 ms`** / `P99 16.80 ms`（稳 **`60 FPS`**）；静态武器 PBR 部件合批省去 ~38 次调用后单帧 **`renderCalls = 50`**（`<= 150` 预算）；实机光度 **`P5 = 16.57–18.81`、`RMS = 58.1–61.7`** 紧贴 Target Look（`P5 = 18.57, RMS = 60.7`）；`564/564` 单测通过 | ① 双尺度世界米制清水混凝土着色器＋`1024×1024` 去光 Albedo／OpenGL 法线／打包线性 `ORM`（11 张运行贴图替代 15 张散装图，消缝后跨边 RMSE `0.000–0.088 u8`）；<br/>② `1024×512` Radiance 自适应 RLE `sky_equirect.hdr`（`HDRLoader`＋`PMREMGenerator`）＋立体庭院壁柱／百叶高窗／锯齿叶片卡，彻底消灭 `124×124`（`~30 cm/texel`）拉伸贴纸墙与 `1.2 m` 模糊污渍带（`C1`／`C4` 盲评通过） | ① **右下角星芒水印平铺亮斑**：2K Nano Banana 正交母版右下角自带高亮水印（`br_max = 215 > p99 = 171`），必须在环面 $C^1$ 消缝前对右下 `180×180` 做同周期平移羽化自愈；<br/>② **原语拼装角色／瞄具封顶（`5.8/10 FAIL`）**：`~2,600` 面圆柱／球／方盒拼装干员与盒体挤出 1P 瞄具在对标 CS2／Valorant 的 100% 原图盲评中被判“圆柱肢体假人／低精度瞄具”（`C2/C5 FAIL`），须换 UV 雕刻烘焙 `.glb`；<br/>③ **盲评大载荷截断**：禁传 `1.4 MB` 全量 smoke 报告（防 `MAX_PAYLOAD_CHARS` 截断），改传 `< 6 KB` 紧凑遥测 JSON，且 `@rubric` 须用单行 `- ` 纯文本条目（禁顶层 JSON `[`／`]` 行） |
+| **MOBA-Like**<br/>单线奥术乱斗 Wave 16（暂存分支 `b8b4e60`，待补盲评） | SwiftShader 软件 WebGL2 CI 下切换选择性 IBL 后，5 次启动 Playwright smoke 消除 **`+50~60 s`** 额外耗时并恢复 `exitCode = 0`；暗部 `P5` 抬升从 `+4.43` 压至 **`+2.07..+3.98`**，RMS 对比度净增 `+0.24%..+1.15%`；`112/112` 测试文件（`728/728` 用例，保 `seed=1` 金哈希 `17c2da33c6a3b263`）与 `1280×900` 像素预检全过 | ① 软件光栅回退档停用全局 `scene.environment`，改将 `64×32` 等距柱状 `PMREMGenerator.fromEquirectangular()` **仅绑定至英雄与建筑 `MeshStandardMaterial`**（`envMapIntensity = 0.32`），免去 100% 粗糙地面（`roughness = 0.94`）逐像素 16-tap CubeUV 采样；<br/>② 保持 100% DOM ID 兼容的同时将开局配装收纳进奥术抽屉，战斗态 `visibleSelects = 0` | **折叠 `<details>` 抽屉 CSS 击穿陷阱**：在 `<details>` 内的 `.match-setup-body` 上写 `display: flex` 会覆盖浏览器默认隐藏行为，导致 `details.open = false` 时子 `<select>` 仍保持宽度 `> 0`（命中 `AT-05` 原生表单红线）；必须显式声明 `.match-setup-drawer:not([open]) .match-setup-body { display: none }` |
+
+<a id="frontier-3d-and-audio-pipeline-comparison-2026"></a>
+### 8.5 2026 前沿 3D 网格与游戏音频管线商用选型对比
+
+**✅ 近景 3D 主体优先采用「清权扫描／物理剥离商标节点的 `CC-BY-4.0` 高模，或付费商用套餐导出的 Image-to-3D 网格 ＋ `KHR_mesh_quantization` / `EXT_meshopt_compression`」；核心战斗音效坚持「分层 CC0 母带 ＋ 原生 Web Audio `HRTF`／物理合成与洗牌袋」，配乐补缺只选 MIT 开放权重 `ACE-Step 1.5` 或年营收门槛内的 `Stable Audio 3.0`。**
+
+```mermaid
+flowchart TD
+  Need["单人 3A 切片缺资产"] --> Kind{"资产角色？"}
+  Kind -->|"地表/建筑材质 + 全景 IBL"| NB["Nano Banana 3 原生 2K PNG / 2048x1024<br/>先愈合右下 180x180 水印 + rad=w/42 高频去光<br/>派生无损 VP8L / KTX2 UASTC + RLE .hdr (锁太阳 cos>=0.98)"]
+  Kind -->|"近景主角 / 载具 / 1P 武器 / 岩壁"| MeshSrc{"现成清权高模能否覆盖？"}
+  MeshSrc -->|"能（自然地貌/标准车壳/建筑件）"| CC["Poly Haven CC0 / Khronos CC-BY-4.0<br/>必剥离车牌/车标商标节点 + 捆绑 CREDITS"]
+  MeshSrc -->|"否（独特英雄/专属道具）"| Paid3D["Nano Banana ortho-slice 三视图<br/>+ 付费商用档 Meshy 7.1 / Tripo P2.0 / Rodin Gen-2.5<br/>（禁混入 TRELLIS.2 非商用烘焙与 Hunyuan3D-2.1 欧英韩禁发件）"]
+  CC --> Quant["KHR_mesh_quantization (48->20 B, GPU 驻留 8/16-bit)<br/>+ EXT_meshopt_compression 打包"]
+  Paid3D --> Quant
+  Kind -->|"战斗音效 Foley / 空间听声辨位 / 配乐"| AudSrc{"玩法实时反馈还是背景配乐？"}
+  AudSrc -->|"脚步/命中/引擎/隔墙定位"| WebAud["分层 CC0 母带 + Web Audio HRTF Panner<br/>+ 互质音高洗牌袋 + 槽宽/暂停防陈旧门禁"]
+  AudSrc -->|"长段落 BGM / 环境铺底"| GenAud["MIT 开放权重 ACE-Step 1.5（禁混 YuE2-3B）<br/>或年营收 < US$1M 用 Stable Audio 3.0 Small/Medium<br/>（禁商用 MMAudio CC BY-NC 预训练权重）"]
+```
+
+#### 1）2026 近景 3D 几何供给与传输压缩对比（2026-12-10 核）
+
+| 供给与压缩路线 | 评级 | 几何／显存特性与实测表现 | 2026 商用授权与依赖硬红线 | 何时换路线 |
+|---|---|---|---|---|
+| **清权开源高模 ＋ `KHR_mesh_quantization` / `EXT_meshopt_compression`**（Poly Haven `CC0`、Khronos `CC-BY-4.0`、[`gltfpack`](https://meshoptimizer.org/gltf/) MIT） | ✅ 首选打底 | `KHR_mesh_quantization` 以 8/16-bit 整数存储位置／法线／UV／切线，典型 PBR 顶点从 **`48 B` 降至 `20 B`** 且**在 GPU 显存内保持 8/16-bit**（Three.js `DRACOLoader` 解码默认展开回 `Float32Array`）；`EXT_meshopt_compression` 按 `bufferView` 同时压缩网格、变形目标与骨骼动画关键帧（WASM 解码器 `~32 KB`） | `CC0` 仍须保留包来源凭据；`CC-BY-4.0` 必须附逐件署名，且**洗模脚本必须物理剔除车牌、方向盘徽标等第三方商标节点**（商标权不受 `CC-BY` 豁免） | 缺乏项目专属独特英雄造型或定制一体式武器轮廓时，转下一行商用生成补缺 |
+| **付费商用云端 Image-to-3D**（**Meshy `7.1 / N1`**、**Tripo `H3.1 / P2.0`**、**Rodin `Gen-2.5`**）＋ `ortho-slice` 三视图 | 🧪 独特主体补缺 | 支持单图或 `0 px` 基线对齐正交三视图输入、PBR 烘焙及 Mixamo／UE5 标准人形自动绑骨，适合补齐独特英雄雕塑、定制载具套件与异形地标 | **商用权严格绑定生成当时的付费套餐与正式导出记录**：Meshy Free 档输出为 `CC BY 4.0`（带署名与再分发传染性，不可免署名闭源直发），Tripo 免费档限非商用；`Hunyuan3D-3.1` 仅提供闭源按次云 API（约 `$0.40`/次） | 自动绑骨手指／肩部折叠变形或 1P 武器瞄具导轨不直时，用硬表面分件装配或 Blender 脚本修正 Socket 挂点 |
+| **本地开放权重 Image-to-3D**（**[`TRELLIS.2`](https://github.com/microsoft/TRELLIS.2)**、**[`Hunyuan3D-2.1`](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1)**） | 👀 内部预演／严格隔离 | `TRELLIS.2`（4B 参数，社区 `trellis-silicon` 已移植 Apple Silicon M5 32GB `~2.4 min`/件）几何细节强；`Hunyuan3D-2.1` 支持单图生成带 PBR 贴图网格 | **`TRELLIS.2` 主仓与权重虽为 MIT**，但项目页附学术研究声明（[`Issue #22`](https://github.com/microsoft/TRELLIS.2/issues/22)），默认纹理导出 `o_voxel.postprocess.to_glb` 调非商用 NVIDIA `nvdiffrast`、默认去背 `RMBG-2.0` 为 `CC BY-NC 4.0`，且必选 `DINOv3` 受 Meta 门控许可约束；**`Hunyuan3D-2.1` 社区许可证前言及 `§1(l)/§5(c)` 明确排除欧盟、英国与韩国领土**（禁止在上述地区使用、分发或展示生成的 `Output`，且 MAU `> 100 万` 需另签商业许可） | 面向全球 Steam／Web 发行的商业构建**严禁直接打包**未替换烘焙链的 `TRELLIS.2` 产物或任何 `Hunyuan3D-2.1` 输出 |
+| **运行时程序化原语拼接／截面放样**（Cylinder/Sphere/Box Kitbash、Spline Lofting） | ⛔ 近景主角禁用 | 零网络体积、参数可控，适合灰盒碰撞壳、远景天际线代理体或明确抽象几何风格 | 无外部模型版权负担，但**在写实／3A 标尺下充当树木、角色、载具或 1P 武器时，跨仓独立盲评实证封顶 `4.5–5.8 / 10 FAIL`**（直接用球／二十面体／胶囊充当具象主体命中 `AT-01` 强制 `≤ 4.0 FAIL`） | 进入垂直切片前必须全部替换为清权高精网格，仅保留不可见物理碰撞代理 |
+
+#### 2）2026 游戏音频生成模型与运行时空间声学管线对比（2026-12-10 核）
+
+| 音频路线与代表方案 | 评级 | 运行时角色、显存门槛与技术特性 | 2026 商用授权与渠道披露硬红线 | 常见踩坑与门禁 |
+|---|---|---|---|---|
+| **分层 CC0 母带 ＋ 原生 Web Audio `HRTF` / [Wwise `2026.1.3+` MCP](assets/audio.md#wwise-2026-mcp-layered-foley-and-beat-sync-music)** | ✅ 核心反馈默认 | 零推理延迟、`< 1 MB` 样本加程序包络即可驱动三维 `PannerNode(panningModel='HRTF')` 听声辨位、墙体射线低通遮挡、地表材质语义脚步、连续转速／滑移风噪合成与互质音高洗牌袋 | 逐包核存 `CC0` 来源证据（纯 CC0＋AI 写调度代码按 2026-01 Steam 规则**无需勾选 AI 内容披露**） | 按槽随机切片前必验音频总长 `>= 1` 完整槽防 `offset = NaN`；装饰声不得占用关键命中 `25 ms` 起播限流窗；暂停恢复丢弃陈旧碰撞事件 |
+| **[`ACE-Step 1.5`](https://github.com/ACE-Music/ACE-Step-1.5)（含 `2026-04` `4B DiT XL`）** | 🧪 本地商用配乐首选 | 基础版 **`< 4 GB` 显存**即可本地运行（RTX 3090 `< 10 s`/首，A100 `< 2 s`/首，`XL` 版需 `>= 12 GB` 显存），支持 `10 s–10 min` 曲目、局部段落重绘（Repainting）、多轨生成与少量自有曲目 LoRA 风格微调 | `ACE-Music/ACE-Step-1.5` 仓库代码与核心权重采用 **MIT License**（允许商用闭源分发；早期 v1 为 `Apache-2.0`）；**严禁混用打包了 `YuE2-3B`（`CC BY-NC 4.0`）的第三方整合镜像**，微调输入须为自有权利曲目；随包交付须勾 Steam AI 音乐披露 | 生成长曲目入引擎前须按小节拍点裁切无缝循环点，并用离线门禁验真峰值 `<= -1.0 dBTP` 与首尾零爆音 |
+| **[`Stable Audio 3.0`](https://stability.ai/explainers/can-ai-generated-music-be-used-commercially)（`2026-05`）与 `Stable Audio Open 1.0`** | 🧪 `< US$1M` 器乐／环境声 | 基于 AudioSparx 等全授权曲库训练，**仅生成纯器乐、循环铺底与环境音效（无演唱人声）**；`3.0` 支持 `> 6 min` 曲目，`Open 1.0` 支持最长 `47 s` `44.1 kHz` 立体声 SFX／Loop | 纳入 Stability AI Core Models 清单（2026-05-20 更新）的 **`Open 1.0`、`3.0 Small`、`3.0 Medium`** 适用 [`Stability AI Community License`](https://stability.ai/license)：**机构年总营收 `< US$1M`（不论收入来源）免费商用**，达 `US$1M` 须购企业许可；**`3.0 Large` 不在免费清单内** | 不适合需要人声唱词的主题曲；商业发行须登记并持续监控团队合并年营收是否逼近 `US$1M` 阈值 |
+| **云端音乐服务（`ElevenLabs Music v2`、`Suno`、`Udio`）与视频配音 [`MMAudio`](https://github.com/hkchengrex/MMAudio)** | ⛔ / 👀 严格排雷 | `MMAudio`（CVPR 2025）擅长 `8 s` 视频画面帧同步拟音；云端音乐平台支持带人声完整歌曲与分轨（Stems）导出 | ⛔ **`MMAudio` 代码虽为 MIT，但官方 Hugging Face 预训练权重为 `CC-BY-NC 4.0`，严禁用于商业游戏**；`Udio` 自 2025-10 起关闭音频下载仍未恢复；`Suno` 自 `2026-09-03` 起限制 Pro／Premier 每月 `20 / 60` 首下载且免费期旧歌不追溯商用；`ElevenLabs Music` Indie 游戏条款限单作累计净收 `< US$500k` 且关联实体上年游戏总净收 `< US$1M` | 仅在确需人声主题曲且已购合规商用档、保存生成当期合同与下载凭证时评估付费云端方案；绝不把 `CC-BY-NC` 拟音权重产物塞进正式包 |
 
 ## G1 旗舰实战：给「潮汐邮差」真的生成资产，再改一次规则
 

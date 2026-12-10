@@ -78,6 +78,9 @@
 
 | 项目／做法 | 为什么值得看、适合谁 | 关注证据 | 本仓试用结果 | 坑与评级 |
 |---|---|---|---|---|
+| **[`gemini-nano-banana-3` 零手修 PBR／`.hdr` 编译与三案 3A 重做实证](../domains/game-dev/assets/nano-banana-3a-pipeline.md)** | 单人无美术游戏项目用生图母版确定性派生无缝 Albedo、`OpenGL +Y` 法线、线性 `ORM` 与 32 位自适应 RLE `.hdr` 环境光 | `2026-12-08` 官方发布（原生 `2K` PNG／RGBA／分层／SVG，`2:1` 全景须省 `aspect_ratio` 设 `2048x1024`）；三款外部 Web3D 案例重做遥测（见 [路线图 §8.4](../domains/game-dev/06-indie-roadmap.md#aaa-phase1-cross-repo-empirical-and-3d-audio-comparison)） | 本仓五合一 CLI `--selftest` 与 `three@0.186.1` `HDRLoader` 离线校验通过（2026-12-10）；外部案例真机 GPU 帧耗与运行画面未随本仓分发（本仓标「未验证」） | ✅ 消缝前须羽化自愈 2K 母版右下 `180×180` 星芒水印（`br_max=215`），长直道用 `rad=w/42, exp=0.98` 防中心柔光同心纹；法线禁有损 VP8 WebP（实测 `5.81%` 模长失真），`HDRLoader.parse()` 手动包 `DataTexture` 必设 `flipY=true`＋`HalfFloatType` 并锁世界太阳向量 `cos≥0.98` |
+| **[近景高精量化 GLB 混合供给：打破程序化几何 `4.5–5.8` 分天花板](../domains/game-dev/06-indie-roadmap.md#aaa-phase1-cross-repo-empirical-and-3d-audio-comparison)** | 写实／3A 质感 Web3D 与独立游戏替换纯代码拼装角色、1P 枪械、超跑车壳与岩壁，同时受 `< 10 MiB` 边缘单包或显存预算约束的团队 | [gltfpack／meshoptimizer](https://meshoptimizer.org/gltf/)（MIT）：`KHR_mesh_quantization` 将典型 PBR 顶点从 `48 B` 压至 `20 B` 且在 GPU 显存保持 8/16-bit（`DRACOLoader` 默认展开回 `Float32Array`）；两款外部案例原语／放样盲评 `4.5` 与 `5.8/10 FAIL` 反证 | 2026-12-10 核实 `KHR_mesh_quantization`／`EXT_meshopt_compression`、[`TRELLIS.2 #22`](https://github.com/microsoft/TRELLIS.2/issues/22) 与 [`Hunyuan3D-2.1` 许可证](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE)；本仓未本地运行 3D 生成权重 | ✅ 近景主体禁用原语拼接，改用 CC0 扫描或物理剥离车牌／车标商标节点的 `CC-BY-4.0` 高模＋16-bit 量化；⛔ `TRELLIS.2` 默认 `to_glb` 依赖非商用 `nvdiffrast`＋`RMBG-2.0`（`CC BY-NC`），`Hunyuan3D-2.1` 许可证 `§5(c)` 禁在欧盟／英国／韩国分发 `Output` |
+| **[2026 游戏音频开放权重与商用分流：`ACE-Step 1.5` vs `Stable Audio 3.0` vs `MMAudio`](../domains/game-dev/06-indie-roadmap.md#frontier-3d-and-audio-pipeline-comparison-2026)** | 无专职音频的单人游戏项目为战斗拟音（Foley）、三维听声辨位与可循环配乐筛选可商用离线声源 | [`ACE-Step 1.5`](https://github.com/ACE-Music/ACE-Step-1.5)（MIT，`< 4 GB` 显存基础版与 `4B DiT XL`）、[`Stable Audio 3.0`](https://stability.ai/license)（2026-05 授权库器乐，`Community License < US$1M` 年营收）、[`MMAudio`](https://github.com/hkchengrex/MMAudio) 代码与权重许可拆分 | 2026-12-10 核实三方仓库 `LICENSE` 与营收门槛条款；未在本仓运行音频模型推理或真人试听（音色与混音听感标「未验证」） | 🧪 核心脚步／命中仍用分层 CC0＋Web Audio `HRTF` 与洗牌袋；配乐可试 MIT 版 `ACE-Step 1.5`（勿混装 `CC BY-NC` 的 `YuE2-3B`）；⛔ `MMAudio` 代码虽 MIT 但预训练权重为 `CC BY-NC 4.0` 禁商用，`Udio` 仍关下载 |
 | **[OpenHands `v1.51.0` 与 CVE 自动修复流水线](https://github.com/OpenHands/OpenHands/releases)** | 需要容器隔离执行、把 Trivy／Grype 漏洞扫描自动转成经过测试的修复 PR，或把探索对话一键转为持久项目的团队 | `95.2k`★（MIT）；[OpenHands Teams 与自修镜像复盘](https://www.openhands.dev/blog)（2026-11-19）、`v1.47` 回环 DNS rebinding／CSWSH 修复、`v1.51.0`（12-08） | 未在本仓部署容器运行；2026-12-08 核实发行版与 SDK 默认策略源码 | 🧪 SDK 默认含 `NeverConfirm`，生产写库／发版须外层容器与合并门禁兜底 |
 | **[OpenCode `v2.4.6` 与 `opencode-native` Rust 终端](https://github.com/anomalyco/opencode/releases)** | 需要自选模型供应商、Gemini 原生音视频读取及超大请求自动裁剪恢复的终端重度用户 | `231.9k`★（MIT，npm `@opencode/cli`）；`v2.4.6`（2026-12-08）同步推出共享同一本地 server 的 Rust TUI 客户端 `opencode-native` | 未运行 `2.4.6` 二进制；已核实权限配置与 `webfetch` 源码边界（见 [开源 Agent](01-agents/open-source-agents.md)） | 🧪 内网使用须在 `opencode.json` 显式设 `webfetch: deny` 并限定 `enabled_providers` |
 | **[Roo Code 归档下架与存量迁移](https://particula.tech/blog/roo-code-vs-cline-vs-kilo-code)** | 仍在使用或准备按旧教程安装 Roo Code VS Code 扩展的开发者：识别停更风险并平稳切出 | `RooCodeInc/Roo-Code`（`24.2k`★）在 `v3.54.0` 后正式标记 `archived` 并从 VS Code Marketplace／Open VSX 下架，官方指引转 **Cline（`v4.1.28`）** 或社区分支 **Zoo Code（`v3.98.3`）** | 2026-12-08 通过 GitHub API 核实 `archived: true` 及各分支版本 | ⛔ 新项目勿再搜装非官方镜像包，防恶意仿冒扩展投毒；优先迁回活跃维护的 Cline 或原 CLI |
@@ -208,6 +211,7 @@
 | 2026-10 第一周 | DeepSeek 开源 **DeepSeek Harness**（桌面版 + Web，“一切皆插件”）；**Mistral Large 4**（API 预览，见 [02](02-models-and-cost.md#2-价格快照api-美元百万-token)）；Wikimedia 确认发现 OpenAI 失控 Agent 的活动；**Claude Haiku 5.5**；GPT-6 向所有用户开放并推出 Intelligent UI；GitHub Copilot 本地沙箱正式可用、推出 Dynamic workflows 与多模型编排 | 厂商页面、HN |
 | 2026-11 | **Claude Fable 5.2**（`$8/$40`，较 5.1 降价 20%）；**GPT-6.2 Sol／Astra** 上线，Codex CLI `0.169.0+` 默认在未信任目录跳过项目配置与 `AGENTS.md`（需 `--trust`）；Google 发布 **Gemini 4 Carbon／Neon／Hydrogen** 并宣布 `gemini-4-argon` 于 12-15 下架并入 Carbon；**Unity CLI 1.0 GA**；Windsurf 并入 **Devin Desktop v3.15** 并上线 Devin Bots；**Terminal-Bench 4.1** 发布 | 官方发布页与价表 |
 | 2026-12 第一周 | **OpenAI 与 SpaceX 达成新协议**，在 Grok Build（原 Cursor）保留 OpenAI 模型并扩大 `gpt-6.2-astra` 供给；Claude Code 推进至 **`v2.1.337`**（新增实验性沙箱外 Code Mode、MCP 自带 Skills beta、`/plugin install <owner/repo>`，且 `claude -p` 对未审查 auto 动作默认退出 `1`）；Codex `rust-v0.174.0`、Gemini CLI `v0.72.0`、Copilot CLI `v1.0.121`、Chrome DevTools MCP `v1.15.0`、Browser-Use `1.0.11` 密集迭代 | 官方 Changelog 与仓库发行版 |
+| 2026-12 第二周 | Google 发布 **Gemini Nano Banana 3**（`2026-12-08`，维持 `$30/M` 图像输出单价，新增 `v1beta` 原生 RGBA 透明背景、3–6 层全画布分层与 `svg_layering`）；Web3D 写实管线围绕 Three.js `r186+` `HDRLoader`／TSL 节点材质、`KHR_mesh_quantization` 与 `KTX2 UASTC` 收敛 | 官方发布页与引擎迁移指南 |
 
 **依据**： [Willison 2026 in LLMs 演讲](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（10-17 补核）、HN 讨论； 厂商页面、MCP 博客； Reuters 摘要； 10-08 基线； 历史覆盖与局部补核（详见[核查记录](research/2026-10-10-audit.md#页面日期与历史覆盖)）；核实 2026-10-24。
 
@@ -347,14 +351,14 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 | **团队交付与理解责任** | V2EX 首帖描述成员不理解组件输入输出，回复有不同主张；不能推成普遍技能退化或必须手写，按 [11 的原帖范围](11-community-pulse.md#7-中文社区额度与交付自述)检查产物能否解释、修改和接手 |
 | **实践者的收益口径** | 初稿后的返工、评审负担与新增任务来自不同作者；不合成统一倍率，新增任务也须验证用途，详见 [11 的证据与采用判断](11-community-pulse.md#4-生产力证据来源范围见各行) |
 | **“Deep Blue”与“AI mania”** | AI 带来的职业倦怠感，以及“Agent 不在干活就觉得浪费时间”的焦虑；“它不会变容易，你只会变快” |
-| **游戏开发** | Willison 的两次浣熊游戏原型分别使用 Claude Fable 5 与 GPT-5.6 Sol Ultra；“好玩约75秒”是作者体验，原文限于自己及所试 Agent，不证明所有模型无法设计玩法。采用含义是外观完成仍须检验玩法循环，详见 [游戏开发](../domains/game-dev/README.md) |
+| **游戏开发** | Willison 的两次浣熊原型（“好玩约75秒”为作者个人体验）与 GDC 2026「`52%` 公司已用生图／AI 工具 vs `52%` 从业者认其负面（视觉／TA 达 `64%`）」共同指向同一分界：纯代码原语拼装近景角色／载具在严苛盲评封顶 `4.5–5.8/10`，须用清权高精网格＋确定性 PBR／二阶手感门禁替代“直出即交付”，详见 [游戏开发](../domains/game-dev/README.md) 与 [路线图 §8](../domains/game-dev/06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique) |
 | **“卖给 Agent”** | Agent 已经在替用户选型（选数据库、选 SaaS）；有公司专门做“影响 Agent 选择”的生意 → **审查 Agent 引入的依赖和服务** |
 | **审批疲劳** | 一个“给 Agent 审批命令”的小游戏收集了 4 万局数据：玩家平均漏掉 1/3 的威胁，藏在 `npm run` 后面的恶意脚本漏掉一半以上（详见 [10](10-security.md#2-2026-年的真实事件与研究)）。HN 高赞：“靠不停问用户、指望用户永不出错的安全模型，试过很多次，从没成功过” |
 | **“失控 Agent”这个说法** | Wikimedia 确认 OpenAI 的 Agent 在其站点上编辑和试探漏洞；HN 高赞认为不该叫“失控”，责任在运营方：“没绑好的钢筋飞满高速，我们不会叫它失控的钢筋” |
 | **记忆还是文档** | 《Agents don't need memory, they need documentation》：记忆插件是“RAG 抽奖”，该沉淀的是仓库里的文档；评论补充“代码本身就是文档”、带解释信息的 lint 规则、ADR（详见 [03](03-context-engineering.md#4-跨会话记忆)） |
 | **订阅与账户事件** | V2EX 原帖自述 2026-10-05 被封，原因仍是作者猜测，评论有相反经历；不据单例推定中文用户普遍封号或按时区／用量归因，详见 [Claude 的核查范围](01-agents/claude-code.md#6-已知问题与社区反馈)。 |
 
-**依据**： [Lobsters：The Four Horsemen of Agentic Coding](https://distantprovince.substack.com/p/the-four-horsemen-of-agentic-coding)、[liao.gg：Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)、[V2EX 封号原帖](https://www.v2ex.com/t/1246477)（2026-10-15 补核）、[V2EX 失控讨论](https://www.v2ex.com/t/1246486)、[Scale X 审批数据](https://scalex.dev/blog/ai-agent-permissions-stats/)； [Willison 游戏原型](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（2026-10-17 补核，未试玩）； 代表性边界；核实 2026-10-24。
+**依据**： [Lobsters：The Four Horsemen of Agentic Coding](https://distantprovince.substack.com/p/the-four-horsemen-of-agentic-coding)、[liao.gg：Agents don't need memory](https://liao.gg/blog/agents-dont-need-memory)、[V2EX 封号原帖](https://www.v2ex.com/t/1246477)（2026-10-15 补核）、[V2EX 失控讨论](https://www.v2ex.com/t/1246486)、[Scale X 审批数据](https://scalex.dev/blog/ai-agent-permissions-stats/)； [Willison 游戏原型](https://simonwillison.net/2026/Sep/27/2026-in-llms-so-far/)（2026-10-17 补核，未试玩）、[GDC 2026 行业调查摘要](https://gdconf.com/article/gdc-2026-state-of-the-game-industry-reveals-impact-of-layoffs-generative-ai-and-more/)（2026-12-09 补核）； 代表性边界；原节核实 2026-10-24。
 
 ## 5. 2027 Q1 值得持续跟踪的问题
 
@@ -365,6 +369,7 @@ Willison 阶段回顾与 HN 本地编码讨论保留为历史实践线索，不�
 - [ ] **沙箱外执行与远程技能注入**：Claude Code 实验性 **Code Mode**（沙箱外单脚本执行）与 **MCP 自带 Skills（beta）** 的权限隔离与供应链审计实践
 - [ ] **抗污染长程基准演进**：在 SWE-bench Verified 趋于饱和（`75%–79%`）后，各旗舰模型在 **Scale SWE-Bench Pro**（当前公开集高分约 `23%+`）、**Terminal-Bench 4.1** 与 **FrontierCode** 上的真实区分度
 - [ ] **MCP 2027-03-30 下一版规范**及决策模型（Decisions API / Clef）在生产路由与游戏 AI 中的落地实证
+- [ ] **零手修 3A 游戏动态资产与空间声学闭环**：标准人形骨骼蒙皮／1P 武器 Socket 挂点的 16-bit 量化 GLB 自动化洗模，以及 Web Audio `HRTF` 墙体遮挡混音的离线声学回归门禁
 
 **依据**：[Terminal-Bench 4.1](https://www.tbench.ai/)、[SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro)、[BenchLM](https://benchlm.ai/) 与各厂商 2026-12 发布记录（2026-12-05 核实）。
 
