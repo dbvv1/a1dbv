@@ -599,7 +599,7 @@ export class InteractiveAudioDirector {
   };
 
   constructor(ctx: AudioContext, bpm = 124) {
-    if (!Number.isFinite(bpm) || bpm <= 0) throw new Error(`Invalid BPM: ${bpm}`);
+    if (!Number.isFinite(bpm) || bpm < 20 || bpm > 300) throw new Error(`BPM must be within [20, 300], got ${bpm}`);
     this.ctx = ctx;
     this.bpm = bpm;
     this.effectiveBeatSec = 60 / bpm;
@@ -638,7 +638,8 @@ export class InteractiveAudioDirector {
     const refBuf = stems.pad;
     if (
       !Number.isFinite(refBuf.sampleRate) ||
-      refBuf.sampleRate <= 0 ||
+      refBuf.sampleRate < 8000 ||
+      refBuf.sampleRate > 384000 ||
       refBuf.length <= 0 ||
       stems.perc.sampleRate !== refBuf.sampleRate ||
       stems.lead.sampleRate !== refBuf.sampleRate ||
@@ -786,10 +787,14 @@ export class InteractiveAudioDirector {
     if (nextState === this.desiredState) return;
     this.desiredState = nextState;
 
+    if (!Number.isFinite(now) || now < 0) return;
     const beatSec = this.effectiveBeatSec;
     const elapsed = Math.max(0, now - this.musicStartTime);
     const nextBeatTime = this.musicStartTime + Math.ceil(elapsed / beatSec) * beatSec;
     const fadeSec = beatSec * 2;
+    if (!(fadeSec > 0 && nextBeatTime + fadeSec > nextBeatTime)) {
+      throw new Error("Non-positive or precision-exhausted 2-beat crossfade window");
+    }
 
     const targets: Record<CombatMusicState, [number, number, number]> = {
       explore: [0.85, 0.0, 0.0],

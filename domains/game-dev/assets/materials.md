@@ -720,7 +720,7 @@ if __name__ == "__main__":
 
 ### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出每通道 8 位不透明真彩色（`RGB`，无透明通道）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 全部二进制块与 CRC，强制校验唯一 `IHDR` 块 `bit_depth=8, color_type=2`，无条件拒绝非 PNG 容器、含 Alpha／`tRNS` 透明贴图、重复 `IHDR` 以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT` 或 `gAMA∉[0.44,0.47]` 的非标准色彩／有效位深元数据；对于不含色彩块的裸 8 位 `RGB` PNG 须由调用方保证按标准 `sRGB` 导出）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
+**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出每通道 8 位不透明真彩色（`RGB`，无透明通道）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 全部二进制块与 CRC，强制校验唯一 `IHDR` 块 `bit_depth=8, color_type=2`，无条件拒绝非 PNG 容器、含 Alpha／`tRNS` 透明贴图、重复 `IHDR` 以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT`、独立纯幂律 `gAMA`（未同时携带 `sRGB` 块，或伴随 `gAMA != 45455`）的非标准色彩／有效位深元数据；仅接受显式携带标准 `sRGB` 块（可伴随标准 `gAMA=45455`）或由调用方保证按 IEC 61966-2-1 分段 `sRGB` 编码导出的无色彩块裸 8 位 `RGB` PNG）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
 ```python
 #!/usr/bin/env python3
@@ -808,8 +808,8 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
                 raise ValueError(f"PNG 单例辅助块 {ctype.decode('latin1')} 重复或未置于 IDAT 之前: {png_path}")
             seen_singletons.add(ctype)
             if ctype == b"gAMA":
-                if length != 4 or not (44000 <= struct.unpack(">I", payload)[0] <= 47000):
-                    raise ValueError(f"非法或偏离 sRGB 的 gAMA 块: {png_path}")
+                if length != 4 or struct.unpack(">I", payload)[0] != 45455:
+                    raise ValueError(f"非法或非标准 sRGB 伴随 gAMA 块 (须为 45455 且与 sRGB 块同现): {png_path}")
             elif ctype == b"sRGB":
                 if length != 1 or payload[0] not in (0, 1, 2, 3):
                     raise ValueError(f"非法 sRGB 渲染意图块: {png_path}")
@@ -829,6 +829,8 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> None:
     idat_raw = b"".join(idat_parts)
     if not (saw_ihdr and idat_raw and saw_iend):
         raise ValueError(f"PNG 缺少完整 IHDR/IDAT/IEND 块结构: {png_path}")
+    if b"gAMA" in seen_singletons and b"sRGB" not in seen_singletons:
+        raise ValueError(f"拒绝仅含纯幂律 gAMA 而无 sRGB 块的 PNG（避免与 IEC 61966-2-1 分段 sRGB 解码失配）: {png_path}")
     strides = _expected_rgb8_scanline_strides(w_i, h_i, inter_m)
     expected_len = sum(strides)
     dec = zlib.decompressobj()
