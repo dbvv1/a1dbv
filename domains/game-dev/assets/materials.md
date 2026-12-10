@@ -720,7 +720,7 @@ if __name__ == "__main__":
 
 ### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出每通道 8 位不透明真彩色（`RGB`，无透明通道）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 全部二进制块与 CRC，强制校验唯一 `IHDR` 块 `bit_depth=8, color_type=2`，无条件拒绝非 PNG 容器、含 Alpha／`tRNS` 透明贴图、重复 `IHDR` 以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT`、独立纯幂律 `gAMA`（未同时携带 `sRGB` 块，或伴随 `gAMA != 45455`）的非标准色彩／有效位深元数据；仅接受显式携带标准 `sRGB` 块（可伴随标准 `gAMA=45455`）或由调用方保证按 IEC 61966-2-1 分段 `sRGB` 编码导出的无色彩块裸 8 位 `RGB` PNG）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
+**适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出每通道 8 位不透明真彩色（`RGB`，无透明通道）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 全部二进制块与 CRC，强制校验唯一 `IHDR` 块 `bit_depth=8, color_type=2`，无条件拒绝非 PNG 容器、含 Alpha／`tRNS` 透明贴图、重复 `IHDR` 以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT` 或 `gAMA∉[0.44,0.47]`（即整型 `gAMA∉[44000,47000]`）的非标准色彩／有效位深元数据；对携带 `sRGB` 块或无色彩块裸 8 位 `RGB` PNG（须由调用方保证按标准 `sRGB` 导出）按 IEC 61966-2-1 分段 `sRGB` 解码至线性光，对仅含合规 `gAMA∈[44000,47000]` 而无 `sRGB` 块的 PNG 严格按其声明幂律 $(c/255)^{100000/	ext{gAMA}}$ 解码至线性光，并统一输出标准 `sRGB` 编码的 8 位无损 `RGB` PNG）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
 ```python
 #!/usr/bin/env python3
@@ -769,7 +769,7 @@ def _expected_rgb8_scanline_strides(w: int, h: int, interlace: int) -> list[int]
     return strides
 
 
-def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
+def _validate_strict_8bit_srgb_png(png_path: str) -> tuple[bytes, int | None, bool]:
     data = Path(png_path).read_bytes()
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) < 33:
         raise ValueError(f"输入须为合法的 8 位真彩色 PNG 文件: {png_path}")
@@ -780,6 +780,8 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
     saw_iend = False
     w_i = h_i = inter_m = 0
     seen_singletons: set[bytes] = set()
+    gama_u32: int | None = None
+    saw_srgb = False
     text_chunks = {b"tEXt", b"zTXt", b"iTXt"}
     while pos + 8 <= len(data):
         length, ctype = struct.unpack(">I4s", data[pos : pos + 8])
@@ -809,11 +811,13 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
                 raise ValueError(f"PNG 单例辅助块 {ctype.decode('latin1')} 重复或未置于 IDAT 之前: {png_path}")
             seen_singletons.add(ctype)
             if ctype == b"gAMA":
-                if length != 4 or struct.unpack(">I", payload)[0] != 45455:
-                    raise ValueError(f"非法或非标准 sRGB 伴随 gAMA 块 (须为 45455 且与 sRGB 块同现): {png_path}")
+                if length != 4 or not (44000 <= struct.unpack(">I", payload)[0] <= 47000):
+                    raise ValueError(f"非法或偏离 [0.44, 0.47] 准入区间的 gAMA 块: {png_path}")
+                gama_u32 = struct.unpack(">I", payload)[0]
             elif ctype == b"sRGB":
                 if length != 1 or payload[0] not in (0, 1, 2, 3):
                     raise ValueError(f"非法 sRGB 渲染意图块: {png_path}")
+                saw_srgb = True
             elif ctype == b"pHYs":
                 if length != 9 or payload[8] not in (0, 1):
                     raise ValueError(f"非法 pHYs 块: {png_path}")
@@ -830,8 +834,6 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
     idat_raw = b"".join(idat_parts)
     if not (saw_ihdr and idat_raw and saw_iend):
         raise ValueError(f"PNG 缺少完整 IHDR/IDAT/IEND 块结构: {png_path}")
-    if b"gAMA" in seen_singletons and b"sRGB" not in seen_singletons:
-        raise ValueError(f"拒绝仅含纯幂律 gAMA 而无 sRGB 块的 PNG（避免与 IEC 61966-2-1 分段 sRGB 解码失配）: {png_path}")
     strides = _expected_rgb8_scanline_strides(w_i, h_i, inter_m)
     expected_len = sum(strides)
     dec = zlib.decompressobj()
@@ -848,7 +850,7 @@ def _validate_strict_8bit_srgb_png(png_path: str) -> bytes:
         if scan[off] not in (0, 1, 2, 3, 4):
             raise ValueError(f"PNG 扫描线滤波器字节非法 ({scan[off]}): {png_path}")
         off += st
-    return data
+    return data, gama_u32, saw_srgb
 
 
 def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: float = 0.687) -> dict:
@@ -861,21 +863,26 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
         or not (0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95)
     ):
         raise ValueError(f"非法 PBR 非金属反照率线性亮度区间 (须满足 0.005 <= y_min <= 0.070 且 0.15 <= y_max <= 0.95): y_min={y_min}, y_max={y_max}")
-    validated_png = _validate_strict_8bit_srgb_png(in_path)
+    validated_png, gama_u32, saw_srgb = _validate_strict_8bit_srgb_png(in_path)
     img = Image.open(io.BytesIO(validated_png))
     src_px = img.load()
     if img.mode != "RGB":
         raise ValueError(f"解码后图像模式非严格 8 位不透明 RGB ({img.mode}): {in_path}")
     w, h = img.size
+    in_lut = (
+        [(i / 255.0) ** (100000.0 / gama_u32) for i in range(256)]
+        if (gama_u32 is not None and not saw_srgb)
+        else _LUT_LIN
+    )
 
-    # 1. 先逐像素解码至线性光空间求浮点 Rec.709 亮度场，再做两次可分离前缀和滑动均值滤波（纯浮点近似高斯低频包络，严禁在非线性 sRGB 上先模糊再解码）
+    # 1. 先按输入贴图声明传递函数逐像素解码至线性光空间求浮点 Rec.709 亮度场，再做两次可分离前缀和滑动均值滤波（严禁在非线性编码空间上先模糊再解码）
     lf_y = [[0.0] * w for _ in range(h)]
     y_sum = 0.0
     for py in range(h):
         row = lf_y[py]
         for px in range(w):
             sr, sg, sb = src_px[px, py]
-            yv = 0.2126 * _LUT_LIN[sr] + 0.7152 * _LUT_LIN[sg] + 0.0722 * _LUT_LIN[sb]
+            yv = 0.2126 * in_lut[sr] + 0.7152 * in_lut[sg] + 0.0722 * in_lut[sb]
             row[px] = yv
             y_sum += yv
     mean_y = max(1e-4, y_sum / max(1, w * h))
@@ -915,7 +922,7 @@ def delight_albedo(in_path: str, out_path: str, y_min: float = 0.016, y_max: flo
     for py in range(h):
         for px in range(w):
             sr, sg, sb = src_px[px, py]
-            rl, gl, bl = _LUT_LIN[sr], _LUT_LIN[sg], _LUT_LIN[sb]
+            rl, gl, bl = in_lut[sr], in_lut[sg], in_lut[sb]
             local_env = max(0.008, lf_y[py][px])
             gain = max(0.55, min(1.85, (mean_y / local_env) ** 0.65))
             rl, gl, bl = rl * gain, gl * gain, bl * gain
