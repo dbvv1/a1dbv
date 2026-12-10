@@ -795,14 +795,25 @@ EU_27_CODES = {
 HUNYUAN3D_21_EXCLUDED_REGIONS = EU_27_CODES | {"EL", "EU", "EEA", "UK", "GB", "KR"}
 
 
+def _to_finite_float(val: Any) -> float | None:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    try:
+        fval = float(val)
+    except OverflowError:
+        return None
+    return fval if math.isfinite(fval) else None
+
+
 def _num(obj: dict[str, Any], key: str, default: float | None, errors: list[str], path: str) -> float | None:
     if key not in obj or obj[key] is None:
         return default
     val = obj[key]
-    if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+    fval = _to_finite_float(val)
+    if fval is None:
         errors.append(f"SCHEMA_ERROR[{path}.{key}]: expected finite number, got {type(val).__name__}")
         return None
-    return float(val)
+    return fval
 
 
 def _int_val(obj: dict[str, Any], key: str, default: int, errors: list[str], path: str) -> int | None:
@@ -848,10 +859,11 @@ def _vec3(obj: dict[str, Any], key: str, errors: list[str], path: str) -> list[f
         return None
     vec: list[float] = []
     for idx, v in enumerate(raw):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
+        fv = _to_finite_float(v)
+        if fv is None:
             errors.append(f"SCHEMA_ERROR[{path}.{key}[{idx}]]: expected finite number")
             return None
-        vec.append(float(v))
+        vec.append(fv)
     return vec
 
 
@@ -881,7 +893,7 @@ def audit_manifest(data: Any, rubric_text: str | None = None) -> list[str]:
     commercial = _bool_val(rel, "commercial", True, errors, "release")
     attr_bundled = _bool_val(rel, "attributionBundled", True, errors, "release")
     raw_regions = rel.get("targetRegions", ["GLOBAL"])
-    if not isinstance(raw_regions, list) or not all(isinstance(r, str) and r.strip() for r in raw_regions):
+    if not isinstance(raw_regions, list) or not raw_regions or not all(isinstance(r, str) and r.strip() for r in raw_regions):
         errors.append("SCHEMA_ERROR[release.targetRegions]: expected non-empty strings list")
         regions: set[str] = {"GLOBAL"}
     else:
@@ -1183,17 +1195,26 @@ def run_selftest() -> int:
         "ELEVEN_MUSIC_INDIE_CAP[bgm_el]",
     ):
         _expect(any(code in e for e in lic_errs), f"Licensing trap must detect {code}, got {lic_errs}")
+    _expect(len(EU_27_CODES) == 27, f"EU_27_CODES must have 27 members, got {len(EU_27_CODES)}")
+    for rc in ("IT", "NL", "EL", "EU", "EEA", "UK", "GB", "KR"):
+        reg_probe = json.loads(json.dumps(good_manifest))
+        reg_probe["release"]["targetRegions"] = [rc]
+        reg_probe["assets"]["meshes"] = [{"id": "prop_eu", "role": "hero_landmark", "geometrySource": "glb", "provider": "hunyuan3d-2.1", "license": "CUSTOM"}]
+        _expect(any("LICENSE_TERRITORY_FORBIDDEN[prop_eu]" in e for e in audit_manifest(reg_probe, good_rubric)), f"Region {rc} must block Hunyuan3D-2.1")
 
     # Trap suite 4: Missing / corrupted / malformed field-type regressions (all exit 2 cleanly without uncaught traceback)
     _expect(any("SCHEMA_ERROR" in e for e in audit_manifest([])), "non-dict root must fail schema check")
     _expect(any("SCHEMA_ERROR" in e for e in audit_manifest({"release": {}})), "missing sections must fail schema check")
     type_bad = json.loads(json.dumps(good_manifest))
     type_bad["release"]["bundleSizeMiB"] = "not-a-number"
+    type_bad["release"]["targetRegions"] = []
+    type_bad["release"]["annualOrgRevenueUsd"] = 10**400
     type_bad["rendering"]["visibleNativeSelects"] = True
     type_bad["rendering"]["cameras"] = ["not-a-dict"]
     type_bad["rendering"]["skySunDir"] = ["bad", 0.0, 1.0]
+    type_bad["rendering"]["directionalLightDir"] = [10**400, 0.0, 1.0]
     type_errs = audit_manifest(type_bad, good_rubric)
-    _expect(sum("SCHEMA_ERROR" in e for e in type_errs) >= 4, f"malformed field types must yield >=4 SCHEMA_ERRORs: {type_errs}")
+    _expect(sum("SCHEMA_ERROR" in e for e in type_errs) >= 7, f"malformed field types must yield >=7 SCHEMA_ERRORs: {type_errs}")
 
     with tempfile.TemporaryDirectory() as tmp:
         bad_json = Path(tmp) / "broken.json"
