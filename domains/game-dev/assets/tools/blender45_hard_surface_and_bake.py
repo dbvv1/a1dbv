@@ -720,13 +720,93 @@ def build_arch_buttress(
     bake_res: int,
     *,
     cc0_pbr_dir: Path | None = None,
+    cc0_models_dir: Path | None = None,
 ) -> bpy.types.Object:
-    """Monumental weathered concrete vaulted arch with 13 radial voussoirs + clean bolted forged-steel pier collars."""
+    """Photogrammetry CC0 weathered stone citadel gatehouse archway + Blender 4.5 sculpted wrought-iron sconce brackets."""
     conc_diff, conc_rough, conc_nor = _resolve_cc0_pbr(cc0_pbr_dir, "concrete_layers_02")
     mp_diff, mp_rough, mp_nor = _resolve_cc0_pbr(cc0_pbr_dir, "metal_plate")
 
     root = bpy.data.objects.new("Architectural_Arch_Root", None)
     bpy.context.scene.collection.objects.link(root)
+
+    fort_gltf = cc0_models_dir / "modular_fort_01" / "modular_fort_01_2k.gltf" if cc0_models_dir is not None else None
+    if fort_gltf is not None and fort_gltf.is_file():
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=str(fort_gltf))
+        imported = [o for o in bpy.data.objects if o not in before]
+        gate_obj = next((o for o in imported if o.type == "MESH" and o.name == "modular_fort_01_wall_thin_gate_01"), None)
+        for o in imported:
+            if o is not gate_obj:
+                bpy.data.objects.remove(o, do_unlink=True)
+        if gate_obj is not None:
+            gate_obj.parent = None
+            gate_obj.location = (0.0, 0.0, 0.0)
+            gate_obj.rotation_euler = (0.0, 0.0, 0.0)
+            gate_obj.scale = (1.0, 1.0, 1.0)
+            bpy.context.view_layer.update()
+            verts = gate_obj.data.vertices
+            if verts:
+                xs = [v.co.x for v in verts]
+                ys = [v.co.y for v in verts]
+                zs = [v.co.z for v in verts]
+                cx = 0.5 * (min(xs) + max(xs))
+                cy = 0.5 * (min(ys) + max(ys))
+                min_z = min(zs)
+                span_z = max(zs) - min_z
+                sc = 3.75 / max(span_z, 1e-4)
+                # Rotate 90 deg around Z so the gate opening faces -Y (toward camera) while preserving artist normals
+                rot_m = Matrix.Rotation(math.pi * 0.5, 4, "Z")
+                for v in verts:
+                    p = Vector((v.co.x - cx, v.co.y - cy, v.co.z - min_z)) * sc
+                    v.co = rot_m @ p
+                gate_obj.data.update()
+            gate_obj.name = "Arch_Citadel_Stone_Gatehouse"
+            gate_obj.parent = root
+
+            # Sculpted dark wrought-iron flanking gothic wall lanterns & bolted brackets mounted cleanly to the stone piers
+            bm_s = bmesh.new()
+            for side in (-1.0, 1.0):
+                xc = side * 1.38
+                _extrude_2d_polygon(bm_s, [(-0.075, -0.02), (0.075, -0.02), (0.075, 0.02), (-0.075, 0.02)], thickness=0.46, plane="XY", center_offset=(xc, -0.66, 1.72))
+                _extrude_2d_polygon(bm_s, [(-0.032, -0.18), (0.032, -0.18), (0.032, 0.02), (-0.032, 0.02)], thickness=0.055, plane="XY", center_offset=(xc, -0.76, 1.88))
+                for bz in (1.56, 1.88):
+                    rb = bmesh.ops.create_cone(bm_s, cap_ends=True, cap_tris=False, segments=6, radius1=0.018, radius2=0.018, depth=0.024)
+                    bmesh.ops.transform(bm_s, matrix=Matrix.Translation((xc, -0.688, bz)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"), verts=rb["verts"])
+                # Hexagonal wrought-iron gothic lantern cage + stepped finial cap hanging beneath each bracket
+                lx, ly, lz = xc, -0.84, 1.66
+                cap_res = bmesh.ops.create_cone(bm_s, cap_ends=True, cap_tris=False, segments=6, radius1=0.11, radius2=0.025, depth=0.12)
+                bmesh.ops.transform(bm_s, matrix=Matrix.Translation((lx, ly, lz + 0.16)), verts=cap_res["verts"])
+                bot_res = bmesh.ops.create_cone(bm_s, cap_ends=True, cap_tris=False, segments=6, radius1=0.035, radius2=0.095, depth=0.09)
+                bmesh.ops.transform(bm_s, matrix=Matrix.Translation((lx, ly, lz - 0.13)), verts=bot_res["verts"])
+                fin_res = bmesh.ops.create_uvsphere(bm_s, u_segments=12, v_segments=8, radius=0.026)
+                bmesh.ops.transform(bm_s, matrix=Matrix.Translation((lx, ly, lz + 0.23)), verts=fin_res["verts"])
+                for k_rib in range(6):
+                    ka = math.tau * k_rib / 6.0
+                    rx, ry = lx + math.cos(ka) * 0.088, ly + math.sin(ka) * 0.088
+                    rib_c = bmesh.ops.create_cone(bm_s, cap_ends=True, cap_tris=False, segments=6, radius1=0.010, radius2=0.010, depth=0.22)
+                    bmesh.ops.transform(bm_s, matrix=Matrix.Translation((rx, ry, lz + 0.01)), verts=rib_c["verts"])
+            iron_obj = new_mesh_obj("Arch_Wrought_Iron_Brackets", bm_s)
+            iron_obj.parent = root
+            apply_hard_surface_stack(iron_obj, bevel_width=0.0025, bevel_segments=2, angle_deg=28.0, subsurf_levels=1, sharp_angle_deg=42.0)
+            smart_uv_unwrap(iron_obj, island_margin=0.012)
+            bake_cycles_pbr_material(
+                iron_obj,
+                bake_dir,
+                "arch_buttress_steel",
+                resolution=bake_res,
+                albedo_master=None,
+                cc0_diffuse=None,
+                cc0_roughness=mp_rough,
+                cc0_normal=mp_nor,
+                base_tint=(0.055, 0.058, 0.064),
+                edge_tint=(0.24, 0.25, 0.28),
+                metallic_base=0.92,
+                roughness_base=0.38,
+                bump_strength=0.22,
+                ao_grime_strength=0.58,
+                tile_scale=3.0,
+            )
+            return root
 
     bm_c = bmesh.new()
     for side in (-1.0, 1.0):
@@ -769,16 +849,6 @@ def build_arch_buttress(
         ]
         _extrude_2d_polygon(bm_c, poly_xz, thickness=dep, plane="XZ", center_offset=(0.0, 0.0, 0.0))
 
-    for side in (-1.0, 1.0):
-        pts_sp = [
-            (side * 1.14, 2.76),
-            (side * 1.80, 1.70),
-            (side * 1.80, 3.12),
-            (side * 0.44, 3.12),
-        ]
-        if side < 0:
-            pts_sp.reverse()
-        _extrude_2d_polygon(bm_c, pts_sp, thickness=0.56, plane="XZ", center_offset=(0.0, 0.0, 0.0))
     _extrude_2d_polygon(bm_c, [(-1.92, -0.38), (1.92, -0.38), (1.92, 0.38), (-1.92, 0.38)], thickness=0.14, plane="XY", center_offset=(0.0, 0.0, 3.20))
     _extrude_2d_polygon(bm_c, [(-2.02, -0.44), (2.02, -0.44), (2.02, 0.44), (-2.02, 0.44)], thickness=0.10, plane="XY", center_offset=(0.0, 0.0, 3.325))
 
@@ -873,7 +943,7 @@ def build_gt_wheel_caliper(
     wheel_z = 0.332
     rim_outer_r = 0.250
     spoke_outer_r = 0.232
-    rotor_outer_r = 0.194
+    rotor_outer_r = 0.170
     tire_half_w = 0.142
 
     root = bpy.data.objects.new("GT3_Forged_Wheel_Assembly", None)
@@ -948,16 +1018,16 @@ def build_gt_wheel_caliper(
     ]
     _spin_profile_around_axis(bm_rim, rim_barrel_prof, axis="Y", steps=80, closed_profile=True)
 
-    # Deep concave center-lock bowl (sunken +58mm inward from outer lip for authentic GT3 forged concavity!)
+    # Deep concave center-lock bowl (sunken +70mm inward from outer lip for authentic GT3 forged concavity!)
     hub_prof = [
-        (-tire_half_w + 0.052, 0.0001),
-        (-tire_half_w + 0.052, 0.024),
-        (-tire_half_w + 0.038, 0.030),
-        (-tire_half_w + 0.038, 0.046),
-        (-tire_half_w + 0.058, 0.056),
-        (-tire_half_w + 0.058, 0.074),
-        (-0.010, 0.078),
-        (-0.010, 0.0001),
+        (-tire_half_w + 0.066, 0.0001),
+        (-tire_half_w + 0.066, 0.026),
+        (-tire_half_w + 0.048, 0.032),
+        (-tire_half_w + 0.048, 0.048),
+        (-tire_half_w + 0.070, 0.058),
+        (-tire_half_w + 0.070, 0.078),
+        (-0.006, 0.082),
+        (-0.006, 0.0001),
     ]
     _spin_profile_around_axis(bm_rim, hub_prof, axis="Y", steps=56, closed_profile=True)
 
@@ -965,12 +1035,12 @@ def build_gt_wheel_caliper(
         base_a = math.tau * pair_i / 5.0 + math.radians(18.0)
         for sgn in (-1.0, 1.0):
             rings = []
-            # 4 radial stations sweeping in a true 3D concave S-curve from deep center bowl out to outer lip
+            # 4 radial stations sweeping in a deep 3D forged concave S-curve with thick sculpted chamfered beams
             for st_idx, (r_val, y_val, w_half, d_half, a_off) in enumerate((
-                (0.064, -tire_half_w + 0.056, 0.015, 0.013, sgn * math.radians(5.5)),
-                (0.118, -tire_half_w + 0.044, 0.011, 0.011, sgn * math.radians(10.5)),
-                (0.176, -tire_half_w + 0.028, 0.010, 0.010, sgn * math.radians(15.0)),
-                (spoke_outer_r + 0.003, -tire_half_w + 0.018, 0.013, 0.009, sgn * math.radians(18.2)),
+                (0.066, -tire_half_w + 0.068, 0.024, 0.022, sgn * math.radians(5.5)),
+                (0.118, -tire_half_w + 0.050, 0.020, 0.020, sgn * math.radians(11.0)),
+                (0.176, -tire_half_w + 0.028, 0.018, 0.018, sgn * math.radians(15.5)),
+                (spoke_outer_r + 0.004, -tire_half_w + 0.016, 0.022, 0.016, sgn * math.radians(19.0)),
             )):
                 ang = base_a + a_off
                 ca, sa = math.cos(ang), math.sin(ang)
@@ -979,8 +1049,8 @@ def build_gt_wheel_caliper(
                 ctr = rad_dir * r_val + Vector((0.0, y_val, 0.0))
                 # 6-vertex crowned diamond/hexagonal CNC cross-section so normals curve dynamically across light!
                 rv = [
-                    bm_rim.verts.new(ctr - tan_dir * (w_half * 0.42) - Vector((0.0, d_half * 1.18, 0.0))),
-                    bm_rim.verts.new(ctr + tan_dir * (w_half * 0.42) - Vector((0.0, d_half * 1.18, 0.0))),
+                    bm_rim.verts.new(ctr - tan_dir * (w_half * 0.42) - Vector((0.0, d_half * 1.22, 0.0))),
+                    bm_rim.verts.new(ctr + tan_dir * (w_half * 0.42) - Vector((0.0, d_half * 1.22, 0.0))),
                     bm_rim.verts.new(ctr + tan_dir * w_half - Vector((0.0, d_half * 0.25, 0.0))),
                     bm_rim.verts.new(ctr + tan_dir * (w_half * 0.72) + Vector((0.0, d_half, 0.0))),
                     bm_rim.verts.new(ctr - tan_dir * (w_half * 0.72) + Vector((0.0, d_half, 0.0))),
@@ -995,21 +1065,21 @@ def build_gt_wheel_caliper(
     bmesh.ops.translate(bm_rim, verts=bm_rim.verts, vec=(0.0, 0.0, wheel_z))
     rim_obj = new_mesh_obj("GT3_Forged_TwinSpoke_Rim", bm_rim)
     rim_obj.parent = root
-    apply_hard_surface_stack(rim_obj, bevel_width=0.0016, bevel_segments=3, angle_deg=26.0, subsurf_levels=1, sharp_angle_deg=42.0)
+    apply_hard_surface_stack(rim_obj, bevel_width=0.0022, bevel_segments=3, angle_deg=26.0, subsurf_levels=1, sharp_angle_deg=42.0)
     smart_uv_unwrap(rim_obj, island_margin=0.010)
 
-    # 3. 40-Hole Cross-Drilled Brushed Steel Brake Rotor
+    # 3. 60-Hole Deeply-Recessed Ventilated Cross-Drilled Brushed Steel Brake Rotor (clear barrel gap)
     bm_rot = bmesh.new()
-    y_rot_front = -tire_half_w + 0.052
+    y_rot_front = -tire_half_w + 0.076
     rotor_prof = [
         (y_rot_front - 0.004, 0.052),
         (y_rot_front - 0.004, 0.076),
         (y_rot_front, 0.080),
         (y_rot_front, rotor_outer_r),
-        (y_rot_front + 0.016, rotor_outer_r),
-        (y_rot_front + 0.016, 0.074),
-        (y_rot_front + 0.008, 0.070),
-        (y_rot_front + 0.008, 0.052),
+        (y_rot_front + 0.020, rotor_outer_r),
+        (y_rot_front + 0.020, 0.074),
+        (y_rot_front + 0.010, 0.070),
+        (y_rot_front + 0.010, 0.052),
     ]
     _spin_profile_around_axis(bm_rot, rotor_prof, axis="Y", steps=72, closed_profile=True)
     bmesh.ops.translate(bm_rot, verts=bm_rot.verts, vec=(0.0, 0.0, wheel_z))
@@ -1017,15 +1087,15 @@ def build_gt_wheel_caliper(
     rotor_obj.parent = root
 
     bm_holes = bmesh.new()
-    for sweep_i in range(10):
-        a_base = math.tau * sweep_i / 10.0
-        for h_j in range(4):
-            r_h = 0.088 + h_j * ((rotor_outer_r - 0.098) / 3.0)
-            ang_h = a_base + h_j * 0.09
+    for sweep_i in range(12):
+        a_base = math.tau * sweep_i / 12.0
+        for h_j in range(5):
+            r_h = 0.086 + h_j * ((rotor_outer_r - 0.096) / 4.0)
+            ang_h = a_base + h_j * 0.08
             hx = math.cos(ang_h) * r_h
             hz = wheel_z + math.sin(ang_h) * r_h
-            res_h = bmesh.ops.create_cone(bm_holes, cap_ends=True, cap_tris=False, segments=14, radius1=0.0034, radius2=0.0034, depth=0.050)
-            bmesh.ops.transform(bm_holes, matrix=Matrix.Translation((hx, y_rot_front + 0.008, hz)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"), verts=res_h["verts"])
+            res_h = bmesh.ops.create_cone(bm_holes, cap_ends=True, cap_tris=False, segments=12, radius1=0.0038, radius2=0.0038, depth=0.055)
+            bmesh.ops.transform(bm_holes, matrix=Matrix.Translation((hx, y_rot_front + 0.010, hz)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"), verts=res_h["verts"])
     hole_obj = new_mesh_obj("_Rotor_Drill_Cutter", bm_holes)
     bm_mod = rotor_obj.modifiers.new(name="CrossDrill", type="BOOLEAN")
     bm_mod.operation = "DIFFERENCE"
@@ -1038,28 +1108,28 @@ def build_gt_wheel_caliper(
     ensure_bmesh_smooth_and_weighted_normals(rotor_obj, sharp_angle_deg=42.0)
     smart_uv_unwrap(rotor_obj, island_margin=0.012)
 
-    # 4. Single-Manifold Stepped Crimson Clearcoat 6-Piston Brembo Caliper + Dark Inner Dust-Shield & Lug Bolts
+    # 4. Sculpted Deep-Crimson Clearcoat 6-Piston Brembo Monobloc Caliper + Dark Inner Dust-Shield & Lug Bolts
     bm_cal = bmesh.new()
     cal_poly_xz = []
-    r_cal_in = rotor_outer_r - 0.042
-    r_cal_out = rotor_outer_r + 0.012
+    r_cal_in = rotor_outer_r - 0.036
+    r_cal_out = rotor_outer_r + 0.022
     for i_c in range(13):
-        ang = math.radians(144.0 + 72.0 * (i_c / 12.0))
-        r_step = r_cal_out - (0.005 if i_c in (0, 1, 5, 6, 7, 11, 12) else 0.0)
+        ang = math.radians(140.0 + 80.0 * (i_c / 12.0))
+        r_step = r_cal_out - (0.006 if i_c in (0, 1, 5, 6, 7, 11, 12) else 0.0)
         cal_poly_xz.append((math.cos(ang) * r_step, wheel_z + math.sin(ang) * r_step))
     for i_c in range(12, -1, -1):
-        ang = math.radians(148.0 + 64.0 * (i_c / 12.0))
+        ang = math.radians(144.0 + 72.0 * (i_c / 12.0))
         cal_poly_xz.append((math.cos(ang) * r_cal_in, wheel_z + math.sin(ang) * r_cal_in))
-    _extrude_2d_polygon(bm_cal, cal_poly_xz, thickness=0.046, plane="XZ", center_offset=(0.0, y_rot_front + 0.004, 0.0))
+    _extrude_2d_polygon(bm_cal, cal_poly_xz, thickness=0.062, plane="XZ", center_offset=(0.0, y_rot_front + 0.008, 0.0))
     # Outer raised Brembo 3-piston rib manifold ridge on -Y face
     rib_poly_xz = []
     for i_c in range(11):
-        ang = math.radians(152.0 + 56.0 * (i_c / 10.0))
-        rib_poly_xz.append((math.cos(ang) * (rotor_outer_r - 0.006), wheel_z + math.sin(ang) * (rotor_outer_r - 0.006)))
+        ang = math.radians(148.0 + 64.0 * (i_c / 10.0))
+        rib_poly_xz.append((math.cos(ang) * (rotor_outer_r + 0.004), wheel_z + math.sin(ang) * (rotor_outer_r + 0.004)))
     for i_c in range(10, -1, -1):
-        ang = math.radians(154.0 + 52.0 * (i_c / 10.0))
-        rib_poly_xz.append((math.cos(ang) * (rotor_outer_r - 0.030), wheel_z + math.sin(ang) * (rotor_outer_r - 0.030)))
-    _extrude_2d_polygon(bm_cal, rib_poly_xz, thickness=0.012, plane="XZ", center_offset=(0.0, y_rot_front - 0.022, 0.0))
+        ang = math.radians(150.0 + 60.0 * (i_c / 10.0))
+        rib_poly_xz.append((math.cos(ang) * (rotor_outer_r - 0.024), wheel_z + math.sin(ang) * (rotor_outer_r - 0.024)))
+    _extrude_2d_polygon(bm_cal, rib_poly_xz, thickness=0.016, plane="XZ", center_offset=(0.0, y_rot_front - 0.024, 0.0))
 
     cal_obj = new_mesh_obj("GT3_Brembo_Clearcoat_Caliper", bm_cal)
     cal_obj.parent = root
@@ -1115,12 +1185,12 @@ def build_gt_wheel_caliper(
         cc0_diffuse=None,
         cc0_roughness=mp_rough,
         cc0_normal=mp_nor,
-        base_tint=(0.74, 0.78, 0.83),
-        edge_tint=(0.95, 0.97, 1.00),
+        base_tint=(0.56, 0.59, 0.64),
+        edge_tint=(0.90, 0.93, 0.98),
         metallic_base=1.0,
-        roughness_base=0.14,
-        coat_weight=0.20,
-        bump_strength=0.04,
+        roughness_base=0.16,
+        coat_weight=0.0,
+        bump_strength=0.05,
         ao_grime_strength=0.72,
         tile_scale=3.5,
     )
@@ -1132,13 +1202,13 @@ def build_gt_wheel_caliper(
         cc0_diffuse=None,
         cc0_roughness=mp_rough,
         cc0_normal=mp_nor,
-        base_tint=(0.24, 0.26, 0.29),
-        edge_tint=(0.54, 0.57, 0.62),
+        base_tint=(0.28, 0.30, 0.34),
+        edge_tint=(0.58, 0.61, 0.66),
         metallic_base=1.0,
-        roughness_base=0.28,
+        roughness_base=0.22,
         coat_weight=0.0,
         bump_strength=0.14,
-        ao_grime_strength=0.60,
+        ao_grime_strength=0.62,
         tile_scale=5.0,
     )
     bake_cycles_pbr_material(
@@ -1146,13 +1216,13 @@ def build_gt_wheel_caliper(
         bake_dir,
         "gt_wheel_clearcoat_caliper",
         resolution=bake_res,
-        base_tint=(0.66, 0.014, 0.016),
-        edge_tint=(0.92, 0.10, 0.08),
-        metallic_base=0.38,
-        roughness_base=0.09,
+        base_tint=(0.28, 0.005, 0.006),
+        edge_tint=(0.46, 0.016, 0.012),
+        metallic_base=0.05,
+        roughness_base=0.12,
         coat_weight=1.0,
         bump_strength=0.03,
-        ao_grime_strength=0.55,
+        ao_grime_strength=0.58,
         tile_scale=4.0,
     )
 
@@ -1187,7 +1257,13 @@ def main() -> int:
             cc0_models_dir=args.cc0_models_dir,
         )
     elif args.template == "arch_buttress":
-        obj = build_arch_buttress(args.bake_dir, args.albedo_master, args.bake_res, cc0_pbr_dir=args.cc0_pbr_dir)
+        obj = build_arch_buttress(
+            args.bake_dir,
+            args.albedo_master,
+            args.bake_res,
+            cc0_pbr_dir=args.cc0_pbr_dir,
+            cc0_models_dir=args.cc0_models_dir,
+        )
     else:
         obj = build_gt_wheel_caliper(
             args.bake_dir,

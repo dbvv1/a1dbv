@@ -412,9 +412,9 @@ def run_blender_suite(
     screenshot_dir.mkdir(parents=True, exist_ok=True)
 
     if auto_fetch_cc0:
-        for pbr_id in ("concrete_layers_02", "metal_plate"):
+        for pbr_id in ("concrete_layers_02", "metal_plate", "medieval_blocks_05"):
             fetch_polyhaven_asset(pbr_id, work_dir, kind="pbr", resolution="2k")
-        for mdl_id in ("bolt_action_rifle_7_62", "gothic_statue", "old_tyre"):
+        for mdl_id in ("bolt_action_rifle_7_62", "gothic_statue", "old_tyre", "modular_fort_01"):
             fetch_polyhaven_asset(mdl_id, models_dir, kind="model", resolution="2k")
 
     healed_master: Path | None = None
@@ -467,6 +467,8 @@ def run_blender_suite(
         ren_args.extend(["--ground-normal", str(ground_nor)])
     if ground_rough is not None and ground_rough.is_file():
         ren_args.extend(["--ground-rough", str(ground_rough)])
+    if models_dir.is_dir():
+        ren_args.extend(["--cc0-models-dir", str(models_dir)])
     _exec_blender(RIG_SHOWCASE_SCRIPT, ren_args, timeout_s=480)
 
     audits = {

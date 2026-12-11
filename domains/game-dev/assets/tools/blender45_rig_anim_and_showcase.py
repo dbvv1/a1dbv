@@ -46,30 +46,64 @@ def _build_gilded_astral_halo(
     mp_nor: Path | None,
     bake_res: int,
 ) -> bpy.types.Object:
-    """Builds a non-intersecting CNC-beveled Gilded Paladin Halo Ring behind the sovereign's crown (`y=+0.28, z=1.52`)."""
+    """Builds a faceted diamond-profile 24K Gilded Paladin Halo Ring (`coat_weight=0`) mounted behind the crown."""
     bm = bmesh.new()
-    # Spun chamfered octagonal-profile halo ring around Y axis, then translated to (0, +0.28, 1.52)
+    # Sharp faceted diamond/rhombus cross-section so upper/lower 45-deg bevels catch full HDRI light-dark contrast
     ring_prof = [
-        (-0.014, 0.255), (-0.018, 0.275), (-0.014, 0.305), (0.014, 0.305),
-        (0.018, 0.275), (0.014, 0.255),
+        (0.0, 0.236),
+        (-0.022, 0.268),
+        (0.0, 0.302),
+        (0.022, 0.268),
     ]
     _spin_profile_around_axis(bm, ring_prof, axis="Y", steps=64, closed_profile=True)
 
-    # 7 radial sun-spire finials around the upper 210-deg arc
+    # Inner recessed filigree ring + twin dorsal collar struts physically anchoring the halo behind the shoulders
+    inner_prof = [
+        (0.0, 0.205),
+        (-0.011, 0.218),
+        (0.0, 0.230),
+        (0.011, 0.218),
+    ]
+    _spin_profile_around_axis(bm, inner_prof, axis="Y", steps=48, closed_profile=True)
+    for sx in (-0.068, 0.068):
+        strut = bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.transform(
+            bm,
+            matrix=Matrix.Translation((sx, -0.025, -0.225))
+            @ Matrix.Rotation(math.radians(-14.0), 4, "X")
+            @ Matrix.Diagonal((0.022, 0.026, 0.17, 1.0)),
+            verts=strut["verts"],
+        )
+
+    # 7 faceted pyramidal sun-spire finials around the upper 210-deg arc (zero flat plate look)
     for k in range(7):
         ang = math.radians(-15.0 + 210.0 * (k / 6.0))
         ca, sa = math.cos(ang), math.sin(ang)
-        r_spire = 0.365 if k == 3 else (0.345 if k % 2 == 1 else 0.332)
-        pts_xz = [
-            (ca * 0.298 - sa * 0.016, sa * 0.298 + ca * 0.016),
-            (ca * 0.298 + sa * 0.016, sa * 0.298 - ca * 0.016),
-            (ca * r_spire, sa * r_spire),
-        ]
-        _extrude_2d_polygon(bm, pts_xz, thickness=0.020, plane="XZ")
+        r_base = 0.296
+        r_spire = 0.382 if k == 3 else (0.354 if k % 2 == 1 else 0.338)
+        w_half = 0.019 if k == 3 else 0.015
+        v_bl = bm.verts.new((ca * r_base - sa * w_half, 0.0, sa * r_base + ca * w_half))
+        v_br = bm.verts.new((ca * r_base + sa * w_half, 0.0, sa * r_base - ca * w_half))
+        v_bf = bm.verts.new((ca * r_base, -0.017, sa * r_base))
+        v_bb = bm.verts.new((ca * r_base, 0.017, sa * r_base))
+        v_tip = bm.verts.new((ca * r_spire, 0.0, sa * r_spire))
+        for tri in (
+            (v_bl, v_bf, v_tip),
+            (v_bf, v_br, v_tip),
+            (v_br, v_bb, v_tip),
+            (v_bb, v_bl, v_tip),
+            (v_bl, v_bb, v_br),
+            (v_bl, v_br, v_bf),
+        ):
+            try:
+                bm.faces.new(tri)
+            except ValueError:
+                pass
 
-    bmesh.ops.translate(bm, verts=bm.verts, vec=(0.0, 0.28, 1.52))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0.0, 0.16, 1.49))
     halo_obj = new_mesh_obj("Guardian_Gilded_Astral_Halo", bm)
-    apply_hard_surface_stack(halo_obj, bevel_width=0.0022, bevel_segments=3, angle_deg=26.0, subsurf_levels=0, sharp_angle_deg=40.0)
+    apply_hard_surface_stack(halo_obj, bevel_width=0.0018, bevel_segments=2, angle_deg=24.0, subsurf_levels=0, sharp_angle_deg=34.0)
     smart_uv_unwrap(halo_obj, island_margin=0.012)
 
     bake_cycles_pbr_material(
@@ -81,14 +115,14 @@ def _build_gilded_astral_halo(
         cc0_diffuse=None,
         cc0_roughness=mp_rough,
         cc0_normal=mp_nor,
-        base_tint=(0.94, 0.62, 0.12),
-        edge_tint=(1.00, 0.85, 0.40),
+        base_tint=(0.92, 0.64, 0.14),
+        edge_tint=(1.00, 0.86, 0.42),
         metallic_base=1.0,
-        roughness_base=0.14,
-        coat_weight=0.25,
-        bump_strength=0.08,
-        ao_grime_strength=0.52,
-        tile_scale=3.2,
+        roughness_base=0.16,
+        coat_weight=0.0,
+        bump_strength=0.12,
+        ao_grime_strength=0.64,
+        tile_scale=3.6,
     )
     return halo_obj
 
@@ -498,6 +532,68 @@ def _import_glb_into_parent(glb_path: Path, wrapper_name: str) -> bpy.types.Obje
     return wrap
 
 
+def _place_modular_fort_enclosure(cc0_models_dir: Path | None) -> int:
+    """Encloses the distant courtyard horizon with CC0 `modular_fort_01` stone citadel walls & keep tower."""
+    if cc0_models_dir is None:
+        return 0
+    fort_gltf = cc0_models_dir / "modular_fort_01" / "modular_fort_01_2k.gltf"
+    if not fort_gltf.is_file():
+        return 0
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(fort_gltf))
+    imported = [o for o in bpy.data.objects if o not in before]
+
+    by_name: dict[str, bpy.types.Object] = {}
+    for o in imported:
+        if o.type == "MESH":
+            by_name[o.name] = o
+
+    # Keep only the clean architectural walls & round keep tower; arrange in a seamless closed U-courtyard with zero horizon gaps
+    keep_specs: list[tuple[str, tuple[float, float, float], float, float]] = [
+        # (source_mesh_name, target_world_center_xy_base_z, rot_z_deg, uniform_scale)
+        ("modular_fort_01_wall_thin_straight_01", (-7.8, 12.2, 0.0), 86.0, 0.62),
+        ("modular_fort_01_wall_thin_straight_02", (0.0, 13.4, 0.0), 90.0, 0.64),
+        ("modular_fort_01_wall_thick_straight_01", (8.2, 12.0, 0.0), 94.0, 0.62),
+        ("modular_fort_01_wall_thick_straight_02", (-14.2, 7.6, 0.0), 34.0, 0.60),
+        ("modular_fort_01_wall_walkway_straight_01", (14.2, 7.4, 0.0), -34.0, 0.60),
+        ("modular_fort_01_tower_round", (10.4, 16.2, 0.0), 15.0, 0.58),
+    ]
+    used_names = {s[0] for s in keep_specs}
+    placed = 0
+    for src_nm, (tx, ty, tz), rz_deg, sc in keep_specs:
+        obj = by_name.get(src_nm)
+        if obj is None:
+            continue
+        obj.parent = None
+        obj.location = (0.0, 0.0, 0.0)
+        obj.rotation_euler = (0.0, 0.0, 0.0)
+        obj.scale = (1.0, 1.0, 1.0)
+        bpy.context.view_layer.update()
+        # Center local mesh XY around origin & seat base cleanly at Z=0 without altering artist normals
+        verts = obj.data.vertices
+        if verts:
+            xs = [v.co.x for v in verts]
+            ys = [v.co.y for v in verts]
+            zs = [v.co.z for v in verts]
+            cx = 0.5 * (min(xs) + max(xs))
+            cy = 0.5 * (min(ys) + max(ys))
+            min_z = min(zs)
+            for v in verts:
+                v.co.x -= cx
+                v.co.y -= cy
+                v.co.z -= min_z
+            obj.data.update()
+        obj.scale = (sc, sc, sc)
+        obj.rotation_euler = (0.0, 0.0, math.radians(rz_deg))
+        obj.location = (tx, ty, tz)
+        placed += 1
+
+    for o in imported:
+        if o.type != "MESH" or o.name not in used_names:
+            bpy.data.objects.remove(o, do_unlink=True)
+    return placed
+
+
 def render_16x9_showcase(
     carbine_glb: Path,
     guardian_glb: Path,
@@ -509,6 +605,7 @@ def render_16x9_showcase(
     ground_rough: Path | None,
     out_png: Path,
     *,
+    cc0_models_dir: Path | None = None,
     samples: int = 96,
 ) -> dict[str, object]:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -527,7 +624,7 @@ def render_16x9_showcase(
         scene.view_settings.look = "AgX - Medium High Contrast"
     except Exception:
         scene.view_settings.view_transform = "Filmic"
-    scene.view_settings.exposure = -0.10
+    scene.view_settings.exposure = -0.05
 
     # 1. 4K Poly Haven HDRI World IBL (balanced natural sky without overexposing metallic F0)
     world = bpy.data.worlds.new("AAA_4K_HDRI_World")
@@ -537,7 +634,7 @@ def render_16x9_showcase(
     wnt.nodes.clear()
     w_out = wnt.nodes.new("ShaderNodeOutputWorld")
     w_bg = wnt.nodes.new("ShaderNodeBackground")
-    w_bg.inputs["Strength"].default_value = 0.95
+    w_bg.inputs["Strength"].default_value = 0.92
     w_env = wnt.nodes.new("ShaderNodeTexEnvironment")
     w_env.image = bpy.data.images.load(str(hdri_path), check_existing=True)
     w_tc = wnt.nodes.new("ShaderNodeTexCoord")
@@ -548,23 +645,39 @@ def render_16x9_showcase(
     wnt.links.new(w_env.outputs["Color"], w_bg.inputs["Color"])
     wnt.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
 
-    # 2. Architectural courtyard terrace + 64-segment turned pedestals + machined steel display cradles
-    courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", ground_diff, ground_nor, ground_rough, uv_scale=8.0, tint=(0.50, 0.51, 0.53))
-    plinth_mat = _make_2k_ground_material("Plinth_Basalt_2K", ground_diff, ground_nor, ground_rough, uv_scale=2.0, tint=(0.40, 0.41, 0.44))
+    # 2. Architectural courtyard terrace + 2-tier stepped riser + 64-segment turned pedestals + machined steel cradles
+    pave_diff, pave_rough, pave_nor = _resolve_cc0_pbr(ground_diff.parent, "medieval_blocks_05")
+    if pave_diff is not None:
+        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", pave_diff, pave_nor, pave_rough, uv_scale=34.0, tint=(0.64, 0.62, 0.60))
+    else:
+        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", ground_diff, ground_nor, ground_rough, uv_scale=36.0, tint=(0.52, 0.53, 0.55))
+    plinth_mat = _make_2k_ground_material("Plinth_Basalt_2K", ground_diff, ground_nor, ground_rough, uv_scale=2.4, tint=(0.42, 0.43, 0.46))
     stand_mat = _make_dark_steel_stand_material()
 
-    bpy.ops.mesh.primitive_grid_add(x_subdivisions=28, y_subdivisions=28, size=30.0, location=(0.0, 1.5, 0.0))
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=48, size=90.0, location=(0.0, 12.0, 0.0))
     floor_obj = bpy.context.active_object
     floor_obj.name = "Courtyard_Terrace_Floor"
     floor_obj.data.materials.append(courtyard_mat)
 
+    # Two-tier architectural stepped stone riser under the vaulted archway (eliminates harsh abrupt step edge)
     bm_curb = bmesh.new()
-    res_c = bmesh.ops.create_cube(bm_curb, size=1.0)
-    bmesh.ops.transform(bm_curb, matrix=Matrix.Translation((0.0, 2.35, 0.14)) @ Matrix.Diagonal((13.0, 0.70, 0.28, 1.0)), verts=res_c["verts"])
-    curb_obj = new_mesh_obj("Courtyard_Parapet_Curb", bm_curb)
-    apply_hard_surface_stack(curb_obj, bevel_width=0.018, bevel_segments=3, subsurf_levels=0)
+    for (cy, cz, sx, sy, sz) in (
+        (2.15, 0.07, 11.6, 1.35, 0.14),
+        (2.38, 0.19, 10.6, 0.92, 0.12),
+    ):
+        res_c = bmesh.ops.create_cube(bm_curb, size=1.0)
+        bmesh.ops.transform(
+            bm_curb,
+            matrix=Matrix.Translation((0.0, cy, cz)) @ Matrix.Diagonal((sx, sy, sz, 1.0)),
+            verts=res_c["verts"],
+        )
+    curb_obj = new_mesh_obj("Courtyard_Stepped_Terrace_Plinth", bm_curb)
+    apply_hard_surface_stack(curb_obj, bevel_width=0.020, bevel_segments=3, subsurf_levels=0)
     smart_uv_unwrap(curb_obj)
     curb_obj.data.materials.append(plinth_mat)
+
+    # Distant stone citadel courtyard enclosure (replaces barren infinite flat horizon)
+    fort_pieces = _place_modular_fort_enclosure(cc0_models_dir)
 
     _build_turned_stone_pedestal("Pedestal_Left", (-1.62, -0.10, 0.0), 0.56, 0.68, plinth_mat)
     # Elliptical center dais supporting the sovereign guardian's full trailing stone robe train
@@ -578,8 +691,8 @@ def render_16x9_showcase(
 
     # 3. Round-trip import of all 4 exported GLB assets
     w_arch = _import_glb_into_parent(arch_glb, "Showcase_Vaulted_Arch_Buttress")
-    w_arch.location = (0.0, 2.25, 0.0)
-    w_arch.scale = (0.90, 0.90, 0.90)
+    w_arch.location = (0.0, 2.38, 0.24)
+    w_arch.scale = (0.82, 0.82, 0.82)
 
     w_gun = _import_glb_into_parent(carbine_glb, "Showcase_Carbine")
     w_gun.location = (-1.62, -0.10, 0.735)
@@ -603,44 +716,44 @@ def render_16x9_showcase(
 
     # 4. High-contrast golden-hour physical 3-point lighting (raking key sun + cool rim, no frontal softbox washout!)
     sun_d = bpy.data.lights.new("Golden_Key_Sun", type="SUN")
-    sun_d.energy = 4.8
-    sun_d.color = (1.0, 0.88, 0.72)
-    sun_d.angle = math.radians(1.2)
+    sun_d.energy = 5.0
+    sun_d.color = (1.0, 0.87, 0.69)
+    sun_d.angle = math.radians(1.1)
     sun_o = bpy.data.objects.new("Golden_Key_Sun", sun_d)
-    sun_o.rotation_euler = (math.radians(48.0), math.radians(22.0), math.radians(-44.0))
+    sun_o.rotation_euler = (math.radians(46.0), math.radians(22.0), math.radians(-44.0))
     scene.collection.objects.link(sun_o)
 
     rim_d = bpy.data.lights.new("Sky_Rim_Light", type="AREA")
-    rim_d.energy = 240.0
-    rim_d.color = (0.60, 0.82, 1.0)
+    rim_d.energy = 260.0
+    rim_d.color = (0.62, 0.84, 1.0)
     rim_d.size = 3.2
     rim_o = bpy.data.objects.new("Sky_Rim_Light", rim_d)
-    rim_o.location = (-2.9, 2.6, 2.9)
+    rim_o.location = (-2.9, 2.6, 3.0)
     rim_o.rotation_euler = (math.radians(-125.0), 0.0, math.radians(-140.0))
     scene.collection.objects.link(rim_o)
 
     fill_d = bpy.data.lights.new("Warm_Front_Fill", type="AREA")
-    fill_d.energy = 45.0
+    fill_d.energy = 55.0
     fill_d.color = (1.0, 0.92, 0.82)
     fill_d.size = 2.4
     fill_o = bpy.data.objects.new("Warm_Front_Fill", fill_d)
-    fill_o.location = (-2.6, -3.4, 0.95)
+    fill_o.location = (-2.6, -3.6, 0.95)
     fill_o.rotation_euler = (math.radians(78.0), 0.0, math.radians(-32.0))
     scene.collection.objects.link(fill_o)
 
-    # 5. 33mm 16:9 Cinema Camera with generous sky headroom above the vaulted archway cornice
+    # 5. 50mm f/1.4 16:9 Cinema Camera with authentic shallow DOF background bokeh & unclipped gatehouse headroom
     cam_target = bpy.data.objects.new("Camera_Focus_Target", None)
-    cam_target.location = (0.0, 0.20, 1.38)
+    cam_target.location = (0.0, 0.05, 1.48)
     scene.collection.objects.link(cam_target)
 
     cam_d = bpy.data.cameras.new("Showcase_Camera_16x9")
-    cam_d.lens = 33.0
+    cam_d.lens = 50.0
     cam_d.sensor_width = 36.0
     cam_d.dof.use_dof = True
     cam_d.dof.focus_object = cam_target
-    cam_d.dof.aperture_fstop = 8.0
+    cam_d.dof.aperture_fstop = 1.4
     cam_o = bpy.data.objects.new("Showcase_Camera_16x9", cam_d)
-    cam_o.location = (0.0, -5.25, 1.48)
+    cam_o.location = (0.0, -8.85, 1.54)
     trk_c = cam_o.constraints.new(type="TRACK_TO")
     trk_c.target = cam_target
     trk_c.track_axis = "TRACK_NEGATIVE_Z"
@@ -657,6 +770,7 @@ def render_16x9_showcase(
         "device": dev,
         "resolution": [scene.render.resolution_x, scene.render.resolution_y],
         "sceneTriangles": total_tris,
+        "fortEnclosurePieces": fort_pieces,
         "outPng": out_png.name,
         "pngBytes": out_png.stat().st_size,
     }
@@ -685,6 +799,7 @@ def main() -> int:
     p_ren.add_argument("--ground-diffuse", type=Path, required=True)
     p_ren.add_argument("--ground-normal", type=Path, default=None)
     p_ren.add_argument("--ground-rough", type=Path, default=None)
+    p_ren.add_argument("--cc0-models-dir", type=Path, default=None)
     p_ren.add_argument("--out-png", type=Path, required=True)
     p_ren.add_argument("--samples", type=int, default=96)
 
@@ -712,6 +827,7 @@ def main() -> int:
             args.ground_normal,
             args.ground_rough,
             args.out_png,
+            cc0_models_dir=args.cc0_models_dir,
             samples=args.samples,
         )
         print("BLENDER45_SHOWCASE_RENDER_OK:" + json.dumps(res))
