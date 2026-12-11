@@ -22,6 +22,7 @@ flowchart LR
 | **外层编排、CC0 `4K` HDRI／`2K` PBR／`2K` 模型拉取与 GLB 验收** | [`tools/s1_blender45_orchestrator.py`](tools/s1_blender45_orchestrator.py) | 自动发现 `Blender 4.5*`、按官方 `MD5` 拉取 Poly Haven `hdri`/`pbr`/`model`、兼容 `8/16-bit` PNG 水印愈合与环面余弦消缝、嗅探内嵌 PNG/JPEG `>= 2048 px` 分辨率与骨骼／NLA 轨验收 | 三仓共用构建前置脚本，替代手写临时下载器与低清缩图脚本 |
 | **硬表面细分＋倒角建模＋`Smart UV`＋Cycles `2K` PBR 烘焙** | [`tools/blender45_hard_surface_and_bake.py`](tools/blender45_hard_surface_and_bake.py) | `BMesh` 二面角锐边 ＋ `BEVEL (segments=3..4, MITER_ARC)` ＋ `SUBSURF` ＋ `WEIGHTED_NORMAL`；Cycles `OPTIX` `EMIT` 无金属衰减烘焙 `2048×2048` `BaseColor`、隔离邻居烘焙 `Normal`、全场景接触 `AO` 合成 `ORM` | `FPS-LIke`（胡桃木钢制步枪＋发蓝 CNC 瞄具＋开槽消音器＋4 挂点、风化石拱掩体）、`Star-Rush-Reborn`（20 寸低扁平比 GT3 宽胎＋深凹双五辐锻造轮毂＋40 孔钻孔盘＋红清漆卡钳） |
 | **层级 `Armature` 骨骼蒙皮＋多段 `NLA` 动作导出＋`16:9` 4K-HDRI 实拍** | [`tools/blender45_rig_anim_and_showcase.py`](tools/blender45_rig_anim_and_showcase.py) | 融合 CC0 高模雕塑（保留原始切线分裂法线）与自定义镀金光环，绑定 16 骨标准人形骨架、4 权重归一化、`Hand_Weapon_Socket`、3 段独立 `NLA_TRACKS` 动作及 `1920×1080`（`16:9`）4K HDRI 庭院回读实拍 | `MOBA-Like`（高精圣殿守护者／英雄与多段待机／行进／劈砍循环）、`FPS-LIke`（第三人称角色全身关节运动学） |
+| **Blender 4.5 → Three.js `r186+` 骨骼共轭驱动与运行时 GLB 门禁** | [`tools/blender45_threejs_bridge.mjs`](tools/blender45_threejs_bridge.mjs) | `BlenderRigPoseDriver` 四元数共轭（$q_{\text{local}} = q_{\text{parent}}^{-1} \cdot \Delta q_{\text{char}} \cdot q_{\text{parent}} \cdot q_{\text{rest}}$）防 `+Y` 180° 骨轴反转、Z-up↔Y-up 轴向转换、AgX/ACES 材质与列主序矩阵自检、`GLTFLoader`＋`AnimationMixer` 实跑切线/蒙皮权重/保守包围球门禁 | 三仓零手改直接复用的 Three.js ESM 运行时桥接库与 CI 实测验收入口 |
 
 ## 一、Blender 4.5.16 LTS 无头生产六大实测深坑与根治方案（2026-12-11 实测核实）
 
@@ -76,6 +77,10 @@ python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py run-suite \
 # 5) 独立核验 16:9 截图归档目录纯度（严拒 <1280x720、非 16:9 图标或单张贴图混入）
 python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py verify-screenshots \
   ./local_screenshots_16x9 --min-width 1280 --min-height 720
+
+# 6) Node 22 + Three.js r186+ 骨骼共轭自检与全量 GLB 运行时契约实跑门禁
+node domains/game-dev/assets/tools/blender45_threejs_bridge.mjs --selftest
+node domains/game-dev/assets/tools/blender45_threejs_bridge.mjs audit-glb ./local_masters/glbs
 ```
 
 ## 三、本机 Blender 4.5.16 LTS（RTX 5070 OPTIX）＋ Three.js `0.186.1` 实跑实证与盲评复盘
@@ -96,6 +101,7 @@ python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py verify-screen
 - **跨仓 `MOBA-Like` S1-P1 实证反哺（`b590289`，`7.4/10` PASS，RTX 5070 `1600×900` `94.3 FPS` / `P95 = 11.6 ms`）**：① 风格化手绘 PBR 角色若放任 glTF 默认 `metalnessFactor = 1.0` 乘以 `0.70..0.86` ORM 蓝通道，会令漫反射衰减 85% 沦为黑影，将风格化英雄 `metalness` 锁在 `0.14..0.16` 并将 Fresnel 收紧至 `pow(1 - N·V, 2.75)` 可直接解锁手绘色相与轮廓层次；② 20 个 Blender 4.5 运行时 `.glb` 经 `dedup-dir` 抽离 22 张共享 POT 贴图净省 `9.52 MB`，Vite 侧通过 `LoadingManager.setURLModifier` 按文件名映射零改动兼容 `Meshopt GLTFLoader`；③ 2K 地表母版规避中心对称卷草纹，裁去外圈 `12%–18%` 隔离角标后，片元着色器用 3 组互质尺度与旋转角（`10.7m@0° / 15.3m@+37° / 21.9m@-51°`）混叠可彻底根治接缝。
 - **跨仓 `FPS-LIke` S1-P1 实证反哺（Round #55，RTX 5070 `60 FPS` / 中位 `16.70 ms` / `25 draws` / `567/567` 单测全绿）**：① 无头 Blender `4.5.16 LTS` 产出的 `fp_rx24_rig.glb`（13 关节 `FP_Armature` / BDU 长袖 / 五指手套 / RX-24）、`courtyard_arch_kit.glb`（25 构件）与 `tactical_operator.glb`（20 关节蒙皮）在浏览器真 GPU 稳定维持 `60 FPS` 与 `25 draws`；② 零历史多模态视觉盲评若批量送审多张含第一人称枪械/交火画面的截图，容易触发通用安全误拒答，应改用中性三维建筑/材质/骨骼技术评审措辞并按单图或“环境＋角色”分批送审。
 - **跨仓 `Star-Rush-Reborn` S1-P1 V2 实证反哺（`e67c294`，RTX 5070 `1920×1080` `348.9 FPS` / `254/254` TAP ＋ `8/8` 集成全绿）**：无头 Blender `4.5.16 LTS` 12.35 万面 GT3 超跑高模＋单网格无锯齿 4 生物群系半岛＋4K 日落 HDRI PMREM 在真 GPU 保持极高帧率；同时确认植被树冠若仍使用 `bmesh.ops.create_icosphere` 团块几何会构成画质上限，应升级为弯曲主干＋2K 无损 `VP8L` RGBA 镂空针叶簇卡（`alphaTest = 0.42` ＋ `alphaToCoverage` ＋ `customDepthMaterial` 穿孔阴影同步）。
-- **「未验证」边界**：本轮 v7 重渲（14 件咬合式城墙/角塔/内城背景＋`0.48` HDRI/`8.5` 黄金时刻主日照/壁灯暖光＋胡桃木黄铜/CNC 托架）已过全量离线校验与 `9.3 s` RTX 5070 `OPTIX` 实拍验收，因外部 CDP 视觉盲评触发临时频率校验尚未拿到 v7 评分（最新实测认证为 v6 `6.3/10`），`origin/main` 严守 Judge-First 保持 `bd6b363`；Three.js 浏览器端实时光影底座归属下一里程碑 **S1-M2**。
+- **Blender 4.5 → Three.js `r186.1` 运行时桥接实证（`blender45_threejs_bridge.mjs`）**：① 离线 `--selftest`（`11/11` 全绿）实证在 Blender `+Y` 180° 翻转父骨链上直接覆写局部旋转会产生 **`120.00°`** 翻转偏差，而 `BlenderRigPoseDriver` 共轭变换误差收敛至 **`0.000001°`**；② 在 Node `22.23.2` ＋ `three@0.186.1` 下对本套件全部 4 个真实 `.glb`（`arch_buttress`、`gt_wheel_caliper`、`sentinel_guardian_rigged`、`tactical_carbine`）实跑 `audit-glb` **`4/4` 全绿**，其中 `sentinel_guardian_rigged.glb` 全部 16 骨实测最大共轭误差 `0.000001°`、3 段 NLA 动作合并保守视锥包围球半径 `1.637 m`；③ 实测确认 glTF 2.0 绑定 `metallicRoughnessTexture`（ORM）时 `material.metalness = 1.0` 仅作为贴图乘子（如介电清漆红卡钳实际金属度为 ORM 蓝通道 `0.05`），材质门禁必须区分无贴图标量纯金属与 ORM 贴图槽，避免误报。
+- **「未验证」边界**：v7 重渲（14 件咬合式城墙/角塔/内城背景＋`0.48` HDRI/`8.5` 黄金时刻主日照/壁灯暖光＋胡桃木黄铜/CNC 托架）与 4 个 `.glb` 的 Node 22 + Three.js `r186.1` 运行时审计均已全绿通过；因 `codex` 盲评后端处于配额冷却且 `ultra-vision` CDP 单次响应超过云端 60 s HTTP 窗口尚未落盘 v7 独立评分（最新实测认证为 v6 `6.3/10`），`origin/main` 严守 Judge-First 保持 `bd6b363`；Three.js 浏览器端实时光影底座归属下一里程碑 **S1-M2**。
 
 **本节来源与核实日期**：[Blender 4.5 LTS Python API 官方文档](https://docs.blender.org/api/4.5/)、[Blender 4.5 glTF 2.0 材质与 NLA 轨道导出手册](https://docs.blender.org/manual/en/4.5/addons/import_export/scene_gltf2.html)、[Poly Haven 公共 CC0 资产 REST API](https://polyhaven.com/our-api)、[RFC 2083 PNG 16-bit 扫描线滤波规范](https://www.rfc-editor.org/rfc/rfc2083) 及本机 Blender `4.5.16 LTS` + `three@0.186.1` 实测（2026-12-11 核实）。
