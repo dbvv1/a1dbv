@@ -75,7 +75,7 @@ flowchart LR
 
 ## 零依赖本地全自动转换与反玩具门禁脚本（纯 Python 3.10+ 标准库）
 
-**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型、`.hdr` 真 RLE／`2:1`／极点收敛／峰值 `> 1.5` 与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、`M_world(joint) @ IBM` 合成蒙皮／节点保角法线防剪切、内嵌／外置贴图最低分辨率底线 `EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR`、顶层 `"KHR_texture_transform"` 声明校验、`Clearcoat` 8-bit 法线阶梯带拦截、`EXT_meshopt_compression` 穿透解码、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
+**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成六项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋可选 `--lsb-bits` 切线法线单位上半球精确守恒 $Z = \sqrt{1 - X^2 - Y^2}$ 降熵重编码＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分、`0 px` 头脚基线锁齐与前景色彩边缘外扩 `RGBA` 导出）、`alpha-dilate`（透明镂空植被／UI `A == 0` 邻域前景 RGB 多环外扩，消除双线性过滤与 Mipmap 黑白杂边）及 `gate-audit`（校验 `.ktx2` Basic DFD v2、`.png` 切线法线单位半球守恒 `NON_UNIT_OR_INVERTED_NORMAL_MAP`／镂空未外扩杂边 `ALPHA_CUTOUT_UNBLEEDED_HALO`、`.hdr` 真 RLE／`2:1`／极点收敛／峰值 `> 1.5` 与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、`M_world(joint) @ IBM` 合成保角法线防剪切、贴图最低分辨率底线 `EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR`、顶层 `"KHR_texture_transform"` 声明校验、`Clearcoat` 8-bit 法线阶梯带拦截、`EXT_meshopt_compression` 穿透解码、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
 
 ```python
 #!/usr/bin/env python3
@@ -735,12 +735,18 @@ def analyze_target_look(
 def derive_pbr_pack(
   in_png: Path, out_dir: Path, *, y_min: float = 0.016, y_max: float = 0.687,
   normal_strength: float = 2.2, base_roughness: float = 0.72, metallic_const: int = 0, flip_green: bool = False,
+  lsb_bits: int = 0,
 ) -> dict[str, object]:
   if not (_is_num(y_min) and _is_num(y_max) and 0.005 <= y_min <= 0.070 and 0.15 <= y_max <= 0.95 and y_min < y_max):
     raise ValueError("INVALID_ALBEDO_LUMINANCE_BOUNDS")
   if not (_is_num(normal_strength) and _is_num(base_roughness) and _is_int(metallic_const) and isinstance(flip_green, bool)
+      and _is_int(lsb_bits) and 0 <= lsb_bits <= 3
       and 0.1 <= normal_strength <= 12.0 and 0.04 <= base_roughness <= 1.0 and 0 <= metallic_const <= 255):
     raise ValueError("INVALID_PBR_DERIVATION_PARAMS")
+  q_step = 1 << lsb_bits
+
+  def _q_u8(val_u8: int) -> int:
+    return val_u8 if q_step <= 1 else max(0, min(255, int(round(val_u8 / q_step) * q_step)))
   w, h, ch, px, lut = read_strict_png(in_png)
   if w < 8 or h < 8 or w > MAX_PBR_DIM or h > MAX_PBR_DIM or (w % 4) != 0 or (h % 4) != 0:
     raise ValueError(f"PBR_DIMENSIONS_MUST_BE_MULTIPLE_OF_4_IN_8_TO_{MAX_PBR_DIM}: {w}x{h}")
@@ -788,7 +794,7 @@ def derive_pbr_pack(
       pk = max(rl, gl, bl)
       if pk > 1.0:
         rl, gl, bl = rl / pk, gl / pk, bl / pk
-      qr, qg, qb = _lin_to_srgb(rl), _lin_to_srgb(gl), _lin_to_srgb(bl)
+      qr, qg, qb = _q_u8(_lin_to_srgb(rl)), _q_u8(_lin_to_srgb(gl)), _q_u8(_lin_to_srgb(bl))
       qy = 0.2126 * _LUT_LIN[qr] + 0.7152 * _LUT_LIN[qg] + 0.0722 * _LUT_LIN[qb]
       if qy > y_max:
         qr, qg, qb = _lin_srgb_floor(rl), _lin_srgb_floor(gl), _lin_srgb_floor(bl)
@@ -813,8 +819,19 @@ def derive_pbr_pack(
       ao = max(0.25, min(1.0, 1.0 - 2.4 * max(0.0, cav)))
       rgh = max(0.08, min(0.98, base_roughness + 0.45 * max(0.0, cav) - 0.30 * max(0.0, -cav) + 0.25 * math.sqrt(gx * gx + gy * gy)))
       off = (y * w + x) * 3
-      nrm_buf[off : off + 3] = bytes((int(round((nx * inv * 0.5 + 0.5) * 255)), int(round((ny * inv * 0.5 + 0.5) * 255)), int(round(max(128.0, (nz * inv * 0.5 + 0.5) * 255)))))
-      orm_buf[off : off + 3] = bytes((int(round(ao * 255)), int(round(rgh * 255)), metallic_const))
+      nr_q = _q_u8(int(round((nx * inv * 0.5 + 0.5) * 255)))
+      ng_q = _q_u8(int(round((ny * inv * 0.5 + 0.5) * 255)))
+      qx_f, qy_f = (nr_q / 255.0) * 2.0 - 1.0, (ng_q / 255.0) * 2.0 - 1.0
+      xy_sq = qx_f * qx_f + qy_f * qy_f
+      if xy_sq > 0.995:
+        sc_xy = math.sqrt(0.995 / xy_sq)
+        qx_f, qy_f = qx_f * sc_xy, qy_f * sc_xy
+        nr_q, ng_q = int(round((qx_f * 0.5 + 0.5) * 255)), int(round((qy_f * 0.5 + 0.5) * 255))
+        qx_f, qy_f = (nr_q / 255.0) * 2.0 - 1.0, (ng_q / 255.0) * 2.0 - 1.0
+      qz_f = math.sqrt(max(0.0, 1.0 - qx_f * qx_f - qy_f * qy_f))
+      nb_q = max(128, min(255, int(round((qz_f * 0.5 + 0.5) * 255))))
+      nrm_buf[off : off + 3] = bytes((nr_q, ng_q, nb_q))
+      orm_buf[off : off + 3] = bytes((_q_u8(int(round(ao * 255))), _q_u8(int(round(rgh * 255))), _q_u8(metallic_const)))
 
   stem = in_png.stem
   pa, pn, po = out_dir / f"{stem}_basecolor.png", out_dir / f"{stem}_normal.png", out_dir / f"{stem}_orm.png"
@@ -982,6 +999,47 @@ def prepare_equirect_hdri(
   return {"input_size": [wi, hi], "output_size": [wo, ho], "aspect_ratio": 2.0, "boosted_highlight_texels": boosted, "peak_linear_radiance": round(max_rad, 4), "output_hdr": out_hdr.name}
 
 
+def dilate_alpha_rgb(buf: bytearray, w: int, h: int, *, rings: int = 4, alpha_floor: int = 16) -> int:
+  if not (_is_int(rings) and 1 <= rings <= 32 and _is_int(alpha_floor) and 1 <= alpha_floor <= 254):
+    raise ValueError("INVALID_ALPHA_DILATE_PARAMS")
+  seeded = bytearray(1 if buf[(i * 4) + 3] >= alpha_floor else 0 for i in range(w * h))
+  filled = 0
+  for _ in range(rings):
+    nxt_idx: list[tuple[int, int, int, int]] = []
+    for y in range(h):
+      for x in range(w):
+        idx = y * w + x
+        if seeded[idx]:
+          continue
+        rs = gs = bs = cnt = 0
+        for ny in range(max(0, y - 1), min(h, y + 2)):
+          for nx in range(max(0, x - 1), min(w, x + 2)):
+            n_i = ny * w + nx
+            if seeded[n_i]:
+              no = n_i * 4
+              rs += buf[no]; gs += buf[no + 1]; bs += buf[no + 2]; cnt += 1
+        if cnt > 0:
+          nxt_idx.append((idx, (rs + cnt // 2) // cnt, (gs + cnt // 2) // cnt, (bs + cnt // 2) // cnt))
+    if not nxt_idx:
+      break
+    for idx, r_m, g_m, b_m in nxt_idx:
+      do = idx * 4
+      buf[do], buf[do + 1], buf[do + 2] = r_m, g_m, b_m
+      seeded[idx] = 1
+      filled += 1
+  return filled
+
+
+def dilate_alpha_png(in_png: Path, out_png: Path, *, rings: int = 4, alpha_floor: int = 16) -> dict[str, object]:
+  w, h, ch, px, _ = read_strict_png(in_png)
+  if ch != 4:
+    raise ValueError("ALPHA_DILATE_REQUIRES_RGBA_PNG")
+  buf = bytearray(px)
+  filled = dilate_alpha_rgb(buf, w, h, rings=rings, alpha_floor=alpha_floor)
+  write_strict_png(out_png, w, h, 4, buf, linear=False)
+  return {"size": [w, h], "rings": rings, "dilated_texels": filled, "output_png": out_png.name}
+
+
 def slice_orthographic_turnaround(
   in_png: Path, out_dir: Path, *, expected_views: int = 3, canvas_size: int = 512,
   bg_threshold: float = 16.0, max_height_drift_pct: float = 12.0,
@@ -1051,6 +1109,7 @@ def slice_orthographic_turnaround(
     if not rys:
       raise ValueError("EMPTY_RENDERED_TURNAROUND_VIEW")
     ry0, ry1 = rys[0], rys[-1]
+    dilate_alpha_rgb(buf, canvas_size, canvas_size, rings=4, alpha_floor=16)
     post_y0s.append(ry0); post_y1s.append(ry1); post_hs.append(ry1 - ry0 + 1)
     fn = f"view_{i}_{labels[i]}.png"
     write_strict_png(out_dir / fn, canvas_size, canvas_size, 4, buf, linear=False)
@@ -1752,6 +1811,59 @@ def audit_ktx2_or_glb(
     if not math.isfinite(pk_rad) or pk_rad <= 1.5:
       viols.append(f"LDR_CLAMPED_FAKE_HDR:{pk_rad:.3f}")
     return {"ok": not viols, "format": "hdr", "size": [hw, hh], "peak_linear_radiance": round(pk_rad, 4), "violations": viols}
+  if suf == ".png":
+    pw, ph_i, pch, ppx, plut = read_strict_png(path)
+    if min_tex_dim > 0 and min(pw, ph_i) < min_tex_dim:
+      viols.append(f"PNG_BELOW_AAA_RES_FLOOR:{pw}x{ph_i}<{min_tex_dim}")
+    role_p = "cutout" if (usage == "cutout" or expect_alpha) else (usage if usage != "auto" else _infer_ktx2_role(path.stem))
+    if role_p == "normal":
+      if abs(plut[128] - (128.0 / 255.0)) > 0.05:
+        viols.append("NORMAL_PNG_MISSING_LINEAR_GAMA")
+      tot_p = pw * ph_i
+      st_p = max(1, tot_p // 8192)
+      bad_n = cnt_n = 0
+      sum_nz = 0.0
+      for idx_p in range(0, tot_p, st_p):
+        o_p = idx_p * pch
+        nx_p, ny_p, nz_p = (ppx[o_p] / 255.0) * 2.0 - 1.0, (ppx[o_p + 1] / 255.0) * 2.0 - 1.0, (ppx[o_p + 2] / 255.0) * 2.0 - 1.0
+        ln_p = math.sqrt(nx_p * nx_p + ny_p * ny_p + nz_p * nz_p)
+        sum_nz += nz_p; cnt_n += 1
+        if nz_p <= 0.0 or abs(ln_p - 1.0) > 0.085:
+          bad_n += 1
+      bad_nr = bad_n / max(1, cnt_n)
+      mnz_p = sum_nz / max(1, cnt_n)
+      if bad_nr > 0.05 or mnz_p < 0.50:
+        viols.append(f"NON_UNIT_OR_INVERTED_NORMAL_MAP:bad={bad_nr:.4f},nz={mnz_p:.3f}")
+    elif role_p == "cutout":
+      if pch != 4:
+        viols.append("CUTOUT_PNG_MISSING_ALPHA_CHANNEL")
+      else:
+        tot_c = pw * ph_i
+        opq_c = sum(1 for i_c in range(tot_c) if ppx[i_c * 4 + 3] >= 108)
+        cov_c = opq_c / max(1, tot_c)
+        if not (0.01 <= cov_c <= 0.99):
+          viols.append(f"OPAQUE_OR_EMPTY_CUTOUT_ALPHA:{cov_c:.4f}")
+        ext_cnt = halo_bad = 0
+        for y_c in range(1, ph_i - 1):
+          for x_c in range(1, pw - 1):
+            ic = y_c * pw + x_c
+            if ppx[ic * 4 + 3] > 4:
+              continue
+            nb_rgb: list[tuple[int, int, int]] = []
+            for ny_c, nx_c in ((y_c - 1, x_c), (y_c + 1, x_c), (y_c, x_c - 1), (y_c, x_c + 1)):
+              ni_c = ny_c * pw + nx_c
+              if ppx[ni_c * 4 + 3] >= 128:
+                nb_rgb.append((ppx[ni_c * 4], ppx[ni_c * 4 + 1], ppx[ni_c * 4 + 2]))
+            if nb_rgb:
+              ext_cnt += 1
+              mr = sum(c[0] for c in nb_rgb) / len(nb_rgb)
+              mg = sum(c[1] for c in nb_rgb) / len(nb_rgb)
+              mb = sum(c[2] for c in nb_rgb) / len(nb_rgb)
+              if max(abs(ppx[ic * 4] - mr), abs(ppx[ic * 4 + 1] - mg), abs(ppx[ic * 4 + 2] - mb)) > 90.0:
+                halo_bad += 1
+        if ext_cnt >= 8 and (halo_bad / ext_cnt) > 0.40:
+          viols.append(f"ALPHA_CUTOUT_UNBLEEDED_HALO:{halo_bad}/{ext_cnt}")
+    return {"ok": not viols, "format": "png", "role": role_p, "size": [pw, ph_i], "channels": pch, "violations": viols}
   raise ValueError(f"UNSUPPORTED_AUDIT_EXTENSION: {suf}")
 
 
@@ -2139,6 +2251,29 @@ def run_selftest() -> dict[str, object]:
     rw, rh = mwt["views"][0]["rendered_size"]
     if mwt["post_height_drift_px"] != 0 or abs((rw / rh) - (65.0 / 25.0)) > 0.15:
       raise AssertionError(f"wide ortho aspect squashed: {mwt}")
+    if not audit_ktx2_or_glb(b / "ortho_w" / "view_0_front.png", usage="cutout", min_tex_dim=32)["ok"]:
+      raise AssertionError("ortho-slice RGBA view failed alpha-cutout edge dilation gate")
+
+    # Verify lsb_bits=2 normal unit-hemisphere invariant & alpha-dilate curing unbleeded cutout dark fringe
+    mp_q2 = derive_pbr_pack(pa, b / "pbr_q2", lsb_bits=2)
+    rn_ok = audit_ktx2_or_glb(b / "pbr_q2" / "tile_normal.png", usage="normal", min_tex_dim=32)
+    if not rn_ok["ok"] or (b / "pbr_q2" / "tile_normal.png").stat().st_size >= (b / "pbr" / "tile_normal.png").stat().st_size:
+      raise AssertionError(f"lsb_bits=2 unit-hemisphere normal quantization failed: {rn_ok} / {mp_q2}")
+    rn_bad = audit_ktx2_or_glb(b / "pbr_q2" / "tile_basecolor.png", usage="normal", min_tex_dim=32)
+    if rn_bad["ok"] or not any(v.startswith("NON_UNIT_OR_INVERTED_NORMAL_MAP") for v in rn_bad["violations"]):
+      raise AssertionError(f"sRGB basecolor miswired as normal PNG escaped gate-audit: {rn_bad}")
+    cut_raw = bytearray(32 * 32 * 4)
+    for yc in range(8, 24):
+      for xc in range(8, 24):
+        cut_raw[(yc * 32 + xc) * 4 : (yc * 32 + xc + 1) * 4] = bytes((92, 138, 76, 255))
+    pcut_raw, pcut_dil = b / "pine_raw.png", b / "pine_dilated.png"
+    write_strict_png(pcut_raw, 32, 32, 4, cut_raw, linear=False)
+    rc_bad = audit_ktx2_or_glb(pcut_raw, usage="cutout", min_tex_dim=32)
+    if rc_bad["ok"] or not any(v.startswith("ALPHA_CUTOUT_UNBLEEDED_HALO") for v in rc_bad["violations"]):
+      raise AssertionError(f"unbleeded black-background RGBA cutout escaped gate-audit: {rc_bad}")
+    dilate_alpha_png(pcut_raw, pcut_dil, rings=4)
+    if not audit_ktx2_or_glb(pcut_dil, usage="cutout", min_tex_dim=32)["ok"]:
+      raise AssertionError("alpha-dilated RGBA cutout falsely rejected")
   return {"selftest": "NANO_BANANA_AAA_PIPELINE_OK"}
 
 
@@ -2154,6 +2289,7 @@ def main(argv: list[str] | None = None) -> int:
   p1.add_argument("--y-min", type=float, default=0.016); p1.add_argument("--y-max", type=float, default=0.687)
   p1.add_argument("--normal-strength", type=float, default=2.2); p1.add_argument("--base-roughness", type=float, default=0.72)
   p1.add_argument("--metallic", type=int, default=0); p1.add_argument("--flip-green", action="store_true")
+  p1.add_argument("--lsb-bits", type=int, default=0, help="0..3 LSB entropy reduction preserving exact unit normal hemisphere Z=sqrt(1-X^2-Y^2)")
   p2 = sub.add_parser("hdri-prepare", allow_abbrev=False)
   p2.add_argument("in_png", type=Path); p2.add_argument("out_hdr", type=Path)
   p2.add_argument("--height", type=int, default=None); p2.add_argument("--knee", type=float, default=0.78); p2.add_argument("--peak-ev", type=float, default=8.0)
@@ -2161,8 +2297,11 @@ def main(argv: list[str] | None = None) -> int:
   p3.add_argument("in_png", type=Path); p3.add_argument("out_dir", type=Path)
   p3.add_argument("--views", type=int, default=3); p3.add_argument("--canvas-size", type=int, default=512)
   p3.add_argument("--bg-threshold", type=float, default=16.0); p3.add_argument("--max-drift-pct", type=float, default=12.0)
+  p3b = sub.add_parser("alpha-dilate", allow_abbrev=False)
+  p3b.add_argument("in_png", type=Path); p3b.add_argument("out_png", type=Path)
+  p3b.add_argument("--rings", type=int, default=4); p3b.add_argument("--alpha-floor", type=int, default=16)
   p4 = sub.add_parser("gate-audit", allow_abbrev=False)
-  p4.add_argument("target", type=Path); p4.add_argument("--usage", choices=("auto", "color", "normal", "orm", "data"), default="auto")
+  p4.add_argument("target", type=Path); p4.add_argument("--usage", choices=("auto", "color", "normal", "orm", "data", "cutout"), default="auto")
   p4.add_argument("--max-triangles", type=int, default=50000); p4.add_argument("--allow-untextured", action="store_true"); p4.add_argument("--expect-alpha", action="store_true")
   p4.add_argument("--allow-trademark-nodes", action="store_true"); p4.add_argument("--require-socket", action="append", default=[])
   p4.add_argument("--min-tex-dim", type=int, default=256)
@@ -2180,13 +2319,16 @@ def main(argv: list[str] | None = None) -> int:
       print(json.dumps(res0, ensure_ascii=False, indent=2))
       return 0 if ("candidate" not in res0 or res0["candidate"]["ok"]) else 1
     if args.cmd == "pbr-derive":
-      print(json.dumps(derive_pbr_pack(args.in_png, args.out_dir, y_min=args.y_min, y_max=args.y_max, normal_strength=args.normal_strength, base_roughness=args.base_roughness, metallic_const=args.metallic, flip_green=args.flip_green), ensure_ascii=False, indent=2))
+      print(json.dumps(derive_pbr_pack(args.in_png, args.out_dir, y_min=args.y_min, y_max=args.y_max, normal_strength=args.normal_strength, base_roughness=args.base_roughness, metallic_const=args.metallic, flip_green=args.flip_green, lsb_bits=args.lsb_bits), ensure_ascii=False, indent=2))
       return 0
     if args.cmd == "hdri-prepare":
       print(json.dumps(prepare_equirect_hdri(args.in_png, args.out_hdr, target_height=args.height, knee=args.knee, peak_ev=args.peak_ev), ensure_ascii=False, indent=2))
       return 0
     if args.cmd == "ortho-slice":
       print(json.dumps(slice_orthographic_turnaround(args.in_png, args.out_dir, expected_views=args.views, canvas_size=args.canvas_size, bg_threshold=args.bg_threshold, max_height_drift_pct=args.max_drift_pct), ensure_ascii=False, indent=2))
+      return 0
+    if args.cmd == "alpha-dilate":
+      print(json.dumps(dilate_alpha_png(args.in_png, args.out_png, rings=args.rings, alpha_floor=args.alpha_floor), ensure_ascii=False, indent=2))
       return 0
     if args.cmd == "gate-audit":
       res = audit_ktx2_or_glb(
