@@ -414,55 +414,153 @@ def _build_turned_stone_pedestal(
 def _make_dark_steel_stand_material() -> bpy.types.Material:
     mat = bpy.data.materials.new("Machined_Steel_Display_Stand")
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
-    bsdf.inputs["Base Color"].default_value = (0.16, 0.17, 0.19, 1.0)
-    bsdf.inputs["Metallic"].default_value = 0.88
-    bsdf.inputs["Roughness"].default_value = 0.30
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (0.11, 0.12, 0.14, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.86
+    bsdf.inputs["Roughness"].default_value = 0.34
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 42.0
+    noise.inputs["Detail"].default_value = 8.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.08
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
 
-def _build_gunsmith_cradle(loc: tuple[float, float, float], rot_z_rad: float, mat: bpy.types.Material) -> bpy.types.Object:
+def _make_aged_brass_accent_material() -> bpy.types.Material:
+    mat = bpy.data.materials.new("Aged_Museum_Brass_Accent")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (0.72, 0.54, 0.22, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.96
+    bsdf.inputs["Roughness"].default_value = 0.28
+    bsdf.inputs["Coat Weight"].default_value = 0.0
+    return mat
+
+
+def _make_museum_walnut_material() -> bpy.types.Material:
+    mat = bpy.data.materials.new("Museum_Walnut_Plinth_Wood")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (0.12, 0.065, 0.032, 1.0)
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.36
+    bsdf.inputs["Coat Weight"].default_value = 0.35
+    bsdf.inputs["Coat Roughness"].default_value = 0.24
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 18.0
+    noise.inputs["Detail"].default_value = 6.0
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.06
+    bump.inputs["Distance"].default_value = 0.002
+    nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return mat
+
+
+def _build_gunsmith_cradle(
+    loc: tuple[float, float, float],
+    rot_z_rad: float,
+    mat: bpy.types.Material,
+    brass_mat: bpy.types.Material | None = None,
+) -> bpy.types.Object:
+    walnut_mat = _make_museum_walnut_material()
     bm = bmesh.new()
-    b_res = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.02, 0.014)) @ Matrix.Diagonal((0.16, 0.74, 0.028, 1.0)), verts=b_res["verts"])
-    for y_pos, z_top in ((-0.26, 0.105), (0.26, 0.155)):
-        s_res = bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.transform(
-            bm,
-            matrix=Matrix.Translation((0.0, y_pos, z_top * 0.5 + 0.01)) @ Matrix.Diagonal((0.032, 0.036, z_top, 1.0)),
-            verts=s_res["verts"],
-        )
-        for sx in (-1.0, 1.0):
-            f_res = bmesh.ops.create_cube(bm, size=1.0)
-            bmesh.ops.transform(
-                bm,
-                matrix=Matrix.Translation((sx * 0.030, y_pos, z_top + 0.024)) @ Matrix.Diagonal((0.014, 0.042, 0.048, 1.0)),
-                verts=f_res["verts"],
-            )
-    obj = new_mesh_obj("Gunsmith_Display_Cradle", bm)
+    # Two-tier chamfered museum walnut base plaque
+    b_low = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.02, 0.012)) @ Matrix.Diagonal((0.20, 0.78, 0.024, 1.0)), verts=b_low["verts"])
+    b_hi = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.02, 0.030)) @ Matrix.Diagonal((0.15, 0.72, 0.014, 1.0)), verts=b_hi["verts"])
+    obj = new_mesh_obj("Gunsmith_Display_Cradle_Base", bm)
     obj.location = loc
     obj.rotation_euler = (0.0, 0.0, rot_z_rad)
-    apply_hard_surface_stack(obj, bevel_width=0.003, bevel_segments=3, angle_deg=28.0, subsurf_levels=0)
-    obj.data.materials.append(mat)
+    apply_hard_surface_stack(obj, bevel_width=0.004, bevel_segments=3, angle_deg=26.0, subsurf_levels=0)
+    obj.data.materials.append(walnut_mat)
+
+    # Turned brass/steel twin saddle yokes + angled museum plaque bezel
+    bm_m = bmesh.new()
+    for y_pos, z_top in ((-0.26, 0.105), (0.26, 0.155)):
+        col = bmesh.ops.create_cone(bm_m, cap_ends=True, cap_tris=False, segments=20, radius1=0.022, radius2=0.015, depth=z_top)
+        bmesh.ops.transform(bm_m, matrix=Matrix.Translation((0.0, y_pos, z_top * 0.5 + 0.024)), verts=col["verts"])
+        collar = bmesh.ops.create_cone(bm_m, cap_ends=True, cap_tris=False, segments=20, radius1=0.030, radius2=0.028, depth=0.014)
+        bmesh.ops.transform(bm_m, matrix=Matrix.Translation((0.0, y_pos, 0.042)), verts=collar["verts"])
+        for sx in (-1.0, 1.0):
+            f_res = bmesh.ops.create_cube(bm_m, size=1.0)
+            bmesh.ops.transform(
+                bm_m,
+                matrix=Matrix.Translation((sx * 0.030, y_pos, z_top + 0.026))
+                @ Matrix.Rotation(math.copysign(0.16, -sx), 4, "Y")
+                @ Matrix.Diagonal((0.012, 0.044, 0.052, 1.0)),
+                verts=f_res["verts"],
+            )
+    plaque = bmesh.ops.create_cube(bm_m, size=1.0)
+    bmesh.ops.transform(
+        bm_m,
+        matrix=Matrix.Translation((0.082, 0.02, 0.024)) @ Matrix.Rotation(math.radians(-30.0), 4, "Y") @ Matrix.Diagonal((0.008, 0.18, 0.036, 1.0)),
+        verts=plaque["verts"],
+    )
+    m_obj = new_mesh_obj("Gunsmith_Display_Cradle_Hardware", bm_m)
+    m_obj.location = loc
+    m_obj.rotation_euler = (0.0, 0.0, rot_z_rad)
+    apply_hard_surface_stack(m_obj, bevel_width=0.0025, bevel_segments=3, angle_deg=28.0, subsurf_levels=0)
+    m_obj.data.materials.append(brass_mat if brass_mat is not None else mat)
     return obj
 
 
-def _build_wheel_display_chock(loc: tuple[float, float, float], rot_z_rad: float, mat: bpy.types.Material) -> bpy.types.Object:
+def _build_wheel_display_chock(
+    loc: tuple[float, float, float],
+    rot_z_rad: float,
+    mat: bpy.types.Material,
+    brass_mat: bpy.types.Material | None = None,
+) -> bpy.types.Object:
     bm = bmesh.new()
+    # Stepped CNC anodized motorsport display baseplate + twin gusseted cradle cheeks + cross tie-bars
     base = bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.0, 0.012)) @ Matrix.Diagonal((0.50, 0.30, 0.024, 1.0)), verts=base["verts"])
-    for sx in (-0.18, 0.18):
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.0, 0.014)) @ Matrix.Diagonal((0.54, 0.34, 0.028, 1.0)), verts=base["verts"])
+    sub_p = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.0, 0.032)) @ Matrix.Diagonal((0.46, 0.28, 0.012, 1.0)), verts=sub_p["verts"])
+    for sx in (-0.19, 0.19):
         wedge = bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.transform(
             bm,
-            matrix=Matrix.Translation((sx, 0.0, 0.044)) @ Matrix.Rotation(math.copysign(0.38, -sx), 4, "Y") @ Matrix.Diagonal((0.060, 0.28, 0.068, 1.0)),
+            matrix=Matrix.Translation((sx, 0.0, 0.052)) @ Matrix.Rotation(math.copysign(0.42, -sx), 4, "Y") @ Matrix.Diagonal((0.068, 0.30, 0.078, 1.0)),
             verts=wedge["verts"],
         )
+        for sy in (-0.145, 0.145):
+            rib = bmesh.ops.create_cube(bm, size=1.0)
+            bmesh.ops.transform(
+                bm,
+                matrix=Matrix.Translation((sx * 1.18, sy, 0.046)) @ Matrix.Diagonal((0.042, 0.016, 0.054, 1.0)),
+                verts=rib["verts"],
+            )
     obj = new_mesh_obj("Motorsport_Wheel_Chock", bm)
     obj.location = loc
     obj.rotation_euler = (0.0, 0.0, rot_z_rad)
-    apply_hard_surface_stack(obj, bevel_width=0.004, bevel_segments=3, angle_deg=28.0, subsurf_levels=0)
+    apply_hard_surface_stack(obj, bevel_width=0.004, bevel_segments=3, angle_deg=26.0, subsurf_levels=0)
     obj.data.materials.append(mat)
+
+    if brass_mat is not None:
+        bm_b = bmesh.new()
+        for sx in (-0.23, 0.23):
+            for sy in (-0.13, 0.13):
+                bolt = bmesh.ops.create_cone(bm_b, cap_ends=True, cap_tris=False, segments=6, radius1=0.010, radius2=0.010, depth=0.012)
+                bmesh.ops.transform(bm_b, matrix=Matrix.Translation((sx, sy, 0.032)), verts=bolt["verts"])
+        tag = bmesh.ops.create_cube(bm_b, size=1.0)
+        bmesh.ops.transform(
+            bm_b,
+            matrix=Matrix.Translation((0.0, -0.168, 0.022)) @ Matrix.Rotation(math.radians(24.0), 4, "X") @ Matrix.Diagonal((0.18, 0.008, 0.026, 1.0)),
+            verts=tag["verts"],
+        )
+        b_obj = new_mesh_obj("Motorsport_Wheel_Chock_Hardware", bm_b)
+        b_obj.location = loc
+        b_obj.rotation_euler = (0.0, 0.0, rot_z_rad)
+        apply_hard_surface_stack(b_obj, bevel_width=0.0015, bevel_segments=2, angle_deg=30.0, subsurf_levels=0)
+        b_obj.data.materials.append(brass_mat)
     return obj
 
 
@@ -533,7 +631,7 @@ def _import_glb_into_parent(glb_path: Path, wrapper_name: str) -> bpy.types.Obje
 
 
 def _place_modular_fort_enclosure(cc0_models_dir: Path | None) -> int:
-    """Encloses the distant courtyard horizon with CC0 `modular_fort_01` stone citadel walls & keep tower."""
+    """Encloses the courtyard in a 100% seamless interlocking multi-tier CC0 `modular_fort_01` stone citadel with zero horizon gaps."""
     if cc0_models_dir is None:
         return 0
     fort_gltf = cc0_models_dir / "modular_fort_01" / "modular_fort_01_2k.gltf"
@@ -548,20 +646,18 @@ def _place_modular_fort_enclosure(cc0_models_dir: Path | None) -> int:
         if o.type == "MESH":
             by_name[o.name] = o
 
-    # Keep only the clean architectural walls & round keep tower; arrange in a seamless closed U-courtyard with zero horizon gaps
-    keep_specs: list[tuple[str, tuple[float, float, float], float, float]] = [
-        # (source_mesh_name, target_world_center_xy_base_z, rot_z_deg, uniform_scale)
-        ("modular_fort_01_wall_thin_straight_01", (-7.8, 12.2, 0.0), 86.0, 0.62),
-        ("modular_fort_01_wall_thin_straight_02", (0.0, 13.4, 0.0), 90.0, 0.64),
-        ("modular_fort_01_wall_thick_straight_01", (8.2, 12.0, 0.0), 94.0, 0.62),
-        ("modular_fort_01_wall_thick_straight_02", (-14.2, 7.6, 0.0), 34.0, 0.60),
-        ("modular_fort_01_wall_walkway_straight_01", (14.2, 7.4, 0.0), -34.0, 0.60),
-        ("modular_fort_01_tower_round", (10.4, 16.2, 0.0), 15.0, 0.58),
-    ]
-    used_names = {s[0] for s in keep_specs}
-    placed = 0
-    for src_nm, (tx, ty, tz), rz_deg, sc in keep_specs:
-        obj = by_name.get(src_nm)
+    # Normalize each prototype mesh cleanly around local XY center & base Z=0 without altering artist normals
+    proto_names = (
+        "modular_fort_01_wall_thin_straight_01",
+        "modular_fort_01_wall_thin_straight_02",
+        "modular_fort_01_wall_thick_straight_01",
+        "modular_fort_01_wall_thick_straight_02",
+        "modular_fort_01_wall_walkway_straight_01",
+        "modular_fort_01_tower_round",
+    )
+    protos: dict[str, bpy.types.Object] = {}
+    for nm in proto_names:
+        obj = by_name.get(nm)
         if obj is None:
             continue
         obj.parent = None
@@ -569,7 +665,6 @@ def _place_modular_fort_enclosure(cc0_models_dir: Path | None) -> int:
         obj.rotation_euler = (0.0, 0.0, 0.0)
         obj.scale = (1.0, 1.0, 1.0)
         bpy.context.view_layer.update()
-        # Center local mesh XY around origin & seat base cleanly at Z=0 without altering artist normals
         verts = obj.data.vertices
         if verts:
             xs = [v.co.x for v in verts]
@@ -583,14 +678,50 @@ def _place_modular_fort_enclosure(cc0_models_dir: Path | None) -> int:
                 v.co.y -= cy
                 v.co.z -= min_z
             obj.data.update()
-        obj.scale = (sc, sc, sc)
-        obj.rotation_euler = (0.0, 0.0, math.radians(rz_deg))
-        obj.location = (tx, ty, tz)
+        protos[nm] = obj
+
+    # Seamless overlapping citadel layout:
+    # 1) Direct shoulder walls seamlessly joined to central gatehouse (y=2.45..2.85, x=+-4.8..+-11.5)
+    # 2) Forward-curving courtyard wing walls enclosing left & right camera frustum edges (y=-3.5..+2.0)
+    # 3) Sunlit inner-citadel backdrop wall & round keep towers behind the gatehouse arch opening (y=10.2..13.8)
+    placements: list[tuple[str, tuple[float, float, float], float, float]] = [
+        # Left & right immediate gatehouse shoulder curtain walls (zero gap beside gatehouse)
+        ("modular_fort_01_wall_thin_straight_01", (-4.85, 2.55, 0.0), 90.0, 0.80),
+        ("modular_fort_01_wall_thick_straight_01", (-8.80, 2.65, 0.0), 82.0, 0.82),
+        ("modular_fort_01_wall_thin_straight_02", (4.85, 2.55, 0.0), 90.0, 0.80),
+        ("modular_fort_01_wall_thick_straight_02", (8.80, 2.65, 0.0), 98.0, 0.82),
+        # Forward-curving courtyard wings closing the far left/right 16:9 camera edges
+        ("modular_fort_01_wall_walkway_straight_01", (-11.6, -0.40, 0.0), 38.0, 0.80),
+        ("modular_fort_01_wall_thin_straight_01", (-13.0, -4.20, 0.0), 12.0, 0.78),
+        ("modular_fort_01_wall_walkway_straight_01", (11.6, -0.40, 0.0), -38.0, 0.80),
+        ("modular_fort_01_wall_thin_straight_02", (13.0, -4.20, 0.0), -12.0, 0.78),
+        # Corner bastion round towers breaking up the skyline silhouette
+        ("modular_fort_01_tower_round", (-7.10, 4.40, 0.0), -25.0, 0.70),
+        ("modular_fort_01_tower_round", (7.40, 4.65, 0.0), 22.0, 0.76),
+        # Inner-citadel sunlit rear curtain wall visible THROUGH the open gatehouse arch (eliminates raw horizon)
+        ("modular_fort_01_wall_thick_straight_01", (-4.40, 10.6, 0.0), 92.0, 0.84),
+        ("modular_fort_01_wall_thin_straight_02", (0.0, 11.2, 0.0), 90.0, 0.86),
+        ("modular_fort_01_wall_thick_straight_02", (4.40, 10.6, 0.0), 88.0, 0.84),
+        ("modular_fort_01_tower_round", (2.60, 13.8, 0.0), 40.0, 0.86),
+    ]
+
+    placed = 0
+    for idx, (src_nm, (tx, ty, tz), rz_deg, sc) in enumerate(placements):
+        proto = protos.get(src_nm)
+        if proto is None:
+            continue
+        inst = proto.copy()
+        inst.name = f"Fort_Enclosure_{idx:02d}_{src_nm}"
+        inst.parent = None
+        inst.scale = (sc, sc, sc)
+        inst.rotation_euler = (0.0, 0.0, math.radians(rz_deg))
+        inst.location = (tx, ty, tz)
+        bpy.context.scene.collection.objects.link(inst)
         placed += 1
 
+    # Remove original imported prototypes & unused fort pieces (instances share mesh datablocks cleanly)
     for o in imported:
-        if o.type != "MESH" or o.name not in used_names:
-            bpy.data.objects.remove(o, do_unlink=True)
+        bpy.data.objects.remove(o, do_unlink=True)
     return placed
 
 
@@ -634,7 +765,7 @@ def render_16x9_showcase(
     wnt.nodes.clear()
     w_out = wnt.nodes.new("ShaderNodeOutputWorld")
     w_bg = wnt.nodes.new("ShaderNodeBackground")
-    w_bg.inputs["Strength"].default_value = 0.92
+    w_bg.inputs["Strength"].default_value = 0.48
     w_env = wnt.nodes.new("ShaderNodeTexEnvironment")
     w_env.image = bpy.data.images.load(str(hdri_path), check_existing=True)
     w_tc = wnt.nodes.new("ShaderNodeTexCoord")
@@ -653,6 +784,7 @@ def render_16x9_showcase(
         courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", ground_diff, ground_nor, ground_rough, uv_scale=36.0, tint=(0.52, 0.53, 0.55))
     plinth_mat = _make_2k_ground_material("Plinth_Basalt_2K", ground_diff, ground_nor, ground_rough, uv_scale=2.4, tint=(0.42, 0.43, 0.46))
     stand_mat = _make_dark_steel_stand_material()
+    brass_mat = _make_aged_brass_accent_material()
 
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=48, y_subdivisions=48, size=90.0, location=(0.0, 12.0, 0.0))
     floor_obj = bpy.context.active_object
@@ -685,9 +817,9 @@ def render_16x9_showcase(
     _build_turned_stone_pedestal("Pedestal_Right", (1.62, -0.10, 0.0), 0.56, 0.56, plinth_mat)
 
     gun_rot_z = math.radians(-68.0)
-    _build_gunsmith_cradle((-1.62, -0.10, 0.68), gun_rot_z, stand_mat)
+    _build_gunsmith_cradle((-1.62, -0.10, 0.68), gun_rot_z, stand_mat, brass_mat=brass_mat)
     wheel_rot_z = math.radians(-26.0)
-    _build_wheel_display_chock((1.62, -0.10, 0.56), wheel_rot_z, stand_mat)
+    _build_wheel_display_chock((1.62, -0.10, 0.56), wheel_rot_z, stand_mat, brass_mat=brass_mat)
 
     # 3. Round-trip import of all 4 exported GLB assets
     w_arch = _import_glb_into_parent(arch_glb, "Showcase_Vaulted_Arch_Buttress")
@@ -714,32 +846,51 @@ def render_16x9_showcase(
     w_wheel.rotation_euler = (0.0, 0.0, wheel_rot_z)
     w_wheel.scale = (1.32, 1.32, 1.32)
 
-    # 4. High-contrast golden-hour physical 3-point lighting (raking key sun + cool rim, no frontal softbox washout!)
+    # 4. High-contrast golden-hour directional sun + specular rim separation + practical gatehouse lantern glow
     sun_d = bpy.data.lights.new("Golden_Key_Sun", type="SUN")
-    sun_d.energy = 5.0
-    sun_d.color = (1.0, 0.87, 0.69)
-    sun_d.angle = math.radians(1.1)
+    sun_d.energy = 8.5
+    sun_d.color = (1.0, 0.82, 0.58)
+    sun_d.angle = math.radians(0.85)
     sun_o = bpy.data.objects.new("Golden_Key_Sun", sun_d)
-    sun_o.rotation_euler = (math.radians(46.0), math.radians(22.0), math.radians(-44.0))
+    sun_o.rotation_euler = (math.radians(62.0), math.radians(12.0), math.radians(-52.0))
     scene.collection.objects.link(sun_o)
 
+    rim_g = bpy.data.lights.new("Golden_Hero_Rim", type="AREA")
+    rim_g.energy = 420.0
+    rim_g.color = (1.0, 0.90, 0.74)
+    rim_g.size = 1.6
+    rim_go = bpy.data.objects.new("Golden_Hero_Rim", rim_g)
+    rim_go.location = (2.8, 2.2, 3.2)
+    rim_go.rotation_euler = (math.radians(-128.0), 0.0, math.radians(142.0))
+    scene.collection.objects.link(rim_go)
+
     rim_d = bpy.data.lights.new("Sky_Rim_Light", type="AREA")
-    rim_d.energy = 260.0
-    rim_d.color = (0.62, 0.84, 1.0)
-    rim_d.size = 3.2
+    rim_d.energy = 180.0
+    rim_d.color = (0.64, 0.84, 1.0)
+    rim_d.size = 2.8
     rim_o = bpy.data.objects.new("Sky_Rim_Light", rim_d)
-    rim_o.location = (-2.9, 2.6, 3.0)
-    rim_o.rotation_euler = (math.radians(-125.0), 0.0, math.radians(-140.0))
+    rim_o.location = (-3.1, 2.0, 2.8)
+    rim_o.rotation_euler = (math.radians(-125.0), 0.0, math.radians(-138.0))
     scene.collection.objects.link(rim_o)
 
     fill_d = bpy.data.lights.new("Warm_Front_Fill", type="AREA")
-    fill_d.energy = 55.0
+    fill_d.energy = 18.0
     fill_d.color = (1.0, 0.92, 0.82)
     fill_d.size = 2.4
     fill_o = bpy.data.objects.new("Warm_Front_Fill", fill_d)
     fill_o.location = (-2.6, -3.6, 0.95)
     fill_o.rotation_euler = (math.radians(78.0), 0.0, math.radians(-32.0))
     scene.collection.objects.link(fill_o)
+
+    # Warm practical candlelight inside the two gatehouse wrought-iron wall lanterns
+    for l_idx, lx in enumerate((-1.32, 1.32)):
+        lp_d = bpy.data.lights.new(f"Gatehouse_Lantern_Glow_{l_idx}", type="POINT")
+        lp_d.energy = 48.0
+        lp_d.color = (1.0, 0.62, 0.24)
+        lp_d.shadow_soft_size = 0.12
+        lp_o = bpy.data.objects.new(f"Gatehouse_Lantern_Glow_{l_idx}", lp_d)
+        lp_o.location = (lx, 2.10, 2.25)
+        scene.collection.objects.link(lp_o)
 
     # 5. 50mm f/1.4 16:9 Cinema Camera with authentic shallow DOF background bokeh & unclipped gatehouse headroom
     cam_target = bpy.data.objects.new("Camera_Focus_Target", None)
