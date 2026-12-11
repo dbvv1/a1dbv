@@ -1564,6 +1564,23 @@ def audit_ktx2_or_glb(
       if expect_alpha and mat.get("alphaMode", "OPAQUE") == "OPAQUE":
         viols.append(f"TRELLIS_OPAQUE_ALPHA_TRAP:{mi}")
     return {"ok": not viols, "format": "glb", "meshes": len(meshes), "materials": len(mats), "skins": len(skins), "triangles": tris, "quantized": needs_quant_ext, "violations": viols}
+  if suf == ".hdr":
+    sep_i = data.find(b"\n\n")
+    hdr_head = data[: max(0, sep_i)] if sep_i >= 0 else b""
+    if b"FORMAT=32-bit_rle_rgbe" not in hdr_head:
+      viols.append("MISSING_HDR_32BIT_RLE_FORMAT")
+    try:
+      hw, hh, rpx = _decode_rle_hdr(data)
+    except ValueError as exc:
+      return {"ok": False, "format": "hdr", "violations": [*viols, f"FAKE_OR_INVALID_RLE_HDR:{exc}"]}
+    if hw != 2 * hh:
+      viols.append(f"HDR_ASPECT_NOT_2_TO_1:{hw}x{hh}")
+    if len({rpx[x] for x in range(hw)}) > 1 or len({rpx[(hh - 1) * hw + x] for x in range(hw)}) > 1:
+      viols.append("HDR_POLE_PINCH_UNCONVERGED")
+    pk_rad = max((max(_rgbe_to_float(*p)) for p in rpx), default=0.0)
+    if not math.isfinite(pk_rad) or pk_rad <= 1.5:
+      viols.append(f"LDR_CLAMPED_FAKE_HDR:{pk_rad:.3f}")
+    return {"ok": not viols, "format": "hdr", "size": [hw, hh], "peak_linear_radiance": round(pk_rad, 4), "violations": viols}
   raise ValueError(f"UNSUPPORTED_AUDIT_EXTENSION: {suf}")
 
 
@@ -1832,6 +1849,24 @@ def run_selftest() -> dict[str, object]:
     rq_aniso = audit_ktx2_or_glb(ganiso)
     if "CLEARCOAT_8BIT_NORMAL_BANDING:0,0" not in rq_aniso["violations"] or "ANISOTROPIC_QUANTIZED_NORMAL_SHEAR:0,0" not in rq_aniso["violations"]:
       raise AssertionError(f"anisotropic/8-bit clearcoat quantized normal escaped gate-audit: {rq_aniso}")
+
+    # Verify Radiance .hdr gate-audit catches fake uncompressed RGBE bodies & LDR-clamped/unconverged-pole HDRIs
+    if not audit_ktx2_or_glb(ph)["ok"]:
+      raise AssertionError("valid prepare_equirect_hdri .hdr rejected by gate-audit")
+    fake_raw_hdr = b / "fake_uncompressed.hdr"
+    fake_raw_hdr.write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 4 +X 8\n" + (b"\x80\x80\x80\x81" * 32))
+    r_fake_hdr = audit_ktx2_or_glb(fake_raw_hdr)
+    if r_fake_hdr["ok"] or not any(v.startswith("FAKE_OR_INVALID_RLE_HDR") for v in r_fake_hdr["violations"]):
+      raise AssertionError(f"fake uncompressed RGBE .hdr escaped gate-audit: {r_fake_hdr}")
+    ldr_hdr = b / "ldr_pinch.hdr"
+    sh_ldr = bytes((2, 2, 0, 8))
+    ch_var = _encode_rle_chan(bytes((60, 70, 80, 90, 100, 110, 120, 130)))
+    ch_exp = _encode_rle_chan(bytes([128] * 8))
+    ldr_hdr.write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 8\n" + (sh_ldr + ch_var + ch_var + ch_var + ch_exp) * 2)
+    r_ldr_hdr = audit_ktx2_or_glb(ldr_hdr)
+    for exp_hv in ("HDR_ASPECT_NOT_2_TO_1:8x2", "HDR_POLE_PINCH_UNCONVERGED"):
+      if exp_hv not in r_ldr_hdr["violations"] or not any(v.startswith("LDR_CLAMPED_FAKE_HDR") for v in r_ldr_hdr["violations"]):
+        raise AssertionError(f"LDR/unconverged .hdr escaped gate-audit: {r_ldr_hdr}")
 
     # Verify reference meshoptimizer v0/v1 ATTRIBUTES + TRIANGLES + INDICES pure-Python decompression
     v0_ref = bytes.fromhex("a0012c00000003000000000000000000000000000000000000000000000000000000000000001122334455667788")
