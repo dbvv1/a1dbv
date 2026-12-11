@@ -66,7 +66,7 @@ flowchart LR
 | **[`microsoft/TRELLIS.2`](https://github.com/microsoft/TRELLIS.2)**（4B，`1536³` O-Voxel） | 👀 评估 / 🧪 替换非商用依赖后商用 | 支持开曲面、非流形与 BaseColor／Roughness／Metallic／Opacity 全 PBR GLB；官方仅验 Linux＋`≥ 24 GB` 显存 | **主仓与权重虽为 MIT，但默认 `to_glb` UV 光栅化依赖 NVIDIA 非商用 `nvdiffrast`（`nvdiffrec` 预览）、`CuMesh` 的 `cubvh`、默认去背 `briaai/RMBG-2.0`（`CC BY-NC`）且必选 `DINOv3` 须单独核权（见 [Issue #22](https://github.com/microsoft/TRELLIS.2/issues/22)）**；商用须硬阻断非商用包，仅取白模或切换全 MIT 替代栈（`BiRefNet` 去背＋`uvrast` 烘焙＋`trianglebvh`，见 [`memgrafter/conjure3d`](https://github.com/memgrafter/conjure3d)），并修正默认 `alphaMode: "OPAQUE"` |
 | **[`Tencent-Hunyuan/Hunyuan3D-2.1`](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1)** vs 腾讯云托管 `3.x` | ⛔ 全球发行禁用 `2.1` 开源权重 | `2.1` 开源权重显存需 `10 GB`（白模）／`21 GB`（纹理）／`29 GB`（全链路）；`3.x` 为云端 API | 受 [Hunyuan3D-2.1 社区许可证](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE) `§1(l)` 与 `§5(c)` 约束：**明文将欧盟全部 27 个成员国（`AT..SE`）、英国（`UK/GB`）与韩国（`KR`）排除在授权地域之外（禁止使用模型或分发 `Output`）**，且含 `> 100 万` MAU 门槛与禁训其他 AI 条款；托管版 `3.x` 另按腾讯云商业条款计费，全球发行严禁混入 `2.1` 开源权重产物 |
 | **TripoSR（MIT） vs 付费私有档（`Meshy 7.1`、`Tripo 3.0 / P2.0`）** | ✅ 采用（限付费商用档） | `TripoSR` 纯 MIT 快速灰模；动态角色走 `Meshy 7.1` **A-Pose／T-Pose** 生成 → 0 积分 **Remesh（`10K–30K` 面保 UV）** → 自动绑定 | 避开 `Tripo` 免费非商用档与 `Meshy` 免费 `CC BY 4.0`；人形骨骼对齐 **Mixamo（`mixamorig:Hips`..`Hand`）／UE5 Mannequin（`pelvis`..`hand_r`）** 标准层级，保留 `skins` 归一化权重与 `>= 1024x1024` 真实 UV 贴图（严禁剥离骨骼烘成无索引散面雕像） |
-| **`KHR_mesh_quantization` ＋ `EXT_meshopt_compression`（`gltfpack`）** | ✅ 采用 | 16-bit 顶点属性常驻显存（约 `20–28 B/vertex`，避免 `DRACOLoader` 解压回 `Float32Array` 撑爆内存），适配 `< 10 MiB` Web／Edge Worker 预算 | 强制运行 `gltfpack -cc -kn -km -vp 16 -vt 16 -vn 16 -vc 16`（`-kn` 保武器 `Muzzle_Socket`／`Sight_Aim_Socket` 与独立车轮节点，`-km` 保多材质槽，`-vn 16` 保 CAD／CNC 硬边拆分法线，`-vc 16` 防 8-bit 线性 `COLOR_0` 暗部阶跃），且 `KHR_mesh_quantization` 必进 `extensionsRequired`、4 字节对齐 `byteStride` |
+| **`KHR_mesh_quantization` ＋ `EXT_meshopt_compression`（`gltfpack`）** | ✅ 采用 | 16-bit 顶点属性常驻显存（约 `20–28 B/vertex`，避免 `DRACOLoader` 解压回 `Float32Array` 撑爆内存），适配 `< 10 MiB` Web／Edge Worker 预算 | 强制运行 `gltfpack -cc -kn -km -vp 16 -vt 16 -vn 16 -vc 16`（`-kn` 保武器 `Muzzle_Socket`／`Sight_Aim_Socket` 与独立车轮节点，`-km` 保多材质槽，`-vn 16` 防 `Clearcoat` 车漆 8-bit 法线反射阶梯条带，`-vc 16` 防 8-bit 线性 `COLOR_0` 暗部阶跃）；`KHR_mesh_quantization` 必进 `extensionsRequired`、4 字节对齐 `byteStride`，且反量化矩阵必须采用**各向同性标量半轴** $h_{\text{iso}} = \max(h_x, h_y, h_z)$ 防蒙皮／节点 `28°–39°` 法线剪切畸变 |
 | **Khronos KTX2（`toktx` 双轨压缩）** | ✅ 采用 | GPU 常驻压缩（`KHR_texture_basisu`）较未压缩 `RGBA8`（`32 bpp`）省 `75%`（`UASTC 8 bpp`）以上显存；宽高须为 `4` 的整数倍 | **严禁把 `Normal` 或 `ORM (R=AO, G=Roughness, B=Metallic)` 压成 `ETC1S`**；数据图强制 `--encode uastc --uastc_quality 4 --uastc_rdo_l 0.25 --uastc_rdo_d 65536 --zcmp 22 --assign_oetf linear --assign_primaries none` |
 
 **依据**：[`microsoft/TRELLIS.2` 仓库](https://github.com/microsoft/TRELLIS.2) 与 [Issue #22](https://github.com/microsoft/TRELLIS.2/issues/22)、[`memgrafter/conjure3d` 全 MIT 替代管线](https://github.com/memgrafter/conjure3d)、[`Tencent-Hunyuan/Hunyuan3D-2.1` 社区许可证原文](https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1/blob/main/LICENSE)、[Meshy 2026 Mixamo／UE5 绑定指南](https://www.meshy.ai/tutorials/how-to-use-mixamo-with-meshy)、[Khronos `KHR_mesh_quantization` 规范](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md)、[`zeux/meshoptimizer` `gltfpack` 文档](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md)、[Khronos KTX Artist Guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md) 及 [KTX 2.0 规范](https://github.khronos.org/KTX-Specification/ktxspec.v2.html)（2026-12-11 核实）。
@@ -75,7 +75,7 @@ flowchart LR
 
 ## 零依赖本地全自动转换与反玩具门禁脚本（纯 Python 3.10+ 标准库）
 
-**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、`EXT_meshopt_compression` 扩展契约、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
+**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、各向同性反量化法线防剪切、`Clearcoat` 8-bit 法线阶梯带拦截、`EXT_meshopt_compression` 穿透解码、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
 
 ```python
 #!/usr/bin/env python3
@@ -1268,6 +1268,8 @@ def audit_ktx2_or_glb(
         max_skin_joints = max(max_skin_joints, len(jts))
 
     node_names: dict[str, dict[str, object]] = {}
+    mesh_inst_scales: dict[int, list[tuple[float, float, float]]] = {}
+    mesh_skins: dict[int, list[int]] = {}
     for ni, nd in enumerate(nodes):
       if not isinstance(nd, dict):
         viols.append(f"INVALID_NODE:{ni}")
@@ -1275,6 +1277,21 @@ def audit_ktx2_or_glb(
       nm = nd.get("name")
       if isinstance(nm, str) and nm:
         node_names[nm] = nd
+      m_idx = nd.get("mesh")
+      if _is_int(m_idx) and 0 <= m_idx < len(meshes):
+        sc_nd = nd.get("scale")
+        if isinstance(sc_nd, list) and len(sc_nd) == 3 and all(_is_num(x) for x in sc_nd):
+          mesh_inst_scales.setdefault(m_idx, []).append((abs(float(sc_nd[0])), abs(float(sc_nd[1])), abs(float(sc_nd[2]))))
+        elif isinstance(nd.get("matrix"), list) and len(nd["matrix"]) == 16 and all(_is_num(x) for x in nd["matrix"]):
+          cm_n = [float(x) for x in nd["matrix"]]
+          mesh_inst_scales.setdefault(m_idx, []).append((
+            math.sqrt(cm_n[0] ** 2 + cm_n[1] ** 2 + cm_n[2] ** 2),
+            math.sqrt(cm_n[4] ** 2 + cm_n[5] ** 2 + cm_n[6] ** 2),
+            math.sqrt(cm_n[8] ** 2 + cm_n[9] ** 2 + cm_n[10] ** 2),
+          ))
+        sk_i = nd.get("skin")
+        if _is_int(sk_i) and 0 <= sk_i < len(skins):
+          mesh_skins.setdefault(m_idx, []).append(sk_i)
     for req_sock in required_sockets:
       snd = node_names.get(req_sock)
       if snd is None:
@@ -1386,6 +1403,31 @@ def audit_ktx2_or_glb(
             pass
           elif nct in (5120, 5122) and nnorm is True:
             needs_quant_ext = True
+            pm_i = pr.get("material")
+            mat_i = mats[pm_i] if (_is_int(pm_i) and 0 <= pm_i < len(mats) and isinstance(mats[pm_i], dict)) else {}
+            ext_m = mat_i.get("extensions") if isinstance(mat_i.get("extensions"), dict) else {}
+            if nct == 5120 and "KHR_materials_clearcoat" in ext_m:
+              viols.append(f"CLEARCOAT_8BIT_NORMAL_BANDING:{mi},{pi}")
+            if mi in mesh_skins:
+              for sk_idx in mesh_skins[mi]:
+                sk_o = skins[sk_idx] if isinstance(skins[sk_idx], dict) else {}
+                ibm_ai = sk_o.get("inverseBindMatrices")
+                if _is_int(ibm_ai) and 0 <= ibm_ai < len(accs) and accs[ibm_ai].get("type") == "MAT4" and accs[ibm_ai].get("componentType") == 5126:
+                  ibm_sl = _raw_slice(ibm_ai)
+                  if ibm_sl is not None:
+                    ac_ibm, blob_ibm, base_ibm, step_ibm = ibm_sl
+                    for j_k in range(min(ac_ibm["count"], 256)):
+                      cm_j = struct.unpack_from("<16f", blob_ibm, base_ibm + j_k * step_ibm)
+                      ls = [math.sqrt(cm_j[c * 4] ** 2 + cm_j[c * 4 + 1] ** 2 + cm_j[c * 4 + 2] ** 2) for c in range(3)]
+                      if min(ls) > 1e-12 and (max(ls) / min(ls)) > 1.05:
+                        viols.append(f"ANISOTROPIC_SKIN_IBM_NORMAL_SHEAR:{mi},{pi}")
+                        break
+            else:
+              for sx_n, sy_n, sz_n in mesh_inst_scales.get(mi, []):
+                s_min = min(sx_n, sy_n, sz_n)
+                if s_min > 1e-12 and (max(sx_n, sy_n, sz_n) / s_min) > 1.05:
+                  viols.append(f"ANISOTROPIC_QUANTIZED_NORMAL_SHEAR:{mi},{pi}")
+                  break
           else:
             viols.append(f"INVALID_OR_MISSING_NORMAL:{mi},{pi}")
 
@@ -1756,6 +1798,40 @@ def run_selftest() -> dict[str, object]:
     ):
       if expected_v not in rq_bad["violations"]:
         raise AssertionError(f"missing expected quantized/dynamic violation {expected_v}: {rq_bad}")
+
+    aniso_buf = (
+      struct.pack("<3H2x", 0, 1, 2)
+      + struct.pack("<12h", 0, 0, 0, 0, 32767, 0, 0, 0, 0, 32767, 0, 0)
+      + struct.pack("<12b", 0, 0, 127, 0, 0, 0, 127, 0, 0, 0, 127, 0)
+      + struct.pack("<6H", 0, 0, 65535, 0, 0, 65535)
+    )
+    ganiso = b / "quant_aniso_clearcoat.glb"
+    ganiso.write_bytes(_mk_glb({
+      "asset": {"version": "2.0"},
+      "extensionsUsed": ["KHR_mesh_quantization", "KHR_materials_clearcoat"],
+      "extensionsRequired": ["KHR_mesh_quantization"],
+      "buffers": [{"byteLength": len(aniso_buf)}],
+      "bufferViews": [
+        {"buffer": 0, "byteOffset": 0, "byteLength": 6},
+        {"buffer": 0, "byteOffset": 8, "byteLength": 24, "byteStride": 8},
+        {"buffer": 0, "byteOffset": 32, "byteLength": 12, "byteStride": 4},
+        {"buffer": 0, "byteOffset": 44, "byteLength": 12},
+      ],
+      "accessors": [
+        {"bufferView": 0, "componentType": 5123, "count": 3, "type": "SCALAR"},
+        {"bufferView": 1, "componentType": 5122, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 2, "componentType": 5120, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 3, "componentType": 5123, "normalized": True, "count": 3, "type": "VEC2"},
+      ],
+      "nodes": [{"name": "CarBody_q16", "mesh": 0, "scale": [0.92, 0.42, 2.10]}],
+      "images": [{"uri": "bc.png"}, {"uri": "orm.png"}],
+      "textures": [{"source": 0}, {"source": 1}],
+      "materials": [{"extensions": {"KHR_materials_clearcoat": {"clearcoatFactor": 1.0}}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}}],
+      "meshes": [{"primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3}, "indices": 0, "material": 0}]}],
+    }, bp=aniso_buf))
+    rq_aniso = audit_ktx2_or_glb(ganiso)
+    if "CLEARCOAT_8BIT_NORMAL_BANDING:0,0" not in rq_aniso["violations"] or "ANISOTROPIC_QUANTIZED_NORMAL_SHEAR:0,0" not in rq_aniso["violations"]:
+      raise AssertionError(f"anisotropic/8-bit clearcoat quantized normal escaped gate-audit: {rq_aniso}")
 
     # Verify reference meshoptimizer v0/v1 ATTRIBUTES + TRIANGLES + INDICES pure-Python decompression
     v0_ref = bytes.fromhex("a0012c00000003000000000000000000000000000000000000000000000000000000000000001122334455667788")
