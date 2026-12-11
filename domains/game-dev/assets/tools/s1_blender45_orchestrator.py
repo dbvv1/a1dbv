@@ -2,11 +2,12 @@
 """Zero-dependency orchestrator for Blender 4.5 LTS headless 3A asset/animation production, Nano Banana 2K masters & Poly Haven CC0.
 
 Subcommands:
-  --selftest             Offline contract verification (Blender discovery, PNG/JPEG 2K audit, seam/watermark prep, GLB PBR/Armature/NLA verifier)
+  --selftest             Offline contract verification (Blender discovery, PNG/JPEG 2K audit, seam/watermark prep, GLB PBR/TANGENT/Armature/NLA & 16:9 screenshot verifier)
   fetch-polyhaven        Download & MD5-verify Poly Haven CC0 4K .hdr, 2K PBR PNG maps, or 2K glTF 3D models (`--kind hdri|pbr|model`)
   prep-nb-albedo         Heal bottom-right watermark corner & close toroidal seams on a 2K Nano Banana Albedo PNG
   run-suite              End-to-end Blender 4.5 build (3 hard-surface GLBs + 16-bone 3-clip rigged GLB + 1920x1080 16:9 showcase PNG)
-  verify-glb             Inspect exported .glb for 2K baked PBR slots, UVs, sockets, Armature skinning & multi-clip NLA animations
+  verify-glb             Inspect exported .glb for 2K baked PBR slots, UVs, TANGENT, sockets, Armature skinning & multi-clip NLA animations
+  verify-screenshots     Enforce 16:9 >=1280x720 purity across a screenshot directory (reject icons, square textures & low-res renders)
 """
 from __future__ import annotations
 
@@ -285,6 +286,7 @@ def verify_exported_glb(
     expect_skin: bool = False,
     min_animations: int = 0,
     required_sockets: tuple[str, ...] = (),
+    require_tangent: bool = True,
 ) -> dict[str, object]:
     raw = glb_path.read_bytes()
     if len(raw) < 28:
@@ -329,6 +331,8 @@ def verify_exported_glb(
         violations.append(f"TRIANGLES_BELOW_BAR:{tris}<{min_triangles}")
     if not has_uv:
         violations.append("MISSING_TEXCOORD_0_UV")
+    if require_tangent and not has_tangent:
+        violations.append("MISSING_TANGENT_ATTRIBUTE")
 
     pbr_ok = False
     occ_shared_ok = False
@@ -384,6 +388,43 @@ def verify_exported_glb(
         "skins": len(skins),
         "joints": len(skins[0].get("joints", [])) if skins else 0,
         "animationClips": [a.get("name", f"clip_{i}") for i, a in enumerate(anims)],
+        "violations": violations,
+    }
+
+
+def verify_screenshot_dir(
+    screenshot_dir: Path,
+    *,
+    min_width: int = 1280,
+    min_height: int = 720,
+    aspect_tol: float = 0.02,
+) -> dict[str, object]:
+    if not screenshot_dir.is_dir():
+        raise FileNotFoundError(f"Screenshot directory not found: {screenshot_dir}")
+    checked: list[dict[str, object]] = []
+    violations: list[str] = []
+    for f_im in sorted(screenshot_dir.iterdir()):
+        if not f_im.is_file() or f_im.suffix.lower() not in (".png", ".jpg", ".jpeg"):
+            continue
+        blob = f_im.read_bytes()
+        dims = sniff_image_dimensions(blob)
+        if dims is None:
+            violations.append(f"UNREADABLE_IMAGE:{f_im.name}")
+            continue
+        iw, ih = dims
+        aspect = iw / float(ih)
+        checked.append({"file": f_im.name, "width": iw, "height": ih, "aspect": round(aspect, 4), "bytes": len(blob)})
+        if iw < min_width or ih < min_height:
+            violations.append(f"LOW_RES_IMAGE:{f_im.name}:{iw}x{ih}<{min_width}x{min_height}")
+        if abs(aspect - (16.0 / 9.0)) > aspect_tol:
+            violations.append(f"NON_16_9_ASPECT:{f_im.name}:{iw}x{ih}({aspect:.3f})")
+    if not checked:
+        violations.append("EMPTY_SCREENSHOT_DIR")
+    return {
+        "ok": not violations,
+        "dir": screenshot_dir.name,
+        "count": len(checked),
+        "images": checked,
         "violations": violations,
     }
 
@@ -497,20 +538,16 @@ def run_blender_suite(
         raise RuntimeError(f"Expected 1920x1080 16:9 showcase PNG, got {rw}x{rh}")
 
     # Enforce Rule #4: screenshot_dir must ONLY contain >=1280x720 16:9 images
-    for f_im in screenshot_dir.iterdir():
-        if f_im.is_file() and f_im.suffix.lower() in (".png", ".jpg", ".jpeg"):
-            dims = sniff_image_dimensions(f_im.read_bytes())
-            if dims is None:
-                continue
-            iw, ih = dims
-            if iw < 1280 or ih < 720 or abs((iw / ih) - (16.0 / 9.0)) > 0.02:
-                raise RuntimeError(f"Non-16:9 or low-res image found in screenshot_dir: {f_im.name} ({iw}x{ih})")
+    ss_audit = verify_screenshot_dir(screenshot_dir, min_width=1280, min_height=720, aspect_tol=0.02)
+    if not ss_audit["ok"]:
+        raise RuntimeError(f"Screenshot dir purity check failed: {json.dumps(ss_audit, indent=2)}")
 
     report = {
         "ok": True,
         "blenderVersionCheck": subprocess.check_output([str(blender), "--version"], text=True).splitlines()[0],
         "bakeResolution": bake_res,
         "showcaseRender": {"file": showcase_png.name, "size": [rw, rh], "bytes": showcase_png.stat().st_size},
+        "screenshotDirAudit": ss_audit,
         "assets": audits,
     }
     (work_dir / "s1_m1_pipeline_report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -553,54 +590,83 @@ def run_selftest() -> dict[str, object]:
         if sniff_jpeg_dimensions(mock_jpg) != (2048, 2048):
             raise AssertionError("JPEG SOF0 2048x2048 dimension sniff failed")
 
-        # 3. Test GLB PBR + shared ORM Occlusion + Armature + 3-clip NLA verifier
+        # 3. Test GLB PBR + TANGENT + shared ORM Occlusion + Armature + 3-clip NLA verifier
         png_1k = out_p.read_bytes()
         idx_b = struct.pack("<3H2x", 0, 1, 2) * 400
         pos_b = struct.pack("<9f", 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)
         uv_b = struct.pack("<6f", 0.0, 0.0, 1.0, 0.0, 0.0, 1.0)
-        bin_chunk = idx_b + pos_b + uv_b + png_1k
+        tan_b = struct.pack("<12f", 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0)
+        bin_chunk = idx_b + pos_b + uv_b + tan_b + png_1k
         bin_chunk += b"\x00" * ((4 - len(bin_chunk) % 4) % 4)
-        o_png = len(idx_b) + len(pos_b) + len(uv_b)
-        gltf_obj = {
-            "asset": {"version": "2.0"},
-            "buffers": [{"byteLength": len(bin_chunk)}],
-            "bufferViews": [
-                {"buffer": 0, "byteOffset": 0, "byteLength": len(idx_b)},
-                {"buffer": 0, "byteOffset": len(idx_b), "byteLength": len(pos_b)},
-                {"buffer": 0, "byteOffset": len(idx_b) + len(pos_b), "byteLength": len(uv_b)},
-                {"buffer": 0, "byteOffset": o_png, "byteLength": len(png_1k)},
-            ],
-            "accessors": [
-                {"bufferView": 0, "componentType": 5123, "count": 1200, "type": "SCALAR"},
-                {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
-                {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC2"},
-            ],
-            "images": [{"mimeType": "image/png", "bufferView": 3}],
-            "textures": [{"source": 0}],
-            "materials": [{
-                "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 0}},
-                "normalTexture": {"index": 0},
-                "occlusionTexture": {"index": 0},
-            }],
-            "meshes": [{"primitives": [{"attributes": {"POSITION": 1, "TEXCOORD_0": 2}, "indices": 0, "material": 0}]}],
-            "nodes": [{"name": f"Bone_{i}"} for i in range(12)] + [{"name": "Hand_Weapon_Socket"}, {"name": "Mesh", "mesh": 0, "skin": 0}],
-            "skins": [{"joints": list(range(12))}],
-            "animations": [{"name": "Idle"}, {"name": "Walk"}, {"name": "Strike"}],
-        }
-        jb = json.dumps(gltf_obj, separators=(",", ":")).encode("utf-8")
-        jb += b" " * ((4 - len(jb) % 4) % 4)
+        o_tan = len(idx_b) + len(pos_b) + len(uv_b)
+        o_png = o_tan + len(tan_b)
+
+        def _build_mock_glb(include_tangent: bool) -> bytes:
+            attrs: dict[str, int] = {"POSITION": 1, "TEXCOORD_0": 2}
+            if include_tangent:
+                attrs["TANGENT"] = 3
+            gltf_obj = {
+                "asset": {"version": "2.0"},
+                "buffers": [{"byteLength": len(bin_chunk)}],
+                "bufferViews": [
+                    {"buffer": 0, "byteOffset": 0, "byteLength": len(idx_b)},
+                    {"buffer": 0, "byteOffset": len(idx_b), "byteLength": len(pos_b)},
+                    {"buffer": 0, "byteOffset": len(idx_b) + len(pos_b), "byteLength": len(uv_b)},
+                    {"buffer": 0, "byteOffset": o_tan, "byteLength": len(tan_b)},
+                    {"buffer": 0, "byteOffset": o_png, "byteLength": len(png_1k)},
+                ],
+                "accessors": [
+                    {"bufferView": 0, "componentType": 5123, "count": 1200, "type": "SCALAR"},
+                    {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC3"},
+                    {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC2"},
+                    {"bufferView": 3, "componentType": 5126, "count": 3, "type": "VEC4"},
+                ],
+                "images": [{"mimeType": "image/png", "bufferView": 4}],
+                "textures": [{"source": 0}],
+                "materials": [{
+                    "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 0}},
+                    "normalTexture": {"index": 0},
+                    "occlusionTexture": {"index": 0},
+                }],
+                "meshes": [{"primitives": [{"attributes": attrs, "indices": 0, "material": 0}]}],
+                "nodes": [{"name": f"Bone_{i}"} for i in range(12)] + [{"name": "Hand_Weapon_Socket"}, {"name": "Mesh", "mesh": 0, "skin": 0}],
+                "skins": [{"joints": list(range(12))}],
+                "animations": [{"name": "Idle"}, {"name": "Walk"}, {"name": "Strike"}],
+            }
+            jb = json.dumps(gltf_obj, separators=(",", ":")).encode("utf-8")
+            jb += b" " * ((4 - len(jb) % 4) % 4)
+            return (
+                struct.pack("<4sII", b"glTF", 2, 28 + len(jb) + len(bin_chunk))
+                + struct.pack("<II", len(jb), 0x4E4F534A)
+                + jb
+                + struct.pack("<II", len(bin_chunk), 0x004E4942)
+                + bin_chunk
+            )
+
         glb_p = base / "mock_rigged.glb"
-        glb_p.write_bytes(
-            struct.pack("<4sII", b"glTF", 2, 28 + len(jb) + len(bin_chunk))
-            + struct.pack("<II", len(jb), 0x4E4F534A)
-            + jb
-            + struct.pack("<II", len(bin_chunk), 0x004E4942)
-            + bin_chunk
-        )
+        glb_p.write_bytes(_build_mock_glb(include_tangent=True))
         vres = verify_exported_glb(glb_p, min_triangles=400, min_tex_dim=1024, expect_skin=True, min_animations=3, required_sockets=("Hand_Weapon_Socket",))
-        if not vres["ok"]:
+        if not vres["ok"] or not vres["hasTangent"]:
             raise AssertionError(f"Valid rigged GLB failed verifier: {vres}")
-        return {"selftest": "S1_BLENDER45_ORCHESTRATOR_OK", "prep": prep, "verifiedJoints": vres["joints"]}
+
+        glb_notan = base / "mock_notan.glb"
+        glb_notan.write_bytes(_build_mock_glb(include_tangent=False))
+        vbad = verify_exported_glb(glb_notan, min_triangles=400, min_tex_dim=1024, expect_skin=True, min_animations=3, required_sockets=("Hand_Weapon_Socket",))
+        if vbad["ok"] or "MISSING_TANGENT_ATTRIBUTE" not in vbad["violations"]:
+            raise AssertionError(f"GLB missing TANGENT was not rejected: {vbad}")
+
+        # 4. Test 16:9 >=1280x720 screenshot dir purity gate
+        ss_dir = base / "shots"
+        ss_dir.mkdir()
+        (ss_dir / "valid_16x9.png").write_bytes(_encode_rgb8_png(1280, 720, 3, bytes([64] * (1280 * 720 * 3))))
+        ss_ok = verify_screenshot_dir(ss_dir)
+        if not ss_ok["ok"] or ss_ok["count"] != 1:
+            raise AssertionError(f"Valid 16:9 screenshot dir failed gate: {ss_ok}")
+        (ss_dir / "bad_icon_128.png").write_bytes(_encode_rgb8_png(128, 128, 3, bytes([64] * (128 * 128 * 3))))
+        ss_bad = verify_screenshot_dir(ss_dir)
+        if ss_bad["ok"] or not any("LOW_RES_IMAGE" in v for v in ss_bad["violations"]):
+            raise AssertionError(f"Polluted screenshot dir with 128x128 icon was not rejected: {ss_bad}")
+        return {"selftest": "S1_BLENDER45_ORCHESTRATOR_OK", "prep": prep, "verifiedJoints": vres["joints"], "screenshotGate": True}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -640,6 +706,13 @@ def main(argv: list[str] | None = None) -> int:
     p_vg.add_argument("--expect-skin", action="store_true")
     p_vg.add_argument("--min-animations", type=int, default=0)
     p_vg.add_argument("--require-socket", action="append", default=[])
+    p_vg.add_argument("--allow-missing-tangent", action="store_true")
+
+    p_vs = sub.add_parser("verify-screenshots")
+    p_vs.add_argument("screenshot_dir", type=Path)
+    p_vs.add_argument("--min-width", type=int, default=1280)
+    p_vs.add_argument("--min-height", type=int, default=720)
+    p_vs.add_argument("--aspect-tol", type=float, default=0.02)
 
     args = ap.parse_args(argv)
     if args.selftest:
@@ -676,6 +749,16 @@ def main(argv: list[str] | None = None) -> int:
             expect_skin=args.expect_skin,
             min_animations=args.min_animations,
             required_sockets=tuple(args.require_socket),
+            require_tangent=not args.allow_missing_tangent,
+        )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res["ok"] else 1
+    if args.cmd == "verify-screenshots":
+        res = verify_screenshot_dir(
+            args.screenshot_dir,
+            min_width=args.min_width,
+            min_height=args.min_height,
+            aspect_tol=args.aspect_tol,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res["ok"] else 1

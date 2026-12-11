@@ -72,6 +72,10 @@ python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py run-suite \
   --ground-normal ./local_masters/concrete_layers_02_nor_gl_2k.png \
   --ground-rough ./local_masters/concrete_layers_02_rough_2k.png \
   --bake-res 2048 --bake-samples 24 --render-samples 96
+
+# 5) 独立核验 16:9 截图归档目录纯度（严拒 <1280x720、非 16:9 图标或单张贴图混入）
+python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py verify-screenshots \
+  ./local_screenshots_16x9 --min-width 1280 --min-height 720
 ```
 
 ## 三、本机 Blender 4.5.16 LTS（RTX 5070 OPTIX）＋ Three.js `0.186.1` 实跑实证与盲评复盘
@@ -90,6 +94,7 @@ python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py run-suite \
 
 - **AgX 色调映射与纯金属清漆陷阱（实测锁定）**：① 纯金属件（24K 镀金星环、锻造合金轮毂）设 `coat_weight > 0` 会叠加白色介电菲涅耳反射膜，使黄金显塑料黄、铝毂发白，必须设 `coat_weight = 0.0` 并以菱形／六边形折面截面捕捉 HDRI 明暗对比；② 高饱和亮红卡钳若设 `base_tint = (0.66, 0.014, 0.016)` 且混入 `metallic = 0.38`，经 Blender `AgX` 映射后会褪色成哑光鲑鱼粉，改用深绯红介电清漆 `base_tint = (0.28, 0.005, 0.006)`＋`metallic = 0.05`＋`coat_weight = 1.0` 即可稳定呈现跑车级釉面红。
 - **跨仓 `MOBA-Like` S1-P1 实证反哺（`b590289`，`7.4/10` PASS，RTX 5070 `1600×900` `94.3 FPS` / `P95 = 11.6 ms`）**：① 风格化手绘 PBR 角色若放任 glTF 默认 `metalnessFactor = 1.0` 乘以 `0.70..0.86` ORM 蓝通道，会令漫反射衰减 85% 沦为黑影，将风格化英雄 `metalness` 锁在 `0.14..0.16` 并将 Fresnel 收紧至 `pow(1 - N·V, 2.75)` 可直接解锁手绘色相与轮廓层次；② 20 个 Blender 4.5 运行时 `.glb` 经 `dedup-dir` 抽离 22 张共享 POT 贴图净省 `9.52 MB`，Vite 侧通过 `LoadingManager.setURLModifier` 按文件名映射零改动兼容 `Meshopt GLTFLoader`；③ 2K 地表母版规避中心对称卷草纹，裁去外圈 `12%–18%` 隔离角标后，片元着色器用 3 组互质尺度与旋转角（`10.7m@0° / 15.3m@+37° / 21.9m@-51°`）混叠可彻底根治接缝。
+- **跨仓 `FPS-LIke` S1-P1 实证反哺（Round #55，RTX 5070 `60 FPS` / 中位 `16.70 ms` / `25 draws` / `567/567` 单测全绿）**：① 无头 Blender `4.5.16 LTS` 产出的 `fp_rx24_rig.glb`（13 关节 `FP_Armature` / BDU 长袖 / 五指手套 / RX-24）、`courtyard_arch_kit.glb`（25 构件）与 `tactical_operator.glb`（20 关节蒙皮）在浏览器真 GPU 稳定维持 `60 FPS` 与 `25 draws`；② 零历史多模态视觉盲评若批量送审多张含第一人称枪械/交火画面的截图，容易触发通用安全误拒答，应改用中性三维建筑/材质/骨骼技术评审措辞并按单图或“环境＋角色”分批送审。
 - **「未验证」边界**：本轮 v6 重渲（摄影测量城门拱＋60 孔深凹轮毂＋深绯红清漆卡钳＋无缝 U 形石堡围墙＋`50mm f/1.4` 浅景深）已过全量离线校验与 `93.2 s` RTX 5070 `OPTIX` 端到端实跑，因外部 CDP 视觉盲评触发临时频率校验尚未拿到 v6 评分，`origin/main` 严守 Judge-First 保持 `bd6b363`；Three.js 浏览器端实时光影底座归属下一里程碑 **S1-M2**。
 
 **本节来源与核实日期**：[Blender 4.5 LTS Python API 官方文档](https://docs.blender.org/api/4.5/)、[Blender 4.5 glTF 2.0 材质与 NLA 轨道导出手册](https://docs.blender.org/manual/en/4.5/addons/import_export/scene_gltf2.html)、[Poly Haven 公共 CC0 资产 REST API](https://polyhaven.com/our-api)、[RFC 2083 PNG 16-bit 扫描线滤波规范](https://www.rfc-editor.org/rfc/rfc2083) 及本机 Blender `4.5.16 LTS` + `three@0.186.1` 实测（2026-12-11 核实）。
