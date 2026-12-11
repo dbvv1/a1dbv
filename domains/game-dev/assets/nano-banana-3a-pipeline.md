@@ -75,7 +75,7 @@ flowchart LR
 
 ## 零依赖本地全自动转换与反玩具门禁脚本（纯 Python 3.10+ 标准库）
 
-**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、各向同性反量化法线防剪切、`Clearcoat` 8-bit 法线阶梯带拦截、`EXT_meshopt_compression` 穿透解码、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
+**将下方脚本保存为 `tools/nano_banana_aaa_pipeline.py`，零第三方依赖完成五项确定性后处理与离线门禁：** `target-look`（提取整帧线性光 `P5` 黑电平、`P95` 高光、`RMS` 对比度与 `Y < 0.005` 死黑占比，区分于固有色贴图 `Y ≥ 0.016` 反照率下限，拦截实机灰雾化／死黑碾压）、`pbr-derive`（严格 8 位非隔行 PNG 校验、环面余弦消缝、线性保色度去光、同源 `OpenGL +Y` 法线＋线性 `ORM`＋`toktx` 清单）、`hdri-prepare`（`2:1` 周期重采样、`±180°` 消缝、极点收敛与 Radiance 新式自适应 RLE `.hdr` 高光扩展）、`ortho-slice`（三视口连通切分与 `0 px` 头脚基线锁齐 `RGBA` 导出）及 `gate-audit`（校验 `.ktx2` Basic DFD v2 线性／色域／编码模型、`.hdr` 真 RLE／`2:1`／极点收敛／峰值 `> 1.5` 与 `.glb` 缓冲越界、`KHR_mesh_quantization` 8/16-bit 量化与 4 字节步长对齐、`M_world(joint) @ IBM` 合成蒙皮／节点保角法线防剪切、内嵌／外置贴图最低分辨率底线 `EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR`、顶层 `"KHR_texture_transform"` 声明校验、`Clearcoat` 8-bit 法线阶梯带拦截、`EXT_meshopt_compression` 穿透解码、商标残留节点、退化 `[0,0]` UV、8-bit 线性 `COLOR_0` 暗阶跃、骨骼权重归一化、必需 Socket 挂点、`TRELLIS.2` `OPAQUE` 陷阱及反玩具材质红线）。离线自检命令为 `python3 tools/nano_banana_aaa_pipeline.py --selftest`（及 `python3 -O` 模式）；在线 `gemini-nano-banana-3` 云端耗时、外部 `toktx`／`gltfpack` 二进制转码及目标游戏仓 Three.js／WebGPU 实机渲染表现与帧率均标为**「未验证」**。
 
 ```python
 #!/usr/bin/env python3
@@ -1078,6 +1078,94 @@ def _infer_ktx2_role(stem: str) -> str:
   return "auto"
 
 
+_EXT_TEX_SLOTS: dict[str, tuple[str, ...]] = {
+  "KHR_materials_clearcoat": ("clearcoatTexture", "clearcoatRoughnessTexture", "clearcoatNormalTexture"),
+  "KHR_materials_specular": ("specularTexture", "specularColorTexture"),
+  "KHR_materials_sheen": ("sheenColorTexture", "sheenRoughnessTexture"),
+  "KHR_materials_transmission": ("transmissionTexture",),
+  "KHR_materials_volume": ("thicknessTexture",),
+  "KHR_materials_iridescence": ("iridescenceTexture", "iridescenceThicknessTexture"),
+  "KHR_materials_anisotropy": ("anisotropyTexture",),
+}
+
+
+def _all_mat_tinfos(mat_obj: dict[str, object]) -> list[dict[str, object]]:
+  pbr_m = mat_obj.get("pbrMetallicRoughness") if isinstance(mat_obj.get("pbrMetallicRoughness"), dict) else {}
+  out_t: list[dict[str, object]] = []
+  for ti in (pbr_m.get("baseColorTexture"), pbr_m.get("metallicRoughnessTexture"), mat_obj.get("normalTexture"), mat_obj.get("occlusionTexture"), mat_obj.get("emissiveTexture")):
+    if isinstance(ti, dict):
+      out_t.append(ti)
+  exts_m = mat_obj.get("extensions") if isinstance(mat_obj.get("extensions"), dict) else {}
+  for ext_nm, s_names in _EXT_TEX_SLOTS.items():
+    ed = exts_m.get(ext_nm)
+    if isinstance(ed, dict):
+      for sn in s_names:
+        te = ed.get(sn)
+        if isinstance(te, dict):
+          out_t.append(te)
+  return out_t
+
+
+def _sniff_img_dims(blob: bytes) -> tuple[int, int] | None:
+  if len(blob) >= 24 and blob[:8] == PNG_SIG and blob[12:16] == b"IHDR":
+    w, h = struct.unpack_from(">II", blob, 16)
+    return (w, h) if w > 0 and h > 0 else None
+  if len(blob) >= 25 and blob[:4] == b"RIFF" and blob[8:12] == b"WEBP":
+    ck = blob[12:16]
+    if ck == b"VP8 " and len(blob) >= 30 and blob[23:26] == b"\x9d\x01\x2a":
+      w, h = struct.unpack_from("<H", blob, 26)[0] & 0x3FFF, struct.unpack_from("<H", blob, 28)[0] & 0x3FFF
+      return (w, h) if w > 0 and h > 0 else None
+    if ck == b"VP8L" and blob[20] == 0x2F:
+      bits = struct.unpack_from("<I", blob, 21)[0]
+      return ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+    if ck == b"VP8X" and len(blob) >= 30:
+      return (int.from_bytes(blob[24:27], "little") + 1, int.from_bytes(blob[27:30], "little") + 1)
+    return None
+  if len(blob) >= 4 and blob[:2] == b"\xff\xd8":
+    pos, sof_s = 2, {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+    while pos + 1 < len(blob):
+      if blob[pos] != 0xFF:
+        return None
+      while pos < len(blob) and blob[pos] == 0xFF:
+        pos += 1
+      if pos >= len(blob):
+        break
+      mk = blob[pos]; pos += 1
+      if mk in (0xD8, 0xD9, 0x01) or 0xD0 <= mk <= 0xD7:
+        continue
+      if pos + 2 > len(blob):
+        return None
+      sl = struct.unpack_from(">H", blob, pos)[0]
+      if sl < 2 or pos + sl > len(blob):
+        return None
+      if mk in sof_s and sl >= 7:
+        h, w = struct.unpack_from(">HH", blob, pos + 3)
+        return (w, h) if w > 0 and h > 0 else None
+      pos += sl
+    return None
+  if len(blob) >= 28 and blob[:12] == KTX2_SIG:
+    w, h = struct.unpack_from("<II", blob, 20)
+    return (w, h) if w > 0 and h > 0 else None
+  return None
+
+
+def _m4_id() -> list[list[float]]:
+  return [[1.0 if r == c else 0.0 for c in range(4)] for r in range(4)]
+
+
+def _m4_mul(a: list[list[float]], b: list[list[float]]) -> list[list[float]]:
+  return [[sum(a[r][k] * b[k][c] for k in range(4)) for c in range(4)] for r in range(4)]
+
+
+def _aniso_3x3(m: list[list[float]]) -> tuple[float, float]:
+  cols = [(m[0][c], m[1][c], m[2][c]) for c in range(3)]
+  ls = [math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) for v in cols]
+  if min(ls) <= 1e-12:
+    return math.inf, 1.0
+  mc = max(abs(cols[i][0] * cols[j][0] + cols[i][1] * cols[j][1] + cols[i][2] * cols[j][2]) / (ls[i] * ls[j]) for i, j in ((0, 1), (0, 2), (1, 2)))
+  return max(ls) / min(ls), mc
+
+
 def audit_ktx2_or_glb(
   path: Path,
   *,
@@ -1087,9 +1175,12 @@ def audit_ktx2_or_glb(
   expect_alpha: bool = False,
   forbid_trademark_nodes: bool = True,
   required_sockets: tuple[str, ...] | list[str] = (),
+  min_tex_dim: int = 256,
 ) -> dict[str, object]:
   if not _is_int(max_triangles) or max_triangles < 1:
     raise ValueError("INVALID_MAX_TRIANGLES")
+  if not _is_int(min_tex_dim) or min_tex_dim < 0:
+    raise ValueError("INVALID_MIN_TEX_DIM")
   data, suf, viols = _read_bounded(path), path.suffix.lower(), []
   if suf == ".ktx2":
     if len(data) < 104 or data[:12] != KTX2_SIG:
@@ -1228,13 +1319,40 @@ def audit_ktx2_or_glb(
             viols.append(f"ACCESSOR_EXCEEDS_BUFFER_VIEW:{ai}")
 
     imgs = gltf.get("images") if isinstance(gltf.get("images"), list) else []
+    eff_min_tex = min_tex_dim if require_pbr_textures else 0
     for ii, im in enumerate(imgs):
       if not isinstance(im, dict):
         viols.append(f"INVALID_IMAGE:{ii}")
-      elif "bufferView" in im and not (_is_int(im.get("bufferView")) and 0 <= im["bufferView"] < len(bvs)):
-        viols.append(f"INVALID_IMAGE_BUFFER_VIEW:{ii}")
-      elif "bufferView" not in im and not (isinstance(im.get("uri"), str) and im["uri"].strip()):
+      elif "bufferView" in im:
+        ibv = im.get("bufferView")
+        if not (_is_int(ibv) and 0 <= ibv < len(bvs)):
+          viols.append(f"INVALID_IMAGE_BUFFER_VIEW:{ii}")
+        elif has_bin and isinstance(bvs[ibv], dict) and bvs[ibv].get("buffer") == 0 and len(bufs) > 0 and isinstance(bufs[0], dict) and "uri" not in bufs[0]:
+          ibo, ibl = bvs[ibv].get("byteOffset", 0), bvs[ibv].get("byteLength", 0)
+          if _is_int(ibo) and _is_int(ibl) and 0 <= ibo and ibl > 0 and bin_off + ibo + ibl <= bin_off + bin_len:
+            dm = _sniff_img_dims(data[bin_off + ibo : bin_off + ibo + ibl])
+            if dm is None:
+              viols.append(f"CORRUPT_EMBEDDED_IMAGE_HEADER:{ii}")
+            elif eff_min_tex > 0 and min(dm[0], dm[1]) < eff_min_tex:
+              viols.append(f"EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR:{ii}:{dm[0]}x{dm[1]}<{eff_min_tex}")
+      elif not (isinstance(im.get("uri"), str) and im["uri"].strip()):
         viols.append(f"IMAGE_MISSING_SOURCE:{ii}")
+      else:
+        u_s = im["uri"].strip()
+        if not u_s.startswith("data:"):
+          if "\\" in u_s or ":" in u_s or u_s.startswith("/"):
+            viols.append(f"UNSAFE_EXTERNAL_IMAGE_URI:{ii}")
+          else:
+            ep = path.parent / u_s
+            if ep.exists():
+              if not ep.is_file() or ep.is_symlink():
+                viols.append(f"UNSAFE_EXTERNAL_IMAGE_URI:{ii}")
+              else:
+                dm_e = _sniff_img_dims(_read_bounded(ep))
+                if dm_e is None:
+                  viols.append(f"CORRUPT_EXTERNAL_IMAGE_HEADER:{ii}")
+                elif eff_min_tex > 0 and min(dm_e[0], dm_e[1]) < eff_min_tex:
+                  viols.append(f"EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR:{ii}:{dm_e[0]}x{dm_e[1]}<{eff_min_tex}")
 
     textures = gltf.get("textures") if isinstance(gltf.get("textures"), list) else []
     for ti, tx in enumerate(textures):
@@ -1268,30 +1386,68 @@ def audit_ktx2_or_glb(
         max_skin_joints = max(max_skin_joints, len(jts))
 
     node_names: dict[str, dict[str, object]] = {}
-    mesh_inst_scales: dict[int, list[tuple[float, float, float]]] = {}
+    mesh_inst_nodes: dict[int, list[int]] = {}
     mesh_skins: dict[int, list[int]] = {}
+    parents_n: dict[int, int] = {}
+    local_mats_n: list[list[list[float]]] = []
     for ni, nd in enumerate(nodes):
       if not isinstance(nd, dict):
         viols.append(f"INVALID_NODE:{ni}")
+        local_mats_n.append(_m4_id())
         continue
+      if isinstance(nd.get("matrix"), list) and len(nd["matrix"]) == 16 and all(_is_num(x) for x in nd["matrix"]):
+        cm_n = [float(x) for x in nd["matrix"]]
+        local_mats_n.append([[cm_n[c * 4 + r] for c in range(4)] for r in range(4)])
+      else:
+        tr = nd.get("translation", [0.0, 0.0, 0.0])
+        tx, ty, tz = (float(tr[0]), float(tr[1]), float(tr[2])) if (isinstance(tr, list) and len(tr) == 3 and all(_is_num(x) for x in tr)) else (0.0, 0.0, 0.0)
+        rt = nd.get("rotation", [0.0, 0.0, 0.0, 1.0])
+        if isinstance(rt, list) and len(rt) == 4 and all(_is_num(x) for x in rt):
+          qx, qy, qz, qw = float(rt[0]), float(rt[1]), float(rt[2]), float(rt[3])
+          qn = math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) or 1.0
+          qx, qy, qz, qw = qx / qn, qy / qn, qz / qn, qw / qn
+        else:
+          qx, qy, qz, qw = 0.0, 0.0, 0.0, 1.0
+        sc_nd = nd.get("scale", [1.0, 1.0, 1.0])
+        sx, sy, sz = (float(sc_nd[0]), float(sc_nd[1]), float(sc_nd[2])) if (isinstance(sc_nd, list) and len(sc_nd) == 3 and all(_is_num(x) for x in sc_nd)) else (1.0, 1.0, 1.0)
+        local_mats_n.append([
+          [(1.0 - 2.0 * (qy * qy + qz * qz)) * sx, 2.0 * (qx * qy - qw * qz) * sy, 2.0 * (qx * qz + qw * qy) * sz, tx],
+          [2.0 * (qx * qy + qw * qz) * sx, (1.0 - 2.0 * (qx * qx + qz * qz)) * sy, 2.0 * (qy * qz - qw * qx) * sz, ty],
+          [2.0 * (qx * qz - qw * qy) * sx, 2.0 * (qy * qz + qw * qx) * sy, (1.0 - 2.0 * (qx * qx + qy * qy)) * sz, tz],
+          [0.0, 0.0, 0.0, 1.0],
+        ])
+      chs_n = nd.get("children")
+      if isinstance(chs_n, list):
+        for ch_i in chs_n:
+          if _is_int(ch_i) and 0 <= ch_i < len(nodes) and ch_i not in parents_n:
+            parents_n[ch_i] = ni
       nm = nd.get("name")
       if isinstance(nm, str) and nm:
         node_names[nm] = nd
       m_idx = nd.get("mesh")
       if _is_int(m_idx) and 0 <= m_idx < len(meshes):
-        sc_nd = nd.get("scale")
-        if isinstance(sc_nd, list) and len(sc_nd) == 3 and all(_is_num(x) for x in sc_nd):
-          mesh_inst_scales.setdefault(m_idx, []).append((abs(float(sc_nd[0])), abs(float(sc_nd[1])), abs(float(sc_nd[2]))))
-        elif isinstance(nd.get("matrix"), list) and len(nd["matrix"]) == 16 and all(_is_num(x) for x in nd["matrix"]):
-          cm_n = [float(x) for x in nd["matrix"]]
-          mesh_inst_scales.setdefault(m_idx, []).append((
-            math.sqrt(cm_n[0] ** 2 + cm_n[1] ** 2 + cm_n[2] ** 2),
-            math.sqrt(cm_n[4] ** 2 + cm_n[5] ** 2 + cm_n[6] ** 2),
-            math.sqrt(cm_n[8] ** 2 + cm_n[9] ** 2 + cm_n[10] ** 2),
-          ))
+        mesh_inst_nodes.setdefault(m_idx, []).append(ni)
         sk_i = nd.get("skin")
         if _is_int(sk_i) and 0 <= sk_i < len(skins):
           mesh_skins.setdefault(m_idx, []).append(sk_i)
+
+    world_mats_n: list[list[list[float]]] = [_m4_id() for _ in range(len(nodes))]
+    st_n = [0] * len(nodes)
+
+    def _res_wn(ni_w: int) -> list[list[float]]:
+      if st_n[ni_w] == 2:
+        return world_mats_n[ni_w]
+      if st_n[ni_w] == 1:
+        return _m4_id()
+      st_n[ni_w] = 1
+      pi_w = parents_n.get(ni_w)
+      wm_w = local_mats_n[ni_w] if pi_w is None else _m4_mul(_res_wn(pi_w), local_mats_n[ni_w])
+      world_mats_n[ni_w] = wm_w
+      st_n[ni_w] = 2
+      return wm_w
+
+    for ni_w in range(len(nodes)):
+      _res_wn(ni_w)
     for req_sock in required_sockets:
       snd = node_names.get(req_sock)
       if snd is None:
@@ -1409,23 +1565,31 @@ def audit_ktx2_or_glb(
             if nct == 5120 and "KHR_materials_clearcoat" in ext_m:
               viols.append(f"CLEARCOAT_8BIT_NORMAL_BANDING:{mi},{pi}")
             if mi in mesh_skins:
+              sheared_sk = False
               for sk_idx in mesh_skins[mi]:
                 sk_o = skins[sk_idx] if isinstance(skins[sk_idx], dict) else {}
+                jts_o = sk_o.get("joints") if isinstance(sk_o.get("joints"), list) else []
                 ibm_ai = sk_o.get("inverseBindMatrices")
-                if _is_int(ibm_ai) and 0 <= ibm_ai < len(accs) and accs[ibm_ai].get("type") == "MAT4" and accs[ibm_ai].get("componentType") == 5126:
-                  ibm_sl = _raw_slice(ibm_ai)
-                  if ibm_sl is not None:
-                    ac_ibm, blob_ibm, base_ibm, step_ibm = ibm_sl
-                    for j_k in range(min(ac_ibm["count"], 256)):
-                      cm_j = struct.unpack_from("<16f", blob_ibm, base_ibm + j_k * step_ibm)
-                      ls = [math.sqrt(cm_j[c * 4] ** 2 + cm_j[c * 4 + 1] ** 2 + cm_j[c * 4 + 2] ** 2) for c in range(3)]
-                      if min(ls) > 1e-12 and (max(ls) / min(ls)) > 1.05:
-                        viols.append(f"ANISOTROPIC_SKIN_IBM_NORMAL_SHEAR:{mi},{pi}")
-                        break
+                ibm_sl = _raw_slice(ibm_ai) if (_is_int(ibm_ai) and 0 <= ibm_ai < len(accs) and accs[ibm_ai].get("type") == "MAT4" and accs[ibm_ai].get("componentType") == 5126) else None
+                for j_k, j_nd in enumerate(jts_o[:256]):
+                  wm_j = world_mats_n[j_nd] if (_is_int(j_nd) and 0 <= j_nd < len(world_mats_n)) else _m4_id()
+                  if ibm_sl is not None and j_k < ibm_sl[0]["count"]:
+                    cm_j = struct.unpack_from("<16f", ibm_sl[1], ibm_sl[2] + j_k * ibm_sl[3])
+                    ibm_m = [[cm_j[c * 4 + r] for c in range(4)] for r in range(4)]
+                    jm_c = _m4_mul(wm_j, ibm_m)
+                  else:
+                    jm_c = wm_j
+                  ar_j, mc_j = _aniso_3x3(jm_c)
+                  if ar_j > 1.05 or mc_j > 0.05:
+                    sheared_sk = True
+                    break
+                if sheared_sk:
+                  viols.append(f"ANISOTROPIC_SKIN_IBM_NORMAL_SHEAR:{mi},{pi}")
+                  break
             else:
-              for sx_n, sy_n, sz_n in mesh_inst_scales.get(mi, []):
-                s_min = min(sx_n, sy_n, sz_n)
-                if s_min > 1e-12 and (max(sx_n, sy_n, sz_n) / s_min) > 1.05:
+              for inst_ni in mesh_inst_nodes.get(mi, []):
+                ar_i, mc_i = _aniso_3x3(world_mats_n[inst_ni])
+                if ar_i > 1.05 or mc_i > 0.05:
                   viols.append(f"ANISOTROPIC_QUANTIZED_NORMAL_SHEAR:{mi},{pi}")
                   break
           else:
@@ -1545,10 +1709,15 @@ def audit_ktx2_or_glb(
     def _valid_tex(t: object) -> bool:
       return isinstance(t, dict) and _is_int(t.get("index")) and 0 <= int(t["index"]) < len(textures)
 
+    missing_xf_used = False
     for mi, mat in enumerate(mats):
       if not isinstance(mat, dict):
         viols.append(f"INVALID_MATERIAL:{mi}")
         continue
+      for tinfo_a in _all_mat_tinfos(mat):
+        exts_ta = tinfo_a.get("extensions")
+        if isinstance(exts_ta, dict) and "KHR_texture_transform" in exts_ta and "KHR_texture_transform" not in used_exts:
+          missing_xf_used = True
       pbr = mat.get("pbrMetallicRoughness") if isinstance(mat.get("pbrMetallicRoughness"), dict) else {}
       if require_pbr_textures:
         if not _valid_tex(pbr.get("baseColorTexture")):
@@ -1563,6 +1732,8 @@ def audit_ktx2_or_glb(
           viols.append(f"FLAT_STICKER_MISSING_NORMAL_AND_MR:{mi}")
       if expect_alpha and mat.get("alphaMode", "OPAQUE") == "OPAQUE":
         viols.append(f"TRELLIS_OPAQUE_ALPHA_TRAP:{mi}")
+    if missing_xf_used:
+      viols.append("MISSING_KHR_TEXTURE_TRANSFORM_DECLARATION")
     return {"ok": not viols, "format": "glb", "meshes": len(meshes), "materials": len(mats), "skins": len(skins), "triangles": tris, "quantized": needs_quant_ext, "violations": viols}
   if suf == ".hdr":
     sep_i = data.find(b"\n\n")
@@ -1850,6 +2021,81 @@ def run_selftest() -> dict[str, object]:
     if "CLEARCOAT_8BIT_NORMAL_BANDING:0,0" not in rq_aniso["violations"] or "ANISOTROPIC_QUANTIZED_NORMAL_SHEAR:0,0" not in rq_aniso["violations"]:
       raise AssertionError(f"anisotropic/8-bit clearcoat quantized normal escaped gate-audit: {rq_aniso}")
 
+    # Verify composed M_world(joint) @ IBM shear & 96x96 embedded PNG floor + undeclared KHR_texture_transform
+    p96 = b / "tiny_96.png"
+    write_strict_png(p96, 96, 96, 3, bytes([110] * (96 * 96 * 3)), linear=False)
+    png96_b = p96.read_bytes()
+    ibm_iso_b = struct.pack("<16f", 100.0, 0, 0, 0, 0, 100.0, 0, 0, 0, 0, 100.0, 0, 0, 0, 0, 1.0)
+    q_comp_buf = qbuf + ibm_iso_b + png96_b
+    g_iso_rig = b / "quant_uniform_scaled_rig.glb"
+    g_iso_rig.write_bytes(_mk_glb({
+      "asset": {"version": "2.0"},
+      "extensionsUsed": ["KHR_mesh_quantization"],
+      "extensionsRequired": ["KHR_mesh_quantization"],
+      "buffers": [{"byteLength": len(qbuf) + 64}],
+      "bufferViews": [
+        {"buffer": 0, "byteOffset": 0, "byteLength": 6},
+        {"buffer": 0, "byteOffset": 8, "byteLength": 24, "byteStride": 8},
+        {"buffer": 0, "byteOffset": 32, "byteLength": 24, "byteStride": 8},
+        {"buffer": 0, "byteOffset": 56, "byteLength": 12},
+        {"buffer": 0, "byteOffset": 68, "byteLength": 12},
+        {"buffer": 0, "byteOffset": 80, "byteLength": 24},
+        {"buffer": 0, "byteOffset": len(qbuf), "byteLength": 64},
+      ],
+      "accessors": [
+        {"bufferView": 0, "componentType": 5123, "count": 3, "type": "SCALAR"},
+        {"bufferView": 1, "componentType": 5122, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 2, "componentType": 5122, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 3, "componentType": 5123, "normalized": True, "count": 3, "type": "VEC2"},
+        {"bufferView": 4, "componentType": 5121, "count": 3, "type": "VEC4"},
+        {"bufferView": 5, "componentType": 5123, "normalized": True, "count": 3, "type": "VEC4"},
+        {"bufferView": 6, "componentType": 5126, "count": 1, "type": "MAT4"},
+      ],
+      "nodes": [{"name": "mixamorig:Hips", "scale": [0.01, 0.01, 0.01]}, {"name": "SkinnedMesh", "mesh": 0, "skin": 0}],
+      "skins": [{"joints": [0], "inverseBindMatrices": 6}],
+      "images": [{"uri": "bc_nonexistent.png"}, {"uri": "orm_nonexistent.png"}],
+      "textures": [{"source": 0}, {"source": 1}],
+      "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}}],
+      "meshes": [{"primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3, "JOINTS_0": 4, "WEIGHTS_0": 5}, "indices": 0, "material": 0}]}],
+    }, bp=qbuf[:68] + struct.pack("<12B", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<12H", 65535, 0, 0, 0, 65535, 0, 0, 0, 65535, 0, 0, 0) + ibm_iso_b))
+    if not audit_ktx2_or_glb(g_iso_rig)["ok"]:
+      raise AssertionError("uniformly scaled rig (M_world @ IBM = I) falsely rejected")
+
+    g_shear_96 = b / "quant_joint_shear_96px.glb"
+    g_shear_96.write_bytes(_mk_glb({
+      "asset": {"version": "2.0"},
+      "extensionsUsed": ["KHR_mesh_quantization"],
+      "extensionsRequired": ["KHR_mesh_quantization"],
+      "buffers": [{"byteLength": len(q_comp_buf)}],
+      "bufferViews": [
+        {"buffer": 0, "byteOffset": 0, "byteLength": 6},
+        {"buffer": 0, "byteOffset": 8, "byteLength": 24, "byteStride": 8},
+        {"buffer": 0, "byteOffset": 32, "byteLength": 24, "byteStride": 8},
+        {"buffer": 0, "byteOffset": 56, "byteLength": 12},
+        {"buffer": 0, "byteOffset": 68, "byteLength": 12},
+        {"buffer": 0, "byteOffset": 80, "byteLength": 24},
+        {"buffer": 0, "byteOffset": len(qbuf) + 64, "byteLength": len(png96_b)},
+      ],
+      "accessors": [
+        {"bufferView": 0, "componentType": 5123, "count": 3, "type": "SCALAR"},
+        {"bufferView": 1, "componentType": 5122, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 2, "componentType": 5122, "normalized": True, "count": 3, "type": "VEC3"},
+        {"bufferView": 3, "componentType": 5123, "normalized": True, "count": 3, "type": "VEC2"},
+        {"bufferView": 4, "componentType": 5121, "count": 3, "type": "VEC4"},
+        {"bufferView": 5, "componentType": 5123, "normalized": True, "count": 3, "type": "VEC4"},
+      ],
+      "nodes": [{"name": "mixamorig:Hips", "scale": [1.0, 0.65, 1.0]}, {"name": "SkinnedMesh", "mesh": 0, "skin": 0}],
+      "skins": [{"joints": [0]}],
+      "images": [{"mimeType": "image/png", "bufferView": 6}, {"uri": "orm_nonexistent.png"}],
+      "textures": [{"source": 0}, {"source": 1}],
+      "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0, "extensions": {"KHR_texture_transform": {"scale": [2.0, 2.0]}}}, "metallicRoughnessTexture": {"index": 1}}}],
+      "meshes": [{"primitives": [{"attributes": {"POSITION": 1, "NORMAL": 2, "TEXCOORD_0": 3, "JOINTS_0": 4, "WEIGHTS_0": 5}, "indices": 0, "material": 0}]}],
+    }, bp=qbuf[:68] + struct.pack("<12B", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) + struct.pack("<12H", 65535, 0, 0, 0, 65535, 0, 0, 0, 65535, 0, 0, 0) + ibm_iso_b + png96_b))
+    rq_s96 = audit_ktx2_or_glb(g_shear_96)
+    for exp_v96 in ("ANISOTROPIC_SKIN_IBM_NORMAL_SHEAR:0,0", "EMBEDDED_IMAGE_BELOW_AAA_RES_FLOOR:0:96x96<256", "MISSING_KHR_TEXTURE_TRANSFORM_DECLARATION"):
+      if exp_v96 not in rq_s96["violations"]:
+        raise AssertionError(f"missing expected composed shear / 96px floor / undeclared transform violation {exp_v96}: {rq_s96}")
+
     # Verify Radiance .hdr gate-audit catches fake uncompressed RGBE bodies & LDR-clamped/unconverged-pole HDRIs
     if not audit_ktx2_or_glb(ph)["ok"]:
       raise AssertionError("valid prepare_equirect_hdri .hdr rejected by gate-audit")
@@ -1919,6 +2165,7 @@ def main(argv: list[str] | None = None) -> int:
   p4.add_argument("target", type=Path); p4.add_argument("--usage", choices=("auto", "color", "normal", "orm", "data"), default="auto")
   p4.add_argument("--max-triangles", type=int, default=50000); p4.add_argument("--allow-untextured", action="store_true"); p4.add_argument("--expect-alpha", action="store_true")
   p4.add_argument("--allow-trademark-nodes", action="store_true"); p4.add_argument("--require-socket", action="append", default=[])
+  p4.add_argument("--min-tex-dim", type=int, default=256)
 
   args = ap.parse_args(argv)
   if args.selftest and args.cmd is not None:
@@ -1950,6 +2197,7 @@ def main(argv: list[str] | None = None) -> int:
         expect_alpha=args.expect_alpha,
         forbid_trademark_nodes=not args.allow_trademark_nodes,
         required_sockets=args.require_socket,
+        min_tex_dim=args.min_tex_dim,
       )
       print(json.dumps(res, ensure_ascii=False, indent=2))
       return 0 if res["ok"] else 1
