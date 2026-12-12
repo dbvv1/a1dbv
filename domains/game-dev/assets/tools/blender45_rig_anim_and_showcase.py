@@ -387,28 +387,187 @@ def _build_turned_stone_pedestal(
     *,
     scale_xy: tuple[float, float] = (1.0, 1.0),
 ) -> bpy.types.Object:
-    """Spins a 64-segment classical molded stone plinth (zero low-poly faceting)."""
+    """Spins a 72-segment classical carved stone plinth with torus/scotia moldings and subtle weathered chisel breakup."""
     bm = bmesh.new()
     prof = [
         (0.0, 0.0001),
-        (0.0, radius * 1.14),
-        (height * 0.14, radius * 1.14),
-        (height * 0.22, radius * 1.03),
-        (height * 0.28, radius * 0.94),
-        (height * 0.80, radius * 0.92),
-        (height * 0.88, radius * 1.02),
-        (height * 1.00, radius * 1.04),
+        (0.0, radius * 1.18),
+        (height * 0.09, radius * 1.18),
+        (height * 0.14, radius * 1.13),
+        (height * 0.19, radius * 1.06),
+        (height * 0.24, radius * 0.99),
+        (height * 0.29, radius * 0.93),
+        (height * 0.36, radius * 0.91),
+        (height * 0.54, radius * 0.90),
+        (height * 0.74, radius * 0.91),
+        (height * 0.81, radius * 0.96),
+        (height * 0.87, radius * 1.04),
+        (height * 0.93, radius * 1.08),
+        (height * 1.00, radius * 1.06),
         (height * 1.00, 0.0001),
     ]
-    _spin_profile_around_axis(bm, prof, axis="Z", steps=64, closed_profile=True)
+    _spin_profile_around_axis(bm, prof, axis="Z", steps=72, closed_profile=True)
     if scale_xy != (1.0, 1.0):
         bmesh.ops.transform(bm, matrix=Matrix.Diagonal((scale_xy[0], scale_xy[1], 1.0, 1.0)), verts=bm.verts)
     obj = new_mesh_obj(name, bm)
     obj.location = loc
-    apply_hard_surface_stack(obj, bevel_width=0.008, bevel_segments=3, angle_deg=26.0, subsurf_levels=0, sharp_angle_deg=42.0)
+    apply_hard_surface_stack(obj, bevel_width=0.009, bevel_segments=3, angle_deg=24.0, subsurf_levels=1, sharp_angle_deg=44.0)
+    # Subtle micro-chisel stone displacement so cylindrical edges read as dressed masonry rather than smooth primitives
+    tex = bpy.data.textures.get("Pedestal_Stone_Chisel_Noise")
+    if tex is None:
+        tex = bpy.data.textures.new("Pedestal_Stone_Chisel_Noise", type="CLOUDS")
+        tex.noise_scale = 0.22
+        tex.noise_depth = 3
+    disp = obj.modifiers.new(name="StoneChiselDisplace", type="DISPLACE")
+    disp.texture = tex
+    disp.texture_coords = "OBJECT"
+    disp.strength = 0.0045
+    disp.mid_level = 0.5
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=disp.name)
+    obj.select_set(False)
     smart_uv_unwrap(obj, island_margin=0.014)
     obj.data.materials.append(mat)
     return obj
+
+
+def _make_weathered_pedestal_material(
+    name: str,
+    pbr_dir: Path,
+    fallback_diff: Path,
+    fallback_nor: Path | None,
+    fallback_rough: Path | None,
+) -> bpy.types.Material:
+    """Box-projected 2K weathered concrete/stone PBR with grounded contact AO, Z-height base grime & pointiness edge wear."""
+    diff_p, rough_p, nor_p = _resolve_cc0_pbr(pbr_dir, "concrete_layers_02")
+    if diff_p is None:
+        diff_p, rough_p, nor_p = _resolve_cc0_pbr(pbr_dir, "medieval_blocks_05")
+    if diff_p is None:
+        diff_p, rough_p, nor_p = fallback_diff, fallback_rough, fallback_nor
+
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Metallic"].default_value = 0.02
+    bsdf.inputs["Roughness"].default_value = 0.78
+    nt.links.new(bsdf.outputs["BSDF"], out_n.inputs["Surface"])
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.55, 1.55, 1.55)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    # Base 2K weathered concrete/stone albedo (box-projected for zero seam stretching on turned stone)
+    base_col_socket = None
+    if diff_p is not None and diff_p.is_file():
+        td = nt.nodes.new("ShaderNodeTexImage")
+        td.image = bpy.data.images.load(str(diff_p), check_existing=True)
+        td.image.colorspace_settings.name = "sRGB"
+        td.projection = "BOX"
+        td.projection_blend = 0.25
+        nt.links.new(mp.outputs["Vector"], td.inputs["Vector"])
+
+        tint_mix = nt.nodes.new("ShaderNodeMix")
+        tint_mix.data_type = "RGBA"
+        tint_mix.blend_type = "MULTIPLY"
+        tint_mix.inputs["Factor"].default_value = 0.78
+        tint_mix.inputs["B"].default_value = (0.38, 0.36, 0.34, 1.0)
+        nt.links.new(td.outputs["Color"], tint_mix.inputs["A"])
+        base_col_socket = tint_mix.outputs["Result"]
+
+    # Grounded contact AO + base-grime darkening near Z=0
+    ao_node = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao_node.samples = 16
+    ao_node.inputs["Distance"].default_value = 0.48
+    if base_col_socket is not None:
+        nt.links.new(base_col_socket, ao_node.inputs["Color"])
+
+    sep_xyz = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep_xyz.inputs["Vector"])
+    grime_noise = nt.nodes.new("ShaderNodeTexNoise")
+    grime_noise.inputs["Scale"].default_value = 7.5
+    grime_noise.inputs["Detail"].default_value = 10.0
+    grime_noise.inputs["Roughness"].default_value = 0.72
+    nt.links.new(tc.outputs["Object"], grime_noise.inputs["Vector"])
+
+    grime_map = nt.nodes.new("ShaderNodeMapRange")
+    grime_map.inputs["From Min"].default_value = 0.0
+    grime_map.inputs["From Max"].default_value = 0.30
+    grime_map.inputs["To Min"].default_value = 0.28
+    grime_map.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep_xyz.outputs["Z"], grime_map.inputs["Value"])
+
+    ao_mul = nt.nodes.new("ShaderNodeMath")
+    ao_mul.operation = "MULTIPLY"
+    nt.links.new(ao_node.outputs["AO"], ao_mul.inputs[0])
+    nt.links.new(grime_map.outputs["Result"], ao_mul.inputs[1])
+
+    grime_mix = nt.nodes.new("ShaderNodeMix")
+    grime_mix.data_type = "RGBA"
+    grime_mix.blend_type = "MIX"
+    grime_mix.inputs["A"].default_value = (0.14, 0.14, 0.12, 1.0)
+    nt.links.new(ao_mul.outputs["Value"], grime_mix.inputs["Factor"])
+    if base_col_socket is not None:
+        nt.links.new(base_col_socket, grime_mix.inputs["B"])
+    else:
+        grime_mix.inputs["B"].default_value = (0.38, 0.37, 0.35, 1.0)
+
+    # Subtle chipped-edge highlight along beveled stone moldings via Geometry Pointiness
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    edge_ramp = nt.nodes.new("ShaderNodeValToRGB")
+    edge_ramp.color_ramp.elements[0].position = 0.515
+    edge_ramp.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+    edge_ramp.color_ramp.elements[1].position = 0.565
+    edge_ramp.color_ramp.elements[1].color = (0.35, 0.35, 0.35, 1.0)
+    nt.links.new(geom.outputs["Pointiness"], edge_ramp.inputs["Fac"])
+
+    edge_mix = nt.nodes.new("ShaderNodeMix")
+    edge_mix.data_type = "RGBA"
+    edge_mix.blend_type = "MIX"
+    edge_mix.inputs["B"].default_value = (0.62, 0.59, 0.54, 1.0)
+    nt.links.new(edge_ramp.outputs["Color"], edge_mix.inputs["Factor"])
+    nt.links.new(grime_mix.outputs["Result"], edge_mix.inputs["A"])
+    nt.links.new(edge_mix.outputs["Result"], bsdf.inputs["Base Color"])
+
+    # Roughness breakup (2K roughness map blended with grime noise)
+    if rough_p is not None and rough_p.is_file():
+        tr = nt.nodes.new("ShaderNodeTexImage")
+        tr.image = bpy.data.images.load(str(rough_p), check_existing=True)
+        tr.image.colorspace_settings.name = "Non-Color"
+        tr.projection = "BOX"
+        tr.projection_blend = 0.25
+        nt.links.new(mp.outputs["Vector"], tr.inputs["Vector"])
+        r_map = nt.nodes.new("ShaderNodeMapRange")
+        r_map.inputs["From Min"].default_value = 0.0
+        r_map.inputs["From Max"].default_value = 1.0
+        r_map.inputs["To Min"].default_value = 0.52
+        r_map.inputs["To Max"].default_value = 0.94
+        nt.links.new(tr.outputs["Color"], r_map.inputs["Value"])
+        nt.links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
+
+    # Strong 2K masonry normal + micro-grain bump
+    if nor_p is not None and nor_p.is_file():
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = bpy.data.images.load(str(nor_p), check_existing=True)
+        tn.image.colorspace_settings.name = "Non-Color"
+        tn.projection = "BOX"
+        tn.projection_blend = 0.25
+        nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.inputs["Strength"].default_value = 1.40
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.14
+        bump.inputs["Distance"].default_value = 0.004
+        nt.links.new(grime_noise.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(nm.outputs["Normal"], bump.inputs["Normal"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    return mat
 
 
 def _make_dark_steel_stand_material() -> bpy.types.Material:
@@ -755,9 +914,9 @@ def render_16x9_showcase(
         scene.view_settings.look = "AgX - Medium High Contrast"
     except Exception:
         scene.view_settings.view_transform = "Filmic"
-    scene.view_settings.exposure = -0.05
+    scene.view_settings.exposure = -0.22
 
-    # 1. 4K Poly Haven HDRI World IBL (balanced natural sky without overexposing metallic F0)
+    # 1. 4K Poly Haven HDRI World IBL (cool-twilight sky balance for warm golden-hour key contrast)
     world = bpy.data.worlds.new("AAA_4K_HDRI_World")
     scene.world = world
     world.use_nodes = True
@@ -765,24 +924,32 @@ def render_16x9_showcase(
     wnt.nodes.clear()
     w_out = wnt.nodes.new("ShaderNodeOutputWorld")
     w_bg = wnt.nodes.new("ShaderNodeBackground")
-    w_bg.inputs["Strength"].default_value = 0.48
+    w_bg.inputs["Strength"].default_value = 0.30
     w_env = wnt.nodes.new("ShaderNodeTexEnvironment")
     w_env.image = bpy.data.images.load(str(hdri_path), check_existing=True)
     w_tc = wnt.nodes.new("ShaderNodeTexCoord")
     w_map = wnt.nodes.new("ShaderNodeMapping")
     w_map.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(-42.0))
+    w_tint = wnt.nodes.new("ShaderNodeMix")
+    w_tint.data_type = "RGBA"
+    w_tint.blend_type = "MULTIPLY"
+    w_tint.inputs["Factor"].default_value = 0.45
+    w_tint.inputs["B"].default_value = (0.76, 0.86, 1.05, 1.0)
     wnt.links.new(w_tc.outputs["Generated"], w_map.inputs["Vector"])
     wnt.links.new(w_map.outputs["Vector"], w_env.inputs["Vector"])
-    wnt.links.new(w_env.outputs["Color"], w_bg.inputs["Color"])
+    wnt.links.new(w_env.outputs["Color"], w_tint.inputs["A"])
+    wnt.links.new(w_tint.outputs["Result"], w_bg.inputs["Color"])
     wnt.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
 
-    # 2. Architectural courtyard terrace + 2-tier stepped riser + 64-segment turned pedestals + machined steel cradles
+    # 2. Architectural courtyard terrace + 2-tier stepped riser + 72-segment weathered stone pedestals + machined cradles
     pave_diff, pave_rough, pave_nor = _resolve_cc0_pbr(ground_diff.parent, "medieval_blocks_05")
     if pave_diff is not None:
-        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", pave_diff, pave_nor, pave_rough, uv_scale=34.0, tint=(0.64, 0.62, 0.60))
+        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", pave_diff, pave_nor, pave_rough, uv_scale=34.0, tint=(0.58, 0.56, 0.54))
     else:
-        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", ground_diff, ground_nor, ground_rough, uv_scale=36.0, tint=(0.52, 0.53, 0.55))
-    plinth_mat = _make_2k_ground_material("Plinth_Basalt_2K", ground_diff, ground_nor, ground_rough, uv_scale=2.4, tint=(0.42, 0.43, 0.46))
+        courtyard_mat = _make_2k_ground_material("Courtyard_Stone_2K", ground_diff, ground_nor, ground_rough, uv_scale=36.0, tint=(0.50, 0.51, 0.53))
+    plinth_mat = _make_weathered_pedestal_material(
+        "Plinth_Weathered_Stone_2K", ground_diff.parent, ground_diff, ground_nor, ground_rough
+    )
     stand_mat = _make_dark_steel_stand_material()
     brass_mat = _make_aged_brass_accent_material()
 
@@ -846,51 +1013,99 @@ def render_16x9_showcase(
     w_wheel.rotation_euler = (0.0, 0.0, wheel_rot_z)
     w_wheel.scale = (1.32, 1.32, 1.32)
 
-    # 4. High-contrast golden-hour directional sun + specular rim separation + practical gatehouse lantern glow
+    # 4. Warm low-angle golden-hour sun + dedicated left rifle key/rim separation + atmospheric depth haze
     sun_d = bpy.data.lights.new("Golden_Key_Sun", type="SUN")
-    sun_d.energy = 8.5
-    sun_d.color = (1.0, 0.82, 0.58)
-    sun_d.angle = math.radians(0.85)
+    sun_d.energy = 4.6
+    sun_d.color = (1.0, 0.66, 0.34)
+    sun_d.angle = math.radians(1.6)
     sun_o = bpy.data.objects.new("Golden_Key_Sun", sun_d)
-    sun_o.rotation_euler = (math.radians(62.0), math.radians(12.0), math.radians(-52.0))
+    sun_o.rotation_euler = (math.radians(74.0), math.radians(8.0), math.radians(-54.0))
     scene.collection.objects.link(sun_o)
 
     rim_g = bpy.data.lights.new("Golden_Hero_Rim", type="AREA")
-    rim_g.energy = 420.0
-    rim_g.color = (1.0, 0.90, 0.74)
+    rim_g.energy = 320.0
+    rim_g.color = (1.0, 0.78, 0.50)
     rim_g.size = 1.6
     rim_go = bpy.data.objects.new("Golden_Hero_Rim", rim_g)
-    rim_go.location = (2.8, 2.2, 3.2)
+    rim_go.location = (2.8, 2.2, 3.1)
     rim_go.rotation_euler = (math.radians(-128.0), 0.0, math.radians(142.0))
     scene.collection.objects.link(rim_go)
 
     rim_d = bpy.data.lights.new("Sky_Rim_Light", type="AREA")
-    rim_d.energy = 180.0
-    rim_d.color = (0.64, 0.84, 1.0)
-    rim_d.size = 2.8
+    rim_d.energy = 150.0
+    rim_d.color = (0.64, 0.82, 1.0)
+    rim_d.size = 2.6
     rim_o = bpy.data.objects.new("Sky_Rim_Light", rim_d)
     rim_o.location = (-3.1, 2.0, 2.8)
     rim_o.rotation_euler = (math.radians(-125.0), 0.0, math.radians(-138.0))
     scene.collection.objects.link(rim_o)
 
+    # Dedicated narrow-spread warm key + rim for left tactical carbine & walnut/brass rack (preserves pedestal contact shadows)
+    rifle_target = bpy.data.objects.new("Rifle_Light_Target", None)
+    rifle_target.location = (-1.62, -0.10, 0.88)
+    scene.collection.objects.link(rifle_target)
+
+    rifle_key_d = bpy.data.lights.new("Rifle_Hero_Key_Fill", type="AREA")
+    rifle_key_d.energy = 68.0
+    rifle_key_d.color = (1.0, 0.80, 0.54)
+    rifle_key_d.size = 0.65
+    rifle_key_d.spread = math.radians(52.0)
+    rifle_key_o = bpy.data.objects.new("Rifle_Hero_Key_Fill", rifle_key_d)
+    rifle_key_o.location = (-2.65, -2.15, 1.82)
+    rk_trk = rifle_key_o.constraints.new(type="TRACK_TO")
+    rk_trk.target = rifle_target
+    rk_trk.track_axis = "TRACK_NEGATIVE_Z"
+    rk_trk.up_axis = "UP_Y"
+    scene.collection.objects.link(rifle_key_o)
+
+    rifle_rim_d = bpy.data.lights.new("Rifle_Silhouette_Rim", type="AREA")
+    rifle_rim_d.energy = 95.0
+    rifle_rim_d.color = (1.0, 0.84, 0.60)
+    rifle_rim_d.size = 0.55
+    rifle_rim_d.spread = math.radians(48.0)
+    rifle_rim_o = bpy.data.objects.new("Rifle_Silhouette_Rim", rifle_rim_d)
+    rifle_rim_o.location = (-2.25, 1.15, 2.15)
+    rr_trk = rifle_rim_o.constraints.new(type="TRACK_TO")
+    rr_trk.target = rifle_target
+    rr_trk.track_axis = "TRACK_NEGATIVE_Z"
+    rr_trk.up_axis = "UP_Y"
+    scene.collection.objects.link(rifle_rim_o)
+
     fill_d = bpy.data.lights.new("Warm_Front_Fill", type="AREA")
-    fill_d.energy = 18.0
-    fill_d.color = (1.0, 0.92, 0.82)
+    fill_d.energy = 10.0
+    fill_d.color = (1.0, 0.88, 0.74)
     fill_d.size = 2.4
     fill_o = bpy.data.objects.new("Warm_Front_Fill", fill_d)
-    fill_o.location = (-2.6, -3.6, 0.95)
-    fill_o.rotation_euler = (math.radians(78.0), 0.0, math.radians(-32.0))
+    fill_o.location = (-1.2, -3.8, 1.05)
+    fill_o.rotation_euler = (math.radians(78.0), 0.0, math.radians(-16.0))
     scene.collection.objects.link(fill_o)
 
-    # Warm practical candlelight inside the two gatehouse wrought-iron wall lanterns
+    # Warm practical candlelight + visible emissive flame cores inside the two gatehouse wrought-iron wall lanterns
+    flame_mat = bpy.data.materials.new("Lantern_Flame_Emissive")
+    flame_mat.use_nodes = True
+    fnt = flame_mat.node_tree
+    fnt.nodes.clear()
+    f_out = fnt.nodes.new("ShaderNodeOutputMaterial")
+    f_em = fnt.nodes.new("ShaderNodeEmission")
+    f_em.inputs["Color"].default_value = (1.0, 0.56, 0.14, 1.0)
+    f_em.inputs["Strength"].default_value = 32.0
+    fnt.links.new(f_em.outputs["Emission"], f_out.inputs["Surface"])
+
     for l_idx, lx in enumerate((-1.32, 1.32)):
         lp_d = bpy.data.lights.new(f"Gatehouse_Lantern_Glow_{l_idx}", type="POINT")
-        lp_d.energy = 48.0
-        lp_d.color = (1.0, 0.62, 0.24)
-        lp_d.shadow_soft_size = 0.12
+        lp_d.energy = 28.0
+        lp_d.color = (1.0, 0.56, 0.18)
+        lp_d.shadow_soft_size = 0.08
         lp_o = bpy.data.objects.new(f"Gatehouse_Lantern_Glow_{l_idx}", lp_d)
         lp_o.location = (lx, 2.10, 2.25)
         scene.collection.objects.link(lp_o)
+
+        bm_fl = bmesh.new()
+        bmesh.ops.create_uvsphere(bm_fl, u_segments=12, v_segments=8, radius=0.048)
+        fl_obj = new_mesh_obj(f"Gatehouse_Lantern_Core_{l_idx}", bm_fl)
+        fl_obj.location = (lx, 2.08, 2.24)
+        fl_obj.scale = (0.85, 0.85, 1.35)
+        fl_obj.data.materials.append(flame_mat)
 
     # 5. 50mm f/1.4 16:9 Cinema Camera with authentic shallow DOF background bokeh & unclipped gatehouse headroom
     cam_target = bpy.data.objects.new("Camera_Focus_Target", None)
