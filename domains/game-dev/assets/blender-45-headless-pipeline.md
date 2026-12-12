@@ -74,9 +74,10 @@ python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py run-suite \
   --ground-rough ./local_masters/concrete_layers_02_rough_2k.png \
   --bake-res 2048 --bake-samples 24 --render-samples 96
 
-# 5) 独立核验 16:9 截图归档目录纯度（严拒 <1280x720、非 16:9 图标或单张贴图混入）
+# 5) 独立核验 16:9 截图归档目录纯度、AT-04 光度动态范围与多视角跨帧防锁死（frame-RMSE）
 python3 domains/game-dev/assets/tools/s1_blender45_orchestrator.py verify-screenshots \
-  ./local_screenshots_16x9 --min-width 1280 --min-height 720
+  ./local_screenshots_16x9 --min-width 1280 --min-height 720 \
+  --check-photometry --min-span 95 --max-p5 32 --max-p50 78 --min-frame-rmse 0.04
 
 # 6) Node 22 + Three.js r186+ 骨骼共轭自检与全量 GLB 运行时契约实跑门禁
 node domains/game-dev/assets/tools/blender45_threejs_bridge.mjs --selftest
@@ -102,6 +103,7 @@ node domains/game-dev/assets/tools/blender45_threejs_bridge.mjs audit-glb ./loca
 - **跨仓 `FPS-LIke` S1-P1 实证反哺（Round #55，RTX 5070 `60 FPS` / 中位 `16.70 ms` / `25 draws` / `567/567` 单测全绿）**：① 无头 Blender `4.5.16 LTS` 产出的 `fp_rx24_rig.glb`（13 关节 `FP_Armature` / BDU 长袖 / 五指手套 / RX-24）、`courtyard_arch_kit.glb`（25 构件）与 `tactical_operator.glb`（20 关节蒙皮）在浏览器真 GPU 稳定维持 `60 FPS` 与 `25 draws`；② 零历史多模态视觉盲评若批量送审多张含第一人称枪械/交火画面的截图，容易触发通用安全误拒答，应改用中性三维建筑/材质/骨骼技术评审措辞并按单图或“环境＋角色”分批送审。
 - **跨仓 `Star-Rush-Reborn` S1-P1 V2 实证反哺（`e67c294`，RTX 5070 `1920×1080` `348.9 FPS` / `254/254` TAP ＋ `8/8` 集成全绿）**：无头 Blender `4.5.16 LTS` 12.35 万面 GT3 超跑高模＋单网格无锯齿 4 生物群系半岛＋4K 日落 HDRI PMREM 在真 GPU 保持极高帧率；同时确认植被树冠若仍使用 `bmesh.ops.create_icosphere` 团块几何会构成画质上限，应升级为弯曲主干＋2K 无损 `VP8L` RGBA 镂空针叶簇卡（`alphaTest = 0.42` ＋ `alphaToCoverage` ＋ `customDepthMaterial` 穿孔阴影同步）。
 - **Blender 4.5 → Three.js `r186.1` 运行时桥接实证（`blender45_threejs_bridge.mjs`）**：① 离线 `--selftest`（`11/11` 全绿）实证在 Blender `+Y` 180° 翻转父骨链上直接覆写局部旋转会产生 **`120.00°`** 翻转偏差，而 `BlenderRigPoseDriver` 共轭变换误差收敛至 **`0.000001°`**；② 在 Node `22.23.2` ＋ `three@0.186.1` 下对本套件全部 4 个真实 `.glb`（`arch_buttress`、`gt_wheel_caliper`、`sentinel_guardian_rigged`、`tactical_carbine`）实跑 `audit-glb` **`4/4` 全绿**，其中 `sentinel_guardian_rigged.glb` 全部 16 骨实测最大共轭误差 `0.000001°`、3 段 NLA 动作合并保守视锥包围球半径 `1.637 m`；③ 实测确认 glTF 2.0 绑定 `metallicRoughnessTexture`（ORM）时 `material.metalness = 1.0` 仅作为贴图乘子（如介电清漆红卡钳实际金属度为 ORM 蓝通道 `0.05`），材质门禁必须区分无贴图标量纯金属与 ORM 贴图槽，避免误报。
-- **「未验证」边界**：v7 重渲（14 件咬合式城墙/角塔/内城背景＋`0.48` HDRI/`8.5` 黄金时刻主日照/壁灯暖光＋胡桃木黄铜/CNC 托架）与 4 个 `.glb` 的 Node 22 + Three.js `r186.1` 运行时审计均已全绿通过；因 `codex` 盲评后端处于配额冷却且 `ultra-vision` CDP 单次响应超过云端 60 s HTTP 窗口尚未落盘 v7 独立评分（最新实测认证为 v6 `6.3/10`），`origin/main` 严守 Judge-First 保持 `bd6b363`；Three.js 浏览器端实时光影底座归属下一里程碑 **S1-M2**。
+- **跨仓 `MOBA-Like` R25（`8d1124b`）与 R360（`b43e121`）光比与多视角截屏防锁死实证**：① 在 ACESFilmic + 2K 粗糙石板地表下，将主/填光比由 `3.6:1` 提升至 **`5.4:1`**（`directSun=4.65 / hemi=0.78 / amb=0.08`）并配合冷暗/暖亮肩部调色，在保持 `srgbP5 = 23` 不抬灰前提下将 4 视角 `span` 由 `93..94` 拉升至 **`105..109`**（RTX 5070 `100.0 FPS` / `80 draw calls`）；② 仅靠单帧光度门禁与单测全绿无法防住截屏脚本因未解锁相机而致多图停留在同一视角，以及过高曝光（`srgbP50 = 88`）引发的暮光白昼化。现已在 `s1_blender45_orchestrator.py verify-screenshots --check-photometry` 固化多机位 `pairwise frame-RMSE >= 0.04`、`srgbP5 <= 32`、`span >= 95` 与可选 `--max-p50` 中灰上限；实测本套件 v7 `1920×1080` 展示图 **`srgbP5 = 8.0`、`srgbP50 = 66.0`、`srgbP95 = 193.0`、`span = 185.0`** 全部过线。
+- **「未验证」边界**：v7 重渲（14 件咬合式城墙/角塔/内城背景＋`0.48` HDRI/`8.5` 黄金时刻主日照/壁灯暖光＋胡桃木黄铜/CNC 托架，光度 `P5=8 / P50=66 / P95=193 / span=185`）与 4 个 `.glb` 的 Node 22 + Three.js `r186.1` 运行时审计均已全绿通过；因 `codex` 盲评后端处于配额冷却且本地 Chrome CDP 频繁堆积 `/sorry/index` 标签导致 `ultra-vision` 超时尚未落盘 v7 独立评分（最新实测认证为 v6 `6.3/10`），`origin/main` 严守 Judge-First 保持 `bd6b363`；Three.js 浏览器端实时光影底座归属下一里程碑 **S1-M2**。
 
 **本节来源与核实日期**：[Blender 4.5 LTS Python API 官方文档](https://docs.blender.org/api/4.5/)、[Blender 4.5 glTF 2.0 材质与 NLA 轨道导出手册](https://docs.blender.org/manual/en/4.5/addons/import_export/scene_gltf2.html)、[Poly Haven 公共 CC0 资产 REST API](https://polyhaven.com/our-api)、[RFC 2083 PNG 16-bit 扫描线滤波规范](https://www.rfc-editor.org/rfc/rfc2083) 及本机 Blender `4.5.16 LTS` + `three@0.186.1` 实测（2026-12-11 核实）。

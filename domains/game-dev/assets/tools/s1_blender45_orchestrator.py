@@ -392,17 +392,67 @@ def verify_exported_glb(
     }
 
 
+def _compute_png_photometry_and_thumb(blob: bytes, stride: int = 4) -> dict[str, object]:
+    """Compute sRGB Rec.709 luminance percentiles (P5/P50/P95/span) and a 32x18 thumb."""
+    w, h, ch, px = _decode_rgb8_png(blob)
+    hist = [0] * 256
+    total = 0
+    step = max(1, stride)
+    for y in range(0, h, step):
+        row_off = y * w * ch
+        for x in range(0, w, step):
+            o = row_off + x * ch
+            r, g, b = px[o], px[o + 1], px[o + 2]
+            lum = int(0.2126 * r + 0.7152 * g + 0.0722 * b + 0.5)
+            hist[255 if lum > 255 else lum] += 1
+            total += 1
+
+    def _pct(q: float) -> float:
+        target = total * q
+        acc = 0
+        for i, c in enumerate(hist):
+            acc += c
+            if acc >= target:
+                return float(i)
+        return 255.0
+
+    p5, p50, p95 = _pct(0.05), _pct(0.50), _pct(0.95)
+    tw, th = 32, 18
+    thumb: list[float] = []
+    for ty in range(th):
+        sy = min(h - 1, int((ty + 0.5) * h / th))
+        row_off = sy * w * ch
+        for tx in range(tw):
+            sx = min(w - 1, int((tx + 0.5) * w / tw))
+            o = row_off + sx * ch
+            lum = (0.2126 * px[o] + 0.7152 * px[o + 1] + 0.0722 * px[o + 2]) / 255.0
+            thumb.append(lum)
+    return {
+        "srgbP5": round(p5, 1),
+        "srgbP50": round(p50, 1),
+        "srgbP95": round(p95, 1),
+        "span": round(p95 - p5, 1),
+        "_thumb": thumb,
+    }
+
+
 def verify_screenshot_dir(
     screenshot_dir: Path,
     *,
     min_width: int = 1280,
     min_height: int = 720,
     aspect_tol: float = 0.02,
+    check_photometry: bool = False,
+    min_span: float = 95.0,
+    max_p5: float = 32.0,
+    max_p50: float | None = None,
+    min_frame_rmse: float = 0.04,
 ) -> dict[str, object]:
     if not screenshot_dir.is_dir():
         raise FileNotFoundError(f"Screenshot directory not found: {screenshot_dir}")
     checked: list[dict[str, object]] = []
     violations: list[str] = []
+    thumbs: list[tuple[str, list[float]]] = []
     for f_im in sorted(screenshot_dir.iterdir()):
         if not f_im.is_file() or f_im.suffix.lower() not in (".png", ".jpg", ".jpeg"):
             continue
@@ -413,11 +463,41 @@ def verify_screenshot_dir(
             continue
         iw, ih = dims
         aspect = iw / float(ih)
-        checked.append({"file": f_im.name, "width": iw, "height": ih, "aspect": round(aspect, 4), "bytes": len(blob)})
+        rec: dict[str, object] = {
+            "file": f_im.name,
+            "width": iw,
+            "height": ih,
+            "aspect": round(aspect, 4),
+            "bytes": len(blob),
+        }
         if iw < min_width or ih < min_height:
             violations.append(f"LOW_RES_IMAGE:{f_im.name}:{iw}x{ih}<{min_width}x{min_height}")
         if abs(aspect - (16.0 / 9.0)) > aspect_tol:
             violations.append(f"NON_16_9_ASPECT:{f_im.name}:{iw}x{ih}({aspect:.3f})")
+        if check_photometry and blob.startswith(PNG_SIG):
+            photo = _compute_png_photometry_and_thumb(blob)
+            thumbs.append((f_im.name, photo.pop("_thumb")))  # type: ignore[arg-type]
+            rec["photometry"] = photo
+            if float(photo["span"]) < min_span:
+                violations.append(f"LOW_CONTRAST_SPAN:{f_im.name}:span={photo['span']}<{min_span}")
+            if float(photo["srgbP5"]) > max_p5:
+                violations.append(f"WASHED_OUT_BLACKS:{f_im.name}:p5={photo['srgbP5']}>{max_p5}")
+            if max_p50 is not None and float(photo["srgbP50"]) > max_p50:
+                violations.append(f"TWILIGHT_DAYTIME_WASHOUT:{f_im.name}:p50={photo['srgbP50']}>{max_p50}")
+        checked.append(rec)
+
+    pairwise_rmse: list[dict[str, object]] = []
+    if check_photometry and len(thumbs) >= 2:
+        for i in range(len(thumbs)):
+            for j in range(i + 1, len(thumbs)):
+                n1, t1 = thumbs[i]
+                n2, t2 = thumbs[j]
+                mse = sum((a - b) ** 2 for a, b in zip(t1, t2)) / float(len(t1))
+                rmse = math.sqrt(mse)
+                pairwise_rmse.append({"pair": [n1, n2], "rmse": round(rmse, 4)})
+                if rmse < min_frame_rmse:
+                    violations.append(f"FROZEN_OR_DUPLICATE_CAMERA:{n1}~{n2}:rmse={rmse:.4f}<{min_frame_rmse}")
+
     if not checked:
         violations.append("EMPTY_SCREENSHOT_DIR")
     return {
@@ -425,6 +505,7 @@ def verify_screenshot_dir(
         "dir": screenshot_dir.name,
         "count": len(checked),
         "images": checked,
+        "pairwiseRmse": pairwise_rmse,
         "violations": violations,
     }
 
@@ -655,13 +736,43 @@ def run_selftest() -> dict[str, object]:
         if vbad["ok"] or "MISSING_TANGENT_ATTRIBUTE" not in vbad["violations"]:
             raise AssertionError(f"GLB missing TANGENT was not rejected: {vbad}")
 
-        # 4. Test 16:9 >=1280x720 screenshot dir purity gate
+        # 4. Test 16:9 >=1280x720 screenshot dir purity + photometry + frame-RMSE gate
         ss_dir = base / "shots"
         ss_dir.mkdir()
-        (ss_dir / "valid_16x9.png").write_bytes(_encode_rgb8_png(1280, 720, 3, bytes([64] * (1280 * 720 * 3))))
-        ss_ok = verify_screenshot_dir(ss_dir)
-        if not ss_ok["ok"] or ss_ok["count"] != 1:
-            raise AssertionError(f"Valid 16:9 screenshot dir failed gate: {ss_ok}")
+        # High-contrast golden-hour gradient frame A (dark shadows P5<=20, bright highlights P95>=180)
+        grad_a = bytearray(1280 * 720 * 3)
+        grad_b = bytearray(1280 * 720 * 3)
+        for y in range(720):
+            va = 12 if y < 220 else (62 if y < 560 else 205)
+            vb = 205 if y < 160 else (58 if y < 500 else 14)
+            row_a = bytes((va, va, va)) * 1280
+            row_b = bytes((vb, vb, vb)) * 1280
+            grad_a[y * 1280 * 3 : (y + 1) * 1280 * 3] = row_a
+            grad_b[y * 1280 * 3 : (y + 1) * 1280 * 3] = row_b
+        (ss_dir / "view_01.png").write_bytes(_encode_rgb8_png(1280, 720, 3, grad_a))
+        (ss_dir / "view_02.png").write_bytes(_encode_rgb8_png(1280, 720, 3, grad_b))
+        ss_ok = verify_screenshot_dir(ss_dir, check_photometry=True, min_span=95.0, max_p5=28.0, max_p50=78.0)
+        if not ss_ok["ok"] or ss_ok["count"] != 2:
+            raise AssertionError(f"Valid multi-view 16:9 screenshot dir failed gate: {ss_ok}")
+
+        # Negative test: frozen/duplicate camera-lock shot must be rejected by frame-RMSE
+        dup_dir = base / "shots_dup"
+        dup_dir.mkdir()
+        (dup_dir / "cam_a.png").write_bytes(_encode_rgb8_png(1280, 720, 3, grad_a))
+        (dup_dir / "cam_b.png").write_bytes(_encode_rgb8_png(1280, 720, 3, grad_a))
+        ss_dup = verify_screenshot_dir(dup_dir, check_photometry=True)
+        if ss_dup["ok"] or not any("FROZEN_OR_DUPLICATE_CAMERA" in v for v in ss_dup["violations"]):
+            raise AssertionError(f"Frozen duplicate camera shots were not rejected: {ss_dup}")
+
+        # Negative test: twilight daytime washout (flat bright P50=130, span=0) must be rejected
+        flat_dir = base / "shots_flat"
+        flat_dir.mkdir()
+        (flat_dir / "washed.png").write_bytes(_encode_rgb8_png(1280, 720, 3, bytes([130] * (1280 * 720 * 3))))
+        ss_flat = verify_screenshot_dir(flat_dir, check_photometry=True, max_p50=78.0)
+        if ss_flat["ok"] or not any("TWILIGHT_DAYTIME_WASHOUT" in v for v in ss_flat["violations"]):
+            raise AssertionError(f"Daytime-washed twilight frame was not rejected: {ss_flat}")
+
+        # Negative test: 128x128 icon pollution must be rejected
         (ss_dir / "bad_icon_128.png").write_bytes(_encode_rgb8_png(128, 128, 3, bytes([64] * (128 * 128 * 3))))
         ss_bad = verify_screenshot_dir(ss_dir)
         if ss_bad["ok"] or not any("LOW_RES_IMAGE" in v for v in ss_bad["violations"]):
@@ -713,6 +824,11 @@ def main(argv: list[str] | None = None) -> int:
     p_vs.add_argument("--min-width", type=int, default=1280)
     p_vs.add_argument("--min-height", type=int, default=720)
     p_vs.add_argument("--aspect-tol", type=float, default=0.02)
+    p_vs.add_argument("--check-photometry", action="store_true")
+    p_vs.add_argument("--min-span", type=float, default=95.0)
+    p_vs.add_argument("--max-p5", type=float, default=32.0)
+    p_vs.add_argument("--max-p50", type=float, default=None)
+    p_vs.add_argument("--min-frame-rmse", type=float, default=0.04)
 
     args = ap.parse_args(argv)
     if args.selftest:
@@ -759,6 +875,11 @@ def main(argv: list[str] | None = None) -> int:
             min_width=args.min_width,
             min_height=args.min_height,
             aspect_tol=args.aspect_tol,
+            check_photometry=args.check_photometry,
+            min_span=args.min_span,
+            max_p5=args.max_p5,
+            max_p50=args.max_p50,
+            min_frame_rmse=args.min_frame_rmse,
         )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res["ok"] else 1
