@@ -632,64 +632,96 @@ flowchart LR
     D --> G["校验: 介电质 Metallic 接近 0, 导体接近 1, 拒绝半金属灰雾"]
 ```
 
-入库或批量转换 KTX2 前运行下述物理一致性审计脚本（`scripts/check_pbr_material_family.py`）：
+**先按材质的实际绑定选文件和通道，不按文件名猜。** glTF 的 Metallic 从 B 取样；Unity URP Lit 的 Metallic 在 R，A 是 Smoothness。如果游戏只给出一个常量，就检查常量，不检查引擎没有读取的通道。法线与数据纹理按线性导入（关闭 sRGB）；脚本只读 8 位源图，不能替代运行时导入检查。分辨率一致是此材质族的制作约定，不是引擎硬性限制。
+
+复制下例为 `check_pbr_material_family.py`（依赖 Pillow）。例如：
+
+```bash
+python3 check_pbr_material_family.py --albedo stone_basecolor.png --normal stone_normal.png \
+  --metallic stone_orm.png B --uniform-dielectric --quiet-ground
+```
+
+单通道灰度图用 `L`；材质不取贴图时改用 `--metallic-constant 0.04`；消费者另乘金属度系数时用 `--metallic-factor`。`--uniform-dielectric` 只用于整张应为近零金属度的材质；0.08 是本例阈值，不用于混合金属／涂层。平均法线 B 与地表明度只是提示，不判定切线空间、Gamma 或实机可读性。退出 0 表示所选离线检查通过，1 表示检查发现问题，2 表示输入无法检查。
 
 ```python
 #!/usr/bin/env python3
-"""校验同一 PBR 材质目录的分辨率对齐、介电质半金属污染、法线 Z 分量健康度与安静背景明度上限。"""
+"""离线检查一套 8 位材质源；通道按消费者绑定显式填写。"""
+import argparse
 import json
+import math
 from pathlib import Path
-import sys
+from statistics import median
+
 from PIL import Image
 
 
-def check_material_dir(mat_dir: Path, is_quiet_ground: bool = True, expect_dielectric: bool = True) -> dict:
-    issues = []
-    albedo_p = next(mat_dir.glob("*basecolor*.*"), None) or next(mat_dir.glob("*albedo*.*"), None)
-    normal_p = next(mat_dir.glob("*normal*.*"), None)
-    metal_p = next(mat_dir.glob("*metal*.*"), None)
+def unit(value):
+    number = float(value)
+    if not math.isfinite(number) or not 0 <= number <= 1:
+        raise argparse.ArgumentTypeError("expected a finite value in [0, 1]")
+    return number
 
-    sizes = {}
-    if albedo_p:
-        im_a = Image.open(albedo_p).convert("RGB")
-        sizes["albedo"] = im_a.size
-        # 计算 sRGB 感知亮度分位数，防止地表过亮吞掉技能圈与角色轮廓
-        lums = sorted(0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in im_a.getdata())
-        median_y = lums[len(lums) // 2]
-        if is_quiet_ground and median_y > 165.0:
-            issues.append(f"ground albedo median luminance {median_y:.1f} > 165 ceiling (washes out gameplay telegraphs)")
 
-    if normal_p:
-        im_n = Image.open(normal_p).convert("RGB")
-        sizes["normal"] = im_n.size
-        z_vals = [b for _, _, b in im_n.getdata()]
-        mean_z = sum(z_vals) / len(z_vals)
-        if mean_z < 180.0:
-            issues.append(f"normal map blue(Z) channel mean={mean_z:.1f} (<180); check tangent-space vs object-space or sRGB corruption")
+def pixels(path, band, sizes, role):
+    with Image.open(path) as image:
+        if image.mode not in ("L", "RGB", "RGBA") or band not in image.getbands():
+            raise ValueError(f"{role}: expected 8-bit channel {band}, got mode {image.mode}")
+        sizes[role] = image.size
+        return image.getchannel(band).tobytes()
 
-    if metal_p and expect_dielectric:
-        im_m = Image.open(metal_p).convert("L")
-        sizes["metallic"] = im_m.size
-        vals = list(im_m.getdata())
-        muddy_ratio = sum(1 for v in vals if 40 <= v <= 200) / len(vals)
-        if muddy_ratio > 0.12:
-            issues.append(f"dielectric material has {muddy_ratio:.1%} gray semi-metallic pixels (40..200); clamp dielectric metalness near 0")
 
-    if len(set(sizes.values())) > 1:
-        issues.append(f"mismatched texture dimensions across channels: {sizes}")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--albedo", required=True, type=Path)
+    parser.add_argument("--normal", required=True, type=Path)
+    metal = parser.add_mutually_exclusive_group(required=True)
+    metal.add_argument("--metallic", nargs=2, metavar=("FILE", "CHANNEL"))
+    metal.add_argument("--metallic-constant", type=unit)
+    parser.add_argument("--metallic-factor", type=unit, default=1.0)
+    parser.add_argument("--uniform-dielectric", action="store_true")
+    parser.add_argument("--quiet-ground", action="store_true")
+    args = parser.parse_args()
+    if args.metallic_constant is not None and args.metallic_factor != 1:
+        parser.error("--metallic-factor only applies to --metallic FILE CHANNEL")
 
-    return {"material": mat_dir.name, "sizes": sizes, "issues": issues}
+    sizes, issues = {}, []
+    try:
+        with Image.open(args.albedo) as image:
+            rgb = image.convert("RGB")
+            sizes["albedo"] = rgb.size
+            raw = rgb.tobytes()
+            y = median(0.2126 * r + 0.7152 * g + 0.0722 * b
+                       for r, g, b in zip(raw[0::3], raw[1::3], raw[2::3]))
+        z = pixels(args.normal, "B", sizes, "normal")
+        if args.metallic:
+            path, band = args.metallic
+            metal_max = max(pixels(path, band, sizes, "metallic")) / 255 * args.metallic_factor
+        else:
+            metal_max = args.metallic_constant
+    except (OSError, ValueError) as error:
+        print(json.dumps({"status": "not_checked", "reason": str(error)}, ensure_ascii=False))
+        return 2
+
+    if len(set(sizes.values())) != 1:
+        issues.append("texture dimensions differ")
+    if args.quiet_ground and y > 165:
+        issues.append("ground albedo median encoded luma > 165")
+    if sum(z) / len(z) < 180:
+        issues.append("low mean normal B: inspect map convention and import settings")
+    if args.uniform_dielectric and metal_max > 0.08:
+        issues.append("uniform dielectric: effective metallic exceeds 0.08")
+    print(json.dumps({"status": "fail" if issues else "pass", "sizes": sizes,
+                      "metallic_max": metal_max, "issues": issues}, ensure_ascii=False))
+    return 1 if issues else 0
 
 
 if __name__ == "__main__":
-    dirs = [Path(p) for p in sys.argv[1:]]
-    if not dirs:
-        print("Usage: python3 check_pbr_material_family.py <mat_dir1> [...]", file=sys.stderr)
-        sys.exit(2)
-    reports = [check_material_dir(d) for d in dirs]
-    print(json.dumps(reports, ensure_ascii=False, indent=2))
-    sys.exit(1 if any(r["issues"] for r in reports) else 0)
+    raise SystemExit(main())
 ```
+
+**失败反例（本端离线夹具，2026-12-14）：** 含 `B=128` 的 `stone_orm.png` 会被旧文件名规则跳过；反过来，`RGB=(255,128,0)` 的 MetallicRoughness 图转灰度会误报，实际 B 为 0。显式读取 B 后，前者失败、后者通过；灰度全 255 的纯介电质和缺失输入也不再通过。未验证引擎导入或渲染。
+
+来源：[Khronos glTF 材质通道](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material)、[Unity URP 打包贴图](https://docs.unity.com/en-us/engine/6000.0/manual/materials-and-shaders/built-in/shaders-in-universalrp/channel-packed-texture)。例如 [MOBA 森林岩石](https://github.com/dbvv1/MOBA-Like/blob/b590289c2eadc94d6aaa37b37fe913e9da5b25ad/src/render/forest.ts#L203-L219) 的 ORM 只供 AO／粗糙度，Metallic 是 0.04；移植时应保留实际绑定，而不是把未使用的 B 搬进目标引擎。
 
 <a id="n8ao-csm-agx-stack"></a>
 
