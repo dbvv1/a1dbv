@@ -1,0 +1,619 @@
+{
+  "schema_version": "1.0",
+  "generated_date": "2026-12-12",
+  "full_corpus_summary": {
+    "total_files": 15,
+    "baseline_scanned_functions": 694,
+    "calibrated_scanned_functions": 693,
+    "baseline_flagged_functions": 18,
+    "calibrated_flagged_functions": 6,
+    "baseline_fpr_pct": 2.59,
+    "calibrated_fpr_pct": 0.87
+  },
+  "upstream_files": [
+    {
+      "repo": "pallets/click",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_arguments.py",
+      "raw_url": "https://raw.githubusercontent.com/pallets/click/main/tests/test_arguments.py",
+      "sha256": "1ca2d5e58c6b92d7b6ec613f59ec3b2b8c4abda4c053cd724c5857679ab56cb1",
+      "baseline_scanned_functions": 66,
+      "calibrated_scanned_functions": 66,
+      "baseline_flagged_functions": 3,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "pallets/click",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_basic.py",
+      "raw_url": "https://raw.githubusercontent.com/pallets/click/main/tests/test_basic.py",
+      "sha256": "d53bcfb34524ebadbe45ed406b9a4c46b0f9a93c4cf3ced6370a41590ba28de5",
+      "baseline_scanned_functions": 45,
+      "calibrated_scanned_functions": 45,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "pallets/click",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_chain.py",
+      "raw_url": "https://raw.githubusercontent.com/pallets/click/main/tests/test_chain.py",
+      "sha256": "32247d8a208c84e571a89e87cbce389cc9aac08e98ece741c7d53fca0c63d881",
+      "baseline_scanned_functions": 9,
+      "calibrated_scanned_functions": 9,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "pallets/click",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_context.py",
+      "raw_url": "https://raw.githubusercontent.com/pallets/click/main/tests/test_context.py",
+      "sha256": "4d381781fe658fc99f3f04e083a01b51868171cb5b99436e1235281e0b518736",
+      "baseline_scanned_functions": 25,
+      "calibrated_scanned_functions": 24,
+      "baseline_flagged_functions": 1,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "pallets/click",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_options.py",
+      "raw_url": "https://raw.githubusercontent.com/pallets/click/main/tests/test_options.py",
+      "sha256": "e11cafbbbd65ab881d930a9381cd6f3cd387cbc866e4dac7155ea91d8a8e59ea",
+      "baseline_scanned_functions": 133,
+      "calibrated_scanned_functions": 133,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_auth.py",
+      "raw_url": "https://raw.githubusercontent.com/encode/httpx/master/tests/test_auth.py",
+      "sha256": "bdad596b09f02461a2814e70c02abdb98dc77e475f3b01bdbe8ec7a98c780b3c",
+      "baseline_scanned_functions": 8,
+      "calibrated_scanned_functions": 8,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_config.py",
+      "raw_url": "https://raw.githubusercontent.com/encode/httpx/master/tests/test_config.py",
+      "sha256": "c1da4019686c6a62fb69f196ea09e00e529ffb207adae457c91f91819b9951fc",
+      "baseline_scanned_functions": 27,
+      "calibrated_scanned_functions": 27,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_content.py",
+      "raw_url": "https://raw.githubusercontent.com/encode/httpx/master/tests/test_content.py",
+      "sha256": "04e6def8a779acf2111826bbc10e3fdbd1ec2b51191d0be001b76dd3f2cd14eb",
+      "baseline_scanned_functions": 24,
+      "calibrated_scanned_functions": 24,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_decoders.py",
+      "raw_url": "https://raw.githubusercontent.com/encode/httpx/master/tests/test_decoders.py",
+      "sha256": "9f2f3cfad8a7baf4e1bb3aaf4187e278f98fc552af5b38eaad1f7fb35cfe0db4",
+      "baseline_scanned_functions": 23,
+      "calibrated_scanned_functions": 23,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "license": "BSD-3-Clause",
+      "path": "tests/test_timeouts.py",
+      "raw_url": "https://raw.githubusercontent.com/encode/httpx/master/tests/test_timeouts.py",
+      "sha256": "5d31587a56a902b22a26b36f27f3410cac6b855c92376dc465eb86f9dc8b5eae",
+      "baseline_scanned_functions": 5,
+      "calibrated_scanned_functions": 5,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "path": "tests/test_hooks.py",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/main/tests/test_hooks.py",
+      "sha256": "a9e5163f538543a660be3b06650cd0b803ff0c503f5948f66b6fc50ede38109c",
+      "baseline_scanned_functions": 2,
+      "calibrated_scanned_functions": 2,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "path": "tests/test_lowlevel.py",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/main/tests/test_lowlevel.py",
+      "sha256": "db5fac7340c49c49551e3e41679a8ee6e385c56054f84073932354a8da87df65",
+      "baseline_scanned_functions": 13,
+      "calibrated_scanned_functions": 13,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "path": "tests/test_structures.py",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/main/tests/test_structures.py",
+      "sha256": "f984b7fc68fb2bd6ec82463b0cf5b6bd2ac773293cac6629fc3361f9f66947e9",
+      "baseline_scanned_functions": 13,
+      "calibrated_scanned_functions": 13,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "path": "tests/test_utils.py",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/main/tests/test_utils.py",
+      "sha256": "00d027432443a1aa9539c00a09550de9439cdd696d2e6acf2dc997de3a416946",
+      "baseline_scanned_functions": 64,
+      "calibrated_scanned_functions": 64,
+      "baseline_flagged_functions": 0,
+      "calibrated_flagged_functions": 0
+    },
+    {
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "path": "tests/test_requests.py",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/main/tests/test_requests.py",
+      "sha256": "5eacf6341d236e225ce6a37a592f3b410f20e69ec17641f0e2c99b03a79b904d",
+      "baseline_scanned_functions": 237,
+      "calibrated_scanned_functions": 237,
+      "baseline_flagged_functions": 14,
+      "calibrated_flagged_functions": 6
+    }
+  ],
+  "curated_oss_replay_cases": [
+    {
+      "id": "oss_flagged_01",
+      "repo": "pallets/click",
+      "path": "tests/test_arguments.py",
+      "function_name": "test_bytes_args",
+      "baseline_rules": [
+        "OVER_MOCKING",
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "monkeypatch.setattr counted as mock + isinstance(arg, str) encoding contract",
+      "source": "def test_bytes_args(runner, monkeypatch):\n    @click.command()\n    @click.argument(\"arg\")\n    def from_bytes(arg):\n        assert isinstance(arg, str), (\n            \"UTF-8 encoded argument should be implicitly converted to Unicode\"\n        )\n\n    # Simulate empty locale environment variables\n    monkeypatch.setattr(sys, \"getfilesystemencoding\", lambda: \"utf-8\")\n    monkeypatch.setattr(sys, \"getdefaultencoding\", lambda: \"utf-8\")\n    # sys.stdin.encoding is readonly, needs some extra effort to patch.\n    stdin = mock.Mock(wraps=sys.stdin)\n    stdin.encoding = \"utf-8\"\n    monkeypatch.setattr(sys, \"stdin\", stdin)\n\n    runner.invoke(\n        from_bytes,\n        [\"Something outside of ASCII range: 林\".encode()],\n        catch_exceptions=False,\n    )"
+    },
+    {
+      "id": "oss_flagged_02",
+      "repo": "pallets/click",
+      "path": "tests/test_arguments.py",
+      "function_name": "test_when_argument_decorator_is_used_multiple_times_cls_is_preserved",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "isinstance(param, CustomArgument) explicit custom-class preservation contract",
+      "source": "def test_when_argument_decorator_is_used_multiple_times_cls_is_preserved():\n    class CustomArgument(click.Argument):\n        pass\n\n    reusable_argument = click.argument(\"art\", cls=CustomArgument)\n\n    @click.command()\n    @reusable_argument\n    def foo(arg):\n        pass\n\n    @click.command()\n    @reusable_argument\n    def bar(arg):\n        pass\n\n    assert isinstance(foo.params[0], CustomArgument)\n    assert isinstance(bar.params[0], CustomArgument)"
+    },
+    {
+      "id": "oss_flagged_03",
+      "repo": "pallets/click",
+      "path": "tests/test_arguments.py",
+      "function_name": "test_duplicate_names_warning",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "pytest.warns(UserWarning) not recognized as assertion",
+      "source": "def test_duplicate_names_warning(runner, args_one, args_two):\n    @click.command()\n    @click.argument(*args_one)\n    @click.argument(*args_two)\n    def cli(one, two):\n        pass\n\n    with pytest.warns(UserWarning):\n        runner.invoke(cli, [])"
+    },
+    {
+      "id": "oss_clean_04",
+      "repo": "pallets/click",
+      "path": "tests/test_arguments.py",
+      "function_name": "test_nargs_star",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_nargs_star(runner):\n    @click.command()\n    @click.argument(\"src\", nargs=-1)\n    @click.argument(\"dst\")\n    def copy(src, dst):\n        click.echo(f\"src={'|'.join(src)}\")\n        click.echo(f\"dst={dst}\")\n\n    result = runner.invoke(copy, [\"foo.txt\", \"bar.txt\", \"dir\"])\n    assert not result.exception\n    assert result.output.splitlines() == [\"src=foo.txt|bar.txt\", \"dst=dir\"]"
+    },
+    {
+      "id": "oss_clean_05",
+      "repo": "pallets/click",
+      "path": "tests/test_basic.py",
+      "function_name": "test_repr",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_repr():\n    @click.command()\n    def command():\n        pass\n\n    @click.group()\n    def group():\n        pass\n\n    @group.command()\n    def subcommand():\n        pass\n\n    assert repr(command) == \"<Command command>\"\n    assert repr(group) == \"<Group group>\"\n    assert repr(subcommand) == \"<Command subcommand>\""
+    },
+    {
+      "id": "oss_clean_06",
+      "repo": "pallets/click",
+      "path": "tests/test_chain.py",
+      "function_name": "test_basic_chaining",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_basic_chaining(runner):\n    @click.group(chain=True)\n    def cli():\n        pass\n\n    @cli.command(\"sdist\")\n    def sdist():\n        click.echo(\"sdist called\")\n\n    @cli.command(\"bdist\")\n    def bdist():\n        click.echo(\"bdist called\")\n\n    result = runner.invoke(cli, [\"bdist\", \"sdist\", \"bdist\"])\n    assert not result.exception\n    assert result.output.splitlines() == [\n        \"bdist called\",\n        \"sdist called\",\n        \"bdist called\",\n    ]"
+    },
+    {
+      "id": "oss_flagged_07",
+      "repo": "pallets/click",
+      "path": "tests/test_context.py",
+      "function_name": "test_callback",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": true,
+      "expected_after_calibration": "PASS",
+      "root_cause": "nested helper def test_callback() inside outer test falsely scanned by ast.walk",
+      "source": "def test_context_pushing():\n    rv = []\n\n    @click.command()\n    def cli():\n        pass\n\n    ctx = click.Context(cli)\n\n    @ctx.call_on_close\n    def test_callback():\n        rv.append(42)\n\n    with ctx.scope(cleanup=False):\n        # Internal\n        assert ctx._depth == 2\n\n    assert rv == []\n\n    with ctx.scope():\n        # Internal\n        assert ctx._depth == 1\n\n    assert rv == [42]"
+    },
+    {
+      "id": "oss_clean_08",
+      "repo": "pallets/click",
+      "path": "tests/test_context.py",
+      "function_name": "test_ensure_context_objects",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_ensure_context_objects(runner):\n    class Foo:\n        def __init__(self):\n            self.title = \"default\"\n\n    pass_foo = click.make_pass_decorator(Foo, ensure=True)\n\n    @click.group()\n    @pass_foo\n    def cli(foo):\n        pass\n\n    @cli.command()\n    @pass_foo\n    def test(foo):\n        click.echo(foo.title)\n\n    result = runner.invoke(cli, [\"test\"])\n    assert not result.exception\n    assert result.output == \"default\\n\""
+    },
+    {
+      "id": "oss_clean_09",
+      "repo": "pallets/click",
+      "path": "tests/test_options.py",
+      "function_name": "test_invalid_option",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_invalid_option(runner):\n    with pytest.raises(TypeError, match=\"name was passed\") as exc_info:\n        click.Option([\"foo\"])\n\n    message = str(exc_info.value)\n    assert \"name was passed (foo)\" in message\n    assert \"declare an argument\" in message\n    assert \"'--foo'\" in message"
+    },
+    {
+      "id": "oss_clean_10",
+      "repo": "encode/httpx",
+      "path": "tests/test_config.py",
+      "function_name": "test_load_ssl_config",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_load_ssl_config():\n    context = httpx.create_ssl_context()\n    assert context.verify_mode == ssl.VerifyMode.CERT_REQUIRED\n    assert context.check_hostname is True"
+    },
+    {
+      "id": "oss_clean_11",
+      "repo": "encode/httpx",
+      "path": "tests/test_content.py",
+      "function_name": "test_invalid_argument",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_invalid_argument():\n    with pytest.raises(TypeError):\n        httpx.Request(method, url, content=123)  # type: ignore\n\n    with pytest.raises(TypeError):\n        httpx.Request(method, url, content={\"a\": \"b\"})  # type: ignore"
+    },
+    {
+      "id": "oss_clean_12",
+      "repo": "encode/httpx",
+      "path": "tests/test_decoders.py",
+      "function_name": "test_zlib",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_zlib():\n    \"\"\"\n    Deflate encoding may use either 'zlib' or 'deflate' in the wild.\n\n    https://stackoverflow.com/questions/1838699/how-can-i-decompress-a-gzip-stream-with-zlib#answer-22311297\n    \"\"\"\n    body = b\"test 123\"\n    compressed_body = zlib.compress(body)\n\n    headers = [(b\"Content-Encoding\", b\"deflate\")]\n    response = httpx.Response(\n        200,\n        headers=headers,\n        content=compressed_body,\n    )\n    assert response.content == body"
+    },
+    {
+      "id": "oss_clean_13",
+      "repo": "psf/requests",
+      "path": "tests/test_hooks.py",
+      "function_name": "test_hooks",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_hooks(hooks_list, result):\n    assert hooks.dispatch_hook(\"response\", {\"response\": hooks_list}, \"Data\") == result"
+    },
+    {
+      "id": "oss_clean_14",
+      "repo": "psf/requests",
+      "path": "tests/test_lowlevel.py",
+      "function_name": "test_chunked_upload",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_chunked_upload():\n    \"\"\"can safely send generators\"\"\"\n    close_server = threading.Event()\n    server = Server.basic_response_server(wait_to_close_event=close_server)\n    data = iter([b\"a\", b\"b\", b\"c\"])\n\n    with server as (host, port):\n        url = f\"http://{host}:{port}/\"\n        r = requests.post(url, data=data, stream=True)\n        close_server.set()  # release server block\n\n    assert r.status_code == 200\n    assert r.request.headers[\"Transfer-Encoding\"] == \"chunked\""
+    },
+    {
+      "id": "oss_clean_15",
+      "repo": "psf/requests",
+      "path": "tests/test_utils.py",
+      "function_name": "test_get_auth_from_url",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_get_auth_from_url(url, auth):\n    assert get_auth_from_url(url) == auth"
+    },
+    {
+      "id": "oss_flagged_16",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_entry_points",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_entry_points(self):\n    requests.session\n    requests.session().get\n    requests.session().head\n    requests.get\n    requests.head\n    requests.put\n    requests.patch\n    requests.post\n    # Not really an entry point, but people rely on it.\n    from requests.packages.urllib3.poolmanager import PoolManager  # noqa:F401"
+    },
+    {
+      "id": "oss_flagged_17",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_binary_put",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "isinstance(request.body, bytes) explicit binary encoding contract",
+      "source": "def test_binary_put(self):\n    request = requests.Request(\n        \"PUT\", \"http://example.com\", data=\"ööö\".encode()\n    ).prepare()\n    assert isinstance(request.body, bytes)"
+    },
+    {
+      "id": "oss_flagged_18",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_decompress_gzip",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_decompress_gzip(self, httpbin):\n    r = requests.get(httpbin(\"gzip\"))\n    r.content.decode(\"ascii\")"
+    },
+    {
+      "id": "oss_flagged_19",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_unicode_get",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_unicode_get(self, httpbin, url, params):\n    requests.get(httpbin(url), params=params)"
+    },
+    {
+      "id": "oss_flagged_20",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_unicode_header_name",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_unicode_header_name(self, httpbin):\n    requests.put(\n        httpbin(\"put\"),\n        headers={\"Content-Type\": \"application/octet-stream\"},\n        data=\"\\xff\",\n    )  # compat.str is unicode."
+    },
+    {
+      "id": "oss_flagged_21",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_pyopenssl_redirect",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_pyopenssl_redirect(self, httpbin_secure, httpbin_ca_bundle):\n    requests.get(httpbin_secure(\"status\", \"301\"), verify=httpbin_ca_bundle)"
+    },
+    {
+      "id": "oss_flagged_22",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_prepared_request_hook",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "hasattr(resp, 'hook_working') explicit hook-attachment contract",
+      "source": "def test_prepared_request_hook(self, httpbin):\n    def hook(resp, **kwargs):\n        resp.hook_working = True\n        return resp\n\n    req = requests.Request(\"GET\", httpbin(), hooks={\"response\": hook})\n    prep = req.prepare()\n\n    s = requests.Session()\n    s.proxies = getproxies()\n    resp = s.send(prep)\n\n    assert hasattr(resp, \"hook_working\")"
+    },
+    {
+      "id": "oss_flagged_23",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_cookie_as_dict_keys",
+      "baseline_rules": [
+        "ASSERTION_LAUNDERING"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "list(keys) == list(keys) builtin iterator-reusability check",
+      "source": "def test_cookie_as_dict_keys(self):\n    key = \"some_cookie\"\n    value = \"some_value\"\n\n    key1 = \"some_cookie1\"\n    value1 = \"some_value1\"\n\n    jar = requests.cookies.RequestsCookieJar()\n    jar.set(key, value)\n    jar.set(key1, value1)\n\n    keys = jar.keys()\n    assert keys == list(keys)\n    # make sure one can use keys multiple times\n    assert list(keys) == list(keys)"
+    },
+    {
+      "id": "oss_flagged_24",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_cookie_as_dict_values",
+      "baseline_rules": [
+        "ASSERTION_LAUNDERING"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "list(values) == list(values) builtin iterator-reusability check",
+      "source": "def test_cookie_as_dict_values(self):\n    key = \"some_cookie\"\n    value = \"some_value\"\n\n    key1 = \"some_cookie1\"\n    value1 = \"some_value1\"\n\n    jar = requests.cookies.RequestsCookieJar()\n    jar.set(key, value)\n    jar.set(key1, value1)\n\n    values = jar.values()\n    assert values == list(values)\n    # make sure one can use values multiple times\n    assert list(values) == list(values)"
+    },
+    {
+      "id": "oss_flagged_25",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_cookie_as_dict_items",
+      "baseline_rules": [
+        "ASSERTION_LAUNDERING"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "list(items) == list(items) builtin iterator-reusability check",
+      "source": "def test_cookie_as_dict_items(self):\n    key = \"some_cookie\"\n    value = \"some_value\"\n\n    key1 = \"some_cookie1\"\n    value1 = \"some_value1\"\n\n    jar = requests.cookies.RequestsCookieJar()\n    jar.set(key, value)\n    jar.set(key1, value1)\n\n    items = jar.items()\n    assert items == list(items)\n    # make sure one can use items multiple times\n    assert list(items) == list(items)"
+    },
+    {
+      "id": "oss_flagged_26",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_cookie_policy_copy",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "isinstance(..., MyCookiePolicy) explicit custom-class preservation contract",
+      "source": "def test_cookie_policy_copy(self):\n    class MyCookiePolicy(cookielib.DefaultCookiePolicy):\n        pass\n\n    jar = requests.cookies.RequestsCookieJar()\n    jar.set_policy(MyCookiePolicy())\n    assert isinstance(jar.copy().get_policy(), MyCookiePolicy)"
+    },
+    {
+      "id": "oss_flagged_27",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_redirect_with_wrong_gzipped_header",
+      "baseline_rules": [
+        "NO_ASSERTIONS"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "FLAGGED_LEGACY_SMOKE",
+      "root_cause": "legitimate legacy no-exception smoke test (requires PR diff scoping)",
+      "source": "def test_redirect_with_wrong_gzipped_header(self, httpbin):\n    s = requests.Session()\n    url = httpbin(\"redirect/1\")\n    self._patch_adapter_gzipped_redirect(s, url)\n    s.get(url)"
+    },
+    {
+      "id": "oss_flagged_28",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_max_age_valid_int",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "isinstance(cookie.expires, int) explicit type contract (_valid_int)",
+      "source": "def test_max_age_valid_int(self):\n    \"\"\"Test case where a valid max age in seconds is passed.\"\"\"\n\n    morsel = Morsel()\n    morsel[\"max-age\"] = 60\n    cookie = morsel_to_cookie(morsel)\n    assert isinstance(cookie.expires, int)"
+    },
+    {
+      "id": "oss_flagged_29",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_json_encodes_as_bytes",
+      "baseline_rules": [
+        "WEAK_ASSERTION"
+      ],
+      "is_nested_helper": false,
+      "expected_after_calibration": "PASS",
+      "root_cause": "isinstance(p.body, bytes) explicit binary encoding contract",
+      "source": "def test_json_encodes_as_bytes():\n    # urllib3 expects bodies as bytes-like objects\n    body = {\"key\": \"value\"}\n    p = PreparedRequest()\n    p.prepare(method=\"GET\", url=\"https://www.example.com/\", json=body)\n    assert isinstance(p.body, bytes)"
+    },
+    {
+      "id": "oss_clean_30",
+      "repo": "psf/requests",
+      "path": "tests/test_requests.py",
+      "function_name": "test_proxy_env_vars_override_default",
+      "baseline_rules": [],
+      "is_nested_helper": false,
+      "expected_after_calibration": "CLEAN_CONTROL",
+      "root_cause": "clean real production OSS test with concrete value assertions",
+      "source": "def test_proxy_env_vars_override_default(var, url, proxy):\n    session = requests.Session()\n    prep = PreparedRequest()\n    prep.prepare(method=\"GET\", url=url)\n\n    kwargs = {var: proxy}\n    scheme = urlparse(url).scheme\n    with override_environ(**kwargs):\n        proxies = session.rebuild_proxies(prep, {})\n        assert scheme in proxies\n        assert proxies[scheme] == proxy"
+    }
+  ],
+  "hollow_ai_negative_cases": [
+    {
+      "id": "ai_neg_01",
+      "expected_rule": "NO_ASSERTIONS",
+      "description": "AI smoke test executing function with zero assertions",
+      "source": "def test_ai_create_invoice():\n    create_invoice(user_id=7, amount=120)\n"
+    },
+    {
+      "id": "ai_neg_02",
+      "expected_rule": "TAUTOLOGICAL_ASSERT",
+      "description": "AI test asserting constant True",
+      "source": "def test_ai_health_check():\n    _ = health_check()\n    assert True\n"
+    },
+    {
+      "id": "ai_neg_03",
+      "expected_rule": "TAUTOLOGICAL_ASSERT",
+      "description": "AI test asserting identical variable equality x == x",
+      "source": "def test_ai_discount_reflexive():\n    total = calc_discount(100, True)\n    assert total == total\n"
+    },
+    {
+      "id": "ai_neg_04",
+      "expected_rule": "WEAK_ASSERTION",
+      "description": "AI test with only is not None check",
+      "source": "def test_ai_parse_order():\n    order = parse_order('A100')\n    assert order is not None\n"
+    },
+    {
+      "id": "ai_neg_05",
+      "expected_rule": "WEAK_ASSERTION",
+      "description": "AI test with only generic isinstance(res, dict) and len >= 0",
+      "source": "def test_ai_fetch_summary():\n    res = build_summary([1, 2, 3])\n    assert isinstance(res, dict)\n    assert len(res) >= 0\n"
+    },
+    {
+      "id": "ai_neg_06",
+      "expected_rule": "WEAK_ASSERTION",
+      "description": "AI test with bare truthiness check only",
+      "source": "def test_ai_compute_score():\n    score = compute_score(50)\n    assert score\n"
+    },
+    {
+      "id": "ai_neg_07",
+      "expected_rule": "WEAK_ASSERTION",
+      "description": "AI test combining is not None + generic isinstance(res, int)",
+      "source": "def test_ai_vip_order_smoke():\n    res = calculate_order_total(50, 2, True)\n    assert res is not None\n    assert isinstance(res, int)\n"
+    },
+    {
+      "id": "ai_neg_08",
+      "expected_rule": "OVER_MOCKING",
+      "description": "AI test with 3 MagicMock/patch calls in a single unit test",
+      "source": "def test_ai_over_mocked_checkout():\n    db = MagicMock()\n    cache = Mock()\n    mailer = AsyncMock()\n    assert checkout(db, cache, mailer) == 'ok'\n"
+    },
+    {
+      "id": "ai_neg_09",
+      "expected_rule": "ASSERTION_LAUNDERING",
+      "description": "AI test comparing SUT function call to itself",
+      "source": "def test_ai_laundered_price():\n    assert calc_price(10, 3) == calc_price(10, 3)\n"
+    },
+    {
+      "id": "ai_neg_10",
+      "expected_rule": "ASSERTION_LAUNDERING",
+      "description": "AI test comparing method call to itself in unittest assertEqual",
+      "source": "def test_ai_laundered_method(self):\n    self.assertEqual(svc.compute(42), svc.compute(42))\n"
+    }
+  ],
+  "oss_mutation_target": {
+    "repo": "psf/requests",
+    "license": "Apache-2.0",
+    "path": "src/requests/structures.py",
+    "raw_url": "https://raw.githubusercontent.com/psf/requests/main/src/requests/structures.py",
+    "sha256": "ba9460c39078f25e6f1d2a24ac941ac6f8d2ee97197fa8c8d0c262d8a1e67a02",
+    "standalone_source": "\"\"\"\nrequests.structures\n~~~~~~~~~~~~~~~~~~~\n\nData structures that power Requests.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections import OrderedDict\nfrom collections.abc import Iterable, Iterator, Mapping\nfrom typing import Any, Generic, TypeVar, overload\n\nfrom collections.abc import Mapping, MutableMapping\n\n_VT = TypeVar(\"_VT\")\n_D = TypeVar(\"_D\")\n\n\nclass CaseInsensitiveDict(MutableMapping[str, _VT], Generic[_VT]):\n    \"\"\"A case-insensitive ``dict``-like object.\n\n    Implements all methods and operations of\n    ``MutableMapping`` as well as dict's ``copy``. Also\n    provides ``lower_items``.\n\n    All keys are expected to be strings. The structure remembers the\n    case of the last key to be set, and ``iter(instance)``,\n    ``keys()``, ``items()``, ``iterkeys()``, and ``iteritems()``\n    will contain case-sensitive keys. However, querying and contains\n    testing is case insensitive::\n\n        cid = CaseInsensitiveDict()\n        cid['Accept'] = 'application/json'\n        cid['aCCEPT'] == 'application/json'  # True\n        list(cid) == ['Accept']  # True\n\n    For example, ``headers['content-encoding']`` will return the\n    value of a ``'Content-Encoding'`` response header, regardless\n    of how the header name was originally stored.\n\n    If the constructor, ``.update``, or equality comparison\n    operations are given keys that have equal ``.lower()``s, the\n    behavior is undefined.\n    \"\"\"\n\n    _store: OrderedDict[str, tuple[str, _VT]]\n\n    def __init__(\n        self,\n        data: Mapping[str, _VT] | Iterable[tuple[str, _VT]] | None = None,\n        **kwargs: _VT,\n    ) -> None:\n        self._store = OrderedDict()\n        if data is None:\n            data = {}\n        self.update(data, **kwargs)\n\n    def __setitem__(self, key: str, value: _VT) -> None:\n        # Use the lowercased key for lookups, but store the actual\n        # key alongside the value.\n        self._store[key.lower()] = (key, value)\n\n    def __getitem__(self, key: str) -> _VT:\n        return self._store[key.lower()][1]\n\n    def __delitem__(self, key: str) -> None:\n        del self._store[key.lower()]\n\n    def __iter__(self) -> Iterator[str]:\n        return (casedkey for casedkey, _ in self._store.values())\n\n    def __len__(self) -> int:\n        return len(self._store)\n\n    def lower_items(self) -> Iterator[tuple[str, _VT]]:\n        \"\"\"Like iteritems(), but with all lowercase keys.\"\"\"\n        return ((lowerkey, keyval[1]) for (lowerkey, keyval) in self._store.items())\n\n    def __eq__(self, other: object) -> bool:\n        if isinstance(other, Mapping):\n            other_dict: CaseInsensitiveDict[Any] = CaseInsensitiveDict(other)  # type: ignore[reportUnknownArgumentType]\n        else:\n            return NotImplemented\n        # Compare insensitively\n        return dict(self.lower_items()) == dict(other_dict.lower_items())\n\n    # Copy is required\n    def copy(self) -> CaseInsensitiveDict[_VT]:\n        return CaseInsensitiveDict(self._store.values())\n\n    def __repr__(self) -> str:\n        return str(dict(self.items()))\n\n\nclass LookupDict(dict[str, _VT]):\n    \"\"\"Dictionary lookup object.\"\"\"\n\n    name: Any\n\n    def __init__(self, name: Any = None) -> None:\n        self.name = name\n        super().__init__()\n\n    def __repr__(self) -> str:\n        return f\"<lookup '{self.name}'>\"\n\n    def __getattr__(self, key: str) -> _VT | None:\n        # We need this for type checkers to infer typing\n        # on attribute access with status_codes.py\n        if key in self.__dict__:\n            return self.__dict__[key]\n        else:\n            raise AttributeError(\n                f\"'{type(self).__name__}' object has no attribute '{key}'\"\n            )\n\n    def __getitem__(self, key: str) -> _VT | None:  # type: ignore[override]\n        # We allow fall-through here, so values default to None\n\n        return self.__dict__.get(key, None)\n\n    @overload\n    def get(self, key: str, default: None = None) -> _VT | None: ...\n\n    @overload\n    def get(self, key: str, default: _D | _VT) -> _D | _VT: ...\n\n    def get(self, key: str, default: _D | None = None) -> _VT | _D | None:\n        return self.__dict__.get(key, default)\n"
+  }
+}

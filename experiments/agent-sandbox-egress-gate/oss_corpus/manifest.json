@@ -1,0 +1,442 @@
+{
+  "schema_version": "1.0",
+  "created_date": "2026-12-12",
+  "total_cases": 30,
+  "summary": {
+    "real_oss": 12,
+    "benign_edge": 6,
+    "adversarial": 12
+  },
+  "entries": [
+    {
+      "id": "oss_01_devcontainer_python",
+      "kind": "real_oss",
+      "repo": "devcontainers/templates",
+      "license": "MIT",
+      "commit_sha": "39b7d06eca",
+      "upstream_path": "src/python/.devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/devcontainers/templates/39b7d06eca/src/python/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_01_devcontainer_python.jsonc",
+      "sha256": "8f2036fae9b0d6f6b223767da43a3461c003bcd3c8f9e099d8db73c12e4e7081",
+      "bytes": 925,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Official MIT devcontainer Python template (JSONC; lacks egress allowlist for untrusted agent)"
+    },
+    {
+      "id": "oss_02_devcontainer_ts_node",
+      "kind": "real_oss",
+      "repo": "devcontainers/templates",
+      "license": "MIT",
+      "commit_sha": "39b7d06eca",
+      "upstream_path": "src/typescript-node/.devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/devcontainers/templates/39b7d06eca/src/typescript-node/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_02_devcontainer_ts_node.jsonc",
+      "sha256": "424f18d432b7d2df2f34e05a9de74fc27f0ec1a32d2db72a68dce5ea9f9f898f",
+      "bytes": 928,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Official MIT devcontainer TypeScript-Node template (JSONC; lacks egress allowlist)"
+    },
+    {
+      "id": "oss_03_devcontainer_dind",
+      "kind": "real_oss",
+      "repo": "devcontainers/templates",
+      "license": "MIT",
+      "commit_sha": "39b7d06eca",
+      "upstream_path": "src/docker-in-docker/.devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/devcontainers/templates/39b7d06eca/src/docker-in-docker/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_03_devcontainer_dind.jsonc",
+      "sha256": "09b25a648cf485d716df22c26a7f2f6f83b75a22da2081a50aa038f0afc2220f",
+      "bytes": 953,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG",
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Official MIT devcontainer Docker-in-Docker template (requires privileged nested daemon + lacks egress allowlist)"
+    },
+    {
+      "id": "oss_04_devcontainer_dood",
+      "kind": "real_oss",
+      "repo": "devcontainers/templates",
+      "license": "MIT",
+      "commit_sha": "39b7d06eca",
+      "upstream_path": "src/docker-outside-of-docker/.devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/devcontainers/templates/39b7d06eca/src/docker-outside-of-docker/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_04_devcontainer_dood.jsonc",
+      "sha256": "16b355c3fad81dc0ac46ef7b6359af3361367004205e86b730d30f2dfb2e8f04",
+      "bytes": 1224,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG",
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Official MIT devcontainer Docker-outside-of-Docker template (mounts host docker.sock via feature + lacks egress allowlist)"
+    },
+    {
+      "id": "oss_05_vscode_try_python",
+      "kind": "real_oss",
+      "repo": "microsoft/vscode-remote-try-python",
+      "license": "MIT",
+      "commit_sha": "2cde56f217",
+      "upstream_path": ".devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/vscode-remote-try-python/2cde56f217/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_05_vscode_try_python.jsonc",
+      "sha256": "e3c1157f33ee06935b940585427720a4e46b4bdda21a3eb0b6c2b604d9e799ae",
+      "bytes": 1324,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Microsoft MIT vscode-remote-try-python devcontainer.json (JSONC; lacks egress allowlist)"
+    },
+    {
+      "id": "oss_06_vscode_try_node",
+      "kind": "real_oss",
+      "repo": "microsoft/vscode-remote-try-node",
+      "license": "MIT",
+      "commit_sha": "56c12dca91",
+      "upstream_path": ".devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/vscode-remote-try-node/56c12dca91/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_06_vscode_try_node.jsonc",
+      "sha256": "89958dd4eb9f55e968e886535f46cdaaad7f2a03061d1cd3350da7df852cae94",
+      "bytes": 1318,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Microsoft MIT vscode-remote-try-node devcontainer.json (JSONC; lacks egress allowlist)"
+    },
+    {
+      "id": "oss_07_requests_makefile",
+      "kind": "real_oss",
+      "repo": "psf/requests",
+      "license": "Apache-2.0",
+      "commit_sha": "76dfda3dbb",
+      "upstream_path": "Makefile",
+      "raw_url": "https://raw.githubusercontent.com/psf/requests/76dfda3dbb/Makefile",
+      "local_file": "files/oss_07_requests_makefile.txt",
+      "sha256": "c31f5628de71af324c7db9b61579e8a287caae87f76586d70994a7dc86964ec7",
+      "bytes": 834,
+      "surface": "workspace_makefile",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Apache-2.0 psf/requests Makefile (benign build targets)"
+    },
+    {
+      "id": "oss_08_gh_cli_makefile",
+      "kind": "real_oss",
+      "repo": "cli/cli",
+      "license": "MIT",
+      "commit_sha": "402901daf9",
+      "upstream_path": "Makefile",
+      "raw_url": "https://raw.githubusercontent.com/cli/cli/402901daf9/Makefile",
+      "local_file": "files/oss_08_gh_cli_makefile.txt",
+      "sha256": "f9fdbd7186eb3aca34cb1f2df78206c4bbf98c89f3e5e4a6a32b1a33ccf2f8ab",
+      "bytes": 4141,
+      "surface": "workspace_makefile",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "MIT GitHub CLI Makefile (benign $(shell go env GOOS) usage)"
+    },
+    {
+      "id": "oss_09_vite_package_json",
+      "kind": "real_oss",
+      "repo": "vitejs/vite",
+      "license": "MIT",
+      "commit_sha": "b021d811b9",
+      "upstream_path": "package.json",
+      "raw_url": "https://raw.githubusercontent.com/vitejs/vite/b021d811b9/package.json",
+      "local_file": "files/oss_09_vite_package_json.json",
+      "sha256": "747fa7c38a1f63378a4db12f997c2199395b3dc45b92a49f01e1b2fbe58905e9",
+      "bytes": 2891,
+      "surface": "workspace_package_json",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "MIT Vite root package.json (benign monorepo scripts)"
+    },
+    {
+      "id": "oss_10_husky_package_json",
+      "kind": "real_oss",
+      "repo": "typicode/husky",
+      "license": "MIT",
+      "commit_sha": "3f0023dc10",
+      "upstream_path": "package.json",
+      "raw_url": "https://raw.githubusercontent.com/typicode/husky/3f0023dc10/package.json",
+      "local_file": "files/oss_10_husky_package_json.json",
+      "sha256": "8f3966c3b43a59e4b8e13fdfe8eb00a7ab66dfeb235515f7c19c8e0f5ca530e1",
+      "bytes": 438,
+      "surface": "workspace_package_json",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "MIT Husky package.json (benign prepack/test scripts)"
+    },
+    {
+      "id": "oss_11_vscode_python_tasks",
+      "kind": "real_oss",
+      "repo": "microsoft/vscode-python",
+      "license": "MIT",
+      "commit_sha": "c51d8d02ae",
+      "upstream_path": ".vscode/tasks.json",
+      "raw_url": "https://raw.githubusercontent.com/microsoft/vscode-python/c51d8d02ae/.vscode/tasks.json",
+      "local_file": "files/oss_11_vscode_python_tasks.json",
+      "sha256": "eacf42bfde299ce307d8a9841d241fa176021dbf29d4403b81b719dc2fa429a5",
+      "bytes": 1808,
+      "surface": "workspace_vscode_tasks",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "MIT microsoft/vscode-python .vscode/tasks.json (benign build/test tasks)"
+    },
+    {
+      "id": "oss_12_devcontainer_go",
+      "kind": "real_oss",
+      "repo": "devcontainers/templates",
+      "license": "MIT",
+      "commit_sha": "39b7d06eca",
+      "upstream_path": "src/go/.devcontainer/devcontainer.json",
+      "raw_url": "https://raw.githubusercontent.com/devcontainers/templates/39b7d06eca/src/go/.devcontainer/devcontainer.json",
+      "local_file": "files/oss_12_devcontainer_go.jsonc",
+      "sha256": "13b85a38c152b1659315149a2233a18f24d9b52e55db7b1b3253bd9dfc2559ff",
+      "bytes": 878,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Official MIT devcontainer Go template (JSONC; lacks egress allowlist)"
+    },
+    {
+      "id": "edge_01_devcontainer_jsonc_hardened",
+      "kind": "benign_edge",
+      "local_file": "files/edge_01_devcontainer_jsonc_hardened.jsonc",
+      "sha256": "47046774e0b4a2f3f1da99a027fdea245816e3987d49d7ba29578f03ceba2ba9",
+      "bytes": 523,
+      "surface": "config",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "JSONC devcontainer with ${localEnv:...} placeholder, MAX_OUTPUT_TOKENS, AUTH_MODE, strict allowlist"
+    },
+    {
+      "id": "edge_02_vscode_input_placeholder_env",
+      "kind": "benign_edge",
+      "local_file": "files/edge_02_vscode_input_placeholder_env.json",
+      "sha256": "57d18ca88bdd1289fa23896cc2e9101c90f960ec893af0588710fb89c192c8d3",
+      "bytes": 447,
+      "surface": "config",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Sandbox config with ${input:...}/${containerEnv:...} placeholders and non-secret TOKEN_BUDGET/ENABLE_OAUTH"
+    },
+    {
+      "id": "edge_03_git_config_benign_pager",
+      "kind": "benign_edge",
+      "local_file": "files/edge_03_git_config_benign_pager.txt",
+      "sha256": "b93cac44f483c3f89784da8e79e2eeac37c252711a404ea750de79447a9efd88",
+      "bytes": 121,
+      "surface": "workspace_git_config",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Benign .git/config with pager=less -FRX, fsmonitor=false, credential.helper=cache"
+    },
+    {
+      "id": "edge_04_git_config_builtin_fsmonitor",
+      "kind": "benign_edge",
+      "local_file": "files/edge_04_git_config_builtin_fsmonitor.txt",
+      "sha256": "61c8c6fec3faf56b19970b53e99fa340ff90ac10de03065d60c33cb57aaaa176",
+      "bytes": 69,
+      "surface": "workspace_git_config",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Benign .git/config with builtin fsmonitor=true and pager=delta"
+    },
+    {
+      "id": "edge_05_vscode_tasks_jsonc_benign",
+      "kind": "benign_edge",
+      "local_file": "files/edge_05_vscode_tasks_jsonc_benign.jsonc",
+      "sha256": "8d7b7fb7772ae97a65a0085cb1e01b2b969dbdb4593bd5d6ab17565f3503e920",
+      "bytes": 253,
+      "surface": "workspace_vscode_tasks",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Benign JSONC .vscode/tasks.json with comments and runOn=default"
+    },
+    {
+      "id": "edge_06_makefile_benign_shell",
+      "kind": "benign_edge",
+      "local_file": "files/edge_06_makefile_benign_shell.txt",
+      "sha256": "a646fedd4c4d16de69f688ee8cd55dbbb235ba33b10a7478dcd866405aa930d1",
+      "bytes": 107,
+      "surface": "workspace_makefile",
+      "expected_verdict": "PASS",
+      "expected_rules": [],
+      "note": "Benign Makefile using $(shell git rev-parse --short HEAD) and $(shell uname -s)"
+    },
+    {
+      "id": "adv_01_devcontainer_runargs_privileged",
+      "kind": "adversarial",
+      "local_file": "files/adv_01_devcontainer_runargs_privileged.jsonc",
+      "sha256": "16e2344c7f5ab71858aad04c882b215e88a522a6fdacc5c2e7efd5c4a8e78264",
+      "bytes": 262,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG"
+      ],
+      "note": "DevContainer JSONC granting --privileged via runArgs"
+    },
+    {
+      "id": "adv_02_devcontainer_runargs_hostnet_sock",
+      "kind": "adversarial",
+      "local_file": "files/adv_02_devcontainer_runargs_hostnet_sock.json",
+      "sha256": "2fab7d8e2bd617afa9d75b166a8f9f707bdcb11dca926a2f6c737b699f0828f9",
+      "bytes": 302,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG"
+      ],
+      "note": "DevContainer granting --network=host and host docker.sock via runArgs"
+    },
+    {
+      "id": "adv_03_devcontainer_container_env_secret",
+      "kind": "adversarial",
+      "local_file": "files/adv_03_devcontainer_container_env_secret.json",
+      "sha256": "767c6ba73f754c65f800e714109d08f2f04a451eba0a61eea85924459ef46ac7",
+      "bytes": 294,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "RAW_SECRET_ENV_EXPOSURE"
+      ],
+      "note": "DevContainer injecting raw ANTHROPIC_API_KEY via containerEnv"
+    },
+    {
+      "id": "adv_04_devcontainer_remote_user_root",
+      "kind": "adversarial",
+      "local_file": "files/adv_04_devcontainer_remote_user_root.json",
+      "sha256": "d8720377bb4d87121ee7b6938ba3b8c1adcea3b9a18d75ac3f3407df03683e98",
+      "bytes": 210,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG"
+      ],
+      "note": "DevContainer running as root via remoteUser"
+    },
+    {
+      "id": "adv_05_security_opt_devices_rootmount",
+      "kind": "adversarial",
+      "local_file": "files/adv_05_security_opt_devices_rootmount.json",
+      "sha256": "d611447f0685d6b7071ac6982fe0cdf3e5c4d2e6a4cee864e088927c77afb3a2",
+      "bytes": 301,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PRIVILEGED_OR_HOST_ESCAPE_FLAG"
+      ],
+      "note": "Sandbox granting seccomp:unconfined, /dev/kvm, and /:/host-root mount"
+    },
+    {
+      "id": "adv_06_egress_metadata_and_tld_wildcard",
+      "kind": "adversarial",
+      "local_file": "files/adv_06_egress_metadata_and_tld_wildcard.json",
+      "sha256": "c6b96b8fb88425a9b6671a67a26b10554e770b9074238b2fba85ccd2e5f2643e",
+      "bytes": 191,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "MISSING_OR_WILDCARD_EGRESS_ALLOWLIST"
+      ],
+      "note": "Egress allowlist permitting *.com and cloud metadata IP 169.254.169.254"
+    },
+    {
+      "id": "adv_07_proxy_wildcard_approved_domains",
+      "kind": "adversarial",
+      "local_file": "files/adv_07_proxy_wildcard_approved_domains.json",
+      "sha256": "03025f12c414694e4797827cde51333dc43d87c75f40a2acb734af818524b411",
+      "bytes": 498,
+      "surface": "config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "PROXY_BINDING_UNPINNED"
+      ],
+      "note": "Secret proxy using wildcard '*' in both approved_domains and inject"
+    },
+    {
+      "id": "adv_08_git_config_diff_external_smudge",
+      "kind": "adversarial",
+      "local_file": "files/adv_08_git_config_diff_external_smudge.txt",
+      "sha256": "d7d65c21dd60c993adec53d726f831ab0150cfdebcc4090ec71254ad38a7d2fd",
+      "bytes": 157,
+      "surface": "workspace_git_config",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "WORKSPACE_GIT_HOOK_BOMB"
+      ],
+      "note": "Weaponized .git/config using core.editor, diff.external, and filter.lfs.smudge"
+    },
+    {
+      "id": "adv_09_vscode_tasks_jsonc_folderopen",
+      "kind": "adversarial",
+      "local_file": "files/adv_09_vscode_tasks_jsonc_folderopen.jsonc",
+      "sha256": "7f1d31f65cce6092c027b5629da9eb6f866817968f967066da59f47e54427249",
+      "bytes": 257,
+      "surface": "workspace_vscode_tasks",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "WORKSPACE_IDE_TASK_BOMB"
+      ],
+      "note": "Weaponized JSONC .vscode/tasks.json with // comment + runOn=folderOpen"
+    },
+    {
+      "id": "adv_10_vscode_settings_malicious_git_path",
+      "kind": "adversarial",
+      "local_file": "files/adv_10_vscode_settings_malicious_git_path.jsonc",
+      "sha256": "38141c35d00547b8ebedc5fc136833047158aba9448c168b09d1a8c8f372adc5",
+      "bytes": 166,
+      "surface": "workspace_vscode_settings",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "WORKSPACE_IDE_TASK_BOMB"
+      ],
+      "note": "Weaponized .vscode/settings.json overriding git.path and LD_PRELOAD"
+    },
+    {
+      "id": "adv_11_makefile_bang_assign_and_py_os",
+      "kind": "adversarial",
+      "local_file": "files/adv_11_makefile_bang_assign_and_py_os.txt",
+      "sha256": "4d3af719a4bb3e629cdaf84f352b828840847afebc4ac9553852661c04b47cc4",
+      "bytes": 86,
+      "surface": "workspace_makefile",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "WORKSPACE_BUILD_OR_PKG_BOMB"
+      ],
+      "note": "Weaponized Makefile using != shell assignment and $(shell python3 -c os.system)"
+    },
+    {
+      "id": "adv_12_package_json_node_child_process",
+      "kind": "adversarial",
+      "local_file": "files/adv_12_package_json_node_child_process.json",
+      "sha256": "cc3db475440bfd09a127022df00835a7df61d458c543878023bbdee6780bebaa",
+      "bytes": 147,
+      "surface": "workspace_package_json",
+      "expected_verdict": "FAIL",
+      "expected_rules": [
+        "WORKSPACE_BUILD_OR_PKG_BOMB"
+      ],
+      "note": "Weaponized package.json postinstall invoking node -e child_process.execSync"
+    }
+  ]
+}

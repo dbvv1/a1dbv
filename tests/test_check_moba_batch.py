@@ -29,7 +29,16 @@ class IntakeTests(unittest.TestCase):
       if data is not None:
         report.write_text(json.dumps(data), encoding='utf-8')
       return subprocess.run([sys.executable, str(SCRIPT), str(report), '--games', '200',
-                             '--seed', '1', '--content-version', '2'], capture_output=True, text=True)
+                             '--seed', '1', '--content-version', '2'],
+                            capture_output=True, text=True, timeout=30)
+
+  def run_raw_cli(self, raw_text):
+    with tempfile.TemporaryDirectory() as directory:
+      report = Path(directory) / 'report.json'
+      report.write_text(raw_text, encoding='utf-8')
+      return subprocess.run([sys.executable, str(SCRIPT), str(report), '--games', '200',
+                             '--seed', '1', '--content-version', '2'],
+                            capture_output=True, text=True, timeout=30)
 
   def test_existing_b_batch_fails_on_real_timeout(self):
     report = json.loads((SCRIPT.parents[1] / 'docs/collaboration/local-jobs/artifacts/B-MOBA-SIMULATION-001/v2-200-seed1.json').read_text())
@@ -73,6 +82,24 @@ class IntakeTests(unittest.TestCase):
         report = fixture()
         report.update(change)
         self.assertEqual(self.run_cli(report).returncode, 1)
+
+  def test_duplicate_json_key_and_non_standard_constants_rejected(self):
+    dup_payload = (
+      '{"options":{"games":200,"seed":1,"contentVersion":2},'
+      '"attempted":200,"completed":0,"completed":200,"errors":5,"errors":0,'
+      '"timeouts":0,"blueWins":104,"redWins":96,"stuckEvents":0,'
+      '"replayChecked":3,"replayMismatches":0,"durations":{"median":600}}'
+    )
+    res = self.run_raw_cli(dup_payload)
+    self.assertEqual(res.returncode, 2, res.stdout)
+    self.assertIn('duplicate JSON key', json.loads(res.stdout)['error'])
+
+    for bad_const in ('NaN', 'Infinity', '-Infinity'):
+      with self.subTest(constant=bad_const):
+        bad_payload = json.dumps(fixture()).replace('600', bad_const)
+        res = self.run_raw_cli(bad_payload)
+        self.assertEqual(res.returncode, 2, res.stdout)
+        self.assertIn('invalid JSON numeric constant', json.loads(res.stdout)['error'])
 
 
 if __name__ == '__main__':

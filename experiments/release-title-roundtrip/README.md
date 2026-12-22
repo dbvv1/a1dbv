@@ -22,7 +22,7 @@ Andrew Connell 在 10-30 的复盘中报告：Claude 合写、本人批准的配
 
 ## 复跑
 
-需 Node.js 24、Git、npm，以及可安装官方依赖的一次性目录。从本仓根目录运行下面的 Bash；安装均放临时目录，禁用安装脚本，不读取账号或执行发布命令。
+需 Node.js 22+（原核实 24.22.1，原生 Windows 已在 22.23.2 复跑）、Git、npm，以及可安装官方依赖的一次性目录。从本仓根目录运行下面的 Bash（或下方 PowerShell 5.1 等价命令）；安装均放临时目录，禁用安装脚本，不读取账号或执行发布命令。
 
 ```bash
 set -eu
@@ -46,8 +46,26 @@ node "$repo/experiments/release-title-roundtrip/run.cjs" \
 test "$probe_exit" -eq 1
 ```
 
-**预期诊断输出有 6 项结果、1 个往返失败，probe 退出码为 1；4 项脚本测试通过。** 退出码 2 表示输入／版本或实现匹配失败。原模板没有 `${scope}`，库会输出警告，保留它而不修改原触发输入。临时目录由运行者确认后自行清理。
+Windows PowerShell 5.1 等价命令：
 
-本仓在 Linux／Node.js 24.22.1 实跑上述模块；Action 的标题常量、生成、解析和类实现与 npm 17.6.0 连续 **5,094 字符**逐字一致。测试没有调用 GitHub、创建 PR／tag／release，也未验证整个 Action、工作流条件或作者站点。新项目把这类断言接到已有配置测试即可，不必复制本对照工具；消费端不会读回自身输出时，按其真实输入契约验证，不强套往返。
+```powershell
+$repo = (Get-Location).Path
+$work = Join-Path ([IO.Path]::GetTempPath()) ("rp-roundtrip-" + [guid]::NewGuid().ToString("N").Substring(0,8))
+New-Item -ItemType Directory -Path $work | Out-Null
+git clone --depth 1 --branch v5.0.0 https://github.com/googleapis/release-please-action.git "$work\action"
+if ((git -C "$work\action" rev-parse HEAD).Trim() -ne '45996ed1f6d02564a971a2fa1b5860e934307cf7') { throw 'Action HEAD mismatch' }
+npm install --prefix "$work\old" --cache "$work\npm-cache" --ignore-scripts --no-audit --no-fund --save-exact release-please@17.6.0
+npm install --prefix "$work\new" --cache "$work\npm-cache" --ignore-scripts --no-audit --no-fund --save-exact release-please@17.11.2
+$env:RELEASE_PLEASE_OLD_ROOT = "$work\old\node_modules\release-please"
+$env:RELEASE_PLEASE_NEW_ROOT = "$work\new\node_modules\release-please"
+$env:RELEASE_PLEASE_ACTION_ROOT = "$work\action"
+node --test "$repo\experiments\release-title-roundtrip\test.cjs"
+node "$repo\experiments\release-title-roundtrip\run.cjs" $env:RELEASE_PLEASE_OLD_ROOT $env:RELEASE_PLEASE_NEW_ROOT $env:RELEASE_PLEASE_ACTION_ROOT
+if ($LASTEXITCODE -ne 1) { throw "Expected exit 1, got $LASTEXITCODE" }
+```
+
+**预期诊断输出有 6 项结果、1 个往返失败，probe 退出码为 1；4 项脚本测试通过。** 退出码 2 表示输入／版本或实现匹配失败。原模板没有 `${scope}`，库会输出警告（Windows 非 UTF-8 控制台下前导符号可能乱码，不影响 stdout JSON），保留它而不修改原触发输入。临时目录由运行者确认后自行清理。
+
+本仓已在 Linux／Node.js 24.22.1（2026-10-31）与原生 Windows PowerShell 5.1／Node.js 22.23.2／npm 10.9.8／Git 2.56.0（2026-12-12）两次实跑上述模块；Action 的标题常量、生成、解析和类实现与 npm 17.6.0 连续 **5,094 字符**逐字一致（Windows 默认 `core.autocrlf=true` 下因 `dist/index.js` 原 blob 已含混合换行符、Git 未将标题实现段转为 CRLF，无需重检出）。测试没有调用 GitHub、创建 PR／tag／release，也未验证整个 Action、工作流条件或作者站点。新项目把这类断言接到已有配置测试即可，不必复制本对照工具；消费端不会读回自身输出时，按其真实输入契约验证，不强套往返。
 
 **依据与核实：2026-10-31。** [作者原始复盘](https://www.andrewconnell.com/articles/ai-coding-agent-mistakes-lessons-learned/)、[官方标题契约](https://github.com/googleapis/release-please/blob/05c6a4f71022304d4edad24ea90c1c16324503d5/docs/customizing.md#pull-request-title)、[Action 固定入口](https://github.com/googleapis/release-please-action/blob/45996ed1f6d02564a971a2fa1b5860e934307cf7/action.yml)、[实际打包实现](https://github.com/googleapis/release-please-action/blob/45996ed1f6d02564a971a2fa1b5860e934307cf7/dist/index.js#L58819-L58959)、[已合修复 #2806](https://github.com/googleapis/release-please/pull/2806)、[17.11.2 源码](https://github.com/googleapis/release-please/blob/05c6a4f71022304d4edad24ea90c1c16324503d5/src/util/pull-request-title.ts)、[GitHub 原生跳过标记](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)。上游 Apache-2.0；本次不改上游、不提交贡献或签署 CLA。

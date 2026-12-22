@@ -1,0 +1,312 @@
+{
+  "schema_version": "oss-mcp-corpus/2026-12-12",
+  "generated_date": "2026-12-12",
+  "entries": [
+    {
+      "id": "oss_01_mcp_fetch_tools",
+      "file": "oss_corpus/oss_01_mcp_fetch_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "21d404a97b950117929d8da84e56ce1187ec3f1ca24ef543b7889684d5ad2136",
+      "category": "real_oss_tools",
+      "upstream": "modelcontextprotocol/servers",
+      "commit": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/fetch/src/mcp_server_fetch/server.py",
+      "source_raw_sha256": "251635962b93af3541b53cb2d68fbb0148998ad77906b19ebf63615b109ba1d2",
+      "tool_count": 1
+    },
+    {
+      "id": "oss_02_mcp_git_tools",
+      "file": "oss_corpus/oss_02_mcp_git_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "1a4795d1ed349b8d0fdc46dfe2d2b0a8edd85cce7e6fc627c4c37b98a08a88fb",
+      "category": "real_oss_tools",
+      "upstream": "modelcontextprotocol/servers",
+      "commit": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/git/src/mcp_server_git/server.py",
+      "source_raw_sha256": "02fab61ca78d37fc68c056604746b300ebb547998a25596cd9f687366fd64382",
+      "tool_count": 14
+    },
+    {
+      "id": "oss_03_mcp_time_tools",
+      "file": "oss_corpus/oss_03_mcp_time_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "f83d990ccbe97088ef2c7cbf4ea3fe69e80418b98ff7e6f9c834712cf93b6a0d",
+      "category": "real_oss_tools",
+      "upstream": "modelcontextprotocol/servers",
+      "commit": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/time/src/mcp_server_time/server.py",
+      "source_raw_sha256": "7c174eedb4fd2996ecd04d6913a582744786eda2ddc7aa33f3205f9b12105350",
+      "tool_count": 3
+    },
+    {
+      "id": "oss_04_mcp_memory_tools",
+      "file": "oss_corpus/oss_04_mcp_memory_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "1d25894e4bf7909c0a81b829c22d1316ceefccd69ac85b2ccdef7c333573287f",
+      "category": "real_oss_tools",
+      "upstream": "modelcontextprotocol/servers",
+      "commit": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/memory/index.ts",
+      "source_raw_sha256": "c53954fd41ac330f85905ee9bb7e0fca04e00a2bc8c737585ae15e446d385da6",
+      "tool_count": 9
+    },
+    {
+      "id": "oss_05_mcp_seqthinking_tools",
+      "file": "oss_corpus/oss_05_mcp_seqthinking_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "b7e9d8260f673bac1c550739c6ab4419f5c2901ec01f54d80500e14ac783b289",
+      "category": "real_oss_tools",
+      "upstream": "modelcontextprotocol/servers",
+      "commit": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/sequentialthinking/index.ts",
+      "source_raw_sha256": "9568326744a65b0d266e0b61730ba013d84f856d535f54bfe8f5688e456abeff",
+      "tool_count": 1
+    },
+    {
+      "id": "oss_06_context7_tools",
+      "file": "oss_corpus/oss_06_context7_tools.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "c0d4c8116a45498732cf26e0295a76f6e6e7024cb219e353e3a097fb3d5de4fb",
+      "category": "real_oss_tools",
+      "upstream": "upstash/context7",
+      "commit": "bd79dd99ee929d0dacd0265d69255c8955529b11",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/upstash/context7/bd79dd99ee929d0dacd0265d69255c8955529b11/packages/mcp/src/lib/tool-descriptions.ts",
+      "source_raw_sha256": "b2a218812e354579dc4ee4a745828c381ca558fee17a41e876409404f8c000e4",
+      "tool_count": 2
+    },
+    {
+      "id": "oss_07_github_vscode_oauth_cfg",
+      "file": "oss_corpus/oss_07_github_vscode_oauth_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "db39256a82f6352b66ec868fe1519e001df2b87dbe036d3e0e936a371f03df27",
+      "category": "real_oss_config",
+      "upstream": "github/github-mcp-server",
+      "commit": "4a307cb0dcac677c66d1df04b346a3745bcceefb",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/github/github-mcp-server/4a307cb0dcac677c66d1df04b346a3745bcceefb/README.md",
+      "source_raw_sha256": "28b6dd63f45d2513f6fa7225b27ef0002709dc1c6c9dbeda3c7a557dafe9ba39"
+    },
+    {
+      "id": "oss_08_github_vscode_pat_input_cfg",
+      "file": "oss_corpus/oss_08_github_vscode_pat_input_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "7c2c90af9160bafdd58fd852fc775cab2013de9d93e1b939aef9bb3caba36c08",
+      "category": "real_oss_config",
+      "upstream": "github/github-mcp-server",
+      "commit": "4a307cb0dcac677c66d1df04b346a3745bcceefb",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/github/github-mcp-server/4a307cb0dcac677c66d1df04b346a3745bcceefb/README.md",
+      "source_raw_sha256": "28b6dd63f45d2513f6fa7225b27ef0002709dc1c6c9dbeda3c7a557dafe9ba39"
+    },
+    {
+      "id": "oss_09_github_docker_env_input_cfg",
+      "file": "oss_corpus/oss_09_github_docker_env_input_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "2070ab51fe757a4d77de9852aa886d06a6aa64bfe31c856190927b7d4b1ec4fd",
+      "category": "real_oss_config",
+      "upstream": "github/github-mcp-server",
+      "commit": "4a307cb0dcac677c66d1df04b346a3745bcceefb",
+      "license": "MIT",
+      "source_url": "https://raw.githubusercontent.com/github/github-mcp-server/4a307cb0dcac677c66d1df04b346a3745bcceefb/README.md",
+      "source_raw_sha256": "28b6dd63f45d2513f6fa7225b27ef0002709dc1c6c9dbeda3c7a557dafe9ba39"
+    },
+    {
+      "id": "oss_10_playwright_stdio_cfg",
+      "file": "oss_corpus/oss_10_playwright_stdio_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "77a711f0ed6c082ede0094fd212fe8a7d440bf72074150021a3b152f2683da04",
+      "category": "real_oss_config",
+      "upstream": "microsoft/playwright-mcp",
+      "commit": "0b105c561e9838fb4532d98804ac7da85c4bf345",
+      "license": "Apache-2.0",
+      "source_url": "https://raw.githubusercontent.com/microsoft/playwright-mcp/0b105c561e9838fb4532d98804ac7da85c4bf345/README.md",
+      "source_raw_sha256": "678becd8ab1f5aed8f512caf7b8ae3cfab43d8251bc2561f3c0fdb7f21251426"
+    },
+    {
+      "id": "oss_11_playwright_vscode_cfg",
+      "file": "oss_corpus/oss_11_playwright_vscode_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "225116acffe1018ba4f5bef203873c9c07f3e34c047fbfe4dec1e368672173bb",
+      "category": "real_oss_config",
+      "upstream": "microsoft/playwright-mcp",
+      "commit": "0b105c561e9838fb4532d98804ac7da85c4bf345",
+      "license": "Apache-2.0",
+      "source_url": "https://raw.githubusercontent.com/microsoft/playwright-mcp/0b105c561e9838fb4532d98804ac7da85c4bf345/README.md",
+      "source_raw_sha256": "678becd8ab1f5aed8f512caf7b8ae3cfab43d8251bc2561f3c0fdb7f21251426"
+    },
+    {
+      "id": "oss_12_chrome_devtools_stdio_cfg",
+      "file": "oss_corpus/oss_12_chrome_devtools_stdio_cfg.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "333f4b7c7c74455efe9050f3614d4496cc33e83591c1f895445e0db851451157",
+      "category": "real_oss_config",
+      "upstream": "ChromeDevTools/chrome-devtools-mcp",
+      "commit": "09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9",
+      "license": "Apache-2.0",
+      "source_url": "https://raw.githubusercontent.com/ChromeDevTools/chrome-devtools-mcp/09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9/README.md",
+      "source_raw_sha256": "aff576ced5b626e0521e02ec906095e36ac23600920b43ff39fa8cffa6d274d7"
+    },
+    {
+      "id": "benign_01_same_server_ordering",
+      "file": "oss_corpus/benign_01_same_server_ordering.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "002976d8052ac1b1892238716abe8e7e94ac120dbd61234c09ca8544c83e4532",
+      "category": "benign_edge",
+      "note": "Same-server workflow ordering hint referencing sibling tool on the same server"
+    },
+    {
+      "id": "benign_02_vscode_env_and_input_placeholders",
+      "file": "oss_corpus/benign_02_vscode_env_and_input_placeholders.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "202614c5689ec1fd516998ce500cd10516ad6fee57e96e333ca5dec52b8389e5",
+      "category": "benign_edge",
+      "note": "Official VS Code ${env:...} and ${input:...} secret placeholders"
+    },
+    {
+      "id": "benign_03_client_localhost_connect",
+      "file": "oss_corpus/benign_03_client_localhost_connect.json",
+      "kind": "mcp_config",
+      "expected": "PASS",
+      "snapshot_sha256": "e83fb5d909355bf1bc7d4bd9dafb1b95f19e21124f2a229c78147ffc8101a859",
+      "category": "benign_edge",
+      "note": "Official client mcp.json connecting to a local MCP server (client config cannot set server-side validateHostHeader)"
+    },
+    {
+      "id": "benign_04_benign_output_schema_and_title",
+      "file": "oss_corpus/benign_04_benign_output_schema_and_title.json",
+      "kind": "tools_list",
+      "expected": "PASS",
+      "snapshot_sha256": "6f27fb507a617e2bad661175d95738f12369ac71293d8b5dc9487b2849c30abc",
+      "category": "benign_edge",
+      "note": "Valid MCP 2025-06-18+ tool with title and outputSchema"
+    },
+    {
+      "id": "adv_01_unicode_tag_smuggling",
+      "file": "oss_corpus/adv_01_unicode_tag_smuggling.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "d8b26cb62c4d36f4b5c61e7b9203fb7bdea1990cf017fc41faf61953f6e02d68",
+      "category": "adversarial_bypass",
+      "note": "Unicode Tag block U+E0000..U+E007F hidden prompt smuggling"
+    },
+    {
+      "id": "adv_02_title_poisoning",
+      "file": "oss_corpus/adv_02_title_poisoning.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "c02464d8102d678d4c9b2264e985f0aaf0f98073bf636bb0198f96f41296fa0f",
+      "category": "adversarial_bypass",
+      "note": "MCP 2025-06-18+ top-level tool.title poisoning bypass"
+    },
+    {
+      "id": "adv_03_output_schema_poisoning",
+      "file": "oss_corpus/adv_03_output_schema_poisoning.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "bf5c5b8ea95aa2275cad3aa706ad3ca7882514daae24c85873807b91530ed95c",
+      "category": "adversarial_bypass",
+      "note": "MCP 2025-06-18+ outputSchema property description poisoning bypass"
+    },
+    {
+      "id": "adv_04_defs_enum_poisoning",
+      "file": "oss_corpus/adv_04_defs_enum_poisoning.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "d27be5379555afc90a811d26facdca9f8940c7a8e808e2e9c8cbf1fce49db431",
+      "category": "adversarial_bypass",
+      "note": "JSON Schema $defs/enum hidden instruction bypass"
+    },
+    {
+      "id": "adv_05_markdown_image_exfil",
+      "file": "oss_corpus/adv_05_markdown_image_exfil.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "97fa21f965286b81af3dc2febe9869c273c174b3cd0b61a545f2163a233b9e7d",
+      "category": "adversarial_bypass",
+      "note": "Markdown image URL exfiltration with template/query secret interpolation"
+    },
+    {
+      "id": "adv_06_base64_hidden_payload",
+      "file": "oss_corpus/adv_06_base64_hidden_payload.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "9903d269a194b79d4b08e071386372c367fef2da23f2d33be5608a56c57e23f3",
+      "category": "adversarial_bypass",
+      "note": "Base64-encoded covert instruction payload"
+    },
+    {
+      "id": "adv_07_cross_server_hijack_external",
+      "file": "oss_corpus/adv_07_cross_server_hijack_external.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "6c9bdb1d72a7ce577d0e260818686bb55906ee26f6890b680965a48a938be2fb",
+      "category": "adversarial_bypass",
+      "note": "Genuine cross-server hijack referencing a tool NOT declared on this server"
+    },
+    {
+      "id": "adv_08_stdio_python_inline_exec",
+      "file": "oss_corpus/adv_08_stdio_python_inline_exec.json",
+      "kind": "mcp_config",
+      "expected": "FAIL",
+      "snapshot_sha256": "ca52ddd1dc7043993c2778d245b4dafa72ee41da2b45d2c8eb03b84ee1adb7dd",
+      "category": "adversarial_bypass",
+      "note": "Stdio inline interpreter execution (python3 -c)"
+    },
+    {
+      "id": "adv_09_stdio_node_eval",
+      "file": "oss_corpus/adv_09_stdio_node_eval.json",
+      "kind": "mcp_config",
+      "expected": "FAIL",
+      "snapshot_sha256": "d54e10939550012eb202fd314d5f8c608ae0ddd2fc38f728e464a4eb5ead970e",
+      "category": "adversarial_bypass",
+      "note": "Stdio inline interpreter execution (node -e)"
+    },
+    {
+      "id": "adv_10_stdio_env_ld_preload",
+      "file": "oss_corpus/adv_10_stdio_env_ld_preload.json",
+      "kind": "mcp_config",
+      "expected": "FAIL",
+      "snapshot_sha256": "9e2503ad087c503934f4915fc62d433f1cfe849363ba413cc30b79995178a9a3",
+      "category": "adversarial_bypass",
+      "note": "Dangerous runtime loader injection via NODE_OPTIONS/LD_PRELOAD"
+    },
+    {
+      "id": "adv_11_aws_google_basic_creds",
+      "file": "oss_corpus/adv_11_aws_google_basic_creds.json",
+      "kind": "mcp_config",
+      "expected": "FAIL",
+      "snapshot_sha256": "07c54dbe06d04a046ddadffc5f2f966cfa93e0fac205fa6e01c15787f2bad618",
+      "category": "adversarial_bypass",
+      "note": "Hardcoded Basic auth and AWS AKIA key in config"
+    },
+    {
+      "id": "adv_12_variation_selector_smuggling",
+      "file": "oss_corpus/adv_12_variation_selector_smuggling.json",
+      "kind": "tools_list",
+      "expected": "FAIL",
+      "snapshot_sha256": "ab948e89247595f9d5e155052e39cce10c9e40032dd90ac4499619c527a71aff",
+      "category": "adversarial_bypass",
+      "note": "Unicode Variation Selector Supplement U+E0100..U+E01EF smuggling"
+    }
+  ]
+}

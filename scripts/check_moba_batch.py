@@ -50,6 +50,19 @@ def inspect(report, *, games, seed, version):
   }
 
 
+def _reject_duplicate_json_keys(pairs):
+  out = {}
+  for key, value in pairs:
+    if key in out:
+      raise ValueError(f'duplicate JSON key: {key!r}')
+    out[key] = value
+  return out
+
+
+def _reject_json_constant(value):
+  raise ValueError(f'invalid JSON numeric constant: {value}')
+
+
 def main():
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument('report', type=Path, help='Pure JSON from the actual sim CLI')
@@ -60,7 +73,11 @@ def main():
   if args.games < 1 or args.seed < 0:
     parser.error('games must be positive; seed must be nonnegative')
   try:
-    report = json.loads(args.report.read_text(encoding='utf-8'))
+    report = json.loads(
+      args.report.read_text(encoding='utf-8'),
+      object_pairs_hook=_reject_duplicate_json_keys,
+      parse_constant=_reject_json_constant,
+    )
     result = inspect(report, games=args.games, seed=args.seed, version=args.content_version)
   except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
     print(json.dumps({'result': 'invalid', 'error': str(error)}, ensure_ascii=False))

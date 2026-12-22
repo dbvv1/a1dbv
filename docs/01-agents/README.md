@@ -133,7 +133,7 @@ flowchart TD
 
 ## 照做证据：保留已有入口
 
-**本次采用**：沿用已有云端 Agent 修复公开 [git-filter-repo #739](https://github.com/newren/git-filter-repo/issues/739)，修后真实 CLI 完成目录过滤，并保住空值、多行值与重复键的原语义。2026-11-08 的[独立云端复验与补丁](../../experiments/git-filter-repo-config/README.md)补齐缺失依赖，项目原生 `make test` 134 项全过，生产脚本语句覆盖率 100%；未更换客户端或模型。作者实作 2026-11-02。
+**本次采用**：沿用已有云端 Agent 修复公开 [git-filter-repo #739](https://github.com/newren/git-filter-repo/issues/739)，修后真实 CLI 完成目录过滤，并保住空值、多行值与重复键的原语义。2026-11-08 的[独立云端复验与补丁](../../experiments/git-filter-repo-config/README.md)补齐缺失依赖，项目原生 `make test` 134 项全过，生产脚本语句覆盖率 100%；2026-12-12 并在原生 Windows（`Git 2.56.0` / `Python 3.13.5`）复验改前 `ValueError`（退出 `1`）与改后 CLI/API/失败路径通过，同时暴露默认 `core.symlinks=false` 下 `t9391` 因符号链接存根 `git_filter_repo.py` 报 `NameError` 的 Windows 边界；未更换客户端或模型。作者实作 2026-11-02。
 
 **新读者照做**：另一新上下文云端读者只读本页和目标项目，沿同一路线修复 [BMAD #3143](https://github.com/bmad-code-org/BMAD-METHOD/issues/3143) 的独立故事日志混合与同名附件冲突。真实 CLI 先复现，两个文件的候选保留原 ticket 路径；非读者另用三个故事核日志隔离、引用、后续读写和失败保旧，31 项迁移测试通过。读者没有选型卡点；依赖缓存问题在当前环境解决，没有因此换 Agent。详见[可重放补丁与验收边界](../../experiments/bmad-migration-receipt/README.md#loose-story-reader)（实做与独立接收 2026-11-08）。
 

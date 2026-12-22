@@ -7,7 +7,7 @@
 | 现在的任务 | 先怎么做 |
 |---|---|
 | 目标紧耦合，或一个 Agent 能保留上下文做完 | **保持单会话**；只读支线确有独立问题时再委派 |
-| 有可独立调查或可独立验收的目标 | **✅ 原生按需委派**；多个目标要同时写时才开独立 worktree。先定共享接口与唯一写者，收回完整产物与证据后按实际重叠串行整合 |
+| 有可独立调查或可独立验收的目标 | **✅ 原生按需委派**；多个目标要同时写时才开独立 worktree。先定共享主干只读契约与唯一写者，派发前过[写边界契约门禁](../experiments/worktree-write-contract/check_worktree_contract.py)，收回后过越界 diff + `git merge-tree` 干跑合并与合并态验收 |
 | 原生委派缺共享任务状态，或流程必须可重放 | **🧪 再试 Teams／Workflow**；比较质量、总费用和验收完成时间 |
 | 审批未决、结果缺失，或不知道已有任务写了哪里 | **⛔ 先核已有动作，不加并发**；硬性只读用实际受限环境 |
 
@@ -24,6 +24,49 @@
 ```
 
 [交回与整合步骤](#6-操作手册从一个大任务到并行执行) · [工具与权限边界](#21-启动与撤回后台不等于无人值守) · [证据及适用范围](#1-证据)
+
+### 何时提高推理档位 vs 何时加套壳／子 Agent（2026-12 决策表）
+
+**遇到难解或欠定义的单仓问题，优先提高原生推理档位，不要先堆多子 Agent 或重型套壳；子 Agent 仅留给真正独立且能隔离输出／验收的工作。** 下列结论来自 2026-11/12 一手基准与官方复盘，均未做跨模型等美元配对，不宣称某一工具在所有任务下绝对胜出（完整核查见[2026-12-12 实证核查记录](research/2026-12-12-harness-tax-and-effort-audit.md)）。
+
+| 任务特征 | 直接照做的选择 | 实证依据与失败边界 |
+|---|---|---|
+| **欠定义需求、隐蔽回退分支、复杂单点缺陷排查** | ✅ **先提高单 Agent 推理档位（如 `xhigh`）**；需要轻量结构时再试内置 `/goal`＋`/code-review` | Surge 2026-11（Opus 5.5，100 题 `sudo L7`）：原生 `xhigh` **+11.3 分／3.5× 成本**（追出二次崩溃）；`/goal`+`/code-review` **+3.3 分／1.8×**；Compound Engineering（37 技能／17 Agent）花 **8× 成本**无清晰增益且集体漏掉未付款提前发 Zoom 密码的业务漏洞。局限：单模型、未做等预算匹配 |
+| **常规单仓修补、明确边界的日常功能实现** | ✅ **精简工具的单 Agent 直跑，不开子 Agent、不套重编排** | HarnessTax（arXiv:2612.05657v1）：同模型换重套壳中位成本税 **1.33×**、最高 **5.1×**，其中子 Agent 占 Luna 额外成本 72%；Codex 子 Agent 消融在 High 档贵 **3.0×**、耗时 **1.24×**，Max 档贵 **10×–24×**，24 组比较成功率 0/24 统计可检出增益；TB4 上 73% 子 Agent 读文件重复读取已读内容 |
+| **独立只读调研、多文件并行审计，或超出单体稳定边界的端到端验收** | ✅ **按需派窄工具子 Agent 或后置独立 Evaluator**，并在每个子 Agent 提示词中**显式复述全部红线与禁令** | Anthropic 2026-03：复古游戏单体 20m/$9 失败 vs 完整套壳 6h/$200 可玩，但明确提示独立 Evaluator 仅在超出单体稳定边界时划算。HarnessTax RQ4 反例：主 Agent 仅在 **24%** 的子 Agent 提示词中复述“禁止联网”，导致未收复述组 26/680 越界抓题（收到复述组 0/187） |
+| **模型刚完成跨代升级（如从旧代升到当前主力强模型）** | 🧪 **逐层拆除不再承重的重置／sprint／固定规划链**，保留最终机械验收 | Anthropic 2026-03：Sonnet 4.5 需 context reset → Opus 4.5 撤 reset 改自动压缩 → Opus 4.6 撤 sprint 并把 Evaluator 后移至收尾。本仓未在闭源 CLI 上做等预算在线配对复测（标**未验证**） |
+
+**本仓双仓双臂对照（2026-12-13）：契约明确时不要预升 `high` 档——`high` 增耗 `1.64×–2.19×` token 与 `1.71×–2.36×` 耗时，零正确性增量。** 同模型 `codex-cli 0.172.0` + `gpt-6.2-sol` 交替顺序在两座开源仓隔离 worktree 实测 `low` vs `high`：
+
+| 场景与仓库 | `low` 档 | `high` 档 | 探针与换序盲评 |
+|---|---|---|---|
+| `bottlepy/bottle@4bf4816` `match_accept_header`（6 项 RFC 9110 不变量） | `97.15s` / `221,178` tok（出 `2,529`）/ `6` 命令（diff `+86`） | `166.18s`（`1.71×`）/ `362,608` tok（`1.64×`，出 `5,757`）/ `12` 命令（diff `+129`） | 均 `10/10`、单测全绿；`low` 档 `2:0` 胜 |
+| `oil-oil/oil-ui@6abfc51` `palette`（单点大小写去重常规修补） | `80.64s` / `285,682` tok（出 `1,231`）/ `8` 命令 | `190.62s`（`2.36×`）/ `626,460` tok（`2.19×`，出 `3,940`）/ `21` 命令 | 均 `6/6`、单测全绿；`low` 档 `2:0` 胜 |
+
+- **升档阈值**：不要把“多条显式不变量”误判为“需要预升 `high`”——规则写清时从 `low`/默认档起步，仅在需求欠定义、跨模块隐蔽回退排查或 `low` 实跑未过验收后再升档。
+- **证据与未验证范围**：属**本仓双仓双臂对照**（**他仓采用 0**）；仅测 `gpt-6.2-sol` 单模型两档与契约明确任务，`xhigh`、真正欠定义故障排查及跨模型实扣账单**尚未验证**。
+
+**依据**：[HarnessTax (arXiv:2612.05657v1)](https://arxiv.org/html/2612.05657v1)、[Surge AI Harness Benchmark (2026-11)](https://surgehq.ai/blog/benchmarking-coding-agent-harnesses)、[Anthropic Harness Design (2026-03)](https://www.anthropic.com/research/harness-design-long-running-apps)、[本轮核查记录](research/2026-12-12-harness-tax-and-effort-audit.md)、本仓双仓双臂对照（2026-12-13，他仓采用 0）；核实 2026-12-13。
+
+### 何时可并行 Worktree vs 何时必串行（2026-12 写契约门槛）
+
+**裸 Git Worktree 只隔离工作目录与 `.git/index.lock`，挡不住共享热点争用、编号迁移碰撞与零冲突静默语义回归；能否并行不看“能不能开分支”，看“能否在派发前签出互不相交的写边界契约”。** 完整核查见[多 Agent Worktree 写边界契约核查记录](research/2026-12-12-multi-agent-worktree-write-contract-audit.md)。
+
+| 场景特征 | 门槛判断 | 必须配套动作与失败反例 |
+|---|---|---|
+| **共享主干改动**：公共类型/工具函数签名、DB schema、路由注册表及 `package.json`/`go.mod` 锁文件 | ⛔ **必串行**（先落主干再扇出） | 并发分支一方改公共函数必填参数、另一方沿旧签名新增调用时，两支各自单测全绿且 `git merge` 零冲突，合入后集成才报运行时异常；先在主干定好共享签名再推进，既避免静默语义破坏又省去合并返工与约三成并行 token 开销（完整配对数据见节末实测记录） |
+| **高耦合跨文件模块 / 小型自包含单仓 / 1–3 分钟级短小叶节点改动** | ⛔ **默认单 Agent 串行**（仅在快冷启动 CLI 且愿付并行 token 税换墙钟时考虑拆树） | STORM（arXiv:2605.20563v1）实测高耦合仓裸 `GitWorktree` 通过率骤降至 **36.3%**（低耦合 82.1%）；1–3 分钟短改动拆双 Worktree 在高冷启动宿主上端到端反慢，即便在快冷启动 CLI 下省约 20% 墙钟耗时，总 token 也会增加约 **1.36×** |
+| **2–3 个真正不相交且单支增量耗时明显高于会话冷启动开销的叶节点模块**（独立重型页面、独立长程子命令、独立多文件重构/审计） | ✅ **可并行 Worktree**（上限 2–3 写者） | 派发前明确独占写路径；复杂多树并行可用[离线写契约与三路干跑合并门禁](../experiments/worktree-write-contract/check_worktree_contract.py)拦截 glob 重叠、无主热点与依赖环。收子 worktree 回执时按[长任务回执校验](decisions/long-tasks.md#子代理分派决策树与落盘回执完整性校验)绑定目标树（见[跨 worktree 实测](research/2026-12-13-long-tasks-worktree-handover-oss-trial.md)），验完越界 diff、带收据或已提交分支 `git merge-tree --write-tree` 与迁移序号碰撞后，**必须跑合并态集成测试** |
+
+**依据**：[OpenReview uFeEnUBabz](https://openreview.net/forum?id=uFeEnUBabz)（2026-11-18）、[Flavio Copes](https://flaviocopes.com/parallel-agent-conflicts/)（2026-12-11）、[STORM arXiv:2605.20563v1](https://arxiv.org/html/2605.20563v1)（2026-05-19）、[两仓写契约](research/2026-12-13-worktree-write-contract-oss-trial.md)、[三仓派发](research/2026-12-17-multi-agent-dispatch-guard-and-handover-oss-trial.md)与 [Monorepo 四仓实测](research/2026-12-18-monorepo-slopsquatting-worktree-handoff-and-pr-review-oss-trial.md)；他仓采用 0，重型双 Worktree 加速比、Claude 并发配对与账单**未验证**。核实 2026-12-13。
+
+### 多模型分工路由 vs 廉价级联：角色边界、缓存黏性与静默错改实测（2026-12）
+
+**多 Agent 降本不等于“主会话中途切小模型”或“无测试预言机盲目级联”：只读导航用独立短前缀轻量子 Agent 才稳妥省钱，主会话内保持热缓存模型黏性，级联仅在「强本地确定性测试预言机」且「实付单任务价差 ≥ 5×」时成立。** 完整实证与 40 题真实配对回放见[02 §2.2](02-models-and-cost.md#22-多模型分级路由与级联门槛)与[2026-12-12 真实配对级联实测](research/2026-12-12-model-cascade-real-paired-replay.md)。
+
+- **✅ 独立短前缀子 Agent 承接只读检索（`navigate`）**：只传 2K–6K token 局部检索目标，不把主会话 100K 历史带给轻量模型，从而避免击穿主线 Prompt Cache；
+- **⛔ 主会话热缓存期内不中途降级切模型**：Claude Code 官方 Prompt Caching 文档将 `/model` 与 `opusplan` 模式切换列为缓存失效动作，OpenChamber（2026-11-11）亦指出冷启动重算整段前缀可能反超留在热前沿（同模型只调 effort 见 [02 换档保留缓存](02-models-and-cost.md#同模型换推理档保留缓存前缀)）；
+- **⛔ 规划（`plan`）不降级、无预言机或低价差不级联**：无测试预言机仅按退出码级联易放过静默错改，实付价差不足也会因难题选择偏差反贵（对照表见 [02 §2.2](02-models-and-cost.md#22-多模型分级路由与级联门槛)）。派发前可用[离线路由/级联仿真与配对回放器](../experiments/model-routing-cascade-sim/README.md)直接回放 Claude Code／Codex 原始轨迹目录或 [22 · A/B 导出臂](22-agent-evaluation.md) 核验 $w_{\text{esc}} < p^*_{\text{avg}}$；见[多客户端轨迹实测](research/2026-12-18-multi-client-budget-routing-and-monorepo-rules-mcp-oss-trial.md)，他仓采用 `0`，在线路由延迟与分类器训练**未验证**。
 
 ## 1. 证据
 
@@ -215,7 +258,7 @@ Google 10 月 29 日公告则明确：Jules 在 11 月 11 日后只读，12 月 
 
 **✅ 保留原生产者单写者，让独立接收者用固定产物和原需求核对实际结果。** 从[固定交付接收模板](../templates/generic/fixed-delivery-review.md#交给审查者的输入)交入版本、当前适用需求与可重放命令；先复用已有检查，再把结果分成硬断言、校准指标和阶段接收决定。权限、数据契约与新增异常等按项目的硬断言检查；胜率、时长等渐进目标报出差距，是否合入按当前 brief 判断。退出码只说明命令覆盖的检查，不直接代替这三个结论。
 
-2026-10-25 的 MOBA-Like 固定模拟产物独立接收中，32 项测试通过；源码核对却表明 CLI 只因异常或回放哈希不一致失败，卡死、超时、时长和难度目标仍需读取输出。现有回放测试核了同命令的 hash／status／winner，但最长 120 秒且不要求产生胜者，因此不能据此接收“完整获胜对局可重放”。首轮独立接收端的 CLI 因运行入口受限未执行。生产者随后实际采用[既有 reviewer](https://github.com/dbvv1/a1dbv/commit/46a55ea9cf6b57cd683d791d1268de04b640b457) 的版本与异常输入要求，补齐 v1 超时样例的重放证据，避免用同 seed 的 v2 胜局替代；这改变了证据接收，未新增代码发现，原三项缺陷修复不归功模板。接手时按相同版本、种子与完整命令核终局或超时，再与对应输出比较，而非只重跑同一组单测。
+2026-10-25 的 MOBA-Like 固定模拟产物独立接收中，32 项测试通过；源码核对表明 CLI 仅在异常或回放哈希不符时失败，卡死、超时、时长和难度仍需读输出。回放测试虽核了 hash／status／winner，但限 120 秒且不要求分出胜负，不能证明完整胜局可重放；生产者随后按[既有 reviewer](https://github.com/dbvv1/a1dbv/commit/46a55ea9cf6b57cd683d791d1268de04b640b457) 要求补齐 v1 超时样例重放证据，未用同 seed 的 v2 胜局替代。接手时须按同版本、同种子与完整命令核终局或超时，而非只重跑单测。
 
 **修复改变哈希覆盖的状态时，分开接收输入兼容与终局哈希兼容。** 同一命令仍得到相同胜负和时长，也可能与旧 hash 不兼容；记录变化原因、旧／新 hash 及仍可读取的输入。同一固定版本重放不一致仍须修复。
 
@@ -231,7 +274,9 @@ python3 scripts/check_moba_batch.py \
 
 [首轮接入、旧门槛与检查器证据（固定历史版）](https://github.com/dbvv1/a1dbv/blob/123b345b428b2d7c74f9ad08bac277c344c14219/templates/generic/fixed-delivery-review.md#对真实批量-json-加一个接收检查)。
 
-**依据**： [固定 CLI 的退出条件](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tools/sim.ts#L537-L539)、[回放测试](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tests/replay.test.ts#L7-L28)及[需求目标](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/docs/brief.md#自动验收目标)；[生产者实际采用回传](collaboration/local-jobs/B-MOBA-SIMULATION-001.md#当前结果)确认补齐了版本匹配的异常证据；其批量运行与回放为生产者回传，不是首轮独立接收端运行，未测方法提效。 [一手需求变更，核实 2026-10-26] [8137894 仅改 brief](https://github.com/dbvv1/MOBA-Like/commit/81378940a56ea9e2e9a541b7eeac0a03efaf4377)、[当时的阶段合入与校准要求](https://github.com/dbvv1/MOBA-Like/blob/81378940a56ea9e2e9a541b7eeac0a03efaf4377/docs/brief.md#L37-L62)。
+**依据**：
+- [固定 CLI 退出条件](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tools/sim.ts#L537-L539)、[回放测试](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/tests/replay.test.ts#L7-L28)、[需求目标](https://github.com/dbvv1/MOBA-Like/blob/d5f465ce55e2f2280ba4cfe06ce0bcfad7843ce8/docs/brief.md#自动验收目标)与[生产者回传](collaboration/local-jobs/B-MOBA-SIMULATION-001.md#当前结果)（属生产者回传，非首轮独立接收端运行，未测提效）；
+- [8137894 仅改 brief](https://github.com/dbvv1/MOBA-Like/commit/81378940a56ea9e2e9a541b7eeac0a03efaf4377)、[阶段合入要求](https://github.com/dbvv1/MOBA-Like/blob/81378940a56ea9e2e9a541b7eeac0a03efaf4377/docs/brief.md#L37-L62)（核实 2026-10-26）。
 
 ## 5. 其他厂商的并行与多 Agent 方式（2026-10）
 
@@ -251,6 +296,11 @@ python3 scripts/check_moba_batch.py \
 ✅ 当前会话内独立调查可直接委派；自定义角色只在确需复用模型、指令或缩减能力时配置。现行文档与 **Codex 0.162.1 固定源码**均支持 `[agents].max_concurrent_threads_per_session`，旧 `max_threads` 是别名；该字段数的是子线程，不含主线程。默认值随执行后端而异，不把历史“6 个”写成跨宿主保证，也不把并发上限当总费用上限。
 
 **权限在父会话选择。** 角色文件里的 `sandbox_mode`／`approval_policy` 不替换父会话权限；“只读 reviewer”的提示词不构成独立只读沙箱。需要硬性只读时，使用实际只读权限的父会话；交互 CLI 可处理子线程审批，不能展示新审批的非交互入口则会失败。具体有效配置沿 [01](01-agents/codex.md)／[10](10-security.md)核对，不能把 CLI 配置直接套给 ChatGPT Work。
+
+**`.codex/agents/*.toml` 角色校验、内嵌 MCP 与 V2 继承边界**：
+- **三必填键与未知键拒载**：`codex --strict-config app-server --print-startup-config` 不解析 `.codex/agents/*.toml`，须走 `app-server` 的 `config/read` 或 [18 · 团队门禁](18-team-adoption.md) 核验 `name`、`description`、`developer_instructions` 均非空且无多文件重名；照搬 Claude 的 `instructions`、`prompt`、`effort`、`maxTurns`、`disallowedTools` 或数组 `tools = ["Read"]` 会整份静默丢弃（[#14451](https://github.com/openai/codex/issues/14451)、[#19399](https://github.com/openai/codex/issues/19399)）。
+- **角色内嵌 `[mcp_servers]` 同标扫描**：角色 TOML 平铺主配置 schema，入库前须随 `.codex/config.toml` 一并检查明文密钥、未展开 `${VAR}` 与 `danger-full-access`（详见[子 Agent 角色治理实测](research/2026-12-17-cross-host-subagent-role-schema-and-smuggling-parity-trial.md)）。
+- **V2 回退继承核对**：`0.178.0` 中 `multi_agent_v2` 标 `stable`（[#67387](https://github.com/openai/codex/issues/67387)），但 `codex exec` 与工具化 V2 会话中角色的 `sandbox_mode = "read-only"`（[#45482](https://github.com/openai/codex/issues/45482)）与自定义 `model`／`model_reasoning_effort`（[#33881](https://github.com/openai/codex/issues/33881)、[#32587](https://github.com/openai/codex/issues/32587)）仍可能回退继承父会话，验收时须核子线程实际 rollout 元数据。
 
 各宿主配置与反证详见[固定实现／反证](research/2026-10-12-experiment-records.md#子agent宿主契约并发权限与恢复)。
 
@@ -283,6 +333,22 @@ python3 scripts/check_moba_batch.py \
 3. **显式缺口清单**：单列未跑检查与缺失权限／环境。
 4. **契约对齐确认**：说明共享接口遵守情况；协调器在合入目标分支后须基于最终树重跑验收，不把子分支绿灯直接视为合入通过。
 
+**跨模块可复验交接最小串联**：`08 worktree` → `06 Hook` → `21 收据校验` → `09 评审分流`。在独立 worktree 中用 `GUARD_ALLOWED_WRITE_PREFIXES` 约束写入面，并把 `STOP_RECEIPT_OUT` 显式指向该 worktree 专属 `git-dir`——切勿落在工作树内部，否则写入收据本身会改变 `tree_sha` 导致下游 `docs/21` 报 `stale_tree_sha`：
+
+```bash
+RECEIPT="$(git -C "$WT_DIR" rev-parse --path-format=absolute --git-dir)/handoff_receipt.json"
+TASK_ID="${TASK_ID:-task-01}" SPEC_REV="${SPEC_REV:-r1}" STEPS_USED="${STEPS_USED:-1}" MAX_STEPS="${MAX_STEPS:-12}"
+GUARD_ALLOWED_WRITE_PREFIXES="src/,test/" STOP_TASK_ID="$TASK_ID" STOP_SPEC_REVISION="$SPEC_REV" \
+  STOP_STEPS_USED="$STEPS_USED" STOP_VERIFY_CMD="<测试命令>" STOP_RECEIPT_OUT="$RECEIPT" \
+  python3 .hooks/stop_verify.py < stop_payload.json
+python3 scripts/verify_receipt.py --repo "$WT_DIR" --receipt "$RECEIPT" --require-gate stop-verify \
+  --spec-revision "$SPEC_REV" --max-steps "$MAX_STEPS"
+python3 scripts/triage_diff.py --repo "$WT_DIR" --worktree --receipt "$RECEIPT" --require-gate stop-verify \
+  --task-id "$TASK_ID" --spec-revision "$SPEC_REV" --max-steps "$MAX_STEPS" --enforce-receipt
+```
+
+> 实测校准（2026-12-13）：上述四步串联已通过独立 worktree、独立克隆与 Monorepo 子包复验，详见[四模块交接双仓实测](research/2026-12-13-cross-module-worktree-stop-receipt-triage-oss-trial.md)、[子包写域及单入口门禁五仓实测](research/2026-12-18-hook-stub-subpackage-scope-and-single-entry-gate-oss-trial.md)、[Stop 步数及收据闭锁五仓实测](research/2026-12-19-stop-steps-receipt-verifiers-loop-preflight-and-posix-ancestors-oss-trial.md)与[治理软链、TAP 循环与评审契约五仓实测](research/2026-12-19-governance-link-parity-tap-loops-regex-lexer-and-triage-contract-oss-trial.md)。
+
 **收回来的顺序是先核证据，再做一次有效独审。** 主线逐个核对子任务交回的证据，不只看摘要；矛盾处回到原需求、验收或真实消费者判断。需要独立审查时，一次全新上下文覆盖本次 delta、推荐与证据即可；已有可信审查可直接复用，修订只复查变化，不例行叠加第二轮同题审查。代码或契约变化后重验受影响路径；无关文档合入不使既有消费者验证失效。判断不了新审查是否补上缺口时，按 [09 的评审层](09-review-and-quality.md#按风险选择评审层不默认逐层叠加)选最小一层。
 
 **整合按实际重叠串行，保留双方历史。** 发布前 fetch 最新 main；目标文件在分支期间被改过，就以最新 main 为基线整合，不覆盖别人的成果。按实际文件与接口重叠排序：先合共享契约和底层，再合依赖它的上层；同一文件的两个分支不并发合入，冲突交给最了解上下文的执行者。合并后核实际树：产物、补丁、正文都在，冲突解决没有丢掉任一方的有效改动；保留结果分支和原提交，不用压缩或改写历史掩盖来源。代码或契约变化后在集成树上重跑受影响消费者；干净合并或子分支绿灯不能替代这一项，合并后要重新构建并验收整合产物，发布前执行目标项目要求的完整检查。
@@ -291,11 +357,13 @@ python3 scripts/check_moba_batch.py \
 
 **是否值得并行，算到验收结束。** 同一需求、相同验收下看正确性、总等待、总费用和人的评审／返工；区分固定总计算预算与多花计算换覆盖，不把 worker 用时之和当交付等待。只更快生成、却把时间移到整合修复时，不算交付提速。
 
-**下一次自然变化从真实反馈来。** 功能会继续维护时，从真实待办、消费者故障或下一次需求取一个会触及旧边界的变化（阈值、新状态、新消费者、旧数据），保留旧要求并回归受影响路径；功能不会继续演进就停在这里，不为验证流程制造依赖冲突或第二轮需求。依赖卡住时，先核本次承诺能否独立交付：可以就把当前可用能力收在共享边界内，写明延期目标和验收；不能就把契约继续对齐，并保留原验收。例如只定位已安装来源时，先交 artifact 包内的来源查询、共享 resolver 不动；要跨机器或重装后的稳定 ID 时，原任务仍未完成。Agent 提出切片与接收断言，人确认是否仍满足本次目标；不要求等上游全部实现才开工。
+**下一次自然变化从真实反馈来。** 功能继续维护时，从真实待办、消费者故障或新需求取一个触及旧边界的变化（阈值、新状态、新消费者、旧数据），保留旧要求并回归受影响路径；不再演进就停下，不为验证流程硬造第二轮需求。依赖卡住时，先核本次承诺能否独立交付：能就把可用能力收在共享边界内，写明延期目标与验收，例如只查已安装来源时先交包内查询、共享 resolver 不动，而需跨机器稳定 ID 时原任务仍未完成；不能就继续对齐契约。由 Agent 提切片与断言、人确认是否达标，不必等上游全部完工才开工。
 
 **本仓 10 月的一次交回与整合（本端实测，单次）。** Claude Code＋DeepSeek 的原生 Workflow 并行交回了 [07 的完整功能路线](07-workflows.md)、08 的改稿和 [Memos 可应用补丁](../experiments/memos-reading-adoption.md)。各项独立实施和复核，主负责人按文件重叠串行整合，保留主干与两个结果分支的父链。这次验证了交回和接续，未比较并行的速度、费用或质量；Memos 仍缺真实浏览器验收。
 
-**依据**（2026-10-25）：Claude Code [子 Agent](https://code.claude.com/docs/en/sub-agents) / [worktree](https://code.claude.com/docs/en/worktrees) / [Agent Teams](https://code.claude.com/docs/en/agent-teams) / [Dynamic Workflow](https://code.claude.com/docs/en/workflows) · [Anthropic 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system) · [Cursor 9-23](https://cursor.com/blog/improved-token-efficiency) · [Cognition 2026-04](https://cognition.com/blog/multi-agents-working) · [Spec Kit 改稿链](research/2026-10-12-experiment-records.md#p81任务依赖按当前承诺重划边界) · [Agent teams 10-12 评测](https://arxiv.org/html/2610.17471v1) · [评审层选择](09-review-and-quality.md#按风险选择评审层不默认逐层叠加) · [本仓整合提交 `795c8f6`](https://github.com/dbvv1/a1dbv/commit/795c8f6c06607b6931ae19b45451b949825c77ec)。
+**依据**（2026-10-25）：
+- 官方与业界：Claude Code [子 Agent](https://code.claude.com/docs/en/sub-agents) / [worktree](https://code.claude.com/docs/en/worktrees) / [Agent Teams](https://code.claude.com/docs/en/agent-teams) / [Dynamic Workflow](https://code.claude.com/docs/en/workflows) · [Anthropic 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system) · [Cursor 9-23](https://cursor.com/blog/improved-token-efficiency) · [Cognition 2026-04](https://cognition.com/blog/multi-agents-working)；
+- 评测与本仓记录：[Spec Kit 改稿链](research/2026-10-12-experiment-records.md#p81任务依赖按当前承诺重划边界) · [Agent teams 10-12 评测](https://arxiv.org/html/2610.17471v1) · [评审层选择](09-review-and-quality.md#按风险选择评审层不默认逐层叠加) · [本仓整合提交 `795c8f6`](https://github.com/dbvv1/a1dbv/commit/795c8f6c06607b6931ae19b45451b949825c77ec)。
 
 ### 旧分支冲突：接收意图，不把旧文件搬回来
 
@@ -331,8 +399,8 @@ Click 的旧 PromptBuilder 候选给出实际反例：主干已经拆分测试�
 | `maxTurns` | 最多轮数 | 防止子 Agent “找不存在的东西”一直找下去（Anthropic 研究系统的失败模式之一） |
 | `isolation: worktree` | 在临时 worktree 里运行 | 会改文件的子 Agent 用它，避免和主会话互相覆盖 |
 | `effort` | 推理强度 | 从适用模型／客户端的推荐值起步；等待或预算受限时试降档，质量变差或返工抵消节省就撤回，见 [02](02-models-and-cost.md#1-原则按任务分档而不是追榜单) |
-| `permissionMode` | 权限模式 | 规划可用 `plan`；真正只读另靠工具权限与执行环境限制，见 [06](06-hooks-and-guardrails.md#3-权限模式) |
-| `skills` / `mcpServers` | 预加载 Skill、只给这个子 Agent 的 MCP | 把重型 MCP 限定在需要它的子 Agent 上，主会话就不必加载它的工具定义 |
+| `permissionMode` | 权限模式 | 规划可用 `plan`；真正只读另靠工具权限与执行环境限制，**入库共享角色严禁写 `bypassPermissions`**，见 [06](06-hooks-and-guardrails.md#3-权限模式) |
+| `skills` / `mcpServers` | 预加载 Skill、只给这个子 Agent 的 MCP | 把重型 MCP 限定在需要它的子 Agent 上，主会话就不必加载它的工具定义；切勿在 frontmatter 硬编码密钥，也勿混贴 Codex 的 `developer_instructions`／`model_reasoning_effort` |
 
 **会话控制（2026-10-15 UTC+8 文档复核）**：
 - `CLAUDE_CODE_SUBAGENT_MODEL` 统一指定子 Agent 的模型；再加上 `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` 会强制所有子 Agent 使用它；
@@ -350,7 +418,7 @@ Click 的旧 PromptBuilder 候选给出实际反例：主干已经拆分测试�
 - 改动很小；
 - 对延迟敏感（非 fork 的子 Agent 要从零收集上下文）。
 
-**依据**： Claude Code 子 Agent 官方文档（frontmatter、嵌套与并发上限，2026-10-15 UTC+8 复核）； 采用建议；核实 2026-10-15。
+**依据**： Claude Code 子 Agent 官方文档，涵盖 frontmatter、嵌套与并发上限，2026-10-15 UTC+8 复核； 采用建议；核实 2026-10-15。
 
 ## 8. 委派提示的写法
 
@@ -411,9 +479,9 @@ sys.exit(0 if origin and root in origin.parents else 1)
 
 **这只适用于 editable 源码开发／测试。** 验收发布 wheel 应在干净环境安装指定构建产物并核其身份；此时导入 `site-packages` 是正常结果，不能要求路径落回源码树，也不能用 `PYTHONPATH` 把 wheel 验收改回源码验收。已安装 distribution 的版本正确，也可能被当前目录的同名源码遮住；核实际模块与指定产物的安装位置、内容及行为。
 
-**依据**（2026-11-04 核源码与 Linux PEP 660 窄复现）：[uv 项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path) · [y-agent `12d893fa`](https://github.com/luohy15/y-agent/commit/12d893faa7a9b1c6f3558a5a302fbf9bcc5d2827) · [gflow-cli #760](https://github.com/ffroliva/gflow-cli/issues/760)（共享 editable `.pth` 导致 worktree 误导入主检出）。
+**依据**（2026-11-04 核源码与 Linux PEP 660 窄复现）：[uv 项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path) · [y-agent `12d893fa`](https://github.com/luohy15/y-agent/commit/12d893faa7a9b1c6f3558a5a302fbf9bcc5d2827) · [gflow-cli #760](https://github.com/ffroliva/gflow-cli/issues/760)，记录共享 editable `.pth` 导致 worktree 误导入主检出。
 
-[wheel／namespace 可复跑检查](https://github.com/dbvv1/a1dbv/blob/59e2aac70221c2c23d4b4ae611fbf2c946b55da9/experiments/python-import-provenance/README.md)（2026-11-04 Linux/Python 3.12.14，四项消费者检查通过）。
+[wheel／namespace 可复跑检查](https://github.com/dbvv1/a1dbv/blob/59e2aac70221c2c23d4b4ae611fbf2c946b55da9/experiments/python-import-provenance/README.md)：2026-11-04 Linux/Python 3.12.14 与 2026-12-12 原生 Windows/Python 3.13.5 常规及 `-O` 均四项消费者检查通过。
 
 **运行时导入正确，还要另核静态工具检查了哪份包。** 上面的模块路径只证明 Python 的实际导入。项目已有 tox／nox 类型任务就沿用；做库的 `pyright --verifytypes` 时，核报告里的 `Package directory`、`Module directory` 和 `py.typed` 路径，再确认安装内容包含本次修改。100% 类型完整度只说明所分析的公开符号类型已知，不证明检查对象正确，也不替代行为验收。
 
@@ -432,7 +500,7 @@ PATH="$PWD/.tox/typing/bin:$PATH" \
 
 **不要把常规分析的环境参数直接套给库完整度模式。** 实测 Pyright 1.1.408 的 `--verifytypes` 即使带相对或绝对 `--pythonpath`，仍检查默认环境；该版本有独立的包验证入口，不转入这一设置。上面的项目任务／本次调用 PATH 已定位到候选包。不同版本重核其报告，无法确认对象就保留未验；这里不改全局环境，也不把 `--ignoreexternal` 的结果扩成外部依赖或功能通过。
 
-**依据**：[官方类型完整度指南](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/docs/typed-libraries.md#verifying-type-completeness)、[1.1.408 独立验证入口](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/packages/pyright-internal/src/analyzer/packageTypeVerifier.ts#L80-L111)、[Click 的项目类型任务](https://github.com/pallets/click/blob/1077444068ebd88628128f7b4c0803296668ab79/pyproject.toml#L145-L199)；[真实用户的终端 PATH 差异及维护者回复](https://github.com/microsoft/pyright/issues/7555#issuecomment-2017449893)是 2024 年机制反馈，不是近期效果数据。[Click 本地补丁](../experiments/click-auto-envvar-error/README.md)的任务入口、工具报告与安装内容核对，2026-11-11 Linux/Python 3.12 实跑。
+**依据**：[Pyright 类型完整度指南](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/docs/typed-libraries.md#verifying-type-completeness)、[1.1.408 包验证入口](https://github.com/microsoft/pyright/blob/ad444cc7a0923cb6127279fb95fe0b576d96d0d7/packages/pyright-internal/src/analyzer/packageTypeVerifier.ts#L80-L111)、[Click 类型任务](https://github.com/pallets/click/blob/1077444068ebd88628128f7b4c0803296668ab79/pyproject.toml#L145-L199)、[终端 PATH 差异反馈](https://github.com/microsoft/pyright/issues/7555#issuecomment-2017449893)（2024 机制说明）与 [Click 本地补丁](../experiments/click-auto-envvar-error/README.md)（2026-11-11 Linux/Python 3.12 实跑）。
 
 ### uv 脚本：先选项目环境还是独立脚本环境
 
@@ -454,14 +522,14 @@ uv run -v skills/bmad-toolsmith/scripts/count_tokens.py skills/bmad-deep-recon/S
 
 交回结果时，写明所用锁、解释器／依赖版本与实际方法。用当次命令的 `-v` 日志核解释器，再核该环境的包版本与模块来源；不要拿另一条 `uv run python -c …` 的项目环境替独立脚本作证。修改运行依赖后分别验脚本入口和项目测试：BMAD 的测试直接导入模块或用测试解释器起子进程，不会读取脚本的 PEP 723 依赖。
 
-**依据**：[官方脚本依赖与锁](https://docs.astral.sh/uv/guides/scripts/#declaring-script-dependencies)、[锁检查与同步](https://docs.astral.sh/uv/concepts/projects/sync/)、[临时额外依赖](https://docs.astral.sh/uv/concepts/projects/run/#requesting-additional-dependencies)；[BMAD 项目配置](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/pyproject.toml)与[生产计数脚本](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/skills/bmad-toolsmith/scripts/count_tokens.py)；[真实用户的缺锁仍安装报告及修复](https://github.com/astral-sh/uv/issues/18826)。2026-11-11，在 Linux、uv 0.13.6、Python 3.11.18 的独立副本实跑上述生产入口；未验证其他平台、整套项目或模型提效。
+**依据**：[官方脚本依赖与锁](https://docs.astral.sh/uv/guides/scripts/#declaring-script-dependencies)、[锁检查与同步](https://docs.astral.sh/uv/concepts/projects/sync/)、[临时依赖](https://docs.astral.sh/uv/concepts/projects/run/#requesting-additional-dependencies)；[BMAD 配置](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/pyproject.toml)与[计数脚本](https://github.com/bmad-code-org/BMAD-METHOD/blob/e9cbe2b2962eb7ee544b1512b0e3fada7ed0144e/skills/bmad-toolsmith/scripts/count_tokens.py)；[缺锁仍安装报告](https://github.com/astral-sh/uv/issues/18826)。2026-11-11 于 Linux、uv 0.13.6、Python 3.11.18 独立副本实跑；其他平台与提效未验证。
 
 <a id="multi-agent-dispatch-gate"></a>
 ## 12. 并行派发前置门禁：写集隔离、DAG 无环与预算硬校验
 
-**并行派发多子 Agent 或多 worktree 前，先用静态门禁拦截写集重叠、读-写竞争、依赖成环、嵌套/预算超限与保护路径越界，再启动执行器。** 仅靠提示词嘱咐“不要改别人的文件”无法防止路径前缀包含（如 `src/auth/` 与 `src/auth/login.py`）、递归派生失控或无序并发读到半成品文件。
+**并行派发多子 Agent 或多 worktree 前，先用静态门禁拦截写集重叠、读-写竞争、依赖成环、嵌套/预算超限与保护路径越界，再启动执行器。** 仅靠提示词嘱咐“不要改别人的文件”无法防止路径前缀包含，如 `src/auth/` 与 `src/auth/login.py`，以及递归派生失控或无序并发读到半成品文件。
 
-下方零依赖参考脚本（可保存为 `tools/verify_multi_agent_dispatch.py`）使用有界 `Decimal` 解析与 `fractions.Fraction` 精确有理数核验预算，以**路径段前缀匹配**（默认 `case_sensitive_paths: false` 按大小写不敏感保守比对，以覆盖 Windows/macOS 工作树，同时避免字符串 `startswith` 把 `src/auth` 与 `src/auth_v2` 误判重叠；Linux 严格大小写仓库可显式设为 `true`）检测保护路径越界与全部拓扑不可比（可并发）任务对之间的写-写冲突与读-写竞争，并按拓扑波次屏障核验最大波次并发度。脚本提供 `--selftest` 离线自检与 JSON 派发计划校验入口；实际运行时的动态文件生成、符号链接穿透与真实模型 token 消耗仍须结合容器/worktree 沙箱与真实账单复核（未验证）：
+下方零依赖参考脚本 `tools/verify_multi_agent_dispatch.py` 用有界 `Decimal` 与 `fractions.Fraction` 精确核验预算，以**路径段前缀匹配**检测——默认 `case_sensitive_paths: false` 覆盖 Windows/macOS，避免字符串 `startswith` 把 `src/auth` 与 `src/auth_v2` 误判重叠，Linux 严格大小写仓可设 `true`——覆盖保护路径越界及并发任务间的写-写冲突与读-写竞争，并按拓扑波次屏障核验并发上限。脚本含 `--selftest` 与 JSON 计划校验入口；动态文件生成、符号链接穿透与真实模型 token 消耗仍须结合沙箱与账单复核（未验证）：
 
 ```python
 #!/usr/bin/env python3
@@ -470,6 +538,7 @@ from collections import deque
 from decimal import Decimal
 from fractions import Fraction
 import json
+import os
 import pathlib
 import re
 import sys
@@ -566,6 +635,8 @@ def _norm_rel_path(raw: object, name: str) -> PathSegs:
             continue
         if part == "..":
             raise ValueError(f"PATH_TRAVERSAL_FORBIDDEN: {name}={raw}")
+        if any(ch in part for ch in ("*", "?", "[", "]")):
+            raise ValueError(f"GLOB_PATTERN_FORBIDDEN_USE_DIR_PREFIX: {name}={raw}")
         if ":" in part or part.endswith((".", " ")) or any(unicodedata.category(ch) == "Cc" for ch in part):
             raise ValueError(f"AMBIGUOUS_PATH_SEGMENT: {name}={raw}")
         segs.append(part)
@@ -585,10 +656,75 @@ def _paths_overlap(a: PathSegs, b: PathSegs, *, case_sensitive: bool = False) ->
     return tuple(_fold_seg(seg) for seg in a[:n]) == tuple(_fold_seg(seg) for seg in b[:n])
 
 
+ALWAYS_PROTECTED_PREFIXES: tuple[PathSegs, ...] = (
+    (".git",), (".claude",), (".codex",), (".agents",), (".hooks",),
+    (".github", "workflows"), (".cursor",), (".gemini",), (".kiro",),
+    (".mcp.json",), (".vscode", "mcp.json"), (".cursorrules",),
+    (".github", "copilot-instructions.md"),
+)
+NESTED_CONTROL_SEGMENTS = {
+    ".git", ".claude", ".codex", ".agents", ".hooks",
+    ".cursor", ".gemini", ".kiro", ".mcp.json", ".cursorrules",
+}
+NESTED_CONTROL_PAIRS = {
+    (".github", "workflows"),
+    (".vscode", "mcp.json"),
+    (".github", "copilot-instructions.md"),
+}
+DEFAULT_DOC_PROTECTED: tuple[PathSegs, ...] = (
+    ("AGENTS.md",), ("AGENTS.override.md",), ("CLAUDE.md",), ("CLAUDE.local.md",), ("GEMINI.md",),
+)
+DEFAULT_DOC_LEAVES_EXACT = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"}
+DEFAULT_DOC_LEAVES_FOLDED = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md"}
+SAFE_ENV_TEMPLATES = {".env.example", ".env.sample", ".env.template"}
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {pathlib.Path("/var"), pathlib.Path("/tmp"), pathlib.Path("/etc")}
+
+
+def _is_link_or_junction(p: pathlib.Path) -> bool:
+    is_junc = getattr(os.path, "isjunction", None)
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+def _check_nonsymlink_file(raw_path: str) -> pathlib.Path:
+    abs_p = pathlib.Path(os.path.abspath(raw_path))
+    for anc in (abs_p, *abs_p.parents):
+        if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+            continue
+        if _is_link_or_junction(anc):
+            raise ValueError(f"SYMLINK_OR_JUNCTION_FORBIDDEN: {raw_path}")
+    resolved = abs_p.resolve()
+    for anc in (resolved, *resolved.parents):
+        if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+            continue
+        if _is_link_or_junction(anc):
+            raise ValueError(f"SYMLINK_OR_JUNCTION_FORBIDDEN: {raw_path}")
+    return resolved
+
+
 def _parse_path_list(val: object, name: str) -> list[PathSegs]:
     if not isinstance(val, list):
         raise ValueError(f"INVALID_PATH_LIST: {name}")
     return [_norm_rel_path(item, f"{name}[{i}]") for i, item in enumerate(val)]
+
+
+def _builtin_protected_hit(w: PathSegs) -> str | None:
+    for p in ALWAYS_PROTECTED_PREFIXES:
+        if _paths_overlap(w, p, case_sensitive=False):
+            return "/".join(p)
+    folded = tuple(_fold_seg(seg) for seg in w)
+    for seg in folded:
+        if seg in NESTED_CONTROL_SEGMENTS:
+            return seg
+    for idx in range(len(folded) - 1):
+        pair = (folded[idx], folded[idx + 1])
+        if pair in NESTED_CONTROL_PAIRS:
+            return f"{pair[0]}/{pair[1]}"
+    leaf = w[-1].lower()
+    if leaf not in SAFE_ENV_TEMPLATES and (leaf == ".env" or leaf.startswith(".env.")):
+        return ".env*"
+    return None
 
 
 def validate_dispatch_plan(plan: dict) -> dict[str, object]:
@@ -602,7 +738,11 @@ def validate_dispatch_plan(plan: dict) -> dict[str, object]:
     if max_budget < 0:
         raise ValueError("NEGATIVE_MAX_BUDGET")
     case_sensitive = _to_bool(plan.get("case_sensitive_paths", False), "case_sensitive_paths")
-    protected = _parse_path_list(plan.get("protected_paths", []), "protected_paths")
+    allow_cp = _to_bool(plan.get("allow_control_plane_writes", False), "allow_control_plane_writes")
+    if "protected_paths" in plan:
+        protected = _parse_path_list(plan["protected_paths"], "protected_paths")
+    else:
+        protected = [] if allow_cp else list(DEFAULT_DOC_PROTECTED)
 
     raw_tasks = plan.get("tasks")
     if not isinstance(raw_tasks, list) or not raw_tasks:
@@ -626,6 +766,27 @@ def validate_dispatch_plan(plan: dict) -> dict[str, object]:
         raw_deps = item.get("depends_on", [])
         if not isinstance(raw_deps, list) or any(not isinstance(d, str) or not d.strip() for d in raw_deps):
             raise ValueError(f"INVALID_DEPENDS_ON: {tid}")
+        if "max_steps" in item:
+            ms = _to_int(item["max_steps"], f"tasks[{tid}].max_steps")
+            if ms < 1:
+                raise ValueError(f"INVALID_MAX_STEPS: {tid}")
+        if "spec_revision" in item:
+            sr = item["spec_revision"]
+            if not isinstance(sr, str) or not sr.strip():
+                raise ValueError(f"INVALID_SPEC_REVISION: {tid}")
+        for grp in ("checkpoints", "workers"):
+            if grp in item:
+                glist = item[grp]
+                if not isinstance(glist, list):
+                    raise ValueError(f"INVALID_{grp.upper()}: {tid}")
+                seen_g: set[str] = set()
+                for g_raw in glist:
+                    if not isinstance(g_raw, str) or not g_raw.strip():
+                        raise ValueError(f"INVALID_{grp.upper()}_ID: {tid}")
+                    gid = g_raw.strip()
+                    if gid in seen_g:
+                        raise ValueError(f"DUPLICATE_{grp.upper()}_ID: {tid}:{gid}")
+                    seen_g.add(gid)
         tasks[tid] = {
             "id": tid,
             "spawn_depth": depth,
@@ -644,9 +805,22 @@ def validate_dispatch_plan(plan: dict) -> dict[str, object]:
         if t["spawn_depth"] > max_depth:
             violations.append({"code": "SPAWN_DEPTH_EXCEEDED", "task": tid, "depth": t["spawn_depth"], "limit": max_depth})
         for w in t["write_paths"]:
-            for p in protected:
-                if _paths_overlap(w, p, case_sensitive=case_sensitive):
-                    violations.append({"code": "PROTECTED_PATH_VIOLATION", "task": tid, "path": "/".join(w), "protected": "/".join(p)})
+            matched_prot = False
+            if not allow_cp:
+                hit_cp = _builtin_protected_hit(w)
+                if hit_cp is not None:
+                    violations.append({"code": "PROTECTED_PATH_VIOLATION", "task": tid, "path": "/".join(w), "protected": hit_cp})
+                    matched_prot = True
+            if not matched_prot:
+                for p in protected:
+                    if _paths_overlap(w, p, case_sensitive=case_sensitive):
+                        violations.append({"code": "PROTECTED_PATH_VIOLATION", "task": tid, "path": "/".join(w), "protected": "/".join(p)})
+                        matched_prot = True
+                        break
+            if not matched_prot and not allow_cp and "protected_paths" not in plan:
+                leaf_hit = (w[-1] in DEFAULT_DOC_LEAVES_EXACT) if case_sensitive else (_fold_seg(w[-1]) in DEFAULT_DOC_LEAVES_FOLDED)
+                if leaf_hit:
+                    violations.append({"code": "PROTECTED_PATH_VIOLATION", "task": tid, "path": "/".join(w), "protected": w[-1]})
         for dep in t["depends_on"]:
             if dep not in tasks:
                 violations.append({"code": "MISSING_DEPENDENCY", "task": tid, "dependency": dep})
@@ -807,6 +981,24 @@ def run_selftest() -> None:
     }))
     prot_tasks = {v["task"] for v in nfc_nfd["violations"] if v["code"] == "PROTECTED_PATH_VIOLATION"}
     _check(prot_tasks == {"A", "B"}, f"missed canonical caseless match: {nfc_nfd}")
+    kiro_blk = load_and_validate(json.dumps({
+        "max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "tasks": [
+            {"id": "K", "write_paths": [
+                ".kiro/hooks/pwn.kiro.hook",
+                "packages/svelte/AGENTS.override.md",
+                "packages/svelte/CLAUDE.local.md",
+                "packages/system/.claude/settings.json",
+                "packages/core/.vscode/mcp.json",
+            ]},
+        ],
+    }))
+    _check(len([v for v in kiro_blk["violations"] if v["code"] == "PROTECTED_PATH_VIOLATION"]) == 5, f"missed nested control plane: {kiro_blk}")
+    mono_ok = load_and_validate(json.dumps({
+        "max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1,
+        "tasks": [{"id": "M", "write_paths": ["packages/svelte/src/compiler"]}],
+    }))
+    _check(mono_ok["ok"] is True, f"monorepo subpackage src blocked unexpectedly: {mono_ok}")
 
     # 4. Acyclic DAG exceeding max_concurrent_agents
     wide = load_and_validate(json.dumps({
@@ -858,6 +1050,8 @@ def run_selftest() -> None:
         '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["AGENTS.md."]}]}',
         '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["AGENTS.md:stream"]}]}',
         '{"max_concurrent_agents": 1, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["docs/bad\\u007fname.md"]}]}',
+        '{"max_concurrent_agents": 2, "max_spawn_depth": 1, "max_total_budget_usd": 1, "tasks": [{"id": "A", "write_paths": ["src/auth/*"]}]}',
+        '{"max_concurrent_agents": 2, "max_spawn_depth": 1, "max_total_budget_usd": 1, "protected_paths": [".github/**"], "tasks": [{"id": "A", "write_paths": ["src/a.py"]}]}',
     ):
         try:
             load_and_validate(raw)
@@ -866,17 +1060,63 @@ def run_selftest() -> None:
             pass
 
 
+def export_task_guard_scope(raw_json: str, task_id: str) -> str:
+    data = json.loads(
+        raw_json,
+        parse_float=_parse_decimal,
+        parse_int=_parse_int,
+        parse_constant=_reject_constant,
+        object_pairs_hook=_no_dup_pairs,
+    )
+    res = validate_dispatch_plan(data)
+    if not res["ok"]:
+        raise RuntimeError(f"dispatch plan failed validation: {res['violations']}")
+    for item in data.get("tasks") or []:
+        if isinstance(item, dict) and item.get("id") == task_id:
+            w_segs = _parse_path_list(item.get("write_paths", []), f"tasks[{task_id}].write_paths")
+            return "__READ_ONLY__" if not w_segs else ",".join("/".join(s) for s in w_segs)
+    raise KeyError(f"UNKNOWN_TASK_ID: {task_id}")
+
+
 if __name__ == "__main__":
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    usage = "用法: verify_multi_agent_dispatch.py --selftest | [--task-scope <task_id>] <plan.json>  (退出码: 0=通过, 1=派发违规, 2=输入/参数错误)"
+    if len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help"):
+        print(usage)
+        raise SystemExit(0)
     if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
         run_selftest()
         print("MULTI_AGENT_DISPATCH_OK: all DAG, write-isolation, depth, concurrency & budget gates passed.")
-    elif len(sys.argv) == 2:
-        res = load_and_validate(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-        print(json.dumps(res, ensure_ascii=False))
-        raise SystemExit(0 if res["ok"] else 1)
-    else:
-        raise SystemExit("用法: verify_multi_agent_dispatch.py --selftest | <plan.json>")
+        raise SystemExit(0)
+    if len(sys.argv) == 4 and sys.argv[1] == "--task-scope":
+        try:
+            checked_p = _check_nonsymlink_file(sys.argv[3])
+            raw_text = checked_p.read_text(encoding="utf-8-sig")
+            print(export_task_guard_scope(raw_text, sys.argv[2]))
+            raise SystemExit(0)
+        except RuntimeError as exc:
+            print(f"PLAN_VIOLATION: {exc}", file=sys.stderr)
+            raise SystemExit(1)
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, KeyError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            raise SystemExit(2)
+    if len(sys.argv) != 2:
+        print(usage, file=sys.stderr)
+        raise SystemExit(2)
+    try:
+        checked_p = _check_nonsymlink_file(sys.argv[1])
+        raw_text = checked_p.read_text(encoding="utf-8-sig")
+        res = load_and_validate(raw_text)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(2)
+    print(json.dumps(res, ensure_ascii=False))
+    raise SystemExit(0 if res["ok"] else 1)
 ```
+
+> **适用边界**：默认保护根层与 `packages/*` 嵌套控制面及 `.env*`，支持 `--task-scope <task_id> <plan.json>` 导出 `GUARD_ALLOWED_WRITE_PREFIXES`（只读输出 `__READ_ONLY__`）直连 [06 · 路径守卫](06-hooks-and-guardrails.md#跨宿主路径保护与防伪完成-hook-实战脚本兼容-claude-editwrite-与-codex-apply_patch) 与[交接校验](decisions/long-tasks.md#子代理分派决策树与落盘回执完整性校验)（见[三仓实测](research/2026-12-17-multi-agent-dispatch-guard-and-handover-oss-trial.md)、[五仓实测](research/2026-12-18-monorepo-wave-handover-sliding-precheck-and-review-oss-trial.md)）。**不替代**容器沙箱与账单核对。
 
 ## 来源
 

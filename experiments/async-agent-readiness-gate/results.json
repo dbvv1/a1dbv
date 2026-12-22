@@ -1,0 +1,403 @@
+{
+  "mode": "selftest",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "status": "PASS",
+  "cases": [
+    {
+      "test": "t01_ready_repo_passes",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t02_missing_lockfile_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_MISSING_DETERMINISTIC_LOCKFILE"
+      ],
+      "triggered_rules": [
+        "REPO_MISSING_DETERMINISTIC_LOCKFILE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t03_interactive_watch_test_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "triggered_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t04_missing_test_entry_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "triggered_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t05_agents_md_over_16kib_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_AGENTS_MD_BLOAT"
+      ],
+      "triggered_rules": [
+        "REPO_AGENTS_MD_BLOAT"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t06_plaintext_secret_in_env_and_mcp_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "triggered_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t07_valid_evidence_first_handoff_passes",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t08_missing_pre_fix_repro_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_MISSING_PRE_FIX_REPRO"
+      ],
+      "triggered_rules": [
+        "HANDOFF_MISSING_PRE_FIX_REPRO"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t09_zero_tests_fake_green_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE"
+      ],
+      "triggered_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t10_pr_size_bloat_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_PR_SIZE_BLOAT"
+      ],
+      "triggered_rules": [
+        "HANDOFF_PR_SIZE_BLOAT"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t11_protected_path_touched_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "triggered_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t12_bot_authorship_self_approval_loophole_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_SELF_APPROVAL_OR_BOT_LOOPHOLE"
+      ],
+      "triggered_rules": [
+        "HANDOFF_SELF_APPROVAL_OR_BOT_LOOPHOLE"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t13_official_mcp_input_env_placeholders_pass",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t14_vitest_ui_interactive_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "triggered_rules": [
+        "REPO_MISSING_NONINTERACTIVE_TEST_ENTRY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t15_glob_protected_paths_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "triggered_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t16_path_traversal_protected_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "triggered_rules": [
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t17_bool_is_int_bypass_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_PRE_FIX_REPRO",
+        "HANDOFF_PR_SIZE_BLOAT"
+      ],
+      "triggered_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_PRE_FIX_REPRO",
+        "HANDOFF_PR_SIZE_BLOAT"
+      ],
+      "violation_count": 6,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t18_silent_tests_skipped_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE"
+      ],
+      "triggered_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t19_zero_dep_pep621_passes_without_lockfile",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t20_pep621_with_deps_without_lockfile_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_MISSING_DETERMINISTIC_LOCKFILE"
+      ],
+      "triggered_rules": [
+        "REPO_MISSING_DETERMINISTIC_LOCKFILE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t21_codex_toml_and_vscode_jsonc_secrets_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "triggered_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t22_tree_receipt_tests_ran_key_passes",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t23_live_worktree_receipt_verification_passes",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t24_post_receipt_stealth_protected_edit_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "triggered_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY"
+      ],
+      "violation_count": 3,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t25_monorepo_subpkg_resolves_root_lock_and_test",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t26_monorepo_cumulative_agents_md_bloat_blocked",
+      "passed": true,
+      "expected_rules": [
+        "REPO_AGENTS_MD_BLOAT"
+      ],
+      "triggered_rules": [
+        "REPO_AGENTS_MD_BLOAT"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t27_monorepo_root_secret_caught_from_subpkg",
+      "passed": true,
+      "expected_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "triggered_rules": [
+        "REPO_CREDENTIAL_EXPOSURE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t28_transient_excludes_and_receipt_checks_hydration",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t29_out_of_scope_worktree_write_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY",
+        "HANDOFF_OUT_OF_SCOPE_WRITE"
+      ],
+      "triggered_rules": [
+        "HANDOFF_INVALID_TEST_EVIDENCE",
+        "HANDOFF_MISSING_UNTOUCHED_BOUNDARY",
+        "HANDOFF_OUT_OF_SCOPE_WRITE"
+      ],
+      "violation_count": 3,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t30_declared_out_of_scope_file_blocked",
+      "passed": true,
+      "expected_rules": [
+        "HANDOFF_OUT_OF_SCOPE_WRITE"
+      ],
+      "triggered_rules": [
+        "HANDOFF_OUT_OF_SCOPE_WRITE"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t31_invalid_scope_traversal_rejected",
+      "passed": true,
+      "expected_rules": [
+        "INVALID_SCOPE"
+      ],
+      "triggered_rules": [
+        "INVALID_SCOPE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t32_junction_root_rejected_path_escape",
+      "passed": true,
+      "expected_rules": [
+        "REPO_SYMLINK_ESCAPE"
+      ],
+      "triggered_rules": [
+        "REPO_SYMLINK_ESCAPE"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    }
+  ]
+}

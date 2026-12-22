@@ -10,7 +10,8 @@
 
 - 角色边界见 [A](prompts/dot-a.md)／[B](prompts/dot-b.md)：本机 demo 与三案的制作、换默认和发布归本机方向会话；**B 优先完成 11-17 已批准三旧案线上部署并回填网站版本**（MOBA `fa3076f` v22→新、Star `1796e9f` v11→新、FPS `445b93b` v25→新）。
 - **B 知识重点**：把[本机 demo 记录](demo-trial-20261117.md)与渲染／材质实测沉淀为可复用配方（不写入单次测试临时参数）。已有[三段简报与单件接入](../../domains/game-dev/03-generative-ai-in-games.md#small-scene-quality-loop)、[缺工具时的单件直读替代](../../domains/game-dev/assets/3d.md#licensed-closeup-assets)，仍缺实际应用采纳回执。
-- **A 下一轮试验方向**：`platformdirs` 降级暂停、`joplin` 冻结不再叠前置门槛；新主试转向[长回合真实反馈对照](../../experiments/long-horizon-feedback-pair/README.md)（待本机选定公开多步开源任务后运行）。
+- **A 下一轮试验方向**：`platformdirs` 降级暂停、`joplin` 冻结不再叠前置门槛；[长回合真实反馈对照](../../experiments/long-horizon-feedback-pair/README.md)已完成 `xyflow@1bc405c` 与 `svelte@10fdca7` 初测并回流 `docs/07-workflows.md` 与 `docs/decisions/planning-and-tests.md`（2026-12-22 阶段性收尾：早期试跑草稿暂未纳入公开 PR，实扣费用与异构 CLI 配对仍未验证）。
+- **2026-12-22 阶段性收尾边界**：本轮仅汇总交付通用 AI Coding 已有成果（A1/A2/B1/B2/C）；未完成的 `ms_mxmnusec_881b`（按需 `SKILL.md` vs `AGENTS.md` 双仓双臂在线配对，含 `r413-trial` 待评包）保持未结项且不新开研究。已知未验证边界：浅克隆（`shallow=true`、`commit_count=1`，阻断 `test_absorption_batch`）、本机缺 `jq`（Python 3 分支已实测，`jq` 分支未运行）、在线双臂配对未跑、他仓采用 = 0。
 
 ## 专业审计
 

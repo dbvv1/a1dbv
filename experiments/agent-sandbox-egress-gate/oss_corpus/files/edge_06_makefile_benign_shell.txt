@@ -1,0 +1,6 @@
+GIT_SHA := $(shell git rev-parse --short HEAD)
+UNAME_S := $(shell uname -s)
+
+.PHONY: test
+test:
+	pytest -q

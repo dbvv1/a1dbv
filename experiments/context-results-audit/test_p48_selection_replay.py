@@ -12,12 +12,13 @@ from p48_selection_replay import independent_path, replay, selection_projection
 
 class SelectionReplayTests(unittest.TestCase):
   def setUp(self):
-    self.data = json.loads(Path(__file__).with_name('p48-selection-fixture.json').read_text())
+    self.data = json.loads(
+        Path(__file__).with_name('p48-selection-fixture.json').read_text(encoding='utf-8'))
 
   def test_nonobject_cli_fails_without_traceback(self):
     with tempfile.TemporaryDirectory() as temp:
       path = Path(temp) / 'bad.json'
-      path.write_text('[]')
+      path.write_text('[]', encoding='utf-8')
       result = subprocess.run([sys.executable, str(Path(__file__).with_name('p48_selection_replay.py')), str(path)], capture_output=True, text=True, timeout=10)
       self.assertEqual(result.returncode, 2)
       self.assertEqual(result.stdout, '')

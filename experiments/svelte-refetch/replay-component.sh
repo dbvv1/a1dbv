@@ -10,7 +10,12 @@ lock=505d7986f1445d4d3eb5cc42244d260b07490daf90debc5822833144ed612a2e
 mkdir -p "$work/home" "$work/tools"
 : > "$work/user.npmrc"
 : > "$work/global.npmrc"
-export HOME="$work/home" SVELTE_TEST_TOOLS="$work/tools"
+export HOME="$work/home"
+if command -v cygpath >/dev/null 2>&1; then
+  export SVELTE_TEST_TOOLS="$(cygpath -m "$work/tools")"
+else
+  export SVELTE_TEST_TOOLS="$work/tools"
+fi
 npm_cmd=(npm --userconfig "$work/user.npmrc" --globalconfig "$work/global.npmrc" --cache "$work/npm-cache")
 git init -q "$work/source"
 git -C "$work/source" remote add origin https://github.com/davidbaranek/sveltekit-demo.git
@@ -32,7 +37,7 @@ run() {
 
 for side in base patched; do
   app="$work/$side"
-  git -C "$work/source" worktree add -q --detach "$app" "$rev"
+  git -C "$work/source" -c core.autocrlf=false worktree add -q --detach "$app" "$rev"
   (cd "$app" && node -e 'const [fs, crypto]=[require("node:fs"),require("node:crypto")]; if(crypto.createHash("sha256").update(fs.readFileSync("package-lock.json")).digest("hex")!==process.argv[1]) process.exit(1)' "$lock")
   if [ "$side" = patched ]; then
     git -C "$app" apply "$case_dir/refetch-loading.patch"

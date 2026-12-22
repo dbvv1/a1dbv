@@ -42,7 +42,7 @@ Linux、**gh-stack 0.3.0 官方 linux-amd64 二进制、隔离执行环境内 Gi
 | 正常 | M、T 不同／非等价 | exit 0 | **S2 保留**／保留 |
 | `ignore=all` | 两份 patch-id 输出为空／等价 | exit 0，**有 skipped 警告** | **退成 S1**／仍保留 |
 
-所以“命令成功、普通文件也在”仍不够，要检查实际 gitlink。这里不是完全静默丢失；也未把这项纯 Git 机制验证冒充 gh-stack 整栈的 `ignore=all` 端到端测试。同入口 Git 2.47.3 重现，独立的 Git 2.52.0 初试结论一致。
+所以“命令成功、普通文件也在”仍不够，要检查实际 gitlink。这里不是完全静默丢失；也未把这项纯 Git 机制验证冒充 gh-stack 整栈的 `ignore=all` 端到端测试。同入口 Git 2.47.3 重现，独立的 Git 2.52.0 初试结论一致；2026-12-12 在原生 Windows（`Python 3.13.5` / `Git 2.56.0.windows.1`）直跑 `pin_probe.py` 同样退出 `0`（`11.94s`），全部断言通过（`normal` 保留 `S2`、`ignore_all` 触发 `skipped previously applied commit` 退回 `S1` 且保留普通文件）。实测同时暴露一条 Windows Git 配置边界：`GIT_CONFIG_GLOBAL=/dev/null` 在 Git for Windows MSYS2 运行时有效，若改为 Windows 设备名 `GIT_CONFIG_GLOBAL=NUL` 会直接报 `fatal: unable to access 'NUL': Invalid argument`（退出 `128`）。
 
 ## 重放
 
@@ -63,7 +63,7 @@ python3 experiments/gh-stack-submodule/pin_probe.py > "$trial/pin-results.json"
 - `consumer_probe.py` 要求 root **尚不存在**且二进制 hash 匹配；只在自己新建的合成仓库运行。结果见 root 下的 `results.json`，各 fixture 留完整 `transcript.json`，不自动删除。
 - `pin_probe.py` 每次另建临时目录；stdout 为归一化 JSON，stderr 给原始证据位置。[已验恢复结果](results.json)、[pin 对照结果](pin-results.json)不含机器绝对路径。
 - 两个脚本固定 `PATH=/usr/bin:/bin`，输出的是实际调用的 Git 版本；不要拿交互 shell 的版本替代。主探针无凭据 HOME／GH 配置、关闭更新通知、只使用本地 remotes／file 协议和拒绝式代理配置。动态网络跟踪受环境限制未完成，预防配置不等于网络沙箱证明。
-- 运行的是未修改的官方发行二进制，不是源码补丁；未运行上游 Go 全套测试、远端 PR、`sync`、模型任务、其他 OS 或用户 PC。
+- 运行的是未修改的官方发行二进制，不是源码补丁；`consumer_probe.py` 仅在 Linux amd64 实跑（原生 Windows 仅复验纯 Git 机制脚本 `pin_probe.py`），未运行上游 Go 全套测试、远端 PR、`sync`、模型任务或 macOS。
 
 非作者已独立新建 fixture 重放恢复与保护组，并验证已有 root／错误 binary hash 均拒绝启动；pin 对照由独立执行者实现并实际运行。仍标 🧪，不据此升级工具默认或宣称上游已修复。
 

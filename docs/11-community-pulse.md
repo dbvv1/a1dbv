@@ -130,40 +130,235 @@ flowchart TD
 
 ### 用本地 Git 历史替代主观体感的 14 天返工率自测
 
-与其在团队例会上争论“大家觉得提速了多少”，不如在主干直接跑一段零依赖 Git 统计脚本，观察接入新工作流前后**近期合并文件在 14 天内被二次紧急修补（Churn / Revert / Fixup）的比例**是否恶化：
+与其在团队例会上争论“大家觉得提速了多少”，不如在主干直接跑一段零依赖 Git 统计脚本，把**窗口内多次修改（`multi_touch_ratio`）**与**后续提交带修复/回滚信号（`fix_revert_rework_ratio`）**分开输出，观察接入新工作流前后 14 天内是否出现真实返工恶化：
 
 ```python
 #!/usr/bin/env python3
-"""Measure 14-day post-commit file rework ratio from local Git log (no external telemetry)."""
+"""Measure post-commit multi-touch & fix/revert rework ratios from local Git log (Monorepo & shallow-aware)."""
 from __future__ import annotations
-import subprocess
+import argparse, json, os, re, subprocess, sys, tempfile
 from collections import defaultdict
 from pathlib import Path
 
+FIX_RE = re.compile(r"(?i)(?:^|[\s:(\[/])(?:fix(?:up|es|ed)?|revert|hotfix|bugfix|patch)(?:\b|[:(\[])|修复|回滚")
+NON_FIX_CONV_PREFIX_RE = re.compile(r"(?i)^(?:feat|docs|test|tests|chore|build|ci|style|perf|refactor)(?:\([^)]*\))?!?:")
+EXPLICIT_REVERT_OR_CN_FIX_RE = re.compile(r"(?i)\brevert\b|修复|回滚")
+CHANGELOG_RE = re.compile(r"(?i)^changelog(?:\.[a-z0-9]+)?$")
+GENERATED_LOCKFILES = {
+  "pnpm-lock.yaml", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+  "bun.lock", "bun.lockb", "uv.lock", "poetry.lock", "cargo.lock",
+  "gemfile.lock", "composer.lock", "go.sum",
+}
 
-def measure_14d_rework(repo: Path, since_days: int = 60, window_s: int = 14 * 86400) -> dict[str, object]:
-  raw = subprocess.run(
-    ["git", "-C", str(repo), "log", f"--since={since_days}.days", "--no-merges",
-     "--format=COMMIT\t%H\t%ct\t%s", "--name-only"],
-    text=True, capture_output=True, check=True,
-  ).stdout.splitlines()
-  touches: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
-  cur_sha, cur_ts, cur_subj = "", 0, ""
-  for line in raw:
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _is_link_or_junction(path: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return path.is_symlink() or bool(is_junc and is_junc(path))
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+  abs_p = Path(os.path.abspath(str(raw)))
+  for cand in (abs_p, abs_p.resolve()):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  return abs_p.resolve()
+
+
+def _is_generated_noise(rel_posix: str) -> bool:
+  leaf = rel_posix.rsplit("/", 1)[-1].lower()
+  if leaf in GENERATED_LOCKFILES or leaf.endswith((".min.js", ".min.css")):
+    return True
+  return bool(CHANGELOG_RE.match(leaf))
+
+
+def _is_fix_rework_subject(subject: str) -> bool:
+  s = subject.strip()
+  if NON_FIX_CONV_PREFIX_RE.match(s):
+    return bool(EXPLICIT_REVERT_OR_CN_FIX_RE.search(s))
+  return bool(FIX_RE.search(s))
+
+
+def _resolve_scopes(repo_checked: Path, top: Path, raw_scopes: list[str] | None) -> list[str]:
+  if raw_scopes:
+    out: list[str] = []
+    for raw in raw_scopes:
+      s = raw.strip().replace("\\", "/")
+      if not s or s.startswith("-") or Path(s).is_absolute():
+        raise ValueError(f"invalid --scope path: {raw!r}")
+      cand = _check_nonsymlink(repo_checked / s, "--scope")
+      if not cand.is_relative_to(repo_checked):
+        raise ValueError(f"--scope escapes target directory: {raw!r}")
+      rel = cand.relative_to(top).as_posix()
+      if rel and rel != "." and rel not in out:
+        out.append(rel)
+    return out
+  if repo_checked != top:
+    return [repo_checked.relative_to(top).as_posix()]
+  return []
+
+
+def measure_14d_rework(
+  repo: Path,
+  since_days: int = 60,
+  window_days: int = 14,
+  top: int = 5,
+  anchor_head: bool = False,
+  ref: str = "HEAD",
+  *,
+  scopes: list[str] | None = None,
+  include_generated: bool = False,
+) -> dict[str, object]:
+  if since_days <= 0 or window_days <= 0 or top < 0:
+    raise ValueError("since_days and window_days must be positive integers, and top >= 0")
+  if not ref.strip() or ref.strip().startswith("-"):
+    raise ValueError(f"invalid Git ref: {ref!r}")
+  repo_checked = _check_nonsymlink(repo, "repo")
+  if not repo_checked.is_dir():
+    raise ValueError(f"repository directory not found: {repo}")
+  top_proc = subprocess.run(["git", "-C", str(repo_checked), "rev-parse", "--show-toplevel"], text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  if top_proc.returncode != 0 or not top_proc.stdout.strip():
+    raise RuntimeError((top_proc.stderr or "not a Git working tree").strip())
+  git_top = _check_nonsymlink(Path(top_proc.stdout.strip()), "git toplevel")
+  eff_scopes = _resolve_scopes(repo_checked, git_top, scopes)
+  sh_proc = subprocess.run(["git", "-C", str(git_top), "rev-parse", "--is-shallow-repository"], text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  is_shallow = sh_proc.returncode == 0 and sh_proc.stdout.strip().lower() == "true"
+
+  since_arg = f"--since={since_days}.days"
+  if anchor_head:
+    ts_proc = subprocess.run(
+      ["git", "-C", str(git_top), "log", "-1", "--format=%ct", "--end-of-options", ref],
+      text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
+    )
+    if ts_proc.returncode != 0 or not ts_proc.stdout.strip().isdigit():
+      raise RuntimeError((ts_proc.stderr or ts_proc.stdout or f"cannot resolve {ref} timestamp").strip())
+    head_ts = int(ts_proc.stdout.strip())
+    since_arg = f"--since=@{max(0, head_ts - since_days * 86400)}"
+  cmd = [
+    "git", "-c", "core.quotepath=false", "-C", str(git_top), "log", "--reverse", since_arg,
+    "--no-merges", "--format=COMMIT\t%H\t%ct\t%s", "--name-only", ref, "--",
+  ]
+  if eff_scopes:
+    cmd.extend(f":(top){sc}" for sc in eff_scopes)
+  proc = subprocess.run(cmd, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  if proc.returncode != 0:
+    raise RuntimeError((proc.stderr or proc.stdout or f"git log failed (exit {proc.returncode})").strip())
+  touches: dict[str, list[tuple[int, int, str, str]]] = defaultdict(list)
+  excluded_gen: set[str] = set()
+  commits_scanned, cur_sha, cur_ts, cur_subj = 0, "", 0, ""
+  for line in (proc.stdout or "").splitlines():
     if line.startswith("COMMIT\t"):
       _, cur_sha, ts_str, cur_subj = line.split("\t", 3)
       cur_ts = int(ts_str)
+      commits_scanned += 1
     elif line.strip() and cur_sha:
-      touches[line.strip()].append((cur_ts, cur_sha, cur_subj))
-  reworked_files = 0
-  for path, events in touches.items():
-    events.sort()
-    if any(events[i + 1][0] - events[i][0] <= window_s for i in range(len(events) - 1)):
-      reworked_files += 1
+      rel_p = line.strip()
+      if eff_scopes and not any(rel_p == sc or rel_p.startswith(sc + "/") for sc in eff_scopes):
+        continue
+      if not include_generated and _is_generated_noise(rel_p):
+        excluded_gen.add(rel_p)
+        continue
+      touches[rel_p].append((cur_ts, commits_scanned, cur_sha, cur_subj))
+  window_s = window_days * 86400
+  multi_touch, fix_reworked = 0, 0
+  for events in touches.values():
+    events.sort(key=lambda ev: (ev[0], ev[1]))
+    has_multi, has_fix = False, False
+    for i in range(len(events) - 1):
+      if events[i + 1][0] - events[i][0] <= window_s:
+        has_multi = True
+        if _is_fix_rework_subject(events[i + 1][3]):
+          has_fix = True
+    multi_touch += int(has_multi)
+    fix_reworked += int(has_fix)
   total = len(touches)
-  return {"window_days": since_days, "touched_files": total, "reworked_within_14d": reworked_files,
-          "rework_ratio": round(reworked_files / total, 4) if total else 0.0}
+  warnings: list[str] = []
+  if is_shallow:
+    warnings.append("SHALLOW_CLONE_INCOMPLETE_WINDOW: shallow repository history may truncate the rework window; run git fetch --unshallow")
+  if commits_scanned == 0:
+    warnings.append(f"no non-merge commits found in last {since_days} days; widen --since-days, pass --anchor-head, or unshallow clone")
+  top_churn = [{"path": p, "touches": len(ev)} for p, ev in sorted(touches.items(), key=lambda kv: (-len(kv[1]), kv[0]))[:top]]
+  return {
+    "since_days": since_days, "window_days": window_days, "anchor_head": anchor_head,
+    "shallow_clone": is_shallow, "scopes": eff_scopes,
+    "commits_scanned": commits_scanned, "touched_files": total,
+    "excluded_generated_files": len(excluded_gen),
+    "multi_touch_within_window": multi_touch,
+    "multi_touch_ratio": round(multi_touch / total, 4) if total else None,
+    "fix_or_revert_reworked_within_window": fix_reworked,
+    "fix_revert_rework_ratio": round(fix_reworked / total, 4) if total else None,
+    "top_churn_files": top_churn, "warnings": warnings,
+  }
+
+
+def _run_selftest() -> int:
+  with tempfile.TemporaryDirectory(prefix="rework_14d_st_") as td:
+    root = Path(td).resolve()
+    repo = root / "mono"
+    (repo / "packages" / "a").mkdir(parents=True)
+    (repo / "packages" / "b").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "config", "user.email", "42+t@users.noreply.github.com"], cwd=repo, check=True, timeout=60)
+    (repo / "packages" / "a" / "x.ts").write_text("1\n", encoding="utf-8")
+    (repo / "packages" / "b" / "y.ts").write_text("1\n", encoding="utf-8")
+    (repo / "pnpm-lock.yaml").write_text("v1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "commit", "-q", "-m", "feat: init"], cwd=repo, check=True, timeout=60)
+    (repo / "packages" / "b" / "y.ts").write_text("2\n", encoding="utf-8")
+    (repo / "pnpm-lock.yaml").write_text("v2\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "commit", "-q", "-m", "fix: patch b and lock"], cwd=repo, check=True, timeout=60)
+    sub_a = measure_14d_rework(repo / "packages" / "a", anchor_head=True)
+    full = measure_14d_rework(repo, anchor_head=True)
+    if sub_a["touched_files"] != 1 or sub_a["multi_touch_ratio"] != 0.0:
+      raise RuntimeError(f"subpackage scope leak: {sub_a}")
+    if full["excluded_generated_files"] != 1 or full["fix_or_revert_reworked_within_window"] != 1:
+      raise RuntimeError(f"lockfile exclusion or fix count failed: {full}")
+  print(json.dumps({"selftest": "passed"}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+  ap = argparse.ArgumentParser(description="Measure post-commit rework ratio from local Git log.")
+  ap.add_argument("repo", nargs="?", default=".", help="Path to a local Git repository or subpackage (default: .)")
+  ap.add_argument("--since-days", type=int, default=60, help="Lookback window in days (default: 60)")
+  ap.add_argument("--window-days", type=int, default=14, help="Rework interval in days (default: 14)")
+  ap.add_argument("--top", type=int, default=5, help="Number of highest-churn files to list (default: 5)")
+  ap.add_argument("--anchor-head", action="store_true", help="Anchor --since-days window to --ref commit timestamp instead of wall-clock now")
+  ap.add_argument("--ref", default="HEAD", help="Target Git ref to scan (default: HEAD)")
+  ap.add_argument("--scope", action="append", default=None, help="Repeatable relative subdirectory scope inside repo")
+  ap.add_argument("--include-generated", action="store_true", help="Include lockfiles, minified bundles, and CHANGELOG in ratios")
+  ap.add_argument("--fail-on-shallow", action="store_true", help="Exit 1 when repository is a shallow clone with truncated history")
+  ap.add_argument("--selftest", action="store_true", help="Run deterministic offline self-tests")
+  args = ap.parse_args(argv)
+  if args.selftest:
+    return _run_selftest()
+  try:
+    res = measure_14d_rework(
+      Path(args.repo), args.since_days, args.window_days, args.top,
+      anchor_head=args.anchor_head, ref=args.ref,
+      scopes=args.scope, include_generated=args.include_generated,
+    )
+  except (ValueError, RuntimeError) as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  print(json.dumps(res, ensure_ascii=False, indent=2))
+  return 1 if (args.fail_on_shallow and res.get("shallow_clone")) else 0
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
 ```
+
+> 适用边界：脚本对传入的 Monorepo 子包目录自动按 `:(top)<subpath>` 限定路径（支持 `--scope`）、默认剥离锁文件与 `CHANGELOG` 噪音并对浅克隆显式发出 `SHALLOW_CLONE_INCOMPLETE_WINDOW` 告警（`--fail-on-shallow` 可阻断门禁），不替代线上缺陷率或跨 PR 语义归因（实测见[14 天返工率实测](research/2026-12-12-git-rework-ratio-trial.md)与[跨仓切片预检实测](research/2026-12-18-minimal-bash-loop-slice-worktree-pr-preflight-and-rework-ab-oss-trial.md)）。
 
 **依据**： METR [2025 RCT](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)、[2026-02 实验设计更新](https://metr.org/blog/2026-02-24-uplift-update/)、[2026-05 问卷](https://metr.org/blog/2026-05-11-ai-usage-survey/)、[Zep 企业上下文层维护调查（11-12）](https://www.getzep.com/blog/what-is-a-company-brain/)、GitClear 2026、[《2x, not 10x》](https://obryant.dev/p/2x-not-10x/)、[HN #49118572](https://news.ycombinator.com/item?id=49118572)、[HN #49116268](https://news.ycombinator.com/item?id=49116268)；核实 2026-12-08。
 
@@ -202,7 +397,7 @@ def measure_14d_rework(repo: Path, since_days: int = 60, window_s: int = 14 * 86
 
 **不要根据“额度打六折”或“搭配最划算”升级订阅、换模型；先看原帖有没有可复算的任务、前后基线和计量过程。**
 
-额度原帖的第 7 条回复确实自报跨档位、同一模型试用后得到六折判断，但没有公开可复算的任务、前后基线或计量过程；第 8–9 条回复感受相反，第 5 条还报告显示与限额不同步。档位、任务、推理设置和五小时／周窗口不能混为一项额度，百分比变化不能直接换算统一降额或性价比排名。同时留意开源客户端如 OpenCode `v2`（[`@opencode/cli`](https://github.com/anomalyco/opencode)）提供的十余款限时免费模型各有独立数据保留条款，切勿直接喂入未脱敏业务代码。具体预算判断见 [02 的当前套餐与计量口径](02-models-and-cost.md#3-订阅额度与成本控制)；10-17 核查的 Pro 200 过渡条件已归为历史，不再作为当前购买依据。
+额度原帖第 7 条回复虽自报同模型跨档试用得“六折”判断，但无公开任务、基线或计量；第 8–9 条感受相反，第 5 条还报显示与限额不同步。档位、推理设置与五小时／周窗口不可混算成性价比排名；开源客户端（如 [`@opencode/cli`](https://github.com/anomalyco/opencode) `v2`）的限时免费模型各有独立数据保留条款，勿喂入未脱敏业务代码。预算核算见 [02 §3](02-models-and-cost.md#3-订阅额度与成本控制)；10-17 核查的 Pro 200 过渡条件已归为历史。
 
 **团队交付原帖只支持检查产物能否被解释、修改和接手。** 它描述成员不理解组件输入输出；回复既有强调理解责任的，也有支持继续依靠 AI 定位的。这不能证明 AI 普遍造成技能退化或必须改回手写。
 

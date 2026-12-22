@@ -10,8 +10,8 @@
 | 不知道怎样组合库 API 做功能 | 🧪 库作者的窄 Skill；已有 TanStack Router 就读下方 `search-params`，无需另装插件 | 没用该库，或对应版本官方示例已够用 |
 | 经常替换完整方法，宿主没有符号编辑 | 🧪 Serena：读取当前方法，再按文件＋符号编辑 | 原生 IDE／LSP 已够用，或多人同时写同一方法 |
 | 需求或架构未定 | 🧪 Superpowers：Claude Code 按下文 local scope 在当前仓库试用；已装者按任务分流 | 别只为清楚的小 bug 新装整套；⛔ 暂缓全局强制完整流程 |
-| 团队反复做项目检查、发布准备或迁移 | 先复用项目 Skill：按 `AGENTS.md` 的触发条件读对应 `SKILL.md`，选定流程入 Git | 一次性小修；别照搬其他项目整套规则 |
-| 跨客户端共用 Skill，安装成功却读不到 | 🧪 先核版本与实际路径；旧版父链接断链先试 1.9.0 修复 | 健康链接不改；copy 副本须另行更新 |
+| 团队反复做项目检查、发布准备或迁移 | 跨切面/内部代号规范与短契约（≤6 行）放 `AGENTS.md`（实测跨模块二次原样复用 `2:0`）；专项配方写词面对齐的窄 `SKILL.md` 入 Git，升级即删旧版 | 一次性小修或自明常规任务（宽流程误触增耗最高 `+51.8%` 耗时且零收益，词面脱节易漏触，见 [05 §先做什么](../05-skills-and-plugins.md#30-秒结论)，他仓采用 0）；别照搬整套规则 |
+| 跨客户端共用 Skill，安装成功却读不到或误自动触发 | 🧪 先分自动触发与手动流程：可自动触发的窄配方投影到 `.agents/skills/`（Codex／AGY 仅扫 `.agents/skills/`，忽略 `.claude/skills/`）；带 `disable-model-invocation: true` 的手动／副作用流程留在 `.claude/skills/`，与 Codex 共用须配无 BOM `agents/openai.yaml`（`allow_implicit_invocation: false`）；父软链断链先试 1.9.0 | 健康链接不改；AGY 无隐式禁用开关时不放重型手动流程；copy 副本须另行更新 |
 
 **第一步先查已有能力，避免重复安装。** 把方括号换成当前任务：
 
@@ -27,6 +27,11 @@
 
 **依据**：[OpenAI Agents SDK `AGENTS.md`](https://github.com/openai/openai-agents-python/blob/cd26bbbc52847845fde73b9952b51e62e2bcbdc0/AGENTS.md)、[Sentry JavaScript `agents.toml`](https://github.com/getsentry/sentry-javascript/blob/c125a5da2e6b7d916a5880f65876cddfee96c56d/agents.toml)（2026-10-28 核实）。
 
+**「先查已有能力、缺依赖先不擅装」适用边界（2026-12-13 双仓双臂对照）**：
+- **何时启用**：任务可能触发缺失依赖、外部工具或插件安装，且需人工先审来源与作用域时——预检约束可阻止未经确认的虚拟环境创建与 `pip install`，同时比盲装试错省约一半 token（`Python-Markdown` 缺可选依赖场景，换序盲评预检臂胜出）。
+- **何时跳过**：明确只需标准库或项目既有能力的常规编码直接执行即可，强加预检会多耗约一半耗时与 token（`oil-ui` 标准库场景，换序盲评裸任务臂胜出）。
+- **证据分层**：样板自测 `0`；属他仓隔离双臂实做，**他仓采用 = 0**；社区第三方 Skill／MCP 市场的端到端质量增益与多轮采样方差仍**未验证**，本页维持 🟡。
+
 <a id="skills-linked-parent"></a>
 ## 共用 Skill：安装成功，还要读到客户端那份
 
@@ -34,9 +39,12 @@
 
 同一隔离 Linux HOME，1.7.4 双客户端安装退出 0，实际 `use` 退出 1；用 1.9.0 原地重装，保留父子链接，`use` 退出 0，正文逐字节一致。暂不能升级且确认是旧版断链，再对单项用 `--copy`；独立副本要显式更新。见 [v1.9.0 修复](https://github.com/vercel-labs/skills/releases/tag/v1.9.0)与[完整旧版对照及新版复验](../../experiments/skills-linked-parent/README.md)。未跑模型采用。
 
-**Codex 已启用 Skill，不等于识别了它声明的 MCP 依赖：**
+**Codex 已启用 Skill，不等于识别了它声明的 MCP 依赖，也不等于项目 `.codex/config.toml` 已生效：**
 - **元数据位置**：保留 `SKILL.md` 共享正文，将 Codex 专用的 `dependencies.tools` 写入同目录 `agents/openai.yaml`（写在 `SKILL.md` frontmatter 中会被静默忽略且不报错）。
-- **核验方法**：通过 app-server 对真实项目目录调用 `skills/list`（传 `cwds` 与 `forceReload: true`），确认返回体包含 `dependencies.tools` 而非只看 `enabled: true`（依据：[官方元数据格式](https://learn.chatgpt.com/docs/build-skills#optional-metadata) · [Issue #62717](https://github.com/openai/codex/issues/62717)，2026-11-21 在 `0.171.0` 实测确认）。
+- **核验入口**：调 `codex app-server` 的 `skills/list`（传 `cwds` 与 `forceReload: true`），确认返回体含 `interface`／`dependencies.tools`，不能只看 `enabled: true`。
+- **跨宿主五条边界**：① 未信任目录仍加载 `.agents/skills/` 但禁用 `.codex/config.toml`／hooks，须用 `config/read` 核 `disabledReason` 为 `null`；② `SKILL.md` 与 `agents/openai.yaml` 须为无 BOM UTF-8 且 `allow_implicit_invocation` 用裸布尔值，否则 `openai.yaml` 静默丢弃；③ Monorepo 子包 `.agents/skills/` 须显式传子包 `cwds`；④ Codex 与 AGY 仅发现 `.agents/skills/`（忽略 `.claude/skills/` 与 `.gemini/skills/`）；⑤ Codex 忽略 Claude 的 `disable-model-invocation: true`（[mattpocock/skills#516](https://github.com/mattpocock/skills/issues/516)），手动 Skill 须同步设 `allow_implicit_invocation: false`。
+
+依据：[官方元数据格式](https://learn.chatgpt.com/docs/build-skills#optional-metadata) · [Claude 调用控制](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill) · [#10585](https://github.com/openai/codex/issues/10585) · [#62717](https://github.com/openai/codex/issues/62717)；2026-11-21 实测。复测：[运行时实测](../research/2026-12-13-codex-templates-and-decisions-runtime-trial.md)、[跨宿主对照 §13](../research/2026-12-14-skills-vs-agents-md-crossover-trial.md#13-跨宿主与非-openai-模型家族隔离对照agy-cli-1532--gemini-4-hydrogen-low1-组完整跨模块配对--目录发现矩阵2026-12-17)、[手动触发投影实测](../research/2026-12-17-cross-host-manual-skill-and-template-portability-trial.md)。
 
 <a id="pnpm-project-skill-distribution"></a>
 
@@ -90,28 +98,66 @@ OpenSpec 1.16.0 → 2.1.1 的真实临时迁移保留 6 个共享 Skill，移除
 
 **已有 TanStack Router，要让筛选在详情、返回和分享链接后保留，先读包内 `search-params`。** 以下 Bash／Zsh 命令都在你自己的应用目录执行：该目录的 `package.json` 声明了 `@tanstack/react-router` 且已安装依赖，不是本仓的 `experiments/tanstack-url-state`。Node 解析从消费包出发，不要求传递依赖提升到根目录。
 
-先在应用目录确认实际安装版本，只读、不安装。`pnpm list` 默认只列直接依赖，看不到传递依赖 `router-core`，pnpm 项目要加 `--depth Infinity`（或改用 `pnpm why @tanstack/router-core`）：
+先在应用目录（monorepo 必须切到实际声明该依赖的子包目录，不要停在仓库根）确认实际安装版本，只读、不安装。`pnpm list` 默认只列直接依赖，看不到传递依赖 `router-core`，pnpm 项目要加 `--depth Infinity`（monorepo 根目录可用 `--filter <子包名>` 缩小范围，或改用 `pnpm why @tanstack/router-core`）：
 
 ```sh
 # npm 项目
 npm ls @tanstack/react-router @tanstack/router-core
-# pnpm 项目
+# pnpm 项目（单包目录或切到子包目录后）
 pnpm list --depth Infinity @tanstack/react-router @tanstack/router-core
+# pnpm monorepo 根目录按子包收窄
+pnpm --filter <子包名> list --depth Infinity @tanstack/react-router @tanstack/router-core
 ```
 
-再从消费包解析传递依赖并只读配方。Node 从 `@tanstack/react-router` 自身的安装位置解析 `@tanstack/router-core`，不假设顶层 hoist：
+再从消费包解析传递依赖并只读配方。Node 从消费包自身的安装位置解析传递依赖，不假设顶层 hoist；同时兼容现代 ESM 包在 `"exports"` 中未导出 `./package.json` 甚至未导出根入口 `.` 的情况（直接 `require.resolve('<pkg>/package.json')` 会抛 `ERR_PACKAGE_PATH_NOT_EXPORTED`，导致已安装包被误报为缺依赖）：
 
 ```sh
 node --input-type=commonjs <<'NODE'
 const { createRequire } = require('node:module')
 const { dirname, join } = require('node:path')
-const { existsSync, readFileSync } = require('node:fs')
+const { existsSync, readFileSync, realpathSync } = require('node:fs')
 
+function resolvePkgJson(req, name) {
+  try {
+    return realpathSync(req.resolve(`${name}/package.json`))
+  } catch (err) {
+    if (err?.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw err
+  }
+  try {
+    let dir = dirname(req.resolve(name))
+    while (true) {
+      const candidate = join(dir, 'package.json')
+      if (existsSync(candidate)) {
+        try {
+          if (JSON.parse(readFileSync(candidate, 'utf8')).name === name) return realpathSync(candidate)
+        } catch {}
+      }
+      const parent = dirname(dir)
+      if (parent === dir) break
+      dir = parent
+    }
+  } catch (err) {
+    if (err?.code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED' && err?.code !== 'ERR_REQUIRE_ESM') throw err
+  }
+  for (const base of req.resolve.paths(name) || []) {
+    const candidate = join(base, ...name.split('/'), 'package.json')
+    if (existsSync(candidate)) {
+      try {
+        if (JSON.parse(readFileSync(candidate, 'utf8')).name === name) return realpathSync(candidate)
+      } catch {}
+    }
+  }
+  const notFound = new Error(`Cannot resolve package.json for ${name}`)
+  notFound.code = 'MODULE_NOT_FOUND'
+  throw notFound
+}
+
+const appReq = createRequire(join(process.cwd(), 'package.json'))
 let routerPkg
 try {
-  routerPkg = require.resolve('@tanstack/react-router/package.json')
+  routerPkg = resolvePkgJson(appReq, '@tanstack/react-router')
 } catch {
-  console.error('缺依赖：当前目录解析不到 @tanstack/react-router；按项目原方式安装后再读取，本入口不下载。')
+  console.error('缺依赖：当前目录解析不到 @tanstack/react-router；确认位于消费子包目录并按项目原方式安装后再读取，本入口不下载。')
   process.exit(2)
 }
 
@@ -119,7 +165,7 @@ const routerVersion = JSON.parse(readFileSync(routerPkg, 'utf8')).version
 const router = createRequire(routerPkg)
 let corePkg
 try {
-  corePkg = router.resolve('@tanstack/router-core/package.json')
+  corePkg = resolvePkgJson(router, '@tanstack/router-core')
 } catch {
   console.error(`已安装 @tanstack/react-router@${routerVersion}，但解析不到它声明的 @tanstack/router-core。`)
   process.exit(3)
@@ -137,13 +183,13 @@ process.stdout.write(readFileSync(skill, 'utf8'))
 NODE
 ```
 
-按退出码区分：`2` 是应用目录缺 Router，先按项目原方式安装，读取入口不下载；`3` 是 Router 已安装但解析不到它声明的 router-core，核对版本与依赖声明；`4` 是该版本包内未附此 Skill，改读对应版本的官方指南或源码；`0` 且输出正文才是读到。读取成功只说明正文进了终端，不等于 agent 自动加载或模型遵守，也不会触发下载或执行配方。
+按退出码区分：`2` 是当前目录缺消费包（monorepo 常见于停在仓库根而非子包目录），先切到子包目录或按项目原方式安装，读取入口不下载；`3` 是直接依赖已安装但解析不到其声明的传递依赖，核对版本与依赖声明；`4` 是该版本包内未附此 Skill，改读对应版本的官方指南或源码；`0` 且输出正文才是读到。把脚本里的包名替换为目标直接依赖／传递依赖，即可复用于其他已装包（含 `"exports"` 隐藏 `./package.json` 或仅导出子路径的现代 ESM 包）。读取成功只说明正文进了终端，不等于 agent 自动加载或模型遵守，也不会触发下载或执行配方。
 
 配方组合 `retainSearchParams` 与 `stripSearchParams`：已应用条件从 URL 读，未提交输入另存草稿，清空时显式给默认值。沿应用原有的测试／构建命令验收详情／返回／清空／历史前进后退／分享恢复；本仓同题的[可复制任务与实现](../../experiments/tanstack-url-state/README.md#窄-skill-的复制入口)无需新增 schema 库或全局 hooks。
 
-**依据**：[TanStack 作者 Skill](https://github.com/TanStack/router/blob/6b9fe6d29552270836c511bc9b343d73541f4424/packages/router-core/skills/router-core/search-params/SKILL.md)，2026-10-28 重核固定源码。本仓 10-23～24 手动加载 core 1.171.39 的配方，在上述示例通过测试、构建与真实 Chrome 操作；Skill 元数据仍标 1.171.15，兼容性按当前源码和测试接收。本次入口独立复核覆盖合成提升、嵌套、符号链接布局和缺失分支；真实 pnpm 安装未独立复验。自动触发与收益对照未测。
+**依据**：[TanStack 作者 Skill](https://github.com/TanStack/router/blob/6b9fe6d29552270836c511bc9b343d73541f4424/packages/router-core/skills/router-core/search-params/SKILL.md)（2026-10-28 重核固定源码）与[现代 ESM `"exports"` 实测记录](../research/2026-12-13-package-exports-transitive-skill-read-oss-trial.md)。2026-12-12～13 补验 pnpm/npm 与 `resolvePkgJson` 12 组对照通过；PowerShell 5.1 管道传内联脚本须先设 UTF-8 输出编码。Yarn PnP `.zip`、自动触发与收益对照未测。
 
-**官方示例仍让 Agent 漏掉必做项，再单独对照厂商提供的领域能力。** [Stripe 自评](https://stripe.dev/blog/stripe-integration-evals-methodology#detailed-results)用 69 个集成场景、每组重复两次；同题固定首条消息、模型和客户端，两组都可搜网页。Codex GPT-6.1 Sol 加上 Stripe 的 Skill＋MCP 后，所有必做项均通过的比例从 39.0% 升至 50.7%，但每次评估从 6.1 增至 6.5 分钟、$0.51 增至 $0.61，即使网页搜索几乎消失。它只评对话和生成文件，未运行生成的集成，超时不计入评分，也不能分辨 Skill 和 MCP 各自的作用。自己采纳前，先列必须通过的业务行为，用同题两组跑项目的真实流程，把超时、耗时和总成本都记下来；别用少搜网页代替验收。
+**官方示例仍让 Agent 漏掉必做项，再单独对照厂商提供的领域能力。** [Stripe 自评](https://stripe.dev/blog/stripe-integration-evals-methodology#detailed-results)在 69 个场景（各跑两次、同首条消息与客户端、均可搜网页）对比发现：Codex GPT-6.1 Sol 加 Stripe Skill＋MCP 后，必做项全过率从 39.0% 升至 50.7%，但单次从 6.1 增至 6.5 分钟、$0.51 增至 $0.61。该自评未运行生成代码、超时不计分，也未拆开 Skill 与 MCP。采纳前先列必过业务行为，同题两组实跑项目流程并记齐超时、耗时与总成本。
 
 ## 符号编辑与完整流程：只为实际增量留下它们
 

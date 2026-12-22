@@ -31,9 +31,10 @@ export PATH="$(cd ../venv/bin && pwd):$PATH"
 python -m pytest -c tox.ini tests/test_configure.py tests/test_coverage_detection.py tests/test_coverage_core.py tests/test_xdist_select.py tests/test_db_fingerprints.py tests/test_testmon.py::TestPytestReportHeader::test_deactivated_bc_coverage -v
 ```
 
-Windows PowerShell（使用 Python Launcher；命令未在原生 Windows 实跑）：
+Windows PowerShell（2026-12-12 原生 Windows PowerShell 5.1 清洁环境实跑：本机未向 `py.exe` 注册 3.11 时 `py -3.11` 退出 `103` `No suitable Python runtime found`，改用 `uv venv --python 3.11 --seed ../venv`（CPython `3.11.15`）后，`git apply --index` 索引树仍为 `468804f7017eda3415bf425907372796de90cc19`，下方定向命令 **`30 passed in 22.08s`**、退出码 `0`；完整套件与 Windows 下 Python 3.14／3.15 仍未实跑）：
 
 ```powershell
+# 若本机未向 py.exe 注册 Python 3.11（py -3.11 报退出码 103），改为：uv venv --python 3.11 --seed ../venv
 py -3.11 -m venv ../venv
 & ../venv/Scripts/python.exe -m pip install "pytest==8.3.5" "coverage==7.8.2" "pytest-cov==6.2.1" "pytest-xdist==3.8.0" -e .
 $env:Path = "$((Resolve-Path ../venv/Scripts).Path);$env:Path"

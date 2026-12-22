@@ -77,4 +77,4 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 - [重放脚本](../../experiments/replay_oil_ui_css.py)：应用两份补丁，验证真实 CLI 与产物，保存日志。
 - [MIT 许可](../../experiments/oil-ui-LICENSE.txt)：保留上游版权与许可；原有源码和模板不重复搬进本仓。
 
-结果：53 个原有非浏览器测试加 5 个新测试通过；明确不运行 3 个真实浏览器测试和 1 个 Windows 专属测试，不报“上游全套通过”。重放脚本自己的缺参数、无效 checkout 也已检查，均失败退出。生成页实际视觉、交互、Windows 和上游接收仍未验证。[本轮实测]
+结果：Linux 跑过 53 个原有非浏览器测试加 5 个新测试（58 项），2026-12-12 原生 Windows（Python 3.13.5 / Node 22.23.2）在 `replay_oil_ui_css.py` 补齐 `PYTHONUTF8=1` / `PYTHONIOENCODING=utf-8` 后跑过全部 59 项（含原跳过的 1 项 Windows 专属测试）；3 个真实浏览器测试仍明确不运行，不报“上游全套通过”。重放脚本自己的缺参数、无效 checkout 也已检查，均失败退出。生成页实际视觉、交互和上游接收仍未验证。[本轮实测]

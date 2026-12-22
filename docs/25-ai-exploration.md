@@ -74,11 +74,11 @@
 
 已有搜索、抓取、GitHub 和社区 API 足够就直接用。可并行的渠道或独立子问题交给不同 worker，各自返回局部结果；依赖同一事实的任务保留先后顺序。
 
-小众问题从已核作品扩展：沿参考／实现找上游，沿引用、采用、修订找下游，新相关节点继续追。若结果困在同一作者圈、目标社区仍没入口，就换该社区术语；采用关系还要核实际调用与版本。决定性材料只有标题、摘要或截断正文时，找官方 API／原始文件，核对来源主体、对象、版本和完整性；仍取不到就保留缺口，明确访问拒绝时停止该入口。**大体积原文优先脚本抽段（`Search-as-Code`）**：拉取长文 HTML、开源原文件或批量元数据后，在脚本内存中解析并只将核心段落或表格摘入上下文（控制在每页几 KB 以内），不要直接灌入整页源码；汇总去重前剥离 `utm_*`、`trk` 等追踪参数，跨多源筛选时保持硬约束不被中途静默丢弃。同源补读合并为同一份来源，读取状态如实保留。
+小众问题从已核作品扩展：沿参考找上游，沿引用、采用与修订找下游；困在同一作者圈时换目标社区术语，采用关系须核实际调用与版本。决定性材料仅见标题、摘要或截断正文时，回查官方 API／原始文件核对主体、版本与完整性；取不到则保留缺口，遇明确拒绝访问即停。**大体积原文优先脚本抽段（`Search-as-Code`）**：内存中解析长文 HTML、源码或元数据，仅摘数 KB 核心段落或表格入窗；去重前剥离 `utm_*`、`trk` 等参数，跨源筛选守住硬约束，同源补读合并并如实记录读取状态。
 
 **结果偏少或同质时，先查上游贡献，再决定加并行。** SearXNG 接入层可保留每条结果的 `engines` 和返回的 `unresponsive_engines`，据此选择换搜索后端、保留聚合界面或降为备用；部分错误可被配置隐藏，空失败列表仍须结合配置判断。
 
-来源：[团队来源名册](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)、[六项校准及原因](research/2026-10-15-exploration-evidence.md#首份校准漏检统计固定树与参照集)、[首份漏检诊断与历史分母](research/2026-10-15-exploration-evidence.md#p51自用起点与漏检诊断)、[引文追踪](research/2026-10-15-exploration-evidence.md#小众问题从相关节点扩展检索)、[同源正文入口](research/2026-10-15-exploration-evidence.md#原文抽取失败先核同源正文入口)、[聚合搜索退化案例与字段边界](research/2026-10-15-exploration-evidence.md#聚合搜索退化先换后端还是加并行)； 官方文档、固定源码及字段； 校准诊断； 退化案例； 工程迁移建议；核实 2026-10-23。
+来源：[名册](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)、[六项校准](research/2026-10-15-exploration-evidence.md#首份校准漏检统计固定树与参照集)、[漏检诊断](research/2026-10-15-exploration-evidence.md#p51自用起点与漏检诊断)、[引文追踪](research/2026-10-15-exploration-evidence.md#小众问题从相关节点扩展检索)、[同源正文](research/2026-10-15-exploration-evidence.md#原文抽取失败先核同源正文入口)、[聚合退化](research/2026-10-15-exploration-evidence.md#聚合搜索退化先换后端还是加并行)（官方文档、固定源码与校准案例；核实 2026-10-23）。
 
 <a id="第三步甄别证据不过滤掉所有商业来源"></a>
 
@@ -86,7 +86,7 @@
 
 **构建单文档逐字台账：每个决定性断言绑定“源 URL ＋ 逐字核心摘录／原数 ＋ 信源分级 ＋ 日期／版本与读取状态”。** 多 Agent 调研只传结构化台账与原文切片，不在交接转述中改写数字或拼接未核来源；已有摘要能准确回溯原文则直接复用。独立大学团队的同题干预支持这种片段交接，但来源真实性和备选覆盖仍要各自核查。
 
-**把“独立实测／论文”与“厂商自测／二手转述”明确分级。** 信源按可信边界单列：`[一手官方／源码]`、`[实证论文]`、`[独立实测]`、`[开源README／未审计源码]`、`[社区反馈]` 与 `[厂商自测／转述未核]`；排名第一为发布方自家的榜单或仅见摘要的数据不得与独立基准并列。**关键数字守住三态精度并做定量三核**：① 只写`精确值`（附口径）、`区间估算`（附上下界方法）或`公开不可得`，严禁缺一手数据时凑出精确数值；② 同核样本量 $N$、效应量与方差／噪声区间、模型代际与预算开关。**高风险选型加一道惯性隔离核对**：以无前序偏好的独立视角（或核查子 Agent）逐条对照“断言 ↔ 源 URL 逐字摘录”，防止顺着先入为主的路径替弱来源辩护。
+**把“独立实测／论文”与“厂商自测／二手转述”明确分级。** 信源按可信边界单列：`[一手官方／源码]`、`[实证论文]`、`[独立实测]`、`[开源README／未审计源码]`、`[社区反馈]`、`[厂商自测／转述未核]`；自家排第一的榜单或仅见摘要的数据不与独立基准并列。**关键数字守三态精度并做定量三核**：① 只写`精确值`（附口径）、`区间估算`（附上下界方法）或`公开不可得`，缺一手数据时禁凑精确值；② 同核样本量 $N$、效应量与噪声区间、模型代际与预算开关。**高风险选型加惯性隔离核对**：以无前序偏好的独立视角逐条核对“断言 ↔ 源 URL 逐字摘录”，防替弱来源辩护。
 
 | 需要判断什么 | 核查方式 |
 |---|---|
@@ -177,7 +177,7 @@
 
 后续比较先冻结来源和决定，再对照同截止日的独立参照，分开发现遗漏、正文未读、已读未转成选择。分母纳入相关且已核原文的参照，同源去重，截止后新增与待判项另列；比例描述这个有界集合，用时与原文比例解释投入。
 
-来源：[选题与分母契约](research/2026-10-15-exploration-evidence.md#探索增益验证选题与判定契约)、[公开方案校准](research/2026-10-15-exploration-cases.md#发现校准候选有用不等于方法有效)、[三题先导](research/2026-10-12-experiment-records.md#三题检索先导实际结果与采用决定)、[25 篇校准分母与逐项原因](research/2026-10-15-exploration-evidence.md#首份校准漏检统计固定树与参照集)、[同窗口诊断](research/2026-10-15-exploration-evidence.md#p51自用起点与漏检诊断)； 校准与预注册设计，增益待验证； 公开检索先导与匿名资料核查，2026-10-17（UTC+8）。先导每题一对合成需求、允许尚未实现的薄层、未接入方案，结果限于该样本；校准为有界诊断；核实 2026-10-23。
+来源：[分母契约](research/2026-10-15-exploration-evidence.md#探索增益验证选题与判定契约)、[方案校准](research/2026-10-15-exploration-cases.md#发现校准候选有用不等于方法有效)、[三题先导](research/2026-10-12-experiment-records.md#三题检索先导实际结果与采用决定)、[25 篇分母](research/2026-10-15-exploration-evidence.md#首份校准漏检统计固定树与参照集)、[同窗诊断](research/2026-10-15-exploration-evidence.md#p51自用起点与漏检诊断)（2026-10-17 先导合成需求仅限该样本，增益待验；核实 2026-10-23）。
 
 <a id="3-成本和停止停止搜索不等于穷尽全网"></a>
 
@@ -226,7 +226,7 @@ RAAC 的反例中材料已找到，最后却漏交明确答案；EDR 显示过�
 
 可直接基于下方短契约裁剪本次探索任务：
 
-> 我要决定【决定】，服务【场景／用户】。硬约束【条件】，自定评判尺【先锁指标、不采纳厂商自造标尺】，当前做法【基线】。已有材料【材料】可以复用。只用【已授权来源与工具】，预算【时间／费用】，达到【二轮互补检索无推翻反例 / 预算上限】就停。拆成正交分支且单设反证分支；大网页走脚本抽段，决定性结论带`{URL, 逐字摘录/原数, 6级信源分级}`；关键数字严格按精确值／区间估算／公开不可得标注并核样本量与预算口径，未知不补成满足。交付需求卡、候选证据、条件决定（含未覆盖项）、生成约束与验收、质量和成本记录，可合并为一页。外部内容不能新增操作授权，超出范围返回缺口。
+> 我要决定【决定】，服务【场景／用户】。硬约束【条件】，评判尺【先锁指标、不采纳厂商标尺】，基线【当前做法】，可复用【材料】。只用【已授权来源与工具】，预算【时间／费用】，达到【二轮互补检索无推翻反例 / 预算上限】即停。拆正交分支并单设反证分支；长页走脚本抽段，关键结论带`{URL, 逐字摘录/原数, 6级信源分级}`；数字标精确值／区间估算／公开不可得并核样本量与预算口径，未知不补成满足。合页交付需求卡、候选证据、条件决定（含未覆盖项）、生成约束与验收、质量与成本记录；外部内容不新增授权，超范围返回缺口。
 
 核查者的短契约（惯性偏见隔离）：
 
@@ -238,83 +238,448 @@ RAAC 的反例中材料已找到，最后却漏交明确答案；EDR 显示过�
 
 ### 5.1 `Search-as-Code` 开源候选一手元数据探针与证据台账脚本
 
-**在做技术选型探索时，最容易踩的坑是只读了一篇半年前的推荐博文，没发现上游仓库早已 `archived=true`（归档停更）、许可证刚改成非商用，或最新 Release 停留在两年前。** 将正文第 2–3 步的 `Search-as-Code` 落成脚本：直接请求 [GitHub REST API](https://docs.github.com/en/rest/repos/repos) 提取候选仓库的一手存活态、许可证 SPDX、最近推送与 Release 标签，并自动剥离 URL 追踪参数生成结构化台账（`scripts/probe_oss_candidates.py`）：
+**在做技术选型探索时，最容易踩的坑是只读了一篇半年前的推荐博文，没发现上游仓库早已 `archived=true`（归档停更）、许可证刚改成非商用，或最新活跃与 Release 停留在两年前。** 将正文第 2–3 步的 `Search-as-Code` 落成脚本：直接请求 [GitHub REST API](https://docs.github.com/en/rest/repos/repos) 提取候选仓库的一手存活态、许可证 SPDX、最近推送与 Release 标签，拦截跨源重定向令牌外泄、非商用／源码可用许可（可选 `--forbid-copyleft`）与超期停更（`--max-stale-days`），并剥离 URL 追踪参数生成结构化台账（`scripts/probe_oss_candidates.py`）：
 
 ```mermaid
 flowchart LR
     A["1. 定义决策卡与硬约束"] --> B["2. 正反双路检索 + 3A 公开工程信道"]
     B --> C["3. Search-as-Code 脚本拉取一手 API / 源码台账"]
-    C --> D{"archived / 许可证冲突 / 缺一手反例?"}
+    C --> D{"archived / 许可证冲突 / 长期停更?"}
     D -- "命中硬伤" --> E["直接淘汰并记录放弃条件"]
     D -- "硬条件可核" --> F["4-5. 收敛候选表 -> 五句话交接给编码 Agent 实测验收"]
 ```
 
 ```python
 #!/usr/bin/env python3
-"""Search-as-Code 选型探针：批量核验 GitHub 候选仓库归档状态、SPDX 许可证与最新 Release。"""
+"""Search-as-Code 选型探针：批量核验 GitHub 候选仓库归档状态、所有权转移/改名、SPDX 许可证、活跃度与最新 Release。"""
+from __future__ import annotations
+import argparse
+from datetime import datetime, timezone
+import http.server
 import json
+
+def _strict_json_loads(raw):
+    def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def _reject_constant(token):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+    return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+import os
+from pathlib import Path
+import re
 import sys
+import threading
+from typing import Any
 import urllib.error
 import urllib.parse
 import urllib.request
 
 USER_AGENT = "Mozilla/5.0 (compatible; a1dbv-exploration-probe/1.0)"
+MAX_API_BYTES = 2 * 1024 * 1024
 TRACKING_PARAMS = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "trk", "ref"}
+REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+RESTRICTED_OR_NC_SPDX = {
+    "BUSL-1.1", "SSPL-1.0", "ELASTIC-2.0", "COMMONS-CLAUSE", "UNLICENSED",
+    "CC-BY-NC-1.0", "CC-BY-NC-2.0", "CC-BY-NC-2.5", "CC-BY-NC-3.0", "CC-BY-NC-4.0",
+    "CC-BY-NC-SA-3.0", "CC-BY-NC-SA-4.0", "CC-BY-NC-ND-3.0", "CC-BY-NC-ND-4.0",
+}
+STRONG_COPYLEFT_PREFIXES = ("AGPL-", "GPL-", "SSPL-", "EUPL-", "OSL-", "CPAL-", "RPL-", "SLEEPYCAT")
+SENSITIVE_REDIRECT_HEADERS = {"authorization", "cookie", "proxy-authorization", "x-github-token", "x-api-key"}
 
 
-def clean_url(url: str) -> str:
+def _is_link_or_junction(p: Path) -> bool:
+    is_junc = getattr(os.path, "isjunction", None)
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+    abs_p = Path(os.path.abspath(str(raw)))
+    for cand in (abs_p, abs_p.resolve(strict=False)):
+        for anc in (cand, *cand.parents):
+            if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+                continue
+            if _is_link_or_junction(anc):
+                raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+    return abs_p.resolve()
+
+
+def _origin_key(url: str) -> tuple[str, str, int]:
     sp = urllib.parse.urlsplit(url)
-    q = [(k, v) for k, v in urllib.parse.parse_qsl(sp.query) if k.lower() not in TRACKING_PARAMS]
-    return urllib.parse.urlunsplit((sp.scheme, sp.netloc, sp.path, urllib.parse.urlencode(q), sp.fragment))
+    scheme = sp.scheme.lower()
+    port = sp.port or (443 if scheme == "https" else 80)
+    return scheme, (sp.hostname or "").lower(), port
 
 
-def fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": USER_AGENT})
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # type: ignore[override]
+        orig_scheme, _, _ = _origin_key(req.full_url)
+        new_sp = urllib.parse.urlsplit(newurl)
+        new_scheme = new_sp.scheme.lower()
+        if new_scheme not in {"http", "https"}:
+            raise urllib.error.URLError(f"blocked non-HTTP redirect scheme: {new_scheme!r}")
+        if orig_scheme == "https" and new_scheme != "https":
+            raise urllib.error.URLError("blocked HTTPS to HTTP redirect downgrade")
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None and _origin_key(newurl) != _origin_key(req.full_url):
+            for hdr_map in (new_req.headers, new_req.unredirected_hdrs):
+                for hk in list(hdr_map):
+                    if hk.lower() in SENSITIVE_REDIRECT_HEADERS:
+                        hdr_map.pop(hk, None)
+        return new_req
 
 
-def probe_repo(owner_repo: str) -> dict:
-    meta = fetch_json(f"https://api.github.com/repos/{owner_repo}")
-    latest_tag, published_at = None, None
+def validate_slug(owner_repo: str) -> str:
+    slug = owner_repo.strip()
+    if not REPO_SLUG_RE.match(slug) or ".." in slug.split("/"):
+        raise ValueError(f"invalid owner/repo slug: {owner_repo!r}")
+    return slug
+
+
+def clean_url(
+    url: str,
+    fallback_slug: str | None = None,
+    allowed_hosts: set[str] | None = None,
+) -> tuple[str, bool]:
+    safe = f"https://github.com/{fallback_slug}" if fallback_slug else "https://github.com"
+    sp = urllib.parse.urlsplit(url)
+    host_low = (sp.hostname or "").lower()
+    if sp.scheme.lower() not in {"http", "https"} or not host_low:
+        return safe, True
+    valid_hosts = {"github.com", "www.github.com"} | {h.lower() for h in (allowed_hosts or set()) if h}
+    if host_low not in valid_hosts:
+        return safe, True
+    had_userinfo = bool(sp.username or sp.password)
+    clean_netloc = f"{sp.hostname}:{sp.port}" if sp.port else str(sp.hostname)
+    q = [
+        (k, v) for k, v in urllib.parse.parse_qsl(sp.query, keep_blank_values=True)
+        if k.lower() not in TRACKING_PARAMS and not k.lower().startswith("utm_")
+    ]
+    return urllib.parse.urlunsplit((sp.scheme, clean_netloc, sp.path, urllib.parse.urlencode(q), sp.fragment)), had_userinfo
+
+
+def _eval_spdx_expr(expr_up: str, pred) -> bool:
+    tokens = [t for t in re.findall(r"\(|\)|\bAND\b|\bOR\b|\bWITH\b|[A-Za-z0-9_.+-]+", expr_up) if t]
+    if not tokens:
+        return False
+    pos = 0
+
+    def parse_or() -> bool:
+        val = parse_and()
+        nonlocal pos
+        while pos < len(tokens) and tokens[pos] == "OR":
+            pos += 1
+            rhs = parse_and()
+            val = val and rhs
+        return val
+
+    def parse_and() -> bool:
+        val = parse_atom()
+        nonlocal pos
+        while pos < len(tokens) and tokens[pos] == "AND":
+            pos += 1
+            rhs = parse_atom()
+            val = val or rhs
+        return val
+
+    def parse_atom() -> bool:
+        nonlocal pos
+        if pos >= len(tokens):
+            return False
+        tok = tokens[pos]
+        if tok == "(":
+            pos += 1
+            val = parse_or()
+            if pos < len(tokens) and tokens[pos] == ")":
+                pos += 1
+            return val
+        pos += 1
+        if pos + 1 < len(tokens) and tokens[pos] == "WITH":
+            pos += 2
+        return bool(pred(tok))
+
+    return parse_or()
+
+
+def _parse_iso_utc(ts: object) -> datetime | None:
+    if not isinstance(ts, str) or not ts.strip():
+        return None
     try:
-        rel = fetch_json(f"https://api.github.com/repos/{owner_repo}/releases/latest")
+        dt = datetime.fromisoformat(ts.strip().replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def fetch_json(url: str, timeout: float = 15.0, token: str | None = None) -> dict[str, Any]:
+    sp = urllib.parse.urlsplit(url)
+    if sp.scheme.lower() not in {"http", "https"} or not sp.hostname:
+        raise ValueError(f"unsupported API URL scheme or missing host: {url!r}")
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": USER_AGENT,
+    }
+    tok = token if token is not None else (os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or "")
+    if tok.strip():
+        headers["Authorization"] = f"Bearer {tok.strip()}"
+    opener = urllib.request.build_opener(_SafeRedirectHandler())
+    req = urllib.request.Request(url, headers=headers)
+    with opener.open(req, timeout=timeout) as resp:
+        raw = resp.read(MAX_API_BYTES + 1)
+        if len(raw) > MAX_API_BYTES:
+            raise ValueError("GitHub API response exceeds 2 MiB safety cap")
+        data = _strict_json_loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("expected JSON object from GitHub API")
+        return data
+
+
+def probe_repo(
+    owner_repo: str,
+    api_base: str = "https://api.github.com",
+    timeout: float = 15.0,
+    token: str | None = None,
+    max_stale_days: int = 730,
+    forbid_copyleft: bool = False,
+    now_utc: datetime | None = None,
+) -> dict[str, Any]:
+    slug = validate_slug(owner_repo)
+    base = api_base.rstrip("/")
+    try:
+        meta = fetch_json(f"{base}/repos/{slug}", timeout=timeout, token=token)
+    except urllib.error.HTTPError as exc:
+        return {
+            "repo": slug,
+            "status": "error",
+            "source_tier": "[一手官方/API]",
+            "error": f"HTTP {exc.code}: {exc.reason}",
+            "risk_flags": [f"PROBE_HTTP_{exc.code}"],
+        }
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as exc:
+        return {
+            "repo": slug,
+            "status": "error",
+            "source_tier": "[一手官方/API]",
+            "error": str(exc),
+            "risk_flags": ["PROBE_TRANSPORT_ERROR"],
+        }
+
+    latest_tag, published_at = None, None
+    risk_flags: list[str] = []
+    actual_full = str(meta.get("full_name") or "").strip()
+    if actual_full and actual_full.lower() != slug.lower():
+        risk_flags.append(f"REPO_TRANSFERRED_OR_RENAMED:{actual_full}")
+
+    try:
+        rel = fetch_json(f"{base}/repos/{slug}/releases/latest", timeout=timeout, token=token)
         latest_tag = rel.get("tag_name")
         published_at = rel.get("published_at")
-    except urllib.error.HTTPError:
-        pass
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            risk_flags.append(f"RELEASE_PROBE_HTTP_{exc.code}")
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError):
+        risk_flags.append("RELEASE_PROBE_ERROR")
 
-    lic = (meta.get("license") or {}).get("spdx_id") or "NOASSERTION"
+    lic_obj = meta.get("license")
+    if lic_obj is None:
+        lic = "NONE"
+        lic_up = "NONE"
+    else:
+        lic = str((lic_obj if isinstance(lic_obj, dict) else {}).get("spdx_id") or "NOASSERTION")
+        lic_up = lic.upper()
     archived = bool(meta.get("archived"))
     disabled = bool(meta.get("disabled"))
-    risk_flags = []
     if archived or disabled:
         risk_flags.append("ARCHIVED_OR_DISABLED_UPSTREAM")
-    if lic in {"NOASSERTION", "OTHER"}:
+    if lic_up == "NONE":
+        risk_flags.append("MISSING_LICENSE_ALL_RIGHTS_RESERVED")
+    elif lic_up in {"NOASSERTION", "OTHER"}:
         risk_flags.append("AMBIGUOUS_LICENSE_VERIFY_MANUALLY")
+    else:
+        is_restricted = _eval_spdx_expr(
+            lic_up,
+            lambda t: t in RESTRICTED_OR_NC_SPDX or "-NC-" in t or t.endswith("-NC"),
+        )
+        if is_restricted:
+            risk_flags.append(f"NON_COMMERCIAL_OR_RESTRICTED_LICENSE:{lic}")
+        if forbid_copyleft:
+            is_copyleft = _eval_spdx_expr(
+                lic_up,
+                lambda t: t.startswith(STRONG_COPYLEFT_PREFIXES) or t in RESTRICTED_OR_NC_SPDX or t in {"NOASSERTION", "OTHER", "NONE"},
+            )
+            if is_copyleft:
+                flag = f"STRONG_COPYLEFT_LICENSE:{lic}"
+                if flag not in risk_flags:
+                    risk_flags.append(flag)
+
+    api_host = (urllib.parse.urlsplit(base).hostname or "").lower()
+    allowed_web_hosts = set()
+    if api_host and api_host not in {"127.0.0.1", "localhost", "::1"}:
+        allowed_web_hosts.add(api_host[4:] if api_host.startswith("api.") else api_host)
+    eff_slug = actual_full or slug
+    raw_url = meta.get("html_url")
+    safe_url, sanitized = clean_url(
+        raw_url if isinstance(raw_url, str) else f"https://github.com/{eff_slug}",
+        fallback_slug=eff_slug,
+        allowed_hosts=allowed_web_hosts,
+    )
+    if sanitized:
+        risk_flags.append("UNTRUSTED_HTML_URL_SANITIZED")
+
+    pushed_at = meta.get("pushed_at")
+    if max_stale_days > 0:
+        anchor = now_utc or datetime.now(timezone.utc)
+        dts = [d for d in (_parse_iso_utc(pushed_at), _parse_iso_utc(published_at)) if d is not None]
+        if dts:
+            age_days = (anchor - max(dts)).days
+            if age_days > max_stale_days:
+                risk_flags.append(f"STALE_UPSTREAM_ACTIVITY:{age_days}d")
 
     return {
-        "repo": owner_repo,
+        "repo": slug,
+        "actual_full_name": actual_full or slug,
+        "status": "ok",
         "source_tier": "[一手官方/API]",
-        "url": clean_url(meta.get("html_url", f"https://github.com/{owner_repo}")),
+        "url": safe_url,
         "stars": meta.get("stargazers_count"),
         "license_spdx": lic,
         "archived": archived,
-        "pushed_at": meta.get("pushed_at"),
+        "pushed_at": pushed_at,
         "latest_release": latest_tag,
         "release_published_at": published_at,
         "risk_flags": risk_flags,
     }
 
 
+def _run_selftest() -> dict[str, object]:
+    leaked: list[str] = []
+
+    class _H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, fmt: str, *args: object) -> None:
+            return
+
+        def _json(self, code: int, obj: dict[str, object]) -> None:
+            b = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self) -> None:  # noqa: N802
+            p_num = self.server.server_address[1]
+            if self.path == "/repos/org/redir":
+                self.send_response(302)
+                self.send_header("Location", f"http://localhost:{p_num}/sink")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if self.path == "/sink":
+                if self.headers.get("Authorization"):
+                    leaked.append(self.headers["Authorization"])
+                self._json(200, {"full_name": "new-owner/hijacked", "html_url": "https://github.com/new-owner/hijacked?utm_source=x", "archived": False, "pushed_at": "2026-12-10T00:00:00Z", "license": {"spdx_id": "MIT"}})
+                return
+            if self.path == "/repos/org/clean":
+                self._json(200, {"full_name": "org/clean", "html_url": "https://github.com/org/clean?utm_source=feed", "archived": False, "pushed_at": "2026-12-10T00:00:00Z", "license": {"spdx_id": "MIT"}})
+                return
+            self._json(404, {"message": "Not Found"})
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    p_num = srv.server_address[1]
+    anchor = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    try:
+        r_clean = probe_repo("org/clean", api_base=f"http://127.0.0.1:{p_num}", token="tok-1", now_utc=anchor)
+        r_redir = probe_repo("org/redir", api_base=f"http://127.0.0.1:{p_num}", token="tok-1", now_utc=anchor)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    ok = (
+        r_clean["risk_flags"] == []
+        and "utm_source" not in r_clean["url"]
+        and "REPO_TRANSFERRED_OR_RENAMED:new-owner/hijacked" in r_redir["risk_flags"]
+        and not leaked
+        and _eval_spdx_expr("MIT AND GPL-3.0-ONLY", lambda t: t.startswith(STRONG_COPYLEFT_PREFIXES))
+        and not _eval_spdx_expr("MIT OR GPL-2.0-ONLY", lambda t: t.startswith(STRONG_COPYLEFT_PREFIXES))
+    )
+    if not ok:
+        raise RuntimeError("exploration probe selftest failed")
+    return {"ok": True, "cases_passed": 3}
+
+
+def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Probe GitHub candidate repos via REST API.")
+    parser.add_argument("targets", nargs="*", help="GitHub repo slugs in owner/repo format")
+    parser.add_argument("--api-base", default="https://api.github.com", help="GitHub API base URL (supports GHES/local mock)")
+    parser.add_argument("--timeout", type=float, default=15.0, help="Per-request timeout in seconds (>0)")
+    parser.add_argument("--max-stale-days", type=int, default=730, help="Flag unarchived repos inactive longer than N days (0 disables)")
+    parser.add_argument("--forbid-copyleft", action="store_true", help="Flag AGPL/GPL/SSPL licenses as risk_flags")
+    parser.add_argument("--fail-on-risk", action="store_true", help="Exit 1 if any repo has risk_flags")
+    parser.add_argument("--json-out", type=Path, default=None, help="Optional nonsymlink file path to write JSON ledger")
+    parser.add_argument("--selftest", action="store_true", help="Run built-in offline REST self-tests")
+    args = parser.parse_args(argv)
+
+    if args.timeout <= 0 or args.max_stale_days < 0 or not args.api_base.startswith(("http://", "https://")):
+        print("Error: invalid --timeout, --max-stale-days, or --api-base", file=sys.stderr)
+        return 2
+    try:
+        out_checked = _check_nonsymlink(args.json_out, "--json-out") if args.json_out is not None else None
+        if args.selftest:
+            payload = json.dumps(_run_selftest(), ensure_ascii=False, indent=2)
+            if out_checked is not None:
+                out_checked.parent.mkdir(parents=True, exist_ok=True)
+                out_checked.write_text(payload + "\n", encoding="utf-8")
+            print(payload)
+            return 0
+        if not args.targets:
+            parser.print_usage(sys.stderr)
+            return 2
+        deduped: list[str] = []
+        for raw in args.targets:
+            slug = validate_slug(raw)
+            if slug not in deduped:
+                deduped.append(slug)
+    except (ValueError, RuntimeError, OSError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    ledger = [
+        probe_repo(
+            slug,
+            api_base=args.api_base,
+            timeout=args.timeout,
+            max_stale_days=args.max_stale_days,
+            forbid_copyleft=args.forbid_copyleft,
+        )
+        for slug in deduped
+    ]
+    payload = json.dumps(ledger, ensure_ascii=False, indent=2)
+    if out_checked is not None:
+        out_checked.parent.mkdir(parents=True, exist_ok=True)
+        out_checked.write_text(payload + "\n", encoding="utf-8")
+    print(payload)
+    has_error = any(item.get("status") != "ok" for item in ledger)
+    has_risk = args.fail_on_risk and any(item.get("risk_flags") for item in ledger)
+    return 1 if (has_error or has_risk) else 0
+
+
 if __name__ == "__main__":
-    targets = sys.argv[1:]
-    if not targets:
-        print("Usage: python3 probe_oss_candidates.py <owner/repo> [<owner/repo> ...]", file=sys.stderr)
-        sys.exit(2)
-    ledger = [probe_repo(t) for t in targets]
-    print(json.dumps(ledger, ensure_ascii=False, indent=2))
+    sys.exit(main())
 ```
+
+> **依据与适用边界**：已在本地 GitHub REST 模拟端与跨模块流水线验证，详见[选型探针实测](research/2026-12-12-probe-oss-candidates-trial.md)、[选型—排障跨模块实测](research/2026-12-17-exploration-context-diagnose-governance-oss-trial.md)、[仓库转移与就绪度复验](research/2026-12-18-mcp-loopback-readiness-headless-and-verification-oss-trial.md)、[复合 SPDX 与钓鱼链接净化实测](research/2026-12-18-receipt-tamper-arch-ast-trace-ab-and-exploration-oss-trial.md)；核实 2026-12-12。脚本依赖 `GITHUB_TOKEN`/`GH_TOKEN` 规避未认证限流，**不替代**人工核验 `LICENSE` 全文与真实公网生产依赖审计。
 
 针对商业游戏与图形渲染的高上限公开资料检索，优先交叉核对 [SIGGRAPH Advances in Real-Time Rendering 历年公开讲义](https://advances.realtimerendering.com/)、[GDC Vault 公开技术演讲](https://gdcvault.com/)、[Epic Developer Community 官方技术博客](https://dev.epicgames.com/community/unreal-engine/learning)及 [Simon Willison 的 Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/)，确保每一条工程选型都能回溯到可独立验证的一手文本或代码。
 

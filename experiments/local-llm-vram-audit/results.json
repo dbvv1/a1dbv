@@ -1,0 +1,524 @@
+{
+  "selftest": {
+    "total": 32,
+    "passed": 32,
+    "failed": 0,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "01_qwen4_35b_a3b_24gb_not_full_gpu_and_flags_gap",
+        "passed": true,
+        "detail": "verdict=NEEDS_CPU_OFFLOAD weights=46.9"
+      },
+      {
+        "name": "02_qwen4_35b_a3b_80gb_nvfp4_262k_fits",
+        "passed": true,
+        "detail": "verdict=FIT_FULL_GPU total=59.6GB"
+      },
+      {
+        "name": "03_qwen38_27b_24gb_16k_fits_262k_oom",
+        "passed": true,
+        "detail": "16k=FIT_FULL_GPU, 262k=CERTAIN_OOM"
+      },
+      {
+        "name": "04_gpt_oss_20b_16gb_short_fits_high_conc_oom",
+        "passed": true,
+        "detail": "ok=FIT_FULL_GPU, hi=CERTAIN_OOM"
+      },
+      {
+        "name": "05_unified_memory_reserves_os_headroom",
+        "passed": true,
+        "detail": "usable=25.6GB req=34.98GB"
+      },
+      {
+        "name": "06_cluster_753b_certain_oom_on_workstation",
+        "passed": true,
+        "detail": "verdict=CERTAIN_OOM"
+      },
+      {
+        "name": "07_hy4_license_internal_exempt_vs_commercial_cliffs",
+        "passed": true,
+        "detail": "int=0, maas=['ACTIVE_VS_STORED_WEIGHT_GAP', 'LICENSE_COMMERCIAL_THRESHOLD_EXCEEDED'], mau=['ACTIVE_VS_STORED_WEIGHT_GAP', 'LICENSE_COMMERCIAL_THRESHOLD_EXCEEDED']"
+      },
+      {
+        "name": "08_apache2_and_mit_clean_at_high_commercial_scale",
+        "passed": true,
+        "detail": "muse=[], deepseek=['ACTIVE_VS_STORED_WEIGHT_GAP']"
+      },
+      {
+        "name": "09_llama4_eu_developer_restriction_caught",
+        "passed": true,
+        "detail": "codes=['ACTIVE_VS_STORED_WEIGHT_GAP', 'LICENSE_EU_DEVELOPER_RESTRICTION']"
+      },
+      {
+        "name": "10_tokenizer_german_43pct_inflation_and_alert",
+        "passed": true,
+        "detail": "inflation=43.29%, codes=['ACTIVE_VS_STORED_WEIGHT_GAP', 'LICENSE_CUSTOM_REVIEW_REQUIRED', 'TOKENIZER_INFLATION_WARNING']"
+      },
+      {
+        "name": "11_concurrency_linear_kv_cache_scaling",
+        "passed": true,
+        "detail": "kv1=8.0GB, kv8=64.0GB"
+      },
+      {
+        "name": "12_invalid_inputs_rejected_cleanly",
+        "passed": true,
+        "detail": "4/4 invalid calls raised ValueError"
+      },
+      {
+        "name": "13_hf_dense_config_derivation",
+        "passed": true,
+        "detail": "stored=14.77B"
+      },
+      {
+        "name": "14_hf_moe_config_stored_vs_active_derivation",
+        "passed": true,
+        "detail": "stored=39.78B active=3.54B"
+      },
+      {
+        "name": "15_hf_multimodal_text_and_vision_config",
+        "passed": true,
+        "detail": "vision=1.2GB"
+      },
+      {
+        "name": "16_jsonc_comments_and_trailing_commas_parsed",
+        "passed": true,
+        "detail": "{'preset': 'qwen3.8-27b', 'vram_gb': 24, 'max_model_len': 262144}"
+      },
+      {
+        "name": "17_toml_serving_config_parsed",
+        "passed": true,
+        "detail": "{'preset': 'gpt-oss-20b', 'vram_gb': 24, 'concurrency': 2}"
+      },
+      {
+        "name": "18_scan_repo_tokens_and_locale_detection",
+        "passed": true,
+        "detail": "{'source_files': 2, 'total_repo_tokens': 3007, 'largest_file': 'src/main.py', 'largest_file_tokens': 3000, 'excluded_lockfiles': 0, 'excluded_lockfile_tokens': 0, 'excluded_changelogs': 0, 'excluded_changelog_tokens': 0, 'scopes': [], 'recommended_agent_context_tokens': 16384, 'full_file_stuffing_context_tokens': 16384, 'requires_slice_reading_on_24gb': False, 'detected_high_inflation_locales': ['de']}"
+      },
+      {
+        "name": "19_scan_repo_out_of_root_link_blocked",
+        "passed": true,
+        "detail": "created=True, caught=True"
+      },
+      {
+        "name": "20_kv_cache_fp8_halves_footprint",
+        "passed": true,
+        "detail": "fp16=8.0, fp8=4.0"
+      },
+      {
+        "name": "21_kv_cache_int4_quarters_footprint",
+        "passed": true,
+        "detail": "int4=2.0"
+      },
+      {
+        "name": "22_hybrid_kv_layer_ratio_scaling",
+        "passed": true,
+        "detail": "hybrid=2.0"
+      },
+      {
+        "name": "23_spanish_tokenizer_inflation_alert",
+        "passed": true,
+        "detail": "['ACTIVE_VS_STORED_WEIGHT_GAP', 'TOKENIZER_INFLATION_WARNING']"
+      },
+      {
+        "name": "24_unknown_license_medium_review_alert",
+        "passed": true,
+        "detail": "['LICENSE_UNKNOWN_REVIEW_REQUIRED']"
+      },
+      {
+        "name": "25_malformed_hf_config_rejected",
+        "passed": true,
+        "detail": "caught=True"
+      },
+      {
+        "name": "26_cli_serving_config_oom_and_warn_only",
+        "passed": true,
+        "detail": "oom=1, warn=0"
+      },
+      {
+        "name": "27_cli_scan_repo_locale_propagates_to_check",
+        "passed": true,
+        "detail": "['ACTIVE_VS_STORED_WEIGHT_GAP', 'TOKENIZER_INFLATION_WARNING']"
+      },
+      {
+        "name": "28_hardware_matrix_10_scenarios_invariant",
+        "passed": true,
+        "detail": "n=10"
+      },
+      {
+        "name": "29_lockfiles_and_minified_excluded_from_stuffing",
+        "passed": true,
+        "detail": "largest=packages/other/big.ts, excl_lk=170003"
+      },
+      {
+        "name": "30_changelog_excluded_from_largest_source",
+        "passed": true,
+        "detail": "excl_chg=40003"
+      },
+      {
+        "name": "31_monorepo_scope_and_escape_rc2",
+        "passed": true,
+        "detail": "files=1, esc_rc=2"
+      },
+      {
+        "name": "32_missing_scope_returns_rc1",
+        "passed": true,
+        "detail": "rc=1"
+      }
+    ]
+  },
+  "hardware_matrix": {
+    "note": "Offline VRAM/KV-Cache/License capacity model grounded in 2026-11/12 primary sources (Wavect 2026-12-05, BenchLM 2026-12-11, Hugging Face model cards). Local quantized throughput (tok/s) and coding task quality are UNVERIFIED.",
+    "scenarios": [
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 15.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 24.0,
+        "breakdown_gb": {
+          "weights_gb": 12.4,
+          "kv_cache_gb": 1.5,
+          "vision_overhead_gb": 0.0,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 15.4
+        },
+        "headroom_gb": 0.1,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP"
+        ],
+        "alerts": [
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 3.6B/token but stores 21.0B total weights (5.8x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "gpt-oss-20b",
+        "label": "GPT-OSS 20B (21B total / 3.6B active MoE)",
+        "license_id": "apache-2.0",
+        "scenario": "16GB_GPU_gpt_oss_20b_16k",
+        "context_tokens": 16384,
+        "concurrency": 1
+      },
+      {
+        "verdict": "NEEDS_CPU_OFFLOAD",
+        "usable_vram_gb": 23.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 48.0,
+        "breakdown_gb": {
+          "weights_gb": 14.58,
+          "kv_cache_gb": 8.0,
+          "vision_overhead_gb": 1.4,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 25.48
+        },
+        "headroom_gb": 46.02,
+        "high_alerts": 0,
+        "alert_codes": [],
+        "alerts": [],
+        "preset": "qwen3.8-27b",
+        "label": "Qwen3.8-27B (27B dense + vision)",
+        "license_id": "apache-2.0",
+        "scenario": "24GB_GPU_qwen38_27b_32k",
+        "context_tokens": 32768,
+        "concurrency": 1
+      },
+      {
+        "verdict": "CERTAIN_OOM",
+        "usable_vram_gb": 23.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 48.0,
+        "breakdown_gb": {
+          "weights_gb": 14.58,
+          "kv_cache_gb": 64.0,
+          "vision_overhead_gb": 1.4,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 81.48
+        },
+        "headroom_gb": -9.98,
+        "high_alerts": 0,
+        "alert_codes": [],
+        "alerts": [],
+        "preset": "qwen3.8-27b",
+        "label": "Qwen3.8-27B (27B dense + vision)",
+        "license_id": "apache-2.0",
+        "scenario": "24GB_GPU_qwen38_27b_262k",
+        "context_tokens": 262144,
+        "concurrency": 1
+      },
+      {
+        "verdict": "NEEDS_CPU_OFFLOAD",
+        "usable_vram_gb": 23.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 48.0,
+        "breakdown_gb": {
+          "weights_gb": 15.98,
+          "kv_cache_gb": 8.0,
+          "vision_overhead_gb": 1.5,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 26.98
+        },
+        "headroom_gb": 44.52,
+        "high_alerts": 0,
+        "alert_codes": [],
+        "alerts": [],
+        "preset": "muse-glimmer-30b",
+        "label": "Muse Glimmer-30B (29.6B dense + perception)",
+        "license_id": "apache-2.0",
+        "scenario": "24GB_GPU_muse_30b_32k",
+        "context_tokens": 32768,
+        "concurrency": 1
+      },
+      {
+        "verdict": "NEEDS_CPU_OFFLOAD",
+        "usable_vram_gb": 23.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 48.0,
+        "breakdown_gb": {
+          "weights_gb": 46.9,
+          "kv_cache_gb": 1.25,
+          "vision_overhead_gb": 1.2,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 50.85
+        },
+        "headroom_gb": 20.65,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP"
+        ],
+        "alerts": [
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 3.0B/token but stores 56.8B total weights (18.9x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "qwen4-35b-a3b",
+        "label": "Qwen4-35B-A3B (56.8B stored / 3B active MoE+PLE+MTP)",
+        "license_id": "apache-2.0",
+        "scenario": "24GB_GPU_qwen4_35b_a3b_32k",
+        "context_tokens": 32768,
+        "concurrency": 1
+      },
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 25.6,
+        "os_reserved_gb": 6.4,
+        "usable_offload_ram_gb": 0.0,
+        "breakdown_gb": {
+          "weights_gb": 14.58,
+          "kv_cache_gb": 8.0,
+          "vision_overhead_gb": 1.4,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 25.48
+        },
+        "headroom_gb": 0.12,
+        "high_alerts": 0,
+        "alert_codes": [],
+        "alerts": [],
+        "preset": "qwen3.8-27b",
+        "label": "Qwen3.8-27B (27B dense + vision)",
+        "license_id": "apache-2.0",
+        "scenario": "32GB_Unified_qwen38_27b_32k",
+        "context_tokens": 32768,
+        "concurrency": 1
+      },
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 56.0,
+        "os_reserved_gb": 8.0,
+        "usable_offload_ram_gb": 0.0,
+        "breakdown_gb": {
+          "weights_gb": 46.9,
+          "kv_cache_gb": 2.5,
+          "vision_overhead_gb": 1.2,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 52.1
+        },
+        "headroom_gb": 3.9,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP"
+        ],
+        "alerts": [
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 3.0B/token but stores 56.8B total weights (18.9x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "qwen4-35b-a3b",
+        "label": "Qwen4-35B-A3B (56.8B stored / 3B active MoE+PLE+MTP)",
+        "license_id": "apache-2.0",
+        "scenario": "64GB_Unified_qwen4_35b_a3b_64k",
+        "context_tokens": 65536,
+        "concurrency": 1
+      },
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 79.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 96.0,
+        "breakdown_gb": {
+          "weights_gb": 46.9,
+          "kv_cache_gb": 10.0,
+          "vision_overhead_gb": 1.2,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 59.6
+        },
+        "headroom_gb": 19.9,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP"
+        ],
+        "alerts": [
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 3.0B/token but stores 56.8B total weights (18.9x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "qwen4-35b-a3b",
+        "label": "Qwen4-35B-A3B (56.8B stored / 3B active MoE+PLE+MTP)",
+        "license_id": "apache-2.0",
+        "scenario": "80GB_GPU_qwen4_35b_a3b_262k",
+        "context_tokens": 262144,
+        "concurrency": 1
+      },
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 639.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 384.0,
+        "breakdown_gb": {
+          "weights_gb": 406.62,
+          "kv_cache_gb": 184.0,
+          "vision_overhead_gb": 0.0,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 592.12
+        },
+        "headroom_gb": 47.38,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP",
+          "LICENSE_CUSTOM_REVIEW_REQUIRED"
+        ],
+        "alerts": [
+          {
+            "code": "LICENSE_CUSTOM_REVIEW_REQUIRED",
+            "severity": "MEDIUM",
+            "message": "Checkpoint uses custom license 'glm-5.3-license' (not MIT/Apache 2.0); verify MaaS/large-product clauses before external deployment."
+          },
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 40.0B/token but stores 753.0B total weights (18.8x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "glm-5.3",
+        "label": "GLM-5.3 (753B cluster checkpoint)",
+        "license_id": "glm-5.3-license",
+        "scenario": "8x80GB_Cluster_glm53_128k_c4",
+        "context_tokens": 131072,
+        "concurrency": 4
+      },
+      {
+        "verdict": "FIT_FULL_GPU",
+        "usable_vram_gb": 639.5,
+        "os_reserved_gb": 0.5,
+        "usable_offload_ram_gb": 384.0,
+        "breakdown_gb": {
+          "weights_gb": 415.8,
+          "kv_cache_gb": 160.0,
+          "vision_overhead_gb": 1.5,
+          "runtime_buffer_gb": 1.5,
+          "total_required_gb": 578.8
+        },
+        "headroom_gb": 60.7,
+        "high_alerts": 0,
+        "alert_codes": [
+          "ACTIVE_VS_STORED_WEIGHT_GAP"
+        ],
+        "alerts": [
+          {
+            "code": "ACTIVE_VS_STORED_WEIGHT_GAP",
+            "severity": "MEDIUM",
+            "message": "Model activates 49.0B/token but stores 770.0B total weights (15.7x gap); size memory for ALL stored weights, not active params."
+          }
+        ],
+        "preset": "hy4-final",
+        "label": "Tencent Hy4 Final (770B total / 49B active)",
+        "license_id": "tencent-hy-1.0",
+        "scenario": "8x80GB_Cluster_hy4_128k_c4",
+        "context_tokens": 131072,
+        "concurrency": 4
+      }
+    ],
+    "tokenizer_benchmark_wavect_2026_12_05": {
+      "max_german_inflation_pct_kimi_vs_muse": 43.29,
+      "rows": [
+        {
+          "model": "Muse Glimmer-30B",
+          "vocab": 202048,
+          "en": 132,
+          "de": 164,
+          "es": 162,
+          "zh": 130,
+          "python": 94,
+          "json": 52
+        },
+        {
+          "model": "Qwen3.8-27B / Qwen4-35B-A3B",
+          "vocab": 248077,
+          "en": 132,
+          "de": 171,
+          "es": 168,
+          "zh": 125,
+          "python": 99,
+          "json": 60
+        },
+        {
+          "model": "GLM-5.3",
+          "vocab": 154856,
+          "en": 132,
+          "de": 191,
+          "es": 191,
+          "zh": 128,
+          "python": 93,
+          "json": 53
+        },
+        {
+          "model": "Hy4",
+          "vocab": 120832,
+          "en": 132,
+          "de": 207,
+          "es": 203,
+          "zh": 124,
+          "python": 95,
+          "json": 53
+        },
+        {
+          "model": "DeepSeek V4.1 Flash-1017",
+          "vocab": 129280,
+          "en": 132,
+          "de": 209,
+          "es": 197,
+          "zh": 126,
+          "python": 96,
+          "json": 55
+        },
+        {
+          "model": "Kimi K3.1 Pro",
+          "vocab": 163584,
+          "en": 132,
+          "de": 235,
+          "es": 229,
+          "zh": 124,
+          "python": 94,
+          "json": 52
+        }
+      ]
+    }
+  }
+}

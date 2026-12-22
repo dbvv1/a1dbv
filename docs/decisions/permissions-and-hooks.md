@@ -40,7 +40,10 @@ network_access = false
 
 **想减少越界审批，先看当前审核者与 Auto-review 是否适用。** `approvals_reviewer = "auto_review"` 把适用的请求交给独立审核者，仍保留沙箱边界；它要求 `on-request` 或会产生相应请求的 granular 审批策略。`approval_policy = "never"` 没有请求可审，超出边界的动作可能失败。托管要求优先于本地设置；日常开发不用 Full Access 来修复反复询问。
 
-**依据**： [Codex 审批与安全](https://learn.chatgpt.com/docs/agent-approvals-security)（原核实 2026-10-26）、[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)（核实 2026-10-28）； 2026-10-26 用 Codex CLI 0.163.0 的 `--help` 核对上述启动参数（2026-11-03 补核 profiles 托管例外与网络前提）。
+**离线配置校验与 Windows 信任路径**：改完 `config.toml` 后跑 `codex --strict-config app-server --print-startup-config`（或 `app-server` `config/read`）校验顶层与 `[mcp_servers]` 未知键；该命令不拦未展开 `${VAR}` 且启动期不解析 `.codex/agents/*.toml`，角色必填键与凭据须配合 `config/read` 或 [18 · 团队门禁](../18-team-adoption.md) 检查（见[项目 MCP 实测](../research/2026-12-17-codex-project-mcp-and-toml-governance-parity-trial.md)、[子 Agent 角色实测](../research/2026-12-17-cross-host-subagent-role-schema-and-smuggling-parity-trial.md)）。
+原生 Windows 的 `[projects."..."]` 信任键须用双反斜线（如 `D:\\work\\repo`，正斜线静默失配）；`codex exec --trust` 即使加 `--ephemeral` 也会写回全局 `$CODEX_HOME/config.toml` 且不覆盖 `untrusted` 目录，一次性 CI 检查应指定独立临时 `CODEX_HOME`（见[`--trust` 边界实测](../research/2026-12-13-codex-trust-ephemeral-persistence-oss-trial.md)）。
+
+**依据**： [Codex 审批与安全](https://learn.chatgpt.com/docs/agent-approvals-security)（原核实 2026-10-26）、[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)（核实 2026-10-28）； 2026-10-26 用 Codex CLI 0.163.0 的 `--help` 核对上述启动参数（2026-11-03 补核 profiles 托管例外与网络前提）；2026-12-13 在原生 Windows `codex-cli 0.172.0` 隔离 `CODEX_HOME` 实测上述 TOML 片段与 `--strict-config`／信任路径边界，见[运行时实测记录](../research/2026-12-13-codex-templates-and-decisions-runtime-trial.md)。
 
 ## Claude Code：编辑自动通过，命令留在沙箱
 
@@ -86,14 +89,14 @@ network_access = false
 
 | 卡在哪里 | 下一步与成功判据 |
 |---|---|
-| 配置写进去了，却似乎被忽略 | 读 `doctor` 的 `Invalid settings` 等正文，按原意修正键名、枚举或类型；原意不明先确认，不为过诊断换成更宽的模式或 allow 规则。**退出 0 和 stderr 为空不是配置验收**。本次 2.1.321 中，`permissions.defaultMode` 的值写成 `defualt` 或数字时，诊断均退出 0，但同文件合法的 `autoMode` 标记也未进入有效结果 |
-| 没有设置诊断，规则仍没出现 | 核官方键名与允许的设置层。2.1.321 对 `defaultMod`、`hard_denyy` 这两种拼写没有设置诊断；编辑器 JSON Schema 可补查，但它可能滞后，不能单独裁决新键是否受支持 |
-| 想确认 classifier 到底读到了什么 | 运行 `claude auto-mode config`，对照输出的 `environment`、`allow`、`soft_deny`、`hard_deny`。它只显示 auto 分类器规则，不是全部 `permissions` 或沙箱的有效值；项目 `.claude/settings.json` 与 `.claude/settings.local.json` 中的 `autoMode` 不参与此配置，支持的是用户、managed 和 `--settings` 层。先确定所需作用范围，不把仓库规则直接搬成全局规则 |
+| 配置写进去了，却似乎被忽略 | 读 `doctor` 的 `Invalid settings` 等正文，按原意修正键名、枚举或类型；原意不明先确认，不为过诊断换成更宽的模式或 allow 规则。**退出 0 和 stderr 为空不是配置验收**。2.1.321（Linux）与 2.1.281（Windows）实测均复现：`permissions.defaultMode` 写成 `defualt` 或数字时 `doctor` 退出 0，但同文件合法的 `autoMode` 标记也被静默丢弃；JSON 尾逗号等语法错同样退出 0，仅在 `Invalid settings` 下报 `Expected object, but received undefined`（UTF-8 BOM 在 2.1.281 中容忍） |
+| 没有设置诊断，规则仍没出现 | 核官方键名与允许的设置层。2.1.321 与 2.1.281 对 `defaultMod`、`hard_denyy` 这两种拼写均无设置诊断；编辑器 JSON Schema 可补查，但它可能滞后，不能单独裁决新键是否受支持 |
+| 想确认或自定义 classifier 规则 | 运行 `claude auto-mode config`，对照输出的 `environment`、`allow`、`soft_deny`、`hard_deny`。它只显示 auto 分类器规则，不是全部 `permissions` 或沙箱的有效值；项目 `.claude/settings.json` 与 `.claude/settings.local.json` 中的 `autoMode` 不参与此配置，支持的是用户、managed 和 `--settings` 层。**重要：`autoMode` 下的 `allow`、`soft_deny`、`environment` 属于按段替换而非追加**——2.1.281 实测只写 1 条自定义 `soft_deny` 会直接把内置 70 条默认拦截规则清空为 1 条（`environment` 21→1、`allow` 17→1）；自定义前先用 `claude auto-mode defaults` 导出完整基线再追加合并（用户层与 `--settings` 并存时会合并两份自定义数组，但仍覆盖内置默认）。回退默认用 `claude auto-mode reset`（非交互终端／脚本须加 `--yes`，否则退出 1 `Aborted.`），它只移除 `autoMode` 段落并保留同文件 `permissions` 等兄弟键 |
 | 诊断通过，实际操作仍不符合预期 | 回到发生问题的客户端与会话：用 `/status` 核加载源、原生权限界面核规则，再核原动作的批准／拒绝和产物。CLI 读取成功不能替桌面会话验收，分类器配置 JSON 也不证明审查服务可用；auto 通路故障按 [06](../06-hooks-and-guardrails.md#auto-review-unavailable)处理 |
 
 诊断可能初始化本地配置状态与备份；本次没有改动输入 settings 文件，但不应把它描述成绝不写盘。
 
-**依据**： [设置加载与错误处理](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器配置来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)； [固定 SchemaStore 配置 schema](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)； [schema 滞后与静默忽略 #94232](https://github.com/anthropics/claude-code/issues/94232)、[同配置 CLI／桌面行为不同的作者报告 #102422](https://github.com/anthropics/claude-code/issues/102422)； 官方 Linux x64 2.1.321、隔离的合成用户／项目配置，核实 2026-11-11。
+**依据**：[设置加载](https://code.claude.com/docs/en/settings#confirm-what-loaded)、[分类器来源](https://code.claude.com/docs/en/auto-mode-config#where-the-classifier-reads-configuration)与[输出范围](https://code.claude.com/docs/en/auto-mode-config#inspect-the-defaults-and-your-effective-config)；[SchemaStore](https://github.com/SchemaStore/schemastore/blob/bf7c6745505ccace5568dc0d7f4ae29647e9b41a/src/schemas/json/claude-code-settings.json)；[#94232](https://github.com/anthropics/claude-code/issues/94232)、[#102422](https://github.com/anthropics/claude-code/issues/102422)；Linux `2.1.321`（2026-11-11）与 Windows `2.1.281` 实测（2026-12-13，见[记录](../research/2026-12-13-claude-automode-and-doctor-runtime-trial.md)）。
 
 ## Copilot CLI：共享配置不能代替成员的批准
 
@@ -110,13 +113,14 @@ network_access = false
 | 你要解决的问题 | 选择与直接入口 |
 |---|---|
 | 编辑后立即获得格式化／lint 反馈 | `PostToolUse` 调用项目已有入口；先试一项，观察是否减少返工 |
-| 经常误改生成文件 | 参考本仓 [Claude 配置](../../templates/generic/.claude/settings.json)与[路径 Hook](../../templates/generic/.claude/hooks/protect-paths.sh)，只复制需要的部分；它覆盖编辑工具，不覆盖 Bash 写入或符号链接 |
+| 经常误改生成文件 | 参考本仓 [Claude 配置](../../templates/generic/.claude/settings.json)、[规则清单](../../templates/generic/.claude/protected-paths.txt)与[路径 Hook](../../templates/generic/.claude/hooks/protect-paths.sh)，只复制需要的部分；规则已覆盖 monorepo（`*/dist/*`、`*/node_modules/*`、`*/.env*`、`*pnpm-lock.yaml`）、Python（`.venv/*`、`*/.venv/*`、`__pycache__/*`、`*/__pycache__/*`）及子模块 `*/.git`；Windows NTFS 下脚本已启用 `nocasematch` 并剥离 `\\?\C:\...` 与 `\\.\C:\...` 扩展长路径前缀防静默绕过；它仍只覆盖编辑工具，不覆盖 Bash 写入或符号链接 |
 | 执行前必须阻止某一动作 | 优先原生权限；必要的同步 `PreToolUse` Hook 分别验正常输入、拒绝、缺脚本与超时；Claude 需故障阻止时核 `onFailure: "block"` 的版本要求 |
 | 完成前总忘记测试 | 先把真实验证入口写进项目约定；确有漏检再试 `Stop`，不要每轮重跑整套检查 |
 
 **Claude Code：只拒绝当前工具调用，用 `PreToolUse` 的 `hookSpecificOutput.permissionDecision: "deny"`，并将同一对象内的 `hookEventName` 设为 `PreToolUse`；顶层 `continue: false` 会停止本轮处理。** 本仓路径 Hook 已采用前者。自定义 Hook 拦下一次编辑后整轮停住时，先核这两个字段；接收时既看目标调用被拒，也看独立的后续任务能否继续。
 
-**Codex 当前 `PreToolUse` 不支持 `continue: false` 或 `permissionDecision: "ask"`：返回它们会报告 Hook 失败，然后继续工具调用，不能用作拒绝或强制审批。** 对支持拦截的工具，使用上述带 `hookEventName` 的 `deny` 形状；需要审批仍走原生权限入口。两种客户端的 `PostToolUse` 都用于执行后的反馈，阻止写入应放在执行前。
+**Codex 当前 `PreToolUse` 不支持 `continue: false` 或 `permissionDecision: "ask"`（返回它们仅报 Hook 失败并继续执行）：拦截统一用带 `hookEventName: "PreToolUse"` 的 `deny` 形状，强制审批走原生权限，`PostToolUse` 仅作事后反馈。**
+`codex-cli 0.178.0` 的 `.codex/hooks.json` 另有三道门槛：① 禁带 UTF-8 BOM 或 Claude `"type": "http"`（否则解析为空 `hooks: []` 且 `--strict-config` 不报错），不支持 `${CLAUDE_PROJECT_DIR}`、`"if"` 与 `"onFailure"`；② `--trust` 仅解锁发现，须在 `/hooks` 审批 `trusted_hash` 才会执行（全新无头 CI 不自动跑）；③ `git worktree add` 关联工作树会回退读主检出 `.codex/hooks.json`（[#27133](https://github.com/openai/codex/issues/27133)，见[双仓实测](../research/2026-12-17-codex-hooks-trust-worktree-and-control-plane-parity-trial.md)）。
 
 **依据**：[Claude 输出契约](https://code.claude.com/docs/en/hooks#json-output)、[Claude PreToolUse 决策](https://code.claude.com/docs/en/hooks#pretooluse-decision-control)、[Codex PreToolUse 契约](https://learn.chatgpt.com/docs/hooks#pretooluse)（核实 2026-10-28）；[真实撤换 agent-flow #10](https://github.com/josix/agent-flow/pull/10)与[固定修改](https://github.com/josix/agent-flow/commit/7f8b23ee0a1b2c248a4ab91ae1fd5dc27d9715c6)（原核实 2026-10-27）。维护者因整轮停顿改成单次拒绝，并移除执行后的重复路径拦截；未复跑客户端。
 
@@ -148,7 +152,7 @@ network_access = false
 
 **依据**： PostHog 固定 [AGENTS 优先次序 L282–293](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/AGENTS.md#L282-L293)、[SessionStart 配置 L3–21](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/settings.json#L3-L21)、[环境脚本 L1–16、L51–66](https://github.com/PostHog/posthog/blob/d141be2ccf9b2c49251570db47022e0230204064/.claude/hooks/setup-flox.sh#L1-L66)（2026-10-27 核）。
 
-本仓路径 Hook 已有[合成输入回归](../19-experiments.md#10-e6路径-hook-的确定性回归)（原核实 2026-10-11，非真实客户端验收）；覆盖、失败语义与 Claude → Codex 迁移差异见 [06](../06-hooks-and-guardrails.md)，不能只改目录便搬到 Codex。官方 [`onFailure: "block"`](https://code.claude.com/docs/en/hooks) 需 v2.1.295+，不适用于 Stop 或后台 Hook，核实 2026-10-26。
+本仓路径 Hook 已有[合成输入回归](../19-experiments.md#10-e6路径-hook-的确定性回归)（原核实 2026-10-11，非真实客户端验收）、[跨模块模板接入实测](../research/2026-12-12-hooks-template-cross-module-trial.md)、[Monorepo 与 Windows NTFS 大小写两仓实测](../research/2026-12-13-hooks-monorepo-and-ntfs-case-oss-trial.md)与[Windows `\\?\` 扩展路径前缀三仓实测](../research/2026-12-13-hooks-windows-verbatim-and-python-oss-trial.md)；覆盖、失败语义与 Claude → Codex 迁移差异见 [06](../06-hooks-and-guardrails.md)，不能只改目录便搬到 Codex。官方 [`onFailure: "block"`](https://code.claude.com/docs/en/hooks) 需 v2.1.295+，不适用于 Stop 或后台 Hook，核实 2026-10-26。
 
 ## 何时换一种做法
 

@@ -1,0 +1,32 @@
+# Monorepo 嵌套控制面治理、子包 Stop 收据缓存、交接写域交集、评审分流与任务验收五仓实测（2026-12-18）
+
+- **这页回答什么**：当读者在 Monorepo 子包（如 `packages/svelte`、`packages/system`、`packages/core`、`skills/oil-motion-effect`）或 Python 仓库（`bottle`）按指南原样运行 `docs/03`、`docs/17`、`docs/18`、`docs/06`、`docs/decisions/long-tasks.md`、`docs/09` 与 `scripts/validate_task.py` 时，嵌套控制面配置、子包测试命令、交接基线／写域契约、评审分流与祖先 NTFS Junction 是否会出现静默漏检或误拒。
+- **核心结论**：改前原样指南在 32 项跨模块实测（24 项主测 + 8 项第二独立仓复用）上为 **`0/32`**（耗时 `156.577s`），暴露 5 类跨模块断链；在正确抽象层统一修复后提升至 **`32/32`**（主测 `24/24`、第二独立仓复用 `8/8`），既有 10 套仓库单测与 3 项离线门禁全绿。
+- **证据等级与边界**：包含**本仓样板自测**（10 套 `unittest` + 7 份内联 Python 脚本 `-B` / `-B -O` 自检）与**他仓做过（离线跨模块重放）**（`sveltejs/svelte@10fdca7`、`xyflow/xyflow@a50bf03`、`floating-ui/floating-ui@c3042f1`、`bottlepy/bottle@4bf4816`、`oil-oil/oil-ui@6abfc51` 隔离 detached worktree 实跑）；**他仓采用 = `0`**，独立盲评因 `agy` / `codex` 配额冷却标**「未评」**，多模型线上采纳净收益与真实浏览器 GPU 帧缓冲标**「未验证」**。
+
+## 1. 复现环境与参与模块
+
+1. **外部开源仓基线（隔离 `git worktree --detach`）**：
+   - 主测仓：`sveltejs/svelte@10fdca7`（含 `packages/svelte` 真实 Vitest `src/utils.test.ts` 5 项测试）、`xyflow/xyflow@a50bf03`（`packages/system`、`packages/react`）、`bottlepy/bottle@4bf4816`（真实 `python -m unittest test.test_environ` 75 项测试，`0` skip）。
+   - 第二独立复用仓：`floating-ui/floating-ui@c3042f1`（`packages/core`、`packages/dom`）、`oil-oil/oil-ui@6abfc51`（`skills/oil-motion-effect`）。
+2. **跨模块链路（14 个读者入口／验收脚本）**：
+   - 修改模块（均在既有待审阅改动集内收敛，不新增实验检查器目录）：`docs/03-context-engineering.md`（`measure_context_footprint`）、`docs/17-troubleshooting.md`（`diagnose`）、`docs/18-team-adoption.md`（`run_governance`）、`docs/06-hooks-and-guardrails.md`（`stop_verify.py`）、`docs/decisions/long-tasks.md`（`verify_handover_receipt`）、`docs/09-review-and-quality.md`（`triage_diff.py`）、`scripts/validate_task.py`。
+   - 未修改上下游连测入口：`docs/06`（`guard_paths.py`）、`docs/07-workflows.md`（`run_isolated_slice.sh`）、`docs/08-multi-agent.md`（`verify_dispatch_plan.py`）、`docs/21-agent-patterns.md`（`precheck_sliding_replay.py` + `verify_receipt.py`）、`scripts/validate_relay.py`、`scripts/check_execution_snapshot.py`、`scripts/prepare_git_delivery.py`。
+
+## 2. 改前失败基线与根层修复对照（`0/32 -> 32/32`）
+
+| 缺陷簇 | 用例编号与目标仓 | 原样指南失败表现（Before `0/32`） | 根因与根层修复（After `32/32`） |
+|---|---|---|---|
+| **C1 · Monorepo 嵌套子包控制面盲区** | `P01`–`P06`（`xyflow`、`svelte`）；第二仓复用 `R01`（`floating-ui`）、`R05`（`oil-ui`） | `_resolve_workspace_root` 上溯到 Monorepo 根后，只查 `root/.claude`、`root/.codex`、`root/.agents`、`root/.vscode/mcp.json`、`root/.mcp.json` 等顶层路径；子包 `packages/*/.claude/settings.json`（`Bash(*)` + 悬空 Hook）、`.vscode/mcp.json` JSONC（`trust: true` + URL 查询串明文令牌）、`.codex/config.toml`（`danger-full-access` + `[mcpServers]`）、`.agents/skills/*/SKILL.md`（手动 Skill 漏挂 `openai.yaml`）、`.gemini/settings.json`、`.kiro/hooks/*.kiro.hook` 及子包 `.claude` NTFS Junction 全部漏检（`18_rc=0, 17_rc=0, 03_mcp=0`） | 在 `docs/03`、`docs/17`、`docs/18` 统一引入剪枝式控制面作用域发现（跳过 `.git`/`node_modules`/构建缓存与 `--exclude` 前缀），同时扫描仓根与全部嵌套子包控制面目录及 `.mcp.json`，将 `check_claude_settings`／`check_gemini_settings`／`check_kiro_dir` 的相对 Hook 脚本先按所属 `base_dir` 再回退 `root` 核验，并阻断嵌套软链／NTFS Junction |
+| **C2 · 子包 `Stop Hook` 工作目录错位与同树异参脏缓存** | `P07`–`P10`（`svelte`、`bottle`、`xyflow`）；第二仓复用 `R02`（`floating-ui`）、`R06`（`oil-ui`） | ① 从 `packages/svelte` 运行自定义 `STOP_VERIFY_CMD="npx vitest run src/utils.test.ts"` 时，`stop_verify.py` 强制 `cwd=repo_root`，找不到子包相对测试路径（`stop=2`）；② 同一 `tree_sha` 先以 `STOP_ALLOW_SKIPPED=1` 缓存含跳测收据后，切回默认严格模式（禁跳测）仍直接命中旧缓存返回 `rc=0` 假绿；③ `STOP_ENV_FP` 变更后缓存未失效，导致下游 `docs/21 verify_receipt --env-fp` 报 `rc=1` | `docs/06` `stop_verify.py` 对自定义 `STOP_VERIFY_CMD` 保持已校验的 `cwd`（子包目录）执行，并向上串联 `cwd -> repo_root` 各级 `node_modules/.bin`（整仓 `tree_sha` 与默认回退 `scripts/check_repo.py` 仍锚定 `repo_root`）；收据缓存命中新增 `env_fingerprint == env_fp` 且 `(allow_skipped or tests_skipped == 0)` 硬校验 |
+| **C3 · 长任务交接符号 `base_tree` 绕过、`--plan` 只读并集越权、跨任务收据冒用与子包产物误拒** | `P11`–`P16`、`P24`（`bottle`、`xyflow`、`svelte`）；第二仓复用 `R03`（`floating-ui`）、`R07`（`oil-ui`） | ① `base_tree: "HEAD"` 配 `--allow-committed` 时 `git rev-parse --verify HEAD^{tree}` 恒等于最新提交树，已提交的越界文件 `sneaky_out_of_scope.py` 被静默吞掉（返回 `rc=0, accepted=true`）；② `verify_handover_receipt` 把 `--plan` 的 `write_paths` 与 CLI `--write-scope` 做列表拼接并集（`+`），导致 `docs/08` 中 `write_paths: []` 的只读任务被 `--write-scope` 直接洗白放行（`handover_rc=0`）；③ `_verify_linked_tree_receipt` 未核 `trec["task_id"] == eff_tid`，跨任务收据冒用放行（`rc=0`）；④ `--repo <子包>` 下子包相对 `deliverables` 报 `rc=2` 缺失 | `docs/decisions/long-tasks.md` 强制 `base_tree` 必须为 40 位小写十六进制哈希（拒绝 `HEAD`/`HEAD~0` 等符号引用，`rc=1`）；同时传入 `--plan` 与 `--write-scope` 时取路径前缀**交集**（只读 `[]` 或不相交写域一律 `rc=5` 拒绝）；强制核对 `--tree-receipt` 的 `task_id`（不匹配退 `rc=4`）；`--repo <子包>` 自动按 `sub_prefix` 归一化子包相对 `deliverables`／`removed_paths`／`--write-scope` 同时保留整仓越界扫描 |
+| **C4 · `docs/09` 子包评审分流路径双重拼接与未跟踪文件跳过** | `P17`–`P21`（`xyflow`、`svelte`）；第二仓复用 `R04`（`floating-ui`）、`R07`（`oil-ui`） | `--repo packages/system` 时 `git -C packages/system diff -- packages/system/src` 产生双重前缀返回空集（已跟踪 `@ts-ignore` 误判为 `STANDARD_RECEIPT_REVIEW`），传子包相对 `--scope src` 直接报 `rc=2`；且 `git ls-files` 返回仓根相对路径 `packages/svelte/src/...`，旧代码用 `repo_dir / rel_path` 拼接后 `is_file()` 为假，导致 `--worktree` 下未跟踪代码文件里的 `eslint-disable`、`@ts-nocheck`、`it.skip`、裸 `except: pass` 全部被静默跳过 | `docs/09` `triage_diff.py` 统一通过 `git rev-parse --show-toplevel` 将全部 `git status`／`git diff`／`git ls-files` 与文件读取锚定到 `root_dir`，同时通过 `sub_prefix` 兼容仓根相对与子包相对 `--scope`／`--queue`，未指定 `--scope` 时仍覆盖整仓兄弟包与 `.github/workflows` 越界改动 |
+| **C5 · `scripts/validate_task.py` 祖先 NTFS Junction 穿透** | `P22`、`P23`；第二仓复用 `R08`（`oil-ui`） | Windows NTFS 目录联接点（Junction）在 Python `Path.is_symlink()` 下返回 `False`；当 `--verify-evidence`、`spec.json` 或 `report.json` 经由祖先 NTFS Junction 目录传入时，`validate_task.py` 未阻断并返回 `rc=0` | 在 `scripts/validate_task.py` 引入跨平台 `has_link_ancestor()`（兼容 `os.path.isjunction` 与 POSIX 系统顶层软链豁免），在 `read_json()`、`validate(verify_evidence=...)` 与 `git_worktree_head_and_tree()` 入口统一闭锁拒绝（`rc=2`），并新增 `tests/test_validate_task.py` 正常／缺失／祖先软链或 Junction 回归单测 |
+
+## 3. 仓库回归测试与适用边界
+
+- **本仓样板自测**：`tests/test_validate_task.py` 等 10 套核心单测套件通过；本轮涉及的 7 份文档内联 Python 脚本在 `python -B` 与 `python -B -O` 下 `0` AST `assert` 且 `--selftest` / `--help` 全部通过；`python scripts/check_repo.py`、`python scripts/check_public.py`、`git diff --check` 全部 `0` 错误。
+- **未运行／未评／未验证项**：
+  - **未运行**：本机 Git Bash 未预装 `jq`（仅实测无 `jq` Python 回退分支，`jq` 二进制分支未运行）；`tests/test_absorption_batch.py` 依赖历史 commit `ca1557c`（当前浅克隆 `depth=1` 不含该对象，按既有环境限制保留未运行）。
+  - **未评**：本机独立评审后端 `agy` 与 `codex` 处于 429 配额冷却窗口，未刷重试、未编造分数，完整待评材料包已落盘留存待冷却结束后补评。
+  - **未验证**：多模型在线会话自动采纳净收益、云端托管沙箱远端策略下发与真实浏览器 GPU 帧缓冲渲染不在本轮纯 CPU 离线实测覆盖范围内。

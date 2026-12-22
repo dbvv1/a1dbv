@@ -44,6 +44,6 @@ make test
 
 补丁 SHA-256：`36bf4afb8a9ba427e87267b9c13a4cf426442f09db8af6c0a86c4f170527bf09`。
 
-非作者独立核对补丁，并在另一份隔离副本重现原失败、修后 CLI 和配置边界。选型页全文已披露 #739 作者示例，因此本次支持该例的独立实做和检查补齐，不算另一道未知任务的盲读验收。没有比较模型或客户端、验证 Windows／macOS、运行用户项目或向上游投稿；选型页与地图保持 🟡。
+非作者独立核对补丁，并在另一份隔离副本重现原失败、修后 CLI 和配置边界。选型页全文已披露 #739 作者示例，因此本次支持该例的独立实做和检查补齐，不算另一道未知任务的盲读验收。**原生 Windows 复跑（2026-12-12，PowerShell 5.1 清洁环境，`Git 2.56.0.windows.1` / `Python 3.13.5`，总耗时 `38.75s`）**：在隔离仓库加入无值 `[filter "lfs"] required`，未打补丁直跑 `python git-filter-repo --force --path keep/` 退出 `1`（`0.54s`）并复现 `ValueError: dictionary update sequence element #8 has length 1; 2 is required`；以 `--unidiff-zero` 应用本补丁（`git write-tree` `dbad01e37d27c5c1391a0a55b6bb5844f83bd6fe`，`git diff --check` 与 `py_compile` 均退出 `0`）后，同一 CLI 退出 `0`（`2.06s`，仅留 `keep/file.txt`），直调 `GitUtils.get_config_settings` 核对无值/空值/空格/重复键/缺失键全部吻合，非仓库（退出 `1`）、缺 `--path`（退出 `2`）及损坏 `.git/config`（退出 `1`，报 `Error: need git >= 2.22.0`）失败路径均保住；但原生 Windows 默认 `core.symlinks=false` 会把 `git_filter_repo.py` 检出为纯文本符号链接存根 `git-filter-repo`，导致 Git Bash 运行 `t9391-filter-repo-lib-usage.sh -v` 或直接 `import git_filter_repo` 报 `NameError: name 'git' is not defined`（退出 `1`，`27.83s`），需启用符号链接或复制主脚本后才可作为库导入。没有比较模型或客户端、验证 Windows `make test`／macOS、运行用户项目或向上游投稿；选型页与地图保持 🟡。
 
 输入页面为 a1dbv `bcba32c2` 的完整 01 页，SHA-256 `65572ce6cbc9d78424a4a241455a7bc827fed6a3b210d4b0454246058719a4b4`。依据为上游 issue、固定源码、贡献与测试入口，以及本轮实际命令结果；未更换客户端、模型或 harness，未推断未知的后端配置。

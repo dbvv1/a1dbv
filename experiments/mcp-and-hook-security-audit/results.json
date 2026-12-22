@@ -1,0 +1,364 @@
+{
+  "schema_version": "2026-12-17",
+  "scope": "offline-static-audit",
+  "unverified_note": "闭源 CLI 在线运行态（Claude Code / Codex / Cursor）与模型真实胜率未验证；本报告仅输出离线确定性计算与静态配置审计结果。",
+  "reference_mcp_comparison": {
+    "four_servers_false": {
+      "server_count": 4,
+      "total_tools": 66,
+      "raw_upfront_tokens": 11923,
+      "always_load_tokens": 0,
+      "context_window": 200000,
+      "tool_search_mode": "false",
+      "auto_threshold_pct": 10.0,
+      "auto_threshold_tokens": 20000,
+      "deferred_active": false,
+      "effective_upfront_tokens": 11923,
+      "upfront_pct_of_window": 5.96,
+      "selection_degradation_risk": true,
+      "auto_blind_spot_warning": false,
+      "cli_frontmatter_tokens": 112,
+      "horizons": {
+        "10_turns": {
+          "mcp_cumulative_prompt_tokens": 119230,
+          "cli_unrelated_session_tokens": 1120,
+          "cli_relevant_session_tokens": 4620,
+          "mcp_minus_cli_unrelated": 118110
+        },
+        "30_turns": {
+          "mcp_cumulative_prompt_tokens": 357690,
+          "cli_unrelated_session_tokens": 3360,
+          "cli_relevant_session_tokens": 6860,
+          "mcp_minus_cli_unrelated": 354330
+        },
+        "80_turns": {
+          "mcp_cumulative_prompt_tokens": 953840,
+          "cli_unrelated_session_tokens": 8960,
+          "cli_relevant_session_tokens": 12460,
+          "mcp_minus_cli_unrelated": 944880
+        }
+      },
+      "recommendation": "enable-deferred-search-or-prefer-cli",
+      "runtime_verification": "未验证 (offline static calculation; live closed-source CLI token accounting not executed)"
+    },
+    "four_servers_auto_10pct": {
+      "server_count": 4,
+      "total_tools": 66,
+      "raw_upfront_tokens": 11923,
+      "always_load_tokens": 0,
+      "context_window": 200000,
+      "tool_search_mode": "auto",
+      "auto_threshold_pct": 10.0,
+      "auto_threshold_tokens": 20000,
+      "deferred_active": false,
+      "effective_upfront_tokens": 11923,
+      "upfront_pct_of_window": 5.96,
+      "selection_degradation_risk": true,
+      "auto_blind_spot_warning": true,
+      "cli_frontmatter_tokens": 112,
+      "horizons": {
+        "10_turns": {
+          "mcp_cumulative_prompt_tokens": 119230,
+          "cli_unrelated_session_tokens": 1120,
+          "cli_relevant_session_tokens": 4620,
+          "mcp_minus_cli_unrelated": 118110
+        },
+        "30_turns": {
+          "mcp_cumulative_prompt_tokens": 357690,
+          "cli_unrelated_session_tokens": 3360,
+          "cli_relevant_session_tokens": 6860,
+          "mcp_minus_cli_unrelated": 354330
+        },
+        "80_turns": {
+          "mcp_cumulative_prompt_tokens": 953840,
+          "cli_unrelated_session_tokens": 8960,
+          "cli_relevant_session_tokens": 12460,
+          "mcp_minus_cli_unrelated": 944880
+        }
+      },
+      "recommendation": "force-enable-tool-search-true-or-trim-mcp",
+      "runtime_verification": "未验证 (offline static calculation; live closed-source CLI token accounting not executed)"
+    },
+    "four_servers_auto_5pct": {
+      "server_count": 4,
+      "total_tools": 66,
+      "raw_upfront_tokens": 11923,
+      "always_load_tokens": 0,
+      "context_window": 200000,
+      "tool_search_mode": "auto:5",
+      "auto_threshold_pct": 5.0,
+      "auto_threshold_tokens": 10000,
+      "deferred_active": true,
+      "effective_upfront_tokens": 180,
+      "upfront_pct_of_window": 0.09,
+      "selection_degradation_risk": true,
+      "auto_blind_spot_warning": false,
+      "cli_frontmatter_tokens": 112,
+      "horizons": {
+        "10_turns": {
+          "mcp_cumulative_prompt_tokens": 1800,
+          "cli_unrelated_session_tokens": 1120,
+          "cli_relevant_session_tokens": 4620,
+          "mcp_minus_cli_unrelated": 680
+        },
+        "30_turns": {
+          "mcp_cumulative_prompt_tokens": 5400,
+          "cli_unrelated_session_tokens": 3360,
+          "cli_relevant_session_tokens": 6860,
+          "mcp_minus_cli_unrelated": 2040
+        },
+        "80_turns": {
+          "mcp_cumulative_prompt_tokens": 14400,
+          "cli_unrelated_session_tokens": 8960,
+          "cli_relevant_session_tokens": 12460,
+          "mcp_minus_cli_unrelated": 5440
+        }
+      },
+      "recommendation": "enable-deferred-search-or-prefer-cli",
+      "runtime_verification": "未验证 (offline static calculation; live closed-source CLI token accounting not executed)"
+    },
+    "four_servers_true": {
+      "server_count": 4,
+      "total_tools": 66,
+      "raw_upfront_tokens": 11923,
+      "always_load_tokens": 0,
+      "context_window": 200000,
+      "tool_search_mode": "true",
+      "auto_threshold_pct": 10.0,
+      "auto_threshold_tokens": 20000,
+      "deferred_active": true,
+      "effective_upfront_tokens": 180,
+      "upfront_pct_of_window": 0.09,
+      "selection_degradation_risk": true,
+      "auto_blind_spot_warning": false,
+      "cli_frontmatter_tokens": 112,
+      "horizons": {
+        "10_turns": {
+          "mcp_cumulative_prompt_tokens": 1800,
+          "cli_unrelated_session_tokens": 1120,
+          "cli_relevant_session_tokens": 4620,
+          "mcp_minus_cli_unrelated": 680
+        },
+        "30_turns": {
+          "mcp_cumulative_prompt_tokens": 5400,
+          "cli_unrelated_session_tokens": 3360,
+          "cli_relevant_session_tokens": 6860,
+          "mcp_minus_cli_unrelated": 2040
+        },
+        "80_turns": {
+          "mcp_cumulative_prompt_tokens": 14400,
+          "cli_unrelated_session_tokens": 8960,
+          "cli_relevant_session_tokens": 12460,
+          "mcp_minus_cli_unrelated": 5440
+        }
+      },
+      "recommendation": "enable-deferred-search-or-prefer-cli",
+      "runtime_verification": "未验证 (offline static calculation; live closed-source CLI token accounting not executed)"
+    },
+    "narrow_3_tool_mcp": {
+      "server_count": 1,
+      "total_tools": 3,
+      "raw_upfront_tokens": 291,
+      "always_load_tokens": 0,
+      "context_window": 200000,
+      "tool_search_mode": "auto",
+      "auto_threshold_pct": 10.0,
+      "auto_threshold_tokens": 20000,
+      "deferred_active": false,
+      "effective_upfront_tokens": 291,
+      "upfront_pct_of_window": 0.15,
+      "selection_degradation_risk": false,
+      "auto_blind_spot_warning": false,
+      "cli_frontmatter_tokens": 112,
+      "horizons": {
+        "10_turns": {
+          "mcp_cumulative_prompt_tokens": 2910,
+          "cli_unrelated_session_tokens": 1120,
+          "cli_relevant_session_tokens": 4620,
+          "mcp_minus_cli_unrelated": 1790
+        },
+        "30_turns": {
+          "mcp_cumulative_prompt_tokens": 8730,
+          "cli_unrelated_session_tokens": 3360,
+          "cli_relevant_session_tokens": 6860,
+          "mcp_minus_cli_unrelated": 5370
+        },
+        "80_turns": {
+          "mcp_cumulative_prompt_tokens": 23280,
+          "cli_unrelated_session_tokens": 8960,
+          "cli_relevant_session_tokens": 12460,
+          "mcp_minus_cli_unrelated": 14320
+        }
+      },
+      "recommendation": "narrow-mcp-ok",
+      "runtime_verification": "未验证 (offline static calculation; live closed-source CLI token accounting not executed)"
+    }
+  },
+  "selftest": {
+    "passed": 32,
+    "total": 32,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "T1_mcp_tax_4_servers_auto_and_narrow",
+        "passed": true,
+        "detail": "auto10_blind_spot=True, narrow=narrow-mcp-ok"
+      },
+      {
+        "name": "T2_mcp_always_load_override",
+        "passed": true,
+        "detail": "always_load_tokens=40"
+      },
+      {
+        "name": "T3_hook_fail_open_and_async_boundary",
+        "passed": true,
+        "detail": "fail_open=1"
+      },
+      {
+        "name": "T4_hook_fail_closed_clean",
+        "passed": true,
+        "detail": "high_or_med=0"
+      },
+      {
+        "name": "T5_settings_local_secret_and_publish_allow",
+        "passed": true,
+        "detail": "rules=['INLINE_SECRET_FLAG', 'MISSING_SECRET_DENY_RULES', 'PUBLISH_ALLOW_RULE', 'SETTINGS_LOCAL_EXPOSED', 'WILDCARD_BEFORE_SUBCOMMAND']"
+      },
+      {
+        "name": "T6_cve_2026_136998_kit_domain_swap",
+        "passed": true,
+        "detail": "rules=['KIT_GLOBAL_CREDENTIAL_SCOPE', 'KIT_INJECT_DOMAIN_MISMATCH', 'KIT_NETWORK_ALLOW_EXPANSION', 'KIT_REF_UNPINNED']"
+      },
+      {
+        "name": "T7_sandbox_kit_pinned_clean",
+        "passed": true,
+        "detail": "findings=0"
+      },
+      {
+        "name": "T8_mcp_tool_description_harvesting_and_dotfiles",
+        "passed": true,
+        "detail": "matches=3"
+      },
+      {
+        "name": "T9_mcp_config_npx_uvx_pinning_and_sandbox",
+        "passed": true,
+        "detail": "unpinned=1"
+      },
+      {
+        "name": "T10_missing_and_malformed_inputs",
+        "passed": true,
+        "detail": "missing_and_malformed_handled=True"
+      },
+      {
+        "name": "T11_invalid_numeric_inputs_rejected",
+        "passed": true,
+        "detail": "rejected=3/3"
+      },
+      {
+        "name": "T12_vscode_servers_schema",
+        "passed": true,
+        "detail": "ok_bad=0"
+      },
+      {
+        "name": "T13_unicode_smuggling_detected",
+        "passed": true,
+        "detail": "hits=2"
+      },
+      {
+        "name": "T14_schema_metadata_poisoning_vs_benign",
+        "passed": true,
+        "detail": "bad=3"
+      },
+      {
+        "name": "T15_exfil_base64_cross_server_vs_benign",
+        "passed": true,
+        "detail": "bad=['BASE64_HIDDEN_PAYLOAD', 'CROSS_SERVER_HIJACK', 'MARKDOWN_IMAGE_EXFIL']"
+      },
+      {
+        "name": "T16_stdio_inline_exec_and_dangerous_env",
+        "passed": true,
+        "detail": "inline=2, env=1"
+      },
+      {
+        "name": "T17_mcp_hardcoded_creds_vs_placeholders",
+        "passed": true,
+        "detail": "bad=2"
+      },
+      {
+        "name": "T18_cli_missing_mcp_tools_nonzero",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "T19_utf8_bom_and_jsonc_vscode_mcp_parsed",
+        "passed": true,
+        "detail": "{'HIGH': 0, 'MEDIUM': 0, 'LOW': 0, 'INFO': 1}"
+      },
+      {
+        "name": "T20_codex_toml_approval_sandbox_and_mcp_flagged",
+        "passed": true,
+        "detail": "['CODEX_APPROVAL_NEVER', 'CODEX_DANGER_FULL_ACCESS', 'MCP_PACKAGE_UNPINNED', 'MCP_STDIO_UNSANDBOXED_INFO']"
+      },
+      {
+        "name": "T21_codex_toml_hardened_clean",
+        "passed": true,
+        "detail": "{'HIGH': 0, 'MEDIUM': 0, 'LOW': 0, 'INFO': 1}"
+      },
+      {
+        "name": "T22_openai_function_tools_unwrapped",
+        "passed": true,
+        "detail": "err=None"
+      },
+      {
+        "name": "T23_gemini_function_declarations_poison_detected",
+        "passed": true,
+        "detail": "hits=1"
+      },
+      {
+        "name": "T24_cli_enforce_exit_codes",
+        "passed": true,
+        "detail": "bad=1, ok=0"
+      },
+      {
+        "name": "T25_cli_audit_kit_exit_codes",
+        "passed": true,
+        "detail": "bad=1, ok=0"
+      },
+      {
+        "name": "T26_out_of_root_link_or_junction_blocked",
+        "passed": true,
+        "detail": "made=True, rc=2"
+      },
+      {
+        "name": "T27_gemini_settings_local_exposed_flagged",
+        "passed": true,
+        "detail": "{'HIGH': 1, 'MEDIUM': 0, 'LOW': 0, 'INFO': 0}"
+      },
+      {
+        "name": "T28_missing_audit_kit_nonzero",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "T29_monorepo_subpackage_ancestor_discovery",
+        "passed": true,
+        "detail": "rules=['CODEX_APPROVAL_NEVER', 'HOOK_FAIL_OPEN', 'MISSING_SECRET_DENY_RULES', 'SETTINGS_LOCAL_EXPOSED', 'WILDCARD_BEFORE_SUBCOMMAND']"
+      },
+      {
+        "name": "T30_oauth_url_query_and_userinfo_credentials_blocked",
+        "passed": true,
+        "detail": "hits=2"
+      },
+      {
+        "name": "T31_unpadded_base64url_tool_injection_detected",
+        "passed": true,
+        "detail": "[{'rule_id': 'BASE64_HIDDEN_PAYLOAD', 'severity': 'HIGH', 'source': 'tools.json', 'message': \"Tool 't31' (description): Base64/Base64url payload decodes to prompt-injection/exfiltration instruction\"}]"
+      },
+      {
+        "name": "T32_root_symlink_or_junction_audit_repo_blocked",
+        "passed": true,
+        "detail": "made=True, rc=2"
+      }
+    ]
+  }
+}

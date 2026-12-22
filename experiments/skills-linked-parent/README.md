@@ -30,7 +30,7 @@
 
 固定主干的 `createSymlink` 在计算相对路径时解析父级，却未解析 `linkDir` 自身；既有断链的判断又可能提前返回，解释了重装不修复。上游已有修复 PR #2283，10 月原实验未重复提补丁、未执行候选代码；11 月仅复跑已发布版本。原报告来自三月，九月有修复活动；本次十月正式包复现，不把旧报告称为本周新故障。
 
-**依据**：[真实使用者 #481](https://github.com/vercel-labs/skills/issues/481)、[官方 1.7.4 用法](https://github.com/vercel-labs/skills/blob/a80e4c9d12d607631249d4d7d059f835d4b2f13a/README.md)、[同版安装模式](https://github.com/vercel-labs/skills/blob/a80e4c9d12d607631249d4d7d059f835d4b2f13a/src/add.ts)、[固定主干链接实现](https://github.com/vercel-labs/skills/blob/92a9a34ac3bf88e695e468b90c7bf32f163d32c8/src/installer.ts)、[修复 PR #2283](https://github.com/vercel-labs/skills/pull/2283)。源码、PR 状态及实际 CLI 核实 2026-10-31；未跑上游完整套件、Windows／macOS 或模型，最高水平与模型收益未知。
+**依据**：[真实使用者 #481](https://github.com/vercel-labs/skills/issues/481)、[官方 1.7.4 用法](https://github.com/vercel-labs/skills/blob/a80e4c9d12d607631249d4d7d059f835d4b2f13a/README.md)、[同版安装模式](https://github.com/vercel-labs/skills/blob/a80e4c9d12d607631249d4d7d059f835d4b2f13a/src/add.ts)、[固定主干链接实现](https://github.com/vercel-labs/skills/blob/92a9a34ac3bf88e695e468b90c7bf32f163d32c8/src/installer.ts)、[修复 PR #2283](https://github.com/vercel-labs/skills/pull/2283)。源码、PR 状态及实际 CLI 核实 2026-10-31；**原生 Windows 边界探针（2026-12-12，Node `v22.23.2` / `npm 10.9.8` / `skills@1.7.4`）**：未改 `consumer_probe.py` 因剥离 `SYSTEMROOT` 在 `ordinary/install` 触发 Node `ncrypto::CSPRNG(nullptr, 0)` 崩溃（退出 `2`，`0.24s`）；修补 `SYSTEMROOT`/`USERPROFILE`/UTF-8 后，`ordinary/install` 通过（`mode=symlink`、`readable=True`、`use` 退出 `0`），但 `dotfiles/install` 仍保持可读而未复现 Linux 的相对符号链接悬空（Windows 目录链接/junction 解析为绝对目标），证实 #481 属 POSIX 相对符号链接缺陷，不将 Linux 悬空断言外推至 Windows。未跑上游完整套件、macOS 或模型，最高水平与模型收益未知。
 
 ## 复跑
 

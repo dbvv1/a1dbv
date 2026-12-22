@@ -46,7 +46,12 @@ def main():
   runtime_env = {"PATH": str(node.parent) + os.pathsep + os.defpath,
                  "HOME": str(args.root), "CI": "1", "NO_COLOR": "1",
                  "DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1"}
-  node_version = subprocess.check_output([str(node), "--version"], env=runtime_env, text=True).strip()
+  if os.name == "nt":
+    runtime_env["USERPROFILE"] = str(args.root)
+    for key in ("SYSTEMROOT", "WINDIR", "COMSPEC"):
+      if value := os.environ.get(key):
+        runtime_env[key] = value
+  node_version = subprocess.check_output([str(node), "--version"], env=runtime_env, text=True, encoding="utf-8").strip()
   result = {"schema": 1, "skills": metadata["version"], "node": node_version,
             "skillSha256": SKILL_SHA256, "scope": "local-file-resource-consumer-no-model", "cases": []}
   expected_body = (source / "SKILL.md").read_text(encoding="utf-8").strip()
@@ -79,11 +84,14 @@ def main():
     parent_link = os.readlink(agent_dir) if agent_dir.is_symlink() else None
     env = {**runtime_env, "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
            "XDG_CACHE_HOME": str(home / ".cache"), "TMPDIR": str(directory)}
+    if os.name == "nt":
+      env.update({"USERPROFILE": str(home), "TEMP": str(directory), "TMP": str(directory)})
     calls = []
 
     def run(label, cli_args):
       proc = subprocess.run([str(node), str(package / "bin/cli.mjs"), *cli_args],
-                            cwd=cwd, env=env, text=True, capture_output=True, timeout=45)
+                            cwd=cwd, env=env, text=True, encoding="utf-8", errors="replace",
+                            capture_output=True, timeout=45)
       (directory / f"{label}.stdout").write_text(proc.stdout, encoding="utf-8")
       (directory / f"{label}.stderr").write_text(proc.stderr, encoding="utf-8")
       return proc

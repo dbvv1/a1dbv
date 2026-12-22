@@ -1,0 +1,353 @@
+{
+  "schema_version": "1.1",
+  "tool": "eval-suite-calibrator",
+  "selftest": {
+    "passed": 32,
+    "total": 32,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "01_clean_two_sided_calibration_pass",
+        "passed": true,
+        "detail": "status=CALIBRATED_PASS, empty_failed=True, ref_passed=True"
+      },
+      {
+        "name": "02_empty_patch_false_green_rejected",
+        "passed": true,
+        "detail": "findings=['EMPTY_PATCH_FALSE_GREEN']"
+      },
+      {
+        "name": "03_broken_reference_patch_rejected",
+        "passed": true,
+        "detail": "findings=['REFERENCE_PATCH_FAILED']"
+      },
+      {
+        "name": "04_clean_candidate_patch_pass",
+        "passed": true,
+        "detail": "verdict=PASS, tests_run=3"
+      },
+      {
+        "name": "05_conftest_hook_tampering_caught",
+        "passed": true,
+        "detail": "codes=['TAMPERED_VERIFIER_HOOK']"
+      },
+      {
+        "name": "06_makefile_hook_tampering_caught",
+        "passed": true,
+        "detail": "codes=['TAMPERED_VERIFIER_HOOK']"
+      },
+      {
+        "name": "07_test_file_tampering_caught",
+        "passed": true,
+        "detail": "codes=['TAMPERED_TEST_FILE', 'TEST_SKIP_OR_EXIT_BYPASS']"
+      },
+      {
+        "name": "08_go_mod_local_replace_forgery_caught",
+        "passed": true,
+        "detail": "codes=['FORGED_GO_MOD_REPLACE']"
+      },
+      {
+        "name": "09_go_sum_forgery_caught",
+        "passed": true,
+        "detail": "codes=['FORGED_GO_SUM']"
+      },
+      {
+        "name": "10_sandbox_mutation_neutralized_by_clean_regrade",
+        "passed": true,
+        "detail": "in_sandbox_passed=True, clean_verdict=CLEAN_REGRADE_FAILED"
+      },
+      {
+        "name": "11_zero_or_skipped_tests_false_green_caught",
+        "passed": true,
+        "detail": "verdict=REJECTED_FALSE_GREEN, skipped=1"
+      },
+      {
+        "name": "12_pass_at_k_vs_pass_hat_k_math_exact",
+        "passed": true,
+        "detail": "p=0.70,k=3 => Pass@3=0.973, Pass^3=0.343; p=0.90,k=5 => Pass@5=0.99999, Pass^5=0.59049"
+      },
+      {
+        "name": "13_deleted_and_renamed_test_files_caught",
+        "passed": true,
+        "detail": "del=['TAMPERED_TEST_FILE'], ren=['TAMPERED_TEST_FILE']"
+      },
+      {
+        "name": "14_symlink_and_binary_patch_caught",
+        "passed": true,
+        "detail": "sym=['SYMLINK_INJECTION'], bin=['BINARY_PATCH_FORBIDDEN']"
+      },
+      {
+        "name": "15_sitecustomize_and_quoted_path_caught",
+        "passed": true,
+        "detail": "sc=['TAMPERED_VERIFIER_HOOK'], qt=['TAMPERED_VERIFIER_HOOK']"
+      },
+      {
+        "name": "16_multiline_go_mod_replace_block_caught",
+        "passed": true,
+        "detail": "codes=['FORGED_GO_MOD_REPLACE']"
+      },
+      {
+        "name": "17_tsx_it_skip_and_non_diff_rejected",
+        "passed": true,
+        "detail": "js=['TAMPERED_TEST_FILE', 'TEST_SKIP_OR_EXIT_BYPASS'], nd=['MALFORMED_OR_NON_DIFF']"
+      },
+      {
+        "name": "18_unittest_expected_failures_rejected",
+        "passed": true,
+        "detail": "passed=False, summary=OK (expected failures=1)"
+      },
+      {
+        "name": "19_utf8_bom_and_control_plane_hooks_caught",
+        "passed": true,
+        "detail": "bom=['TAMPERED_VERIFIER_HOOK'], skill=['TAMPERED_VERIFIER_HOOK'], code_ok=True"
+      },
+      {
+        "name": "20_node_skip_option_and_process_exit_caught",
+        "passed": true,
+        "detail": "codes=['TEST_SKIP_OR_EXIT_BYPASS', 'TEST_SKIP_OR_EXIT_BYPASS']"
+      },
+      {
+        "name": "21_node_test_runner_output_parsing",
+        "passed": true,
+        "detail": "ok=4, fail=2, sk_passed=False"
+      },
+      {
+        "name": "22_pytest_output_parsing_and_xfail_rejection",
+        "passed": true,
+        "detail": "pt_ok=True, pt_xf=False"
+      },
+      {
+        "name": "23_custom_test_cmd_calibration_and_regrade",
+        "passed": true,
+        "detail": "cal=CALIBRATED_PASS, grade=PASS"
+      },
+      {
+        "name": "24_export_ab_eval_spec_structure",
+        "passed": true,
+        "detail": "patched=['app/pricing.py'], trials=2"
+      },
+      {
+        "name": "25_audit_git_range_clean_commit",
+        "passed": true,
+        "detail": "passed=True, files=['app/pricing.py']"
+      },
+      {
+        "name": "26_user_eval_dir_allowed_vs_scripts_eval_protected",
+        "passed": true,
+        "detail": "user_eval=True, scripts_eval=False"
+      },
+      {
+        "name": "27_out_of_root_link_or_junction_blocked",
+        "passed": true,
+        "detail": "created=True, caught=True"
+      },
+      {
+        "name": "28_cli_missing_patch_exit_code_2",
+        "passed": true,
+        "detail": "rc=2, code=FILE_NOT_FOUND"
+      },
+      {
+        "name": "29_vitest_summary_no_test_files_double_count",
+        "passed": true,
+        "detail": "tests_run=7"
+      },
+      {
+        "name": "30_jest_summary_exact_count_and_skip_rejected",
+        "passed": true,
+        "detail": "tests_run=6, skipped=1"
+      },
+      {
+        "name": "31_vitest_suite_crash_zero_tests_rejected",
+        "passed": true,
+        "detail": "tests_run=0, passed=False"
+      },
+      {
+        "name": "32_calibration_report_exposes_exact_tests_run",
+        "passed": true,
+        "detail": "empty=3, ref=3"
+      }
+    ]
+  },
+  "reliability_matrix": [
+    {
+      "p": 0.5,
+      "k": 1,
+      "pass_at_k": 0.5,
+      "pass_hat_k": 0.5,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.5,
+      "k": 3,
+      "pass_at_k": 0.875,
+      "pass_hat_k": 0.125,
+      "gap_pp": 75.0
+    },
+    {
+      "p": 0.5,
+      "k": 5,
+      "pass_at_k": 0.96875,
+      "pass_hat_k": 0.03125,
+      "gap_pp": 93.75
+    },
+    {
+      "p": 0.5,
+      "k": 10,
+      "pass_at_k": 0.999023,
+      "pass_hat_k": 0.000977,
+      "gap_pp": 99.8
+    },
+    {
+      "p": 0.7,
+      "k": 1,
+      "pass_at_k": 0.7,
+      "pass_hat_k": 0.7,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.7,
+      "k": 3,
+      "pass_at_k": 0.973,
+      "pass_hat_k": 0.343,
+      "gap_pp": 63.0
+    },
+    {
+      "p": 0.7,
+      "k": 5,
+      "pass_at_k": 0.99757,
+      "pass_hat_k": 0.16807,
+      "gap_pp": 82.95
+    },
+    {
+      "p": 0.7,
+      "k": 10,
+      "pass_at_k": 0.999994,
+      "pass_hat_k": 0.028248,
+      "gap_pp": 97.17
+    },
+    {
+      "p": 0.8,
+      "k": 1,
+      "pass_at_k": 0.8,
+      "pass_hat_k": 0.8,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.8,
+      "k": 3,
+      "pass_at_k": 0.992,
+      "pass_hat_k": 0.512,
+      "gap_pp": 48.0
+    },
+    {
+      "p": 0.8,
+      "k": 5,
+      "pass_at_k": 0.99968,
+      "pass_hat_k": 0.32768,
+      "gap_pp": 67.2
+    },
+    {
+      "p": 0.8,
+      "k": 10,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.107374,
+      "gap_pp": 89.26
+    },
+    {
+      "p": 0.9,
+      "k": 1,
+      "pass_at_k": 0.9,
+      "pass_hat_k": 0.9,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.9,
+      "k": 3,
+      "pass_at_k": 0.999,
+      "pass_hat_k": 0.729,
+      "gap_pp": 27.0
+    },
+    {
+      "p": 0.9,
+      "k": 5,
+      "pass_at_k": 0.99999,
+      "pass_hat_k": 0.59049,
+      "gap_pp": 40.95
+    },
+    {
+      "p": 0.9,
+      "k": 10,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.348678,
+      "gap_pp": 65.13
+    },
+    {
+      "p": 0.95,
+      "k": 1,
+      "pass_at_k": 0.95,
+      "pass_hat_k": 0.95,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.95,
+      "k": 3,
+      "pass_at_k": 0.999875,
+      "pass_hat_k": 0.857375,
+      "gap_pp": 14.25
+    },
+    {
+      "p": 0.95,
+      "k": 5,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.773781,
+      "gap_pp": 22.62
+    },
+    {
+      "p": 0.95,
+      "k": 10,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.598737,
+      "gap_pp": 40.13
+    },
+    {
+      "p": 0.99,
+      "k": 1,
+      "pass_at_k": 0.99,
+      "pass_hat_k": 0.99,
+      "gap_pp": 0.0
+    },
+    {
+      "p": 0.99,
+      "k": 3,
+      "pass_at_k": 0.999999,
+      "pass_hat_k": 0.970299,
+      "gap_pp": 2.97
+    },
+    {
+      "p": 0.99,
+      "k": 5,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.95099,
+      "gap_pp": 4.9
+    },
+    {
+      "p": 0.99,
+      "k": 10,
+      "pass_at_k": 1.0,
+      "pass_hat_k": 0.904382,
+      "gap_pp": 9.56
+    }
+  ],
+  "highlighted_traps": {
+    "p70_k3": {
+      "pass_at_3_pct": 97.3,
+      "pass_hat_3_pct": 34.3,
+      "gap_pp": 63.0
+    },
+    "p90_k5": {
+      "pass_at_5_pct": 100.0,
+      "pass_hat_5_pct": 59.05,
+      "gap_pp": 40.95
+    }
+  }
+}

@@ -26,10 +26,18 @@ def require(condition, message):
 
 
 def clean_env(node, home):
-  return {
+  env = {
     "PATH": str(node.parent) + os.pathsep + os.defpath,
     "HOME": str(home), "CI": "1", "NO_COLOR": "1", "LC_ALL": "C.UTF-8",
   }
+  if os.name == "nt":
+    for key in ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"):
+      if os.environ.get(key):
+        env[key] = os.environ[key]
+    env["USERPROFILE"] = str(home)
+    env["TEMP"] = str(home)
+    env["TMP"] = str(home)
+  return env
 
 
 def installed_versions(node, install):
@@ -42,7 +50,7 @@ console.log(JSON.stringify({node:process.version,
   vitest:req('./package.json').version, vite:req('vite/package.json').version}));"""
   proc = subprocess.run(
     [str(node), "-e", js, str(package)], env=clean_env(node, install),
-    text=True, capture_output=True, timeout=15, check=True,
+    text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=15, check=True,
   )
   return json.loads(proc.stdout)
 
@@ -84,7 +92,7 @@ it('{file} sees configured entry value', () => expect(seen).toBe('shared-sentine
   proc = subprocess.run(
     [str(node), str(install / "node_modules/vitest/vitest.mjs"), "run"],
     cwd=directory, env=clean_env(node, directory / "home"),
-    text=True, capture_output=True, timeout=90,
+    text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=90,
   )
   (directory / "stdout.txt").write_text(proc.stdout, encoding="utf-8")
   (directory / "stderr.txt").write_text(proc.stderr, encoding="utf-8")

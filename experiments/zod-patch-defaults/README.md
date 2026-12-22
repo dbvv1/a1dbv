@@ -42,6 +42,6 @@ npm ci --ignore-scripts --no-audit --no-fund
 node replay.mjs
 ```
 
-package／lock 固定官方 Zod 4.6.7（MIT，无额外运行依赖）；runner 核版本、断言上述正常／错误输入及结果，输出应与 [result.json](result.json) 一致。安装需要联网；运行本身不访问网络，不写真实业务状态。缺依赖或断言失败直接非零退出。未执行 TypeScript 类型检查、完整 Zod 源码测试、真实框架端点或模型生成任务。
+package／lock 固定官方 Zod 4.6.7（MIT，无额外运行依赖）；runner 核版本、断言上述正常／错误输入及结果，输出应与 [result.json](result.json) 一致。2026-12-12 原生 Windows（Node `v22.23.2` / npm `10.9.8`）零改复跑：`npm ci`（`1.96s`）与 `node replay.mjs`（`0.20s`）均退出 `0`，输出与 `result.json` 逐字节一致。安装需要联网；运行本身不访问网络，不写真实业务状态。缺依赖或断言失败直接非零退出。未执行 TypeScript 类型检查、完整 Zod 源码测试、真实框架端点或模型生成任务。
 
 **来源**：[原功能请求 #6719](https://github.com/colinhacks/zod/issues/6719)、[实际项目反馈](https://github.com/colinhacks/zod/issues/6719#issuecomment-6603279906)、[更早的 API 使用者 #6627](https://github.com/colinhacks/zod/issues/6627)与其 `removeDefault` 回复；官方[固定 classic 方法](https://github.com/colinhacks/zod/blob/93b7a62a64bc62561590e81f4fed4cbdca507692/packages/zod/src/v4/classic/schemas.ts)及上述迁移说明。源码主干与实际发布包分别核读，不宣称整个构建相同。无上游修改或投稿，不升默认。核实与实跑：2026-11-05。

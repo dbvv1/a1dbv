@@ -1,0 +1,1143 @@
+{
+  "selftest": {
+    "total": 32,
+    "passed": 32,
+    "failed": 0,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "01_clean_stable_prefix_passes",
+        "passed": true,
+        "detail": "PASS"
+      },
+      {
+        "name": "02_detects_dynamic_timestamp_in_prefix",
+        "passed": true,
+        "detail": "['DYNAMIC_TIMESTAMP_IN_PREFIX', 'SYSTEM_PROMPT_MUTATED']"
+      },
+      {
+        "name": "03_detects_tool_order_jitter",
+        "passed": true,
+        "detail": "['TOOL_ORDER_JITTER']"
+      },
+      {
+        "name": "04_detects_system_prompt_mutated",
+        "passed": true,
+        "detail": "['SYSTEM_PROMPT_MUTATED']"
+      },
+      {
+        "name": "05_detects_unsorted_mcp_schema_keys",
+        "passed": true,
+        "detail": "['UNSORTED_MCP_SCHEMA_KEYS']"
+      },
+      {
+        "name": "06_detects_prefix_below_min_threshold",
+        "passed": true,
+        "detail": "['PREFIX_BELOW_MIN_THRESHOLD']"
+      },
+      {
+        "name": "07_detects_thinking_level_changed",
+        "passed": true,
+        "detail": "['THINKING_LEVEL_CHANGED']"
+      },
+      {
+        "name": "08_verifies_10_turn_provider_multipliers",
+        "passed": true,
+        "detail": "(1.18, 1.45, 1.475, 1.7, 2.45)"
+      },
+      {
+        "name": "09_verifies_50_turn_sonnet_worked_example",
+        "passed": true,
+        "detail": "ok=0.248, bad=2.6"
+      },
+      {
+        "name": "10_verifies_breakeven_turns_and_hit_rate",
+        "passed": true,
+        "detail": "(2, 3, 4, None)"
+      },
+      {
+        "name": "11_verifies_requesty_40m_hydrogen_and_2050_window",
+        "passed": true,
+        "detail": "r40=34.23, share=0.94875"
+      },
+      {
+        "name": "12_handles_missing_empty_malformed_jsonl",
+        "passed": true,
+        "detail": "FileNotFoundError/ValueError verified"
+      },
+      {
+        "name": "13_detects_openai_nested_tools_and_messages0_system",
+        "passed": true,
+        "detail": "['DYNAMIC_TIMESTAMP_IN_PREFIX', 'SYSTEM_PROMPT_MUTATED', 'TOOL_ORDER_JITTER']"
+      },
+      {
+        "name": "14_detects_gemini_systemInstruction_mutation",
+        "passed": true,
+        "detail": "['DYNAMIC_TIMESTAMP_IN_PREFIX', 'SYSTEM_PROMPT_MUTATED']"
+      },
+      {
+        "name": "15_detects_tool_definition_content_mutation",
+        "passed": true,
+        "detail": "['TOOL_DEFINITION_MUTATED']"
+      },
+      {
+        "name": "16_anthropic_content_blocks_and_output_config_effort",
+        "passed": true,
+        "detail": "ok=PASS, eff=['THINKING_LEVEL_CHANGED']"
+      },
+      {
+        "name": "17_responses_instructions_and_benign_prose_boundary",
+        "passed": true,
+        "detail": "resp=['RESPONSES_INSTRUCTIONS_UNCACHED'], prose=PASS"
+      },
+      {
+        "name": "18_mcp_schema_dedupe_and_cross_turn_jitter_high",
+        "passed": true,
+        "detail": "stable_n=1, jitter=['MCP_SCHEMA_KEY_JITTER', 'UNSORTED_MCP_SCHEMA_KEYS']"
+      },
+      {
+        "name": "19_utf8_bom_jsonl_supported",
+        "passed": true,
+        "detail": "PASS"
+      },
+      {
+        "name": "20_gemini_functionDeclarations_tool_order_jitter",
+        "passed": true,
+        "detail": "['TOOL_ORDER_JITTER']"
+      },
+      {
+        "name": "21_gemini_functionDeclarations_schema_and_def_mutation",
+        "passed": true,
+        "detail": "['MCP_SCHEMA_KEY_JITTER', 'TOOL_DEFINITION_MUTATED']"
+      },
+      {
+        "name": "22_gemini_thinkingConfig_and_openai_reasoning_effort",
+        "passed": true,
+        "detail": "g=['THINKING_LEVEL_CHANGED'], o=['THINKING_LEVEL_CHANGED']"
+      },
+      {
+        "name": "23_observed_zero_cache_read_on_rewrite",
+        "passed": true,
+        "detail": "['OBSERVED_ZERO_CACHE_READ']"
+      },
+      {
+        "name": "24_observed_zero_cache_read_on_implicit_streak",
+        "passed": true,
+        "detail": "['OBSERVED_ZERO_CACHE_READ']"
+      },
+      {
+        "name": "25_warm_turn2_usage_passes",
+        "passed": true,
+        "detail": "{'trace_format': 'api_request_trace', 'turns_audited': 2, 'status': 'PASS', 'high_findings': 0, 'medium_findings': 0, 'finding_codes': [], 'findings': [], 'telemetry_summary': {'total_effective_input_tokens': 16792, 'total_cache_write_tokens': 0, 'total_cache_read_tokens': 8000, 'cache_hit_rate': 0.4764, 'has_subagent_turns': False}}"
+      },
+      {
+        "name": "26_short_usage_emits_below_min_threshold_only",
+        "passed": true,
+        "detail": "{'trace_format': 'api_request_trace', 'turns_audited': 2, 'status': 'WARN', 'high_findings': 0, 'medium_findings': 2, 'finding_codes': ['PREFIX_BELOW_MIN_THRESHOLD'], 'findings': [{'code': 'PREFIX_BELOW_MIN_THRESHOLD', 'severity': 'MEDIUM', 'turn': 1, 'message': 'Observed input (250 tokens) is below anthropic minimum (512 tokens); silently uncached with zero API error.'}, {'code': 'PREFIX_BELOW_MIN_THRESHOLD', 'severity': 'MEDIUM', 'turn': 2, 'message': 'Observed input (300 tokens) is below anthropic minimum (512 tokens); silently uncached with zero API error.'}], 'telemetry_summary': {'total_effective_input_tokens': 550, 'total_cache_write_tokens': 0, 'total_cache_read_tokens': 0, 'cache_hit_rate': 0.0, 'has_subagent_turns': False}}"
+      },
+      {
+        "name": "27_otel_spans_bundle_supported",
+        "passed": true,
+        "detail": "{'trace_format': 'api_request_trace', 'turns_audited': 2, 'status': 'PASS', 'high_findings': 0, 'medium_findings': 0, 'finding_codes': [], 'findings': [], 'telemetry_summary': {'total_effective_input_tokens': 10900, 'total_cache_write_tokens': 5000, 'total_cache_read_tokens': 5000, 'cache_hit_rate': 0.4587, 'has_subagent_turns': False}}"
+      },
+      {
+        "name": "28_ab_eval_exported_arm_jsonl_supported",
+        "passed": true,
+        "detail": "ok=PASS, bad=['OBSERVED_ZERO_CACHE_READ']"
+      },
+      {
+        "name": "29_claude_stream_json_warm_pass_and_zero_read_fail",
+        "passed": true,
+        "detail": "ok=PASS, zero=['OBSERVED_ZERO_CACHE_READ']"
+      },
+      {
+        "name": "30_modern_claude_project_session_jsonl_supported",
+        "passed": true,
+        "detail": "{'trace_format': 'claude_project_session', 'turns_audited': 2, 'status': 'PASS', 'high_findings': 0, 'medium_findings': 0, 'finding_codes': [], 'findings': [], 'telemetry_summary': {'total_effective_input_tokens': 9740, 'total_cache_write_tokens': 4800, 'total_cache_read_tokens': 4800, 'cache_hit_rate': 0.4928, 'has_subagent_turns': False}}"
+      },
+      {
+        "name": "31_codex_exec_json_warm_pass_and_cold_streak_fail",
+        "passed": true,
+        "detail": "ok=PASS, bad=['OBSERVED_ZERO_CACHE_READ']"
+      },
+      {
+        "name": "32_flat_step_telemetry_and_junction_escape_guard",
+        "passed": true,
+        "detail": "flat=flat_step_telemetry, junc=True"
+      }
+    ]
+  },
+  "cost_matrix": {
+    "note": "Offline arithmetic grounded in 2026-11/12 public docs (Straitly/Requesty/TrueFoundry). Live cloud billing receipts are UNVERIFIED.",
+    "reference_hit_rates_nov_2026_requesty": {
+      "vertex_claude": 0.876,
+      "bedrock": 0.8715,
+      "anthropic": 0.8041,
+      "openai": 0.7606,
+      "vertex_gemini": 0.4521
+    },
+    "profiles": [
+      {
+        "key": "deepseek_v41_flash_offpeak",
+        "label": "DeepSeek V4.1 Flash (off-peak disk)",
+        "provider": "deepseek",
+        "write_mult": 1.0,
+        "read_mult": 0.02,
+        "min_prefix_tokens": 64,
+        "ttl_note": "best-effort disk",
+        "base_input_usd_per_m": 0.15,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5569,
+                "effective_ratio": 0.778471,
+                "savings_pct": 22.15
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.0125,
+                "effective_ratio": 0.601248,
+                "savings_pct": 39.88
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 28.2902,
+                "effective_ratio": 0.565803,
+                "savings_pct": 43.42
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.2546,
+                "effective_ratio": 0.627306,
+                "savings_pct": 37.27
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.2915,
+                "effective_ratio": 0.329151,
+                "savings_pct": 67.08
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 13.476,
+                "effective_ratio": 0.26952,
+                "savings_pct": 73.05
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.212,
+                "effective_ratio": 0.605991,
+                "savings_pct": 39.4
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 2.9078,
+                "effective_ratio": 0.290784,
+                "savings_pct": 70.92
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 11.3871,
+                "effective_ratio": 0.227742,
+                "savings_pct": 77.23
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.02,
+                "effective_ratio": 0.51,
+                "savings_pct": 49.0
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.18,
+                "effective_ratio": 0.118,
+                "savings_pct": 88.2
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 1.98,
+                "effective_ratio": 0.0396,
+                "savings_pct": 96.04
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "google_gemini4_neon_implicit",
+        "label": "Google Gemini 4 Neon (implicit)",
+        "provider": "google",
+        "write_mult": 1.0,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 4096,
+        "ttl_note": "implicit auto",
+        "base_input_usd_per_m": 3.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5705,
+                "effective_ratio": 0.785253,
+                "savings_pct": 21.47
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.1345,
+                "effective_ratio": 0.613455,
+                "savings_pct": 38.65
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 28.9547,
+                "effective_ratio": 0.579095,
+                "savings_pct": 42.09
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.2774,
+                "effective_ratio": 0.638715,
+                "savings_pct": 36.13
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.4969,
+                "effective_ratio": 0.349687,
+                "savings_pct": 65.03
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 14.5941,
+                "effective_ratio": 0.291881,
+                "savings_pct": 70.81
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.2361,
+                "effective_ratio": 0.618053,
+                "savings_pct": 38.19
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.1249,
+                "effective_ratio": 0.312494,
+                "savings_pct": 68.75
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 12.5691,
+                "effective_ratio": 0.251383,
+                "savings_pct": 74.86
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.05,
+                "effective_ratio": 0.525,
+                "savings_pct": 47.5
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.45,
+                "effective_ratio": 0.145,
+                "savings_pct": 85.5
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 3.45,
+                "effective_ratio": 0.069,
+                "savings_pct": 93.1
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "google_gemini4_hydrogen_implicit",
+        "label": "Google Gemini 4 Hydrogen (implicit)",
+        "provider": "google",
+        "write_mult": 1.0,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 4096,
+        "ttl_note": "implicit auto",
+        "base_input_usd_per_m": 1.5,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5705,
+                "effective_ratio": 0.785253,
+                "savings_pct": 21.47
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.1345,
+                "effective_ratio": 0.613455,
+                "savings_pct": 38.65
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 28.9547,
+                "effective_ratio": 0.579095,
+                "savings_pct": 42.09
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.2774,
+                "effective_ratio": 0.638715,
+                "savings_pct": 36.13
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.4969,
+                "effective_ratio": 0.349687,
+                "savings_pct": 65.03
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 14.5941,
+                "effective_ratio": 0.291881,
+                "savings_pct": 70.81
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.2361,
+                "effective_ratio": 0.618053,
+                "savings_pct": 38.19
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.1249,
+                "effective_ratio": 0.312494,
+                "savings_pct": 68.75
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 12.5691,
+                "effective_ratio": 0.251383,
+                "savings_pct": 74.86
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.05,
+                "effective_ratio": 0.525,
+                "savings_pct": 47.5
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.45,
+                "effective_ratio": 0.145,
+                "savings_pct": 85.5
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 3.45,
+                "effective_ratio": 0.069,
+                "savings_pct": 93.1
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "anthropic_fable52_5m",
+        "label": "Anthropic Fable 5.2 (5m TTL)",
+        "provider": "anthropic",
+        "write_mult": 1.25,
+        "read_mult": 0.025,
+        "min_prefix_tokens": 512,
+        "ttl_note": "5m rolling",
+        "base_input_usd_per_m": 1.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.8092,
+                "effective_ratio": 0.904601,
+                "savings_pct": 9.54
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.2828,
+                "effective_ratio": 0.628282,
+                "savings_pct": 37.17
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 28.6509,
+                "effective_ratio": 0.573018,
+                "savings_pct": 42.7
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5084,
+                "effective_ratio": 0.754207,
+                "savings_pct": 24.58
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.5757,
+                "effective_ratio": 0.357573,
+                "savings_pct": 64.24
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 13.9123,
+                "effective_ratio": 0.278247,
+                "savings_pct": 72.18
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.466,
+                "effective_ratio": 0.733001,
+                "savings_pct": 26.7
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.194,
+                "effective_ratio": 0.319402,
+                "savings_pct": 68.06
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 11.8341,
+                "effective_ratio": 0.236682,
+                "savings_pct": 76.33
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.275,
+                "effective_ratio": 0.6375,
+                "savings_pct": 36.25
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.475,
+                "effective_ratio": 0.1475,
+                "savings_pct": 85.25
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 2.475,
+                "effective_ratio": 0.0495,
+                "savings_pct": 95.05
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "anthropic_sonnet55_5m",
+        "label": "Anthropic Sonnet 5.5 (5m TTL)",
+        "provider": "anthropic",
+        "write_mult": 1.25,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 512,
+        "ttl_note": "5m rolling",
+        "base_input_usd_per_m": 2.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.8205,
+                "effective_ratio": 0.910253,
+                "savings_pct": 8.97
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.3845,
+                "effective_ratio": 0.638455,
+                "savings_pct": 36.15
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 29.2047,
+                "effective_ratio": 0.584095,
+                "savings_pct": 41.59
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5274,
+                "effective_ratio": 0.763715,
+                "savings_pct": 23.63
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.7469,
+                "effective_ratio": 0.374687,
+                "savings_pct": 62.53
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 14.8441,
+                "effective_ratio": 0.296881,
+                "savings_pct": 70.31
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.4861,
+                "effective_ratio": 0.743053,
+                "savings_pct": 25.69
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.3749,
+                "effective_ratio": 0.337494,
+                "savings_pct": 66.25
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 12.8191,
+                "effective_ratio": 0.256383,
+                "savings_pct": 74.36
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.3,
+                "effective_ratio": 0.65,
+                "savings_pct": 35.0
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.7,
+                "effective_ratio": 0.17,
+                "savings_pct": 83.0
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 3.7,
+                "effective_ratio": 0.074,
+                "savings_pct": 92.6
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "anthropic_sonnet55_1h",
+        "label": "Anthropic Sonnet 5.5 (1h TTL)",
+        "provider": "anthropic",
+        "write_mult": 2.0,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 512,
+        "ttl_note": "1h TTL",
+        "base_input_usd_per_m": 2.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 4,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.5705,
+                "effective_ratio": 1.285252,
+                "savings_pct": -28.53
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 7.1345,
+                "effective_ratio": 0.713454,
+                "savings_pct": 28.65
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 29.9547,
+                "effective_ratio": 0.599095,
+                "savings_pct": 40.09
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 3,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.2774,
+                "effective_ratio": 1.138715,
+                "savings_pct": -13.87
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 4.4969,
+                "effective_ratio": 0.449687,
+                "savings_pct": 55.03
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 15.5941,
+                "effective_ratio": 0.311881,
+                "savings_pct": 68.81
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 3,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.2361,
+                "effective_ratio": 1.118052,
+                "savings_pct": -11.81
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 4.1249,
+                "effective_ratio": 0.412494,
+                "savings_pct": 58.75
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 13.5691,
+                "effective_ratio": 0.271383,
+                "savings_pct": 72.86
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 3,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.05,
+                "effective_ratio": 1.025,
+                "savings_pct": -2.5
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 2.45,
+                "effective_ratio": 0.245,
+                "savings_pct": 75.5
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 4.45,
+                "effective_ratio": 0.089,
+                "savings_pct": 91.1
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "openai_gpt61_sol_30m",
+        "label": "OpenAI GPT-6.1 Sol (30m default)",
+        "provider": "openai",
+        "write_mult": 1.25,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 1024,
+        "ttl_note": "30m default",
+        "base_input_usd_per_m": 2.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.8205,
+                "effective_ratio": 0.910253,
+                "savings_pct": 8.97
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 6.3845,
+                "effective_ratio": 0.638455,
+                "savings_pct": 36.15
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 29.2047,
+                "effective_ratio": 0.584095,
+                "savings_pct": 41.59
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.5274,
+                "effective_ratio": 0.763715,
+                "savings_pct": 23.63
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.7469,
+                "effective_ratio": 0.374687,
+                "savings_pct": 62.53
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 14.8441,
+                "effective_ratio": 0.296881,
+                "savings_pct": 70.31
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.4861,
+                "effective_ratio": 0.743053,
+                "savings_pct": 25.69
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 3.3749,
+                "effective_ratio": 0.337494,
+                "savings_pct": 66.25
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 12.8191,
+                "effective_ratio": 0.256383,
+                "savings_pct": 74.36
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 2,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 1.3,
+                "effective_ratio": 0.65,
+                "savings_pct": 35.0
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 1.7,
+                "effective_ratio": 0.17,
+                "savings_pct": 83.0
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 3.7,
+                "effective_ratio": 0.074,
+                "savings_pct": 92.6
+              }
+            }
+          }
+        }
+      },
+      {
+        "key": "openai_gpt61_sol_12h",
+        "label": "OpenAI GPT-6.1 Sol (12h Responses)",
+        "provider": "openai",
+        "write_mult": 2.5,
+        "read_mult": 0.05,
+        "min_prefix_tokens": 1024,
+        "ttl_note": "12h Responses",
+        "base_input_usd_per_m": 2.0,
+        "sensitivity": {
+          "45.21%": {
+            "breakeven_turns": 5,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 3.0705,
+                "effective_ratio": 1.535252,
+                "savings_pct": -53.53
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 7.6345,
+                "effective_ratio": 0.763455,
+                "savings_pct": 23.65
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 30.4547,
+                "effective_ratio": 0.609095,
+                "savings_pct": 39.09
+              }
+            }
+          },
+          "76.06%": {
+            "breakeven_turns": 4,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.7774,
+                "effective_ratio": 1.388715,
+                "savings_pct": -38.87
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 4.9969,
+                "effective_ratio": 0.499687,
+                "savings_pct": 50.03
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 16.0941,
+                "effective_ratio": 0.321881,
+                "savings_pct": 67.81
+              }
+            }
+          },
+          "80.41%": {
+            "breakeven_turns": 3,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.7361,
+                "effective_ratio": 1.368052,
+                "savings_pct": -36.81
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 4.6249,
+                "effective_ratio": 0.462494,
+                "savings_pct": 53.75
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 14.0691,
+                "effective_ratio": 0.281383,
+                "savings_pct": 71.86
+              }
+            }
+          },
+          "100.00%": {
+            "breakeven_turns": 3,
+            "horizons": {
+              "2": {
+                "turns": 2,
+                "uncached_units": 2.0,
+                "cached_units": 2.55,
+                "effective_ratio": 1.275,
+                "savings_pct": -27.5
+              },
+              "10": {
+                "turns": 10,
+                "uncached_units": 10.0,
+                "cached_units": 2.95,
+                "effective_ratio": 0.295,
+                "savings_pct": 70.5
+              },
+              "50": {
+                "turns": 50,
+                "uncached_units": 50.0,
+                "cached_units": 4.95,
+                "effective_ratio": 0.099,
+                "savings_pct": 90.1
+              }
+            }
+          }
+        }
+      }
+    ],
+    "worked_examples": {
+      "straitly_50_turn_sonnet55_5m_ideal": {
+        "uncached_tokens": 1050000,
+        "effective_cached_tokens": 124000.0,
+        "uncached_usd": 2.1,
+        "cached_usd": 0.248,
+        "savings_usd": 1.852,
+        "savings_pct": 88.19
+      },
+      "straitly_50_turn_sonnet55_5m_broken_prefix": {
+        "uncached_tokens": 1050000,
+        "effective_cached_tokens": 1300000.0,
+        "uncached_usd": 2.1,
+        "cached_usd": 2.6,
+        "savings_usd": -0.5,
+        "savings_pct": -23.81
+      },
+      "requesty_40m_hydrogen_45_21pct": {
+        "total_input_tokens": 40000000,
+        "hit_rate": 0.4521,
+        "uncached_usd": 60.0,
+        "cached_usd": 34.23,
+        "savings_usd": 25.77
+      },
+      "requesty_40m_hydrogen_80_41pct": {
+        "total_input_tokens": 40000000,
+        "hit_rate": 0.8041,
+        "uncached_usd": 60.0,
+        "cached_usd": 14.17,
+        "savings_usd": 45.83
+      },
+      "gemini4_40k_max_cacheable_share": 0.94875
+    }
+  }
+}

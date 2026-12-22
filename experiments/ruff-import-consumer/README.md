@@ -25,7 +25,7 @@ python experiments/ruff-import-consumer/replay.py > replay-results.json
 
 第二组的导出删除是本轮受控修改，模拟原用户报告的前置清理；它本身改变了公开导出，不把第三组当成恢复全部公共 API 的通用补丁。第三组仅证明在这份输入上保留使用中的绑定可以通过消费者验收。F821 可抓住本例，也不替代运行测试或证明其他自动修复安全。
 
-2026-11-05 在 Linux、Python 3.12.14 实跑。未运行 Ruff 源码测试、PR 补丁、完整 SDK 测试、其他平台或真实服务；上游已有同题 PR，不重复投稿。
+2026-11-05 在 Linux、Python 3.12.14 实跑。**原生 Windows 复跑（2026-12-12，CPython 3.12.15 / `uv 0.11.7`，`ruff 0.17.3` + `openai 3.46.0` + `pydantic 2.14.3`）**：未改 `replay.py` 退出 `0`（`10.01s`）复现全部三组消费与 F401/F821 极性，但 `Path.write_text(..., encoding='utf-8')` 省略 `newline='\n'` 在 Windows 转为 CRLF，使三组 `after_sha256` 全部漂移；补入 `newline='\n'` 与子进程显式 UTF-8 解码后重跑退出 `0`（`11.56s`，临时目录清零），三组 `after_sha256` 与 Linux [results.json](results.json) 逐字节一致（3/3 匹配）。未运行 Ruff 源码测试、PR 补丁、完整 SDK 测试、原生 macOS 或真实服务；上游已有同题 PR，不重复投稿。
 
 ## 来源
 

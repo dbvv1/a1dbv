@@ -36,7 +36,8 @@ def require(condition, message):
 
 
 def run(args, root):
-  result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=30)
+  result = subprocess.run(args, cwd=root, capture_output=True, text=True,
+                          encoding='utf-8', errors='replace', timeout=30)
   return {'exit': result.returncode, 'stdout': result.stdout, 'stderr': result.stderr}
 
 
@@ -60,7 +61,7 @@ def replay():
     for name, text in [('untouched', source), ('alias_removed_from_all', removed),
                        ('separate_import_workaround', split)]:
       path = root / (name + '.py')
-      path.write_text(text, encoding='utf-8')
+      path.write_text(text, encoding='utf-8', newline='\n')
       before = run([sys.executable, '-c', CONSUMER, path.name], root)
       fix = run([sys.executable, '-m', 'ruff', 'check', '--isolated',
                  '--select', 'F401', '--fix', path.name], root)

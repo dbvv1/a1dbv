@@ -6,15 +6,15 @@
 
 **✅ 先补齐这次修改的必要上下文**：写清目标与验收，让 Agent 读取项目指令、定位相关实现与可复用示例；其余资料按需取回。人核目标和检查覆盖，不替 Agent 预先整理全仓材料。依据见 §2–3。
 
-**✅ 升级模型时，先审旧规则，不整套照搬。** 把“每次编辑前读全部设计文档”改成按任务指向相关文档；对 Astra 这类当前强模型，先撤掉重复教它如何探索、反复催测试的提示，保留项目特有命令、不可猜的契约和完成标准。删后漏了约束、相关测试或停在半成品，就补回具体缺口；混合模型团队不按 Astra 的能力统一删规则。
+**✅ 升级模型时，先审旧规则，不整套照搬。** 把“每次编辑前读全部设计文档”改成按任务指向相关文档；对 Astra／当前强模型，先撤掉重复教它如何探索、反复催测试的流程型规则，只保留项目特有命令、不可猜的契约和完成标准；本仓双仓双臂实测中，冗长流程规则带来 2.23×–2.25× token 与 2.5×–3.5× 命令开销且无正确性增量，见 §2.2。删后漏了约束、相关测试或停在半成品，就补回具体缺口；混合模型团队或弱模型场景不按强模型能力统一删规则。
 
-**同一任务正常推进就沿用自动压缩。** 需要手动腾空间、摆脱旧假设或接回中断时，按[症状选动作](decisions/context-management.md#按症状选路)。
+**短任务正常推进可沿用自动压缩；跨 30–40 轮长程任务不要等到自动压缩触发，先落盘目标、已排除假设与符号锚点再交接。** 需要手动腾空间、摆脱旧假设或接回中断时，按[症状选动作](decisions/context-management.md#按症状选路)并参考[压缩失真与磁盘交接核查](research/2026-12-12-context-compaction-and-handoff-audit.md)。
 
 **⛔ 不为“最小上下文”删必要信息，也不先堆满、清空或加检索框架。** 缺权威源或缓存已旧，先补信息并核当前状态；丢了关键约束就取回原始依据。依据见 §2.3–4。
 
 **✅ 已知修改位置，先定点读原文；大批量事实定位才试摘要委派。** 摘要帮 Agent 缩小候选，不能独自承担并发约束判断或编辑依据；先确认委派成功且答案可回查，再比较节省。强制摘要路由暂不默认安装，见 [§2.6](#26-大文件先定点原文还是摘要委派)。
 
-**依据**： Claude Code／Codex 命令契约、近期团队实践； 采用判断、条件默认；核实 2026-10-24。
+**依据**： Claude Code／Codex 命令契约、近期团队实践、本仓双仓双臂实测（§2.2）； 采用判断、条件默认（他仓采用 0）；核实 2026-12-13。
 
 ## 当前最高水平与比较范围
 
@@ -48,11 +48,35 @@ flowchart LR
 | **工具** | 自包含、容错、用途清晰；工具集要精简 | 见 [04 MCP](04-mcp.md#4-写好给-agent-用的工具) |
 | **示例** | 几个多样、典型的示例胜过一长串规则 | 给 Agent 指一个“照着这个写”的现成文件 |
 | **即时检索** | 只保存轻量的标识（路径、查询、链接），需要时再加载 | `@file` 精确引用；LSP 定位符号后读相关实现，字符串／配置另做文本搜索 |
-| **压缩** | 同任务腾出空间时总结历史，但可能丢失细节 | 按[宿主命令表](decisions/context-management.md#同题继续压缩新开和恢复分开用)操作 |
+| **压缩** | 同任务腾出空间时总结历史，但可能丢失未落盘符号、嵌套规则与已排除假设 | 按[宿主命令表](decisions/context-management.md#同题继续压缩新开和恢复分开用)操作；长程任务改用 `<15K` tokens 磁盘交接包 + [离线交接审计门禁](../experiments/compaction-handoff-audit/audit_compaction_handoff.py) |
 | **结构化笔记** | 把进度和决策写到上下文之外的文件 | `PROGRESS.md`、feature 清单（JSON） |
 | **子 Agent** | 隔离专项工作的过程输出；是否继承历史取决于宿主与启动方式 | 有独立调查才拆，返回结论、依据和未解决项；不为节省上下文强制每次探索都委派 |
 
 **依据**： Anthropic《Effective context engineering》（[原文](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)）； 采用边界；核实 2026-10-24。
+
+### 1.1 长程压缩失真与磁盘交接门禁（2026-12 实证）
+
+**不要把长程任务的安全感押在自动压缩摘要上，要押在磁盘驻留状态与结构化交接包上。**
+
+- **基准实证**：[CompAct-Bench](https://arxiv.org/html/2611.25673v1)（2026-11-19，200 题预筛 `pass^3` 全通任务）显示，12 款前沿压缩器仅经一次 10% 保留率压缩后成功率就跌至 **46.0%–68.5%（均值 56.7%）**；提前失败中 **56.7%** 源于过早承诺（PC，未验证即宣称修复）、**55.2%** 源于进度/状态丢失（PSL）。Coding 之所以在 50%/75% 边界表现优于搜索，核心是因为**已有代码改动落盘仓库**：压缩前已有文件编辑落盘均值 **86.9%** vs 未落盘调查阶段仅 **53.0%**，`p = 3×10^-8`。
+- **宿主物理丢弃规则**：[HQ（2026-12-09）](https://hqforwork.com/blog/prevent-ai-context-loss-compaction-checkpoints-handoffs)拆解 Claude Code 自动压缩默认在约 **367K tokens**（400K 上限减 33K 缓冲）触发，仅重读最近最多 5 个且 **<5,000 tokens** 的文件；**>5,000 tokens 文件退化为仅剩路径**，子目录嵌套规则、早期 Hook 提醒与已排除假设（`RULED_OUT`）易被摘要抹平；巨型日志灌满窗口还会触发 `Prompt is too long` 压缩死锁。
+- **可执行防线**：每 45–60 分钟或 30–40 轮主动换班，把目标/验收、`RULED_OUT` 排除项、精确 `path:line#symbol` 锚点及 `git status` 写入 `<15,000` tokens 磁盘交接包，支持 SvelteKit `(app)/[slug]/+page.svelte` 与 `.mts`；长程切片可结合[离线交接审计器](../experiments/compaction-handoff-audit/audit_compaction_handoff.py)，支持 `--scope` 与 `--verify-tree-receipt` 核验 `TreeBoundVerificationReceipt`。
+
+**依据**：[CompAct-Bench arXiv:2611.25673v1](https://arxiv.org/html/2611.25673v1)（2026-11-19）、[HQ Compaction Guide](https://hqforwork.com/blog/prevent-ai-context-loss-compaction-checkpoints-handoffs)（2026-12-09）、[压缩失真核查](research/2026-12-12-context-compaction-and-handoff-audit.md)、[双仓实测汇总](research/2026-12-13-context-and-troubleshooting-paired-trials.md)、[十模块三仓实测](research/2026-12-17-memory-handoff-worktree-contract-oss-trial.md)与[十一模块 Monorepo 四仓实测](research/2026-12-18-monorepo-slopsquatting-worktree-handoff-and-pr-review-oss-trial.md)；他仓采用 0，在线多小时原生自动压缩与异构 CLI 交接**未验证**；核实 2026-12-13。
+
+### 1.2 即时检索选路：Agentic Search (`grep`) vs Vector RAG vs LSP（2026 实证）
+
+**不要默认给代码库上向量库或强推 LSP 优先；先用精确 `grep` + 内联代码行，仅在高同名噪声仓按需叠加 LSP，并始终保留 `grep` 兜底注释/配置/字符串。**
+
+| 检索形态 | 适用场景 | 反例与失败边界 |
+|---|---|---|
+| **精确 Agentic Search（`rg` / Instant Grep）** | 默认主力：代码标识符精确、改动高频、需要可信的“未命中” | 需保证 `exit 1`（无匹配）、`exit 2`（报错）与分页越界三态分离（见 Claude Code `v2.1.208` 修复）；词表完全陌生时可能搜错词 |
+| **LSP 语义导航（必带 ±2 行内联源码）** | 同名标识符泛滥、需要找全真实调用方的仓库，如 `hono`：`grep` 精确率 0.51 → LSP `+0.246 F1 / −12% token` | 干净仓（`remeda`）零 F1 增益且 **+16% token**；简单定位强制 LSP 使成功率 **100%→89%**；仅返裸 `file:line:col` 会把后续 `read_file` 推高至 **15.2 次**，加内联行降至 **3.2 次**、`pass@1` **0.67→0.83**；`semantic ⊂ textual`，会漏注释/配置/字符串 |
+| **向量索引（Vector RAG）** | 词表鸿沟大、更新慢的非代码或陌生大仓，仅作**候选提议器** | 无法给出可行动的“未命中”（不设校准阈值永远返回 top-$k$）；Claude Code 与 Cursor Agent SDK 均已从代码搜索默认路径移除向量库 |
+
+可重跑离线脚本见 [`experiments/agentic-search-vs-lsp-audit/`](../experiments/agentic-search-vs-lsp-audit/README.md)，支持 Python AST、Node ESM 及 TypeScript Barrel／Workspace 跨包符号追踪；实验明细与边界：他仓采用 0，`tsconfig paths` 复杂映射、在线多模型轨迹与真实 LSP 冷启动延迟未验证；详见[检索与工具形态核查](research/2026-12-12-agentic-search-vs-rag-and-lsp-audit.md)、[三仓实测](research/2026-12-17-retrieval-hashline-edit-and-db-migration-oss-trial.md)与[Monorepo 四仓实测](research/2026-12-17-monorepo-pnpm-slopsquatting-ci-and-ts-retrieval-oss-trial.md)。
+
+**依据**：[Max Nardit（2026-11-22）](https://max.nardit.com/articles/agentic-rag-vs-agentic-search-coding-agents)、[Pengcheng Xu / AgentConnect（2026-08-12）](https://www.agentconnect.md/blog/grep-beat-lsp-harness/)；核实 2026-12-12。
 
 ## 2. 指令文件：CLAUDE.md / AGENTS.md / 规则文件
 
@@ -80,9 +104,9 @@ flowchart LR
 - **跨仓库时**：`--add-dir` 只增加可访问目录，不默认加载其指令；额外目录加载开关覆盖 CLAUDE 文件与 rules，不覆盖原生 AGENTS 发现。确实需要共享约定时，选择相应 CLAUDE 入口或显式导入，并核实外部导入批准状态，不能只看目录可读。
 - **验证加载时**：新版本用 `/memory` 核对原生 AGENTS 路径，导入入口用 `/context all` 展开 Memory files；`InstructionsLoaded` 不报告原生 AGENTS，但会报告 CLAUDE 导入（`include`）。没有该事件不能证明 AGENTS 没读，事件存在也不证明模型遵守了规则。
 
-详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)；多工具生成配置可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成后仍须在目标客户端核对加载。
+详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)；本地可用[跨端加载边界核查脚本](../experiments/harness-tax-and-loading-audit/check_harness_and_loading.py)检查 `project_doc_max_bytes`、相对 `@import` 与 `AGENTS.override.md` 遮蔽，支持 Monorepo `--cwd` 子包链与链接 `git worktree` 上溯；脚本仅核文件结构契约，闭源 CLI 在线运行标**未验证**，见[五仓加载实测](research/2026-12-18-monorepo-readiness-harness-cache-and-trace-oss-trial.md)；多工具生成配置可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成后仍须在目标客户端核对加载。
 
-**依据**： [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README； [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25，复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果）； 建议；核实 2026-10-24。
+**依据**： [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README； [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25），复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果； 建议；核实 2026-10-24。
 
 ### 2.2 指令文件到底有没有用？（研究证据）
 
@@ -107,7 +131,9 @@ flowchart LR
 
 **本仓历史实验支持保留项目测试命令与必要约束，不支持按长度裁剪指令。** E3 改变的是仓库 `CLAUDE.md` 的内容与长度，不是每次任务的说明写法。同一简单 bug 的 27 次日志均报告通过；无文件、短文件、长文件组新增测试分别为 2/9、9/9、8/9，不能把新增行为当作有效回归通过率。公开产物已补交，部分逐轮有效性证据仍缺；内容与长度同时变化，不能据此判断短任务说明优于结构化说明。统计、设置与证据范围见 [19 §4](19-experiments.md#4-e3指令文件长短)。
 
-**依据**： [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828)、表内各研究的复查记录与公开数据； 本仓历史实验； 建议；核实 2026-10-24。
+**对当前强模型，保留项目测试命令与不可猜领域契约、撤掉强制探索步骤与反复催测的流程型规则，可在不降正确率的前提下省去约 `2.23×–2.25×` token 与 `2.5×–3.5×` 命令往返。** 前提是不删领域约束；弱/小模型、跨多服务 Monorepo 导航或混合模型团队长期维护效果仍**未验证**（双仓双臂对照详见[上下文检查点与分层排障双仓实测汇总](research/2026-12-13-context-and-troubleshooting-paired-trials.md)，他仓采用 0）。
+
+**依据**： [Evaluating AGENTS.md v3](https://arxiv.org/html/2602.11988v3)、[Configuration Smells in AGENTS.md Files](https://arxiv.org/abs/2606.15828)、表内各研究的复查记录与公开数据；本仓历史实验与双仓双臂对照（他仓采用 0）；建议；核实 2026-12-13。
 
 <a id="23-写什么不写什么官方最佳实践-一手"></a>
 
@@ -152,6 +178,27 @@ flowchart LR
 
 **依据**： [arXiv 2606.15828](https://arxiv.org/abs/2606.15828)；核实 2026-10-24。
 
+#### 2026-12 实证决策表：何时删减规则文件、控工具与不动压缩阈值
+
+**先按瓶颈删减未使用工具定义与冗余流程指令，不要迷信“文件越短越好”或手动提前压缩。** 完整原文与反例见[2026-12-12 实证核查记录](research/2026-12-12-harness-tax-and-effort-audit.md)。
+
+| 场景／症状 | 直接照做的动作 | 实证依据与适用边界 |
+|---|---|---|
+| **刚用 `/init` 生成了整份代码库概览或目录树** | **删除概览与可从代码推知的说明**，改写为 ~100 行目录地图，仅留不可猜的构建／测试命令、红线与 `docs/` 指针 | ETH AGENTS.md v3：`/init` 增本 **+20%–23%** 且无显著收益，手写优于生成 **+7%**；OpenAI 实践验证“大百科 `AGENTS.md`”易腐烂；2026-12-13 本仓在 `oil-ui@6abfc51` 隔离双臂实测（`codex` `gpt-6.2-sol`）复验：14 行四段精简 `AGENTS.md` `111s`（`18,704` tok、`+65/-10` 行）干净完成，62 行目录综述配笼统 `unittest discover` 卡入浏览器套件 `301s` 超时（`agy` 位置翻转盲评 `2:0`，详见[指令文件实测](decisions/instruction-files.md#精简骨架的胜负关键写准选测过滤与环境依赖前置)） |
+| **仓库几乎无文档，或使用小众语言／专有构建链** | **保留并手写精炼规则文件**，不要按“越短越好”一刀切清空 | ETH v3 附录 B 反例：移空仓内文档时生成文件反提升 **+2.7%**；且长度本身与通过率／成本无显著相关，推高成本的是额外测试／探索指令而非字数 |
+| **短任务或日常修补费用偏高（首轮输入即达数万 token）** | **卸载当前任务用不到的 MCP／工具定义**，优先保留 `read/write/edit/bash` 等核心直连工具；不必纠结把工具描述再砍几百字 | HarnessTax（arXiv:2612.05657v1）：Claude Code 首轮 32K–33.5K vs Pi 2.5K，18/23 未调用工具占 **31.2%** 成本；精简 4 工具在 TB2 降本 **21%–27%**，仅缩工具描述（−492 tok）无统计可检出效果 |
+| **长任务（30–80+ 轮）后半段费用按二次方飙升** | **给高频工具（Shell／读文件）设单次输出上限（~2,000 tokens）**，大输出写盘按行回查；**不要提前收紧自动压缩阈值** | HarnessTax 附录 C.3：压缩前累计输入随轮次二次方增长，Shell＋读文件占输出成本 ≥90.7%；2,000 token 截断降本 **14%–26%**（Holm 显著）且不降通过率；Claude Code 提前压缩（100.8K／64.8K vs 167K）反而更贵（**1.47×–1.70×**）且成功率大跌 **13.3%–24.4%** |
+| **多客户端共用仓库或 CI 跑 `codex exec` 出现规则失效** | 自有仓传 `--trust`；共享 CI／第三方仓用隔离 `CODEX_HOME`，避免 `--trust` 在 `--ephemeral` 下仍永久写回全局配置，且显式 `untrusted` 目录会 `rc=1`。`CLAUDE.md` 用空行隔开 `@AGENTS.md`，`.claude/CLAUDE.md` 用 `@../AGENTS.md`，并清除空/纯空白 `AGENTS.override.md`；需批量自查或接 CI 时可跑[跨端加载边界核查脚本](../experiments/harness-tax-and-loading-audit/check_harness_and_loading.py)（`--fail-on-error`） | 已在本仓与 `templates/generic` 完成 `2/10 -> 10/10` 实测（16/16 回归自测），并在两座外部仓复核 `codex-cli 0.172.0` `--trust` 持久化边界（见[双仓实测](research/2026-12-13-codex-trust-ephemeral-persistence-oss-trial.md)），但**尚无他仓采用**；闭源 CLI 在线实跑加载行为标**未验证**，独立盲评**未评** |
+
+**依据**：[HarnessTax (arXiv:2612.05657v1)](https://arxiv.org/html/2612.05657v1)、[ETH Evaluating AGENTS.md v3 (arXiv:2602.11988v3)](https://arxiv.org/html/2602.11988v3)、[OpenAI Harness Engineering (2026-02)](https://openai.com/index/harness-engineering/)、[本轮核查记录](research/2026-12-12-harness-tax-and-effort-audit.md)；核实 2026-12-12。
+
+#### 规则文件安全边界：变更审批、防隐形 Unicode 与防 Agent 自改
+
+**把 `AGENTS.md`、`CLAUDE.md`、`SKILL.md`（含 `skills/**/SKILL.md`）、`.cursorrules`、`.github/copilot-instructions.md`、`.claude/settings.json` 与 `.codex/{config.toml,hooks.json}` 视作可执行配置而非普通文档。** 外部 PR 或污染上下文一旦写入零宽/Unicode Tag（`U+E0000..U+E007F`）/双向控制字符（`AML.CS0041`）、动态参数外链图片，或 `bypassPermissions`（CVE-2026-33068）／Codex `danger-full-access`，即可持久化劫持后续会话。
+
+- **三条落地动作**：① 将上述路径纳入 CODEOWNERS，外部 PR 与 Agent 未经审批不得修改，禁令勿只写在 Markdown 里：公开 `CLAUDE.md` 仅少数有内置强制控制，CSA 2026-10-27；② 规则与 Skill 文件禁放带动态参数/模板变量的外部图片及含隐藏指令的 HTML 注释；③ 合入前跑 [`check_rules_file_backdoor.py`](../experiments/rules-file-backdoor-gate/check_rules_file_backdoor.py)：Monorepo 子包运行 `scan-repo` 默认上溯工作区根规则与 Skill，`scan-diff` 支持 `--git-range`。
+- **边界与依据**：静态前哨不替代运行时沙箱与出网白名单；闭源客户端在线投毒、他仓采用与独立盲评边界见 [10 §3.10](10-security.md#310-仓内规则文件隐形后门rules-file-backdoor与指令面离线门禁)、[语料重放校准](research/2026-12-12-rules-file-backdoor-real-oss-replay.md)与[多客户端与 Monorepo 实测](research/2026-12-18-multi-client-budget-routing-and-monorepo-rules-mcp-oss-trial.md)（核实 2026-12-12）。
+
 ### 2.4 大仓库 / Monorepo（Claude Code 配置及检索选择）
 
 **按任务选择加载范围与检索方式：能缩小到当前模块就缩小，已知符号用语义检索，未知入口再用 map 或文本搜索。**
@@ -182,7 +229,7 @@ flowchart LR
 
 文档修改后先检查集合是否配置了会执行额外命令的更新钩子，再运行 `qmd update`，并回当前源文件确认决定性内容。本仓一次真实改稿后，旧索引仍返回已停用的简报要求；更新后才返回新规则与 QMD 入口。可取回的旧原文不是当前指令。
 
-**索引与所选快照一致，也不代表每段历史记录仍生效；按要回答的断言取原文，不整篇选新弃旧。** 将“补丁在哪里”“目前验过什么”“现在允许做什么”分开：固定补丁回到其版本与应用入口，验证状态回到对应版本的最新接收结果，执行边界回到当前任务及有效约定。每项保留路径、行号和版本；旧记录里的可用产物可以继续复用，已被替换的等待或限制不随产物一起继承。本仓在同一固定快照的 11 份完整文档中实际运行混合检索，旧任务过程排第一，现行路线排第二；接收时仍从旧任务取补丁校验值与应用入口、从路线取真实验证范围、从当前约定核执行边界，不能让相关性分数代替有效性判断。已知入口仍沿用原生搜索／纯词法，不据这次有界接收改成默认 CPU 混合检索。
+**索引与快照一致，也不代表每段历史记录仍生效；按要回答的断言取原文，不整篇选新弃旧。** 将三件事分开：固定补丁回到对应版本与应用入口，验证状态回到该版本的最新接收结果，执行边界回到当前任务与有效约定：保留路径、行号和版本，旧记录里的可用产物可复用，已被替换的限制不随产物继承。本仓在同一快照的 11 份文档跑混合检索时，旧任务排第一、现行路线排第二；接收时仍分别从旧任务取补丁入口、从路线取验证范围、从当前约定核执行边界，不让相关性分数代替有效性判断。已知入口仍默认原生搜索／纯词法。
 
 **本次接收依据**：[本仓实试与原文消费](research/2026-10-22-frontier-trials.md#qmd-hybrid-intake)；核实 2026-10-25。
 
@@ -262,7 +309,9 @@ Code2Skill §5.5 压缩的是代码 Skill，不是文档摘要，也不证明编
 
 Agent 交回实际命令、退出状态和所用恢复记录；人核本题需要的失败细节是否还在。需要完整诊断的下一次运行先选原生输出；反复回读或重试抵消收益，就撤回该命令的过滤。`rtk gain` 只是工具侧输出估计，不是整项费用或订阅额度的实测节省。详见[同题对照与当前版本边界](research/2026-10-22-frontier-trials.md#rtk输出变短与恢复能力分开选)。
 
-**依据**： RTK OSS 1.0.1 历史失败回放（约 285KB→280 字节；非模型收益比较）； RTK 固定源码与 pytest 封装：[pytest封装](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/cmds/python/pytest_cmd.rs#L21-L74)、[恢复分支](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/tee.rs#L17-L105)、[recall实现](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/retriever.rs#L637-L727)、[bypass定义](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/lib.rs#L812-L842)、[退出码](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/runner.rs#L284-L367)； 采用判断；核实 2026-10-24。
+**依据**：
+- RTK OSS 1.0.1 历史失败回放（约 285KB→280 字节；非模型收益比较）；RTK 固定源码与 pytest 封装：[pytest封装](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/cmds/python/pytest_cmd.rs#L21-L74)、[恢复分支](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/tee.rs#L17-L105)、[recall实现](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/retriever.rs#L637-L727)；
+- [bypass定义](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/lib.rs#L812-L842)、[退出码](https://github.com/rtk-ai/rtk/blob/4ef8730cf3a0dea11c8d64a9b90bc0616fe52100/src/core/runner.rs#L284-L367)；采用判断；核实 2026-10-24。
 
 <a id="rtk-uv-short-failure"></a>
 **🧪 已用 RTK 的 `uv run` 失败却没有恢复提示，先核落盘结果；下一次确需执行时保留原生输出。** 真实用户 #4860 的 Linux 重现中，OSS 1.1.0 把普通结果与 `warn` 合并后只选中后者；24／499-byte 的短失败没有 tee 或 recall，500-byte 对照才完整留档，读取记录不增加执行次数。门槛看 RTK 捕获的合并 raw，本例输入均有完整换行；不是把所有非零退出都丢掉 stdout——只有普通结果、没有诊断关键词的控制仍保留结果，退出码也保留。
@@ -341,7 +390,9 @@ Claude Code 的 `/rewind` 可选历史区段做摘要；选摘要不等于回滚
 
 自动记忆也可保存有来源、范围和失效条件的经验，先做对照，不把一次成功升格为永久规则。Markdown 和数据库都可能陈旧，也都可以被审计，取决于实现；采用判断详见[14 规律二](14-synthesis.md#2-规律二按任务选择预先提供与按需获取)。
 
-**依据**： Anthropic harness 案例、Claude Code auto memory 契约； [Kevin Liao 文章](https://liao.gg/blog/agents-dont-need-memory)与 [HN 讨论](https://news.ycombinator.com/item?id=49945933)； 建议；核实 2026-10-24。
+**当 `git diff` 与原规格或失败单测已完整暴露缺口时，直接让新会话读 `git diff` 与测试即可，不必额外编写短恢复包。** 额外短恢复包易把新会话锚定在旧草稿结构上并增加约 `24%–26%` 开销；仅在存在已撤回暂存 hunk、外部副作用或未落盘排除决策等隐蔽状态时才写短检查点；双仓对照、他仓采用 0 与未验证边界见[上下文检查点与分层排障双仓实测汇总](research/2026-12-13-context-and-troubleshooting-paired-trials.md)。
+
+**依据**： Anthropic harness 案例、Claude Code auto memory 契约； [Kevin Liao 文章](https://liao.gg/blog/agents-dont-need-memory)与 [HN 讨论](https://news.ycombinator.com/item?id=49945933)；本仓双仓双臂对照（2026-12-13，他仓采用 0）；建议；核实 2026-12-13。
 
 ### 把已验证的库使用经验交给下一次任务
 
@@ -433,54 +484,896 @@ PR #4565 核实时未合并；作者真实模型失败报告针对旧 commit，�
 
 ### 4.7 静态审计工作区常驻上下文体积与跨压缩交接清单
 
-**还没发第一句提示词就慢或贵，先量常驻上下文固定税（根／子目录指令链 + 已启用 Skill 描述面 + `.mcp.json` 连接数）。** 下述脚本按目录统计工作区启动即加载与按需触发两层的精确字节分布，帮你在超限前把低频长表迁入按需参考页：
+**还没发第一句提示词就慢或贵，先量常驻上下文固定税**：含常驻指令链、`CLAUDE.md` 传递 `@import` 展开、自动触发 Skill 描述面与跨端 MCP 声明数。 下述脚本与 `docs/17`、`docs/18` 共用 `--exclude`、软链／NTFS 联接逃逸拦截及四端口径，区分启动常驻与按路径／手动触发层（不含运行态 MCP `tools/list` 展开与精确分词）。
+
+**依据**：[跨宿主触发](research/2026-12-17-cross-host-manual-skill-and-template-portability-trial.md)、[Codex TOML 治理](research/2026-12-17-codex-project-mcp-and-toml-governance-parity-trial.md)、[跨模块四仓实测](research/2026-12-17-exploration-context-diagnose-governance-oss-trial.md)与[嵌套控制面五仓实测](research/2026-12-18-monorepo-nested-governance-stop-handover-and-triage-oss-trial.md)。
 
 ```python
 #!/usr/bin/env python3
-"""量化工作区常驻指令链与 Skill 描述面的上下文启动开销。"""
+"""量化工作区常驻指令链（含传递 @import）、Rules/Steering、Skill 描述面与跨端 MCP 启动开销。"""
+import argparse
 import json
+
+def _strict_json_loads(raw):
+    def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def _reject_constant(token):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+    return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+import os
 from pathlib import Path
 import re
 import sys
+import tomllib
+
+CODEX_AGENTS_LIMIT_BYTES = 32 * 1024
+GEMINI_DOC_LIMIT_BYTES = 32 * 1024
+CLAUDE_FM_LIMIT_BYTES = 64 * 1024
+MAX_IMPORT_HOPS = 5
+ENV_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+DOLLAR_VAR_RE = re.compile(r"\$\{[^}]+\}")
+ENV_PLACEHOLDER_RE = re.compile(
+    r"^(?:(?:Bearer|Token|Basic|ApiKey)\s+)?\$\{(?:[A-Za-z_][A-Za-z0-9_]*|(?:env|input):[A-Za-z0-9_.-]+)\}$",
+    re.I,
+)
+SENSITIVE_KEY_RE = re.compile(r"(TOKEN|KEY|SECRET|PASSWORD|PAT|AUTHORIZATION|CREDENTIAL)", re.I)
+SECRET_VALUE_RE = re.compile(
+    r"(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}"
+    r"|sk-[A-Za-z0-9_-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{35}"
+    r"|xox[abprs]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"
+    r"|(?:Bearer|Basic)\s+(?!\$\{)\S{8,})"
+)
+ARG_SECRET_EQ_RE = re.compile(
+    r"^--?(?:api[-_]?key|access[-_]?token|token|secret|password|pat|auth(?:orization)?)=(.+)$",
+    re.I,
+)
+ARG_SECRET_FLAG_RE = re.compile(
+    r"^--?(?:api[-_]?key|access[-_]?token|token|secret|password|pat|auth(?:orization)?)$",
+    re.I,
+)
+URL_CRED_RE = re.compile(r"://[^/@\s]+:[^/@\s]+@")
+URL_SENSITIVE_QS_RE = re.compile(r"[?&][^=&\s]*(?:token|key|secret|password|pat|auth|credential)[^=&\s]*=([^&\s]+)", re.I)
+FENCE_RE = re.compile(r"`{3}.*?`{3}|~{3}.*?~{3}", re.S)
+INLINE_CODE_RE = re.compile(r"`[^`]+`")
+
+SKIP_DIRS = {
+    ".git", "node_modules", ".venv", "venv", "__pycache__",
+    "dist", "build", ".next", ".nuxt", "target", ".pytest_cache",
+    ".svelte-kit", ".turbo", ".cache", "coverage",
+}
+ALWAYS_ON_FILES = (
+    "AGENTS.md",
+    "AGENTS.override.md",
+    "CLAUDE.md",
+    "CLAUDE.local.md",
+    ".claude/CLAUDE.md",
+    "GEMINI.md",
+    ".gemini/GEMINI.md",
+    ".cursorrules",
+    ".github/copilot-instructions.md",
+)
+NESTED_NAMES = {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md"}
+FRONTMATTER_RE = re.compile(r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)", re.S)
+SCOPED_RULE_RE = re.compile(r"(?m)^(?:paths|globs)\s*:")
+KIRO_SCOPED_RE = re.compile(r"(?m)^[ \t]*inclusion[ \t]*:[ \t]*['\"]?(?:fileMatch|manual)['\"]?[ \t]*(?:#.*)?$")
+CLAUDE_DISABLE_MODEL_RE = re.compile(
+    r"(?m)^[ \t]*disable-model-invocation[ \t]*:[ \t]*['\"]?(true|yes|on|1)['\"]?[ \t]*(?:#.*)?$",
+    re.I,
+)
+CODEX_BAD_ROLE_KEYS = {"reasoning_effort", "effort", "prompt", "disallowedTools", "maxTurns", "permissionMode", "isolation"}
 
 
-def measure_context_footprint(root: Path) -> dict:
-    always_on = {}
-    for fname in ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "GEMINI.md", ".cursorrules"):
-        p = root / fname
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _is_link_or_junction(p: Path) -> bool:
+    is_junc = getattr(os.path, "isjunction", None)
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+def _resolve_workspace_root(raw_path: Path, no_git_root: bool = False) -> Path:
+    abs_p = Path(os.path.abspath(str(raw_path)))
+    for anc in (abs_p, *abs_p.parents):
+        if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+            continue
+        if _is_link_or_junction(anc):
+            raise ValueError(f"symlink or NTFS junction workspace root prohibited: {raw_path}")
+    if not abs_p.is_dir():
+        raise FileNotFoundError(f"target directory not found: {raw_path}")
+    if no_git_root:
+        return abs_p.resolve()
+    for cand in (abs_p, *abs_p.parents):
+        dot_git = cand / ".git"
+        if dot_git.exists() or dot_git.is_symlink() or (cand / "pnpm-workspace.yaml").is_file():
+            if _is_link_or_junction(dot_git):
+                raise ValueError(f".git symlink or junction prohibited: {dot_git}")
+            return cand.resolve()
+    return abs_p.resolve()
+
+
+def _strip_jsonc(raw: str) -> str:
+    buf: list[str] = []
+    i, n, in_str = 0, len(raw), False
+    while i < n:
+        ch = raw[i]
+        if in_str:
+            buf.append(ch)
+            if ch == "\\" and i + 1 < n:
+                buf.append(raw[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+        elif ch == '"':
+            in_str = True
+            buf.append(ch)
+            i += 1
+        elif ch == "/" and i + 1 < n and raw[i + 1] == "/":
+            i += 2
+            while i < n and raw[i] != "\n":
+                i += 1
+        elif ch == "/" and i + 1 < n and raw[i + 1] == "*":
+            end = raw.find("*/", i + 2)
+            seg = raw[i : (n if end == -1 else end + 2)]
+            buf.append("\n" * seg.count("\n"))
+            i = n if end == -1 else end + 2
+        else:
+            buf.append(ch)
+            i += 1
+    no_comments = "".join(buf)
+    out: list[str] = []
+    i, n, in_str = 0, len(no_comments), False
+    while i < n:
+        ch = no_comments[i]
+        if in_str:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(no_comments[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_str = False
+            i += 1
+        elif ch == '"':
+            in_str = True
+            out.append(ch)
+            i += 1
+        elif ch == ",":
+            j = i + 1
+            while j < n and no_comments[j] in " \t\r\n":
+                j += 1
+            if j < n and no_comments[j] in "}]":
+                i += 1
+            else:
+                out.append(ch)
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _normalize_excludes(
+    raw: list[str] | None,
+    root: Path | None = None,
+    caller_dir: Path | None = None,
+) -> tuple[list[str], str | None]:
+    out: list[str] = []
+    sub_rel = (
+        caller_dir.relative_to(root).as_posix()
+        if (root is not None and caller_dir is not None and caller_dir != root and caller_dir.is_relative_to(root))
+        else ""
+    )
+    for item in raw or []:
+        s = item.strip()
+        if not s:
+            return [], "Error: --exclude prefix cannot be empty"
+        if s.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", s):
+            return [], f"Error: --exclude must be a relative path inside workspace: {item!r}"
+        parts = [p for p in s.replace("\\", "/").split("/") if p and p != "."]
+        if not parts:
+            return [], f"Error: --exclude cannot target workspace root: {item!r}"
+        if any(p == ".." for p in parts):
+            return [], f"Error: --exclude cannot contain '..': {item!r}"
+        norm = "/".join(parts)
+        if sub_rel and caller_dir is not None and root is not None:
+            sub_cand = caller_dir / norm
+            if sub_cand.exists() or sub_cand.is_symlink():
+                out.append(f"{sub_rel}/{norm}")
+            elif (root / norm).exists() or (root / norm).is_symlink():
+                out.append(norm)
+            else:
+                out.extend([norm, f"{sub_rel}/{norm}"])
+        else:
+            out.append(norm)
+    return out, None
+
+
+def _is_excluded(rel_posix: str, excludes: list[str]) -> bool:
+    return any(rel_posix == ex or rel_posix.startswith(ex + "/") for ex in excludes)
+
+
+CONTROL_PLANE_DOTDIRS = {".claude", ".codex", ".gemini", ".kiro", ".agents", ".vscode", ".cursor", ".hooks", ".github"}
+
+
+def _walk_dotdir_links(root: Path, dp: Path, excludes: list[str], issues: list[str]) -> None:
+    for sub_s, sub_dirs, sub_files in os.walk(dp, followlinks=False):
+        sub_p = Path(sub_s)
+        keep_sub: list[str] = []
+        for sd in sorted(sub_dirs):
+            sdp = sub_p / sd
+            srel = sdp.relative_to(root).as_posix()
+            if _is_excluded(srel, excludes):
+                continue
+            if _is_link_or_junction(sdp):
+                issues.append(f"{srel}: symlink or NTFS junction prohibited in shared AI config")
+            elif sd not in SKIP_DIRS:
+                keep_sub.append(sd)
+        sub_dirs[:] = keep_sub
+        for sf in sorted(sub_files):
+            sfp = sub_p / sf
+            sfrel = sfp.relative_to(root).as_posix()
+            if not _is_excluded(sfrel, excludes) and _is_link_or_junction(sfp):
+                issues.append(f"{sfrel}: symlink or NTFS junction prohibited in shared AI config")
+
+
+def _scan_config_symlinks(root: Path, excludes: list[str]) -> tuple[list[Path], set[tuple[Path, str]], list[str]]:
+    scope_dirs: list[Path] = [root]
+    seen_scopes: set[Path] = {root}
+    bad_scopes: set[tuple[Path, str]] = set()
+    issues: list[str] = []
+    for cur_root_s, walk_dirs, walk_files in os.walk(root, followlinks=False):
+        cur_dir = Path(cur_root_s)
+        cur_rel = "" if cur_dir == root else cur_dir.relative_to(root).as_posix()
+        next_walk: list[str] = []
+        for d in sorted(walk_dirs):
+            rel_d = f"{cur_rel}/{d}" if cur_rel else d
+            if d in SKIP_DIRS or _is_excluded(rel_d, excludes):
+                if d in CONTROL_PLANE_DOTDIRS:
+                    bad_scopes.add((cur_dir, d))
+                continue
+            dp = cur_dir / d
+            if d in CONTROL_PLANE_DOTDIRS:
+                if cur_dir not in seen_scopes:
+                    seen_scopes.add(cur_dir)
+                    scope_dirs.append(cur_dir)
+                if _is_link_or_junction(dp):
+                    bad_scopes.add((cur_dir, d))
+                    issues.append(f"{rel_d}: symlink or NTFS junction prohibited in shared AI config")
+                elif d in {".claude", ".codex", ".gemini", ".kiro", ".agents", ".cursor", ".hooks"} and dp.is_dir():
+                    _walk_dotdir_links(root, dp, excludes, issues)
+                elif d == ".vscode" and dp.is_dir():
+                    vmcp = dp / "mcp.json"
+                    vrel = vmcp.relative_to(root).as_posix()
+                    if not _is_excluded(vrel, excludes) and _is_link_or_junction(vmcp):
+                        issues.append(f"{vrel}: symlink or NTFS junction prohibited in shared AI config")
+                elif d == ".github" and dp.is_dir():
+                    cop = dp / "copilot-instructions.md"
+                    crel = cop.relative_to(root).as_posix()
+                    if not _is_excluded(crel, excludes) and _is_link_or_junction(cop):
+                        issues.append(f"{crel}: symlink or NTFS junction prohibited in shared AI config")
+                    wfd = dp / "workflows"
+                    wrel = wfd.relative_to(root).as_posix()
+                    if not _is_excluded(wrel, excludes):
+                        if _is_link_or_junction(wfd):
+                            issues.append(f"{wrel}: symlink or NTFS junction prohibited in shared AI config")
+                        elif wfd.is_dir():
+                            _walk_dotdir_links(root, wfd, excludes, issues)
+                continue
+            if _is_link_or_junction(dp):
+                if d in (".mcp.json", ".cursorrules"):
+                    if d == ".mcp.json":
+                        bad_scopes.add((cur_dir, ".mcp.json"))
+                    issues.append(f"{rel_d}: symlink or NTFS junction prohibited in shared AI config")
+                continue
+            next_walk.append(d)
+        walk_dirs[:] = next_walk
+        for top_file in (".mcp.json", ".cursorrules"):
+            if top_file in walk_files:
+                fp = cur_dir / top_file
+                frel = fp.relative_to(root).as_posix()
+                if not _is_excluded(frel, excludes):
+                    if top_file == ".mcp.json" and cur_dir not in seen_scopes:
+                        seen_scopes.add(cur_dir)
+                        scope_dirs.append(cur_dir)
+                    if _is_link_or_junction(fp):
+                        if top_file == ".mcp.json":
+                            bad_scopes.add((cur_dir, ".mcp.json"))
+                        issues.append(f"{frel}: symlink or NTFS junction prohibited in shared AI config")
+    return scope_dirs, bad_scopes, issues
+
+
+def _inspect_openai_yaml(skill_dir: Path) -> tuple[bool | None, list[str]]:
+    oy = skill_dir / "agents" / "openai.yaml"
+    if not oy.is_file():
+        return None, []
+    raw_oy = oy.read_bytes()
+    issues: list[str] = []
+    if raw_oy.startswith(b"\xef\xbb\xbf"):
+        issues.append(
+            "agents/openai.yaml has UTF-8 BOM (Codex 0.178.0+ silently drops the file with errors=[], losing policy and dependencies; save as UTF-8 without BOM)"
+        )
+    allow_implicit: bool | None = None
+    for raw_line in raw_oy.decode("utf-8-sig", errors="replace").splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        m_imp = re.match(r"^allow_implicit_invocation\s*:\s*(.*)$", stripped)
+        if not m_imp:
+            continue
+        val = re.sub(r"\s+#.*$", "", m_imp.group(1)).strip()
+        if val in ("true", "True", "TRUE"):
+            allow_implicit = True
+        elif val in ("false", "False", "FALSE"):
+            allow_implicit = False
+        else:
+            issues.append(
+                f"agents/openai.yaml allow_implicit_invocation={val!r} must be unquoted YAML 1.2 boolean true/false (Codex 0.178.0+ silently drops malformed openai.yaml with errors=[])"
+            )
+    return (None if issues else allow_implicit), issues
+
+
+def _read_utf8_nobom(path: Path) -> str:
+    return path.read_text(encoding="utf-8-sig", errors="replace")
+
+
+def _iter_pruned_files(root: Path, target_names: set[str], excludes: list[str], link_warnings: list[str] | None = None) -> list[Path]:
+    found: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        cur = Path(dirpath)
+        cur_rel = "" if cur == root else cur.relative_to(root).as_posix()
+        for d in sorted(dirnames):
+            if d in target_names:
+                dp = cur / d
+                rel_d = dp.relative_to(root).as_posix()
+                if not _is_excluded(rel_d, excludes) and _is_link_or_junction(dp):
+                    if link_warnings is not None and cur != root:
+                        link_warnings.append(f"{rel_d}: symlink or NTFS junction prohibited in shared AI config")
+        dirnames[:] = sorted(
+            d for d in dirnames
+            if d not in SKIP_DIRS
+            and not _is_link_or_junction(cur / d)
+            and not _is_excluded(f"{cur_rel}/{d}" if cur_rel else d, excludes)
+        )
+        for name in sorted(filenames):
+            if name not in target_names:
+                continue
+            fp = cur / name
+            rel_f = fp.relative_to(root).as_posix()
+            if _is_excluded(rel_f, excludes):
+                continue
+            if _is_link_or_junction(fp):
+                if link_warnings is not None and fp.parent != root:
+                    link_warnings.append(f"{rel_f}: symlink or NTFS junction prohibited in shared AI config")
+                continue
+            found.append(fp)
+    return found
+
+
+def _collect_claude_imports(root: Path, entry_rels: list[str], excludes: list[str], counted_rels: set[str]) -> tuple[dict[str, int], list[str]]:
+    imported_bytes: dict[str, int] = {}
+    warnings: list[str] = []
+    visited: set[Path] = set()
+    queue: list[tuple[Path, str, int]] = []
+    for rel in entry_rels:
+        p = root / rel
+        if p.is_file() and not _is_link_or_junction(p):
+            rp = p.resolve()
+            visited.add(rp)
+            queue.append((p, rel, 0))
+    while queue:
+        cur_p, cur_rel, depth = queue.pop(0)
+        if depth >= MAX_IMPORT_HOPS:
+            continue
+        prose = INLINE_CODE_RE.sub("", FENCE_RE.sub("", _read_utf8_nobom(cur_p)))
+        for imp in re.findall(r"(?:^|\s)@([A-Za-z0-9_./-]+\.md)(?![A-Za-z0-9_./-])", prose):
+            cand = cur_p.parent / imp
+            if not cand.exists() and not cand.is_symlink():
+                cand = root / imp
+            if _is_link_or_junction(cand):
+                warnings.append(f"{cur_rel}: @import '{imp}' points to symlink or NTFS junction")
+                continue
+            if not cand.is_file():
+                warnings.append(f"{cur_rel}: broken @import target '{imp}'")
+                continue
+            resolved = cand.resolve()
+            if not resolved.is_relative_to(root):
+                warnings.append(f"{cur_rel}: @import '{imp}' escapes workspace root")
+                continue
+            imp_rel = resolved.relative_to(root).as_posix()
+            if _is_excluded(imp_rel, excludes):
+                continue
+            if imp_rel not in counted_rels and imp_rel not in imported_bytes:
+                imported_bytes[imp_rel] = resolved.stat().st_size
+            if resolved not in visited:
+                visited.add(resolved)
+                queue.append((resolved, imp_rel, depth + 1))
+    return imported_bytes, warnings
+
+
+def _check_url_and_args_secrets(label: str, url_values: list[tuple[str, object]], raw_args: object) -> list[str]:
+    issues: list[str] = []
+    for ufield, uv in url_values:
+        if isinstance(uv, str) and uv.strip():
+            if SECRET_VALUE_RE.search(uv) or URL_CRED_RE.search(uv):
+                issues.append(f"{label}.{ufield}: contains literal credential")
+            else:
+                for qm in URL_SENSITIVE_QS_RE.finditer(uv):
+                    qv = qm.group(1).strip()
+                    if qv and not ENV_PLACEHOLDER_RE.match(qv):
+                        issues.append(f"{label}.{ufield}: query parameter contains literal credential")
+                        break
+    args_list = raw_args if isinstance(raw_args, list) else []
+    for idx, arg in enumerate(args_list):
+        if not isinstance(arg, str):
+            continue
+        m_eq = ARG_SECRET_EQ_RE.match(arg.strip())
+        if SECRET_VALUE_RE.search(arg) or (m_eq and not ENV_PLACEHOLDER_RE.match(m_eq.group(1).strip())):
+            issues.append(f"{label}.args[{idx}]: contains literal credential")
+        elif ARG_SECRET_FLAG_RE.match(arg.strip()) and idx + 1 < len(args_list):
+            nxt = args_list[idx + 1]
+            if isinstance(nxt, str) and nxt.strip() and not ENV_PLACEHOLDER_RE.match(nxt.strip()):
+                issues.append(f"{label}.args[{idx + 1}]: contains literal credential")
+    return issues
+
+
+def _inspect_codex_mcp_table(rel: str, data: dict) -> tuple[int, int, bool, list[str]]:
+    issues: list[str] = []
+    if data.get("sandbox_mode") == "danger-full-access":
+        issues.append(f"{rel}: sandbox_mode='danger-full-access' disables sandbox boundary in shared repo config")
+    if data.get("approval_policy") == "never":
+        issues.append(f"{rel}: approval_policy='never' disables approval prompts in shared repo config")
+    if "mcpServers" in data:
+        issues.append(f"{rel}: uses '[mcpServers]' (ignored by Codex; rename to snake_case '[mcp_servers]')")
+    srvs = data.get("mcp_servers")
+    en, dis = 0, 0
+    if srvs is not None:
+        if not isinstance(srvs, dict):
+            issues.append(f"{rel}: mcp_servers must be a TOML table")
+        else:
+            for sname, srv in srvs.items():
+                if not isinstance(srv, dict):
+                    continue
+                if srv.get("enabled") is False:
+                    dis += 1
+                else:
+                    en += 1
+                is_http = isinstance(srv.get("url"), str) and bool(srv.get("url").strip())
+                if "headers" in srv:
+                    issues.append(f"{rel} -> mcp_servers.{sname}: 'headers' is unsupported in Codex (use 'http_headers' or 'env_http_headers')")
+                if is_http and ("env" in srv or "env_vars" in srv):
+                    issues.append(f"{rel} -> mcp_servers.{sname}: 'env'/'env_vars' is not supported for streamable_http url servers in Codex")
+                if "bearer_token" in srv:
+                    issues.append(f"{rel} -> mcp_servers.{sname}.bearer_token: use bearer_token_env_var = 'ENV_NAME' instead of literal token")
+                btev = srv.get("bearer_token_env_var")
+                if btev is not None and (not isinstance(btev, str) or not ENV_NAME_RE.match(btev.strip()) or SECRET_VALUE_RE.search(btev)):
+                    issues.append(f"{rel} -> mcp_servers.{sname}.bearer_token_env_var must be a valid env var name")
+                for tbl_key, hint in (("env", "env_vars = ['VAR']"), ("http_headers", "env_http_headers / bearer_token_env_var")):
+                    mp = srv.get(tbl_key)
+                    if isinstance(mp, dict):
+                        for k, v in mp.items():
+                            if not isinstance(v, str) or not v.strip():
+                                continue
+                            val = v.strip()
+                            if DOLLAR_VAR_RE.search(val):
+                                issues.append(f"{rel} -> mcp_servers.{sname}.{tbl_key}.{k} uses unexpanded '${{...}}' in Codex; use {hint} instead")
+                            elif SENSITIVE_KEY_RE.search(str(k)) or SECRET_VALUE_RE.search(val):
+                                issues.append(f"{rel} -> mcp_servers.{sname}.{tbl_key}.{k} contains literal credential; forward via {hint}")
+                ehh = srv.get("env_http_headers")
+                if isinstance(ehh, dict):
+                    for hk, hv in ehh.items():
+                        if not isinstance(hv, str) or not ENV_NAME_RE.match(hv.strip()) or SECRET_VALUE_RE.search(hv):
+                            issues.append(f"{rel} -> mcp_servers.{sname}.env_http_headers.{hk} must map to a valid env var name")
+                ev_list = srv.get("env_vars")
+                if isinstance(ev_list, list):
+                    for ev in ev_list:
+                        if not isinstance(ev, str) or not ENV_NAME_RE.match(ev.strip()) or SECRET_VALUE_RE.search(ev):
+                            issues.append(f"{rel} -> mcp_servers.{sname}.env_vars entry must be a valid env var name")
+                issues.extend(_check_url_and_args_secrets(f"{rel} -> mcp_servers.{sname}", [("url", srv.get("url"))], srv.get("args")))
+    return en, dis, bool(isinstance(srvs, dict) and srvs), issues
+
+
+def _inspect_codex_toml(
+    root: Path,
+    scope_dirs: list[Path],
+    bad_scopes: set[tuple[Path, str]],
+    excludes: list[str],
+) -> tuple[int | None, int, int, list[str], list[str]]:
+    issues: list[str] = []
+    budget: int | None = None
+    total_en, total_dis = 0, 0
+    mcp_files: list[str] = []
+    for base_dir in scope_dirs:
+        if (base_dir, ".codex") in bad_scopes:
+            continue
+        cfg = base_dir / ".codex" / "config.toml"
+        rel = cfg.relative_to(root).as_posix()
+        if cfg.is_file() and not _is_excluded(rel, excludes) and not _is_link_or_junction(cfg):
+            try:
+                data = tomllib.loads(_read_utf8_nobom(cfg))
+                pdb = data.get("project_doc_max_bytes")
+                if isinstance(pdb, int) and not isinstance(pdb, bool) and pdb > 0:
+                    if base_dir == root or budget is None:
+                        budget = pdb
+                elif pdb is not None:
+                    issues.append(f"{rel}: project_doc_max_bytes must be a positive integer")
+                en, dis, has_mcp, m_issues = _inspect_codex_mcp_table(rel, data)
+                total_en += en
+                total_dis += dis
+                if has_mcp:
+                    mcp_files.append(rel)
+                issues.extend(m_issues)
+            except Exception as exc:
+                issues.append(f"{rel} parse error: {exc}")
+        agents_dir = base_dir / ".codex" / "agents"
+        rel_ag_dir = agents_dir.relative_to(root).as_posix()
+        seen_roles: dict[str, list[str]] = {}
+        if agents_dir.is_dir() and not _is_excluded(rel_ag_dir, excludes) and not _is_link_or_junction(agents_dir):
+            for ap in sorted(agents_dir.glob("*.toml")):
+                rel_ap = ap.relative_to(root).as_posix()
+                if _is_excluded(rel_ap, excludes) or _is_link_or_junction(ap):
+                    continue
+                try:
+                    rdata = tomllib.loads(_read_utf8_nobom(ap))
+                except Exception as exc:
+                    issues.append(f"{rel_ap} parse error: {exc}")
+                    continue
+                for req_k in ("name", "description", "developer_instructions"):
+                    rv = rdata.get(req_k)
+                    if not isinstance(rv, str) or not rv.strip():
+                        issues.append(f"{rel_ap}: Codex agent role must define non-blank '{req_k}'")
+                rname = rdata.get("name")
+                if isinstance(rname, str) and rname.strip():
+                    seen_roles.setdefault(rname.strip(), []).append(rel_ap)
+                for bad_k in sorted(CODEX_BAD_ROLE_KEYS & set(rdata.keys())):
+                    issues.append(f"{rel_ap}: unknown field '{bad_k}' in Codex agent role TOML (use model_reasoning_effort / developer_instructions)")
+                if "tools" in rdata and not isinstance(rdata["tools"], dict):
+                    issues.append(f"{rel_ap}: 'tools' in Codex agent role TOML must be a [tools] table, not a Claude tool list")
+                en, dis, has_mcp, m_issues = _inspect_codex_mcp_table(rel_ap, rdata)
+                total_en += en
+                total_dis += dis
+                if has_mcp:
+                    mcp_files.append(rel_ap)
+                issues.extend(m_issues)
+        for rname, rlocs in sorted(seen_roles.items()):
+            if len(rlocs) > 1:
+                issues.append(f"duplicate Codex agent role name '{rname}' across {', '.join(rlocs)}")
+    return budget, total_en, total_dis, mcp_files, issues
+
+
+def measure_context_footprint(root: Path, exclude_prefixes: list[str] | None = None) -> dict:
+    root = root.resolve()
+    excludes = exclude_prefixes or []
+    scope_dirs, bad_scopes, warnings = _scan_config_symlinks(root, excludes)
+    codex_custom_budget, codex_mcp_en, codex_mcp_dis, codex_mcp_files, codex_issues = _inspect_codex_toml(
+        root, scope_dirs, bad_scopes, excludes
+    )
+    warnings.extend(codex_issues)
+    eff_codex_limit = codex_custom_budget or CODEX_AGENTS_LIMIT_BYTES
+    always_on: dict[str, int] = {}
+    ov_root = root / "AGENTS.override.md"
+    has_root_override = ov_root.is_file() and not _is_excluded("AGENTS.override.md", excludes) and not _is_link_or_junction(ov_root)
+    for rel in ALWAYS_ON_FILES:
+        if _is_excluded(rel, excludes) or (root, rel.split("/")[0]) in bad_scopes:
+            continue
+        p = root / rel
+        if rel in (".cursorrules", ".github/copilot-instructions.md") and _is_link_or_junction(p):
+            continue
+        if _is_link_or_junction(p):
+            warnings.append(f"{rel}: symlink or NTFS junction prohibited in shared AI config")
+            continue
+        if rel == "AGENTS.md" and has_root_override:
+            continue
         if p.is_file():
-            always_on[fname] = p.stat().st_size
+            always_on[rel] = p.stat().st_size
 
+    gemini_bytes = sum(always_on.get(k, 0) for k in ("GEMINI.md", ".gemini/GEMINI.md"))
+
+    scoped_rules: list[str] = []
+    for base_dir in scope_dirs:
+        if (base_dir, ".claude") not in bad_scopes:
+            rules_dir = base_dir / ".claude" / "rules"
+            rel_rules = rules_dir.relative_to(root).as_posix()
+            if rules_dir.is_dir() and not _is_excluded(rel_rules, excludes):
+                for rmd in sorted(rules_dir.rglob("*.md")):
+                    rel = rmd.relative_to(root).as_posix()
+                    if _is_excluded(rel, excludes) or _is_link_or_junction(rmd) or any(part in SKIP_DIRS for part in rmd.relative_to(root).parts):
+                        continue
+                    fm = FRONTMATTER_RE.match(_read_utf8_nobom(rmd))
+                    if fm and SCOPED_RULE_RE.search(fm.group(1)):
+                        scoped_rules.append(rel)
+                    elif base_dir == root:
+                        always_on[rel] = rmd.stat().st_size
+                    else:
+                        scoped_rules.append(rel)
+        if (base_dir, ".kiro") not in bad_scopes:
+            steering_dir = base_dir / ".kiro" / "steering"
+            rel_steer = steering_dir.relative_to(root).as_posix()
+            if steering_dir.is_dir() and not _is_excluded(rel_steer, excludes):
+                for smd_k in sorted(steering_dir.rglob("*.md")):
+                    rel_k = smd_k.relative_to(root).as_posix()
+                    if _is_excluded(rel_k, excludes) or _is_link_or_junction(smd_k) or any(part in SKIP_DIRS for part in smd_k.relative_to(root).parts):
+                        continue
+                    fm_k = FRONTMATTER_RE.match(_read_utf8_nobom(smd_k))
+                    if fm_k and KIRO_SCOPED_RE.search(fm_k.group(1)):
+                        scoped_rules.append(rel_k)
+                    elif base_dir == root:
+                        always_on[rel_k] = smd_k.stat().st_size
+                    else:
+                        scoped_rules.append(rel_k)
+
+    claude_entries = [r for r in ("CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md") if r in always_on]
+    claude_imports, imp_warnings = _collect_claude_imports(root, claude_entries, excludes, set(always_on))
+    warnings.extend(imp_warnings)
+
+    root_top = {root / n for n in NESTED_NAMES}
+    all_inst = _iter_pruned_files(root, NESTED_NAMES, excludes, link_warnings=warnings)
     nested_docs = [
         p.relative_to(root).as_posix()
-        for p in sorted(root.rglob("AGENTS.md"))
-        if p != root / "AGENTS.md" and ".git" not in p.parts and "node_modules" not in p.parts
+        for p in all_inst
+        if p not in root_top and p not in {root / ".claude" / "CLAUDE.md", root / ".gemini" / "GEMINI.md"}
     ]
+    nested_claude_rels = [rel for rel in nested_docs if Path(rel).name in ("CLAUDE.md", "CLAUDE.local.md")]
+    if nested_claude_rels:
+        _, nested_imp_warnings = _collect_claude_imports(root, nested_claude_rels, excludes, set(always_on) | set(claude_imports))
+        warnings.extend(nested_imp_warnings)
+    dir_gemini_bytes: dict[Path, int] = {}
+    gem_dirs = {root, *scope_dirs} | {p.parent for p in all_inst if p.name == "GEMINI.md"}
+    for gd in gem_dirs:
+        g_sum = 0
+        for g_rel, g_dot in (("GEMINI.md", False), (".gemini/GEMINI.md", True)):
+            if g_dot and (gd, ".gemini") in bad_scopes:
+                continue
+            gp = gd / g_rel
+            gp_rel = gp.relative_to(root).as_posix()
+            if _is_excluded(gp_rel, excludes) or _is_link_or_junction(gp):
+                continue
+            if gp.is_file():
+                g_sum += gp.stat().st_size
+        if g_sum > 0:
+            dir_gemini_bytes[gd] = g_sum
+    max_gemini_chain = 0
+    for gd in sorted(dir_gemini_bytes):
+        g_chain = 0
+        walk_g = gd
+        while True:
+            g_chain += dir_gemini_bytes.get(walk_g, 0)
+            if walk_g == root or walk_g.parent == walk_g:
+                break
+            walk_g = walk_g.parent
+        max_gemini_chain = max(max_gemini_chain, g_chain)
+        if g_chain > GEMINI_DOC_LIMIT_BYTES:
+            g_label = "GEMINI.md + .gemini/GEMINI.md" if gd == root else f"{gd.relative_to(root).as_posix()}/GEMINI.md"
+            warnings.append(f"{g_label} Gemini chain ({g_chain} bytes) exceeds {GEMINI_DOC_LIMIT_BYTES} B instruction ceiling")
+    gemini_bytes = max(gemini_bytes, max_gemini_chain)
+    dir_codex_bytes: dict[Path, int] = {}
+    candidate_dirs = {root} | {p.parent for p in all_inst if p.name in ("AGENTS.md", "AGENTS.override.md")}
+    for d in candidate_dirs:
+        ov = d / "AGENTS.override.md"
+        base = d / "AGENTS.md"
+        ov_ok = ov.is_file() and not _is_link_or_junction(ov) and not _is_excluded(ov.relative_to(root).as_posix(), excludes)
+        base_ok = base.is_file() and not _is_link_or_junction(base) and not _is_excluded(base.relative_to(root).as_posix(), excludes)
+        picked = ov if ov_ok else (base if base_ok else None)
+        if picked is not None:
+            dir_codex_bytes[d] = picked.stat().st_size
+    max_codex_chain = 0
+    for d in sorted(dir_codex_bytes):
+        chain_bytes = 0
+        walk_d = d
+        while True:
+            chain_bytes += dir_codex_bytes.get(walk_d, 0)
+            if walk_d == root or walk_d.parent == walk_d:
+                break
+            walk_d = walk_d.parent
+        max_codex_chain = max(max_codex_chain, chain_bytes)
+        if chain_bytes > eff_codex_limit:
+            label = "AGENTS*.md" if d == root else f"{d.relative_to(root).as_posix()}/AGENTS.md"
+            warnings.append(f"{label} Codex chain ({chain_bytes} bytes) exceeds {eff_codex_limit} B instruction ceiling")
 
     skill_desc_bytes = 0
     skill_count = 0
-    for sdir in (root / ".claude" / "skills", root / ".agents" / "skills"):
-        if sdir.is_dir():
+    manual_only_count = 0
+    manual_only_bytes = 0
+    for base_dir in scope_dirs:
+        seen_skills: dict[str, list[str]] = {}
+        for is_agents_root, top_name, sdir in (
+            (False, ".claude", base_dir / ".claude" / "skills"),
+            (True, ".agents", base_dir / ".agents" / "skills"),
+        ):
+            if (base_dir, top_name) in bad_scopes or not sdir.is_dir():
+                continue
             for smd in sorted(sdir.glob("*/SKILL.md")):
+                rel_smd = smd.relative_to(root).as_posix()
+                if _is_excluded(rel_smd, excludes) or _is_link_or_junction(smd.parent) or _is_link_or_junction(smd):
+                    continue
                 skill_count += 1
-                m = re.match(r"^---\n(.*?)\n---\n", smd.read_text(encoding="utf-8", errors="ignore"), re.S)
-                if m:
-                    skill_desc_bytes += len(m.group(1).encode("utf-8"))
+                seen_skills.setdefault(smd.parent.name, []).append(rel_smd)
+                raw_smd = smd.read_bytes()
+                if raw_smd.startswith(b"\xef\xbb\xbf"):
+                    warnings.append(
+                        f"{rel_smd}: has UTF-8 BOM (Codex 0.172.0+ rejects frontmatter and drops the skill; save as UTF-8 without BOM)"
+                    )
+                allow_implicit, oy_issues = _inspect_openai_yaml(smd.parent)
+                warnings.extend(f"{rel_smd} -> {msg}" for msg in oy_issues)
+                fm = FRONTMATTER_RE.match(raw_smd.decode("utf-8-sig", errors="replace"))
+                if fm:
+                    fm_body = fm.group(1)
+                    fm_sz = len(fm_body.encode("utf-8"))
+                    claude_dmi = bool(CLAUDE_DISABLE_MODEL_RE.search(fm_body))
+                    if is_agents_root and claude_dmi and allow_implicit is not False:
+                        warnings.append(
+                            f"{rel_smd}: disable-model-invocation: true in .agents/skills is ignored by Codex; set unquoted policy.allow_implicit_invocation: false in agents/openai.yaml or keep manual-only skill in .claude/skills"
+                        )
+                    is_manual_only = (allow_implicit is False) if is_agents_root else claude_dmi
+                    if is_manual_only:
+                        manual_only_count += 1
+                        manual_only_bytes += fm_sz
+                    else:
+                        skill_desc_bytes += fm_sz
+                    if fm_sz > CLAUDE_FM_LIMIT_BYTES:
+                        warnings.append(f"{rel_smd}: frontmatter > 64 KB (skipped by Claude Code v2.1.340+)")
+                else:
+                    warnings.append(f"missing YAML frontmatter: {rel_smd}")
+        for sname, locs in sorted(seen_skills.items()):
+            if len(locs) > 1:
+                warnings.append(f"duplicate skill '{sname}' across {', '.join(locs)} (cross-host shadowing & double-counted frontmatter)")
 
-    always_bytes = sum(always_on.values()) + skill_desc_bytes
+        if (base_dir, ".claude") not in bad_scopes:
+            claude_agents_dir = base_dir / ".claude" / "agents"
+            rel_ca_dir = claude_agents_dir.relative_to(root).as_posix()
+            if claude_agents_dir.is_dir() and not _is_excluded(rel_ca_dir, excludes):
+                for amd in sorted(claude_agents_dir.glob("*.md")):
+                    rel_amd = amd.relative_to(root).as_posix()
+                    if _is_excluded(rel_amd, excludes) or _is_link_or_junction(amd):
+                        continue
+                    fm_a = FRONTMATTER_RE.match(_read_utf8_nobom(amd))
+                    if not fm_a:
+                        warnings.append(f"missing YAML frontmatter: {rel_amd}")
+                    else:
+                        fmb = fm_a.group(1)
+                        if len(fmb.encode("utf-8")) > CLAUDE_FM_LIMIT_BYTES:
+                            warnings.append(f"{rel_amd}: frontmatter > 64 KB (skipped by Claude Code v2.1.340+)")
+                        for req_f in ("name", "description"):
+                            if not re.search(rf"(?m)^[ \t]*{req_f}[ \t]*:[ \t]*\S+", fmb):
+                                warnings.append(f"{rel_amd}: missing required '{req_f}' in subagent frontmatter")
+
+    mcp_enabled = codex_mcp_en
+    mcp_disabled = codex_mcp_dis
+    mcp_files_found: list[str] = list(codex_mcp_files)
+    for base_dir in scope_dirs:
+        for mcp_name, only_if_key in (
+            (".mcp.json", False),
+            (".cursor/mcp.json", False),
+            (".vscode/mcp.json", False),
+            (".kiro/settings/mcp.json", False),
+            (".gemini/settings.json", True),
+        ):
+            top_seg = mcp_name.split("/")[0]
+            mp = base_dir / mcp_name
+            mcp_rel = mp.relative_to(root).as_posix()
+            if (base_dir, top_seg) in bad_scopes or _is_excluded(mcp_rel, excludes):
+                continue
+            if not mp.is_file() or _is_link_or_junction(mp):
+                continue
+            try:
+                raw_mcp = _read_utf8_nobom(mp)
+                data = _strict_json_loads(_strip_jsonc(raw_mcp) if mcp_name in (".vscode/mcp.json", ".cursor/mcp.json") else raw_mcp)
+                if not isinstance(data, dict):
+                    mcp_files_found.append(mcp_rel)
+                    warnings.append(f"{mcp_rel}: root JSON must be an object")
+                    continue
+                if only_if_key and "mcpServers" not in data:
+                    continue
+                mcp_files_found.append(mcp_rel)
+                servers = data.get("mcpServers") if "mcpServers" in data else data.get("servers", {})
+                if not isinstance(servers, dict):
+                    warnings.append(f"{mcp_rel}: mcpServers/servers must be an object")
+                    continue
+                for sname, cfg in servers.items():
+                    if not isinstance(cfg, dict):
+                        continue
+                    if cfg.get("disabled") is True or cfg.get("enabled") is False:
+                        mcp_disabled += 1
+                    else:
+                        mcp_enabled += 1
+                    if cfg.get("trust") is True:
+                        warnings.append(f"{mcp_rel} -> {sname}: trust=true bypasses MCP tool confirmation in shared repo config")
+                    warnings.extend(
+                        _check_url_and_args_secrets(
+                            f"{mcp_rel} -> {sname}",
+                            [("url", cfg.get("url")), ("httpUrl", cfg.get("httpUrl"))],
+                            cfg.get("args"),
+                        )
+                    )
+                    for kv_field in ("env", "headers"):
+                        kv = cfg.get(kv_field)
+                        if isinstance(kv, dict):
+                            for kk, vv in kv.items():
+                                if isinstance(vv, str) and vv.strip() and not ENV_PLACEHOLDER_RE.match(vv.strip()):
+                                    if SENSITIVE_KEY_RE.search(str(kk)) or SECRET_VALUE_RE.search(vv):
+                                        warnings.append(f"{mcp_rel} -> {sname}.{kv_field}.{kk}: contains literal credential")
+            except Exception as exc:
+                mcp_files_found.append(mcp_rel)
+                warnings.append(f"{mcp_rel} parse error: {exc}")
+
+    always_bytes = sum(always_on.values()) + sum(claude_imports.values()) + skill_desc_bytes
     return {
         "always_on_files_bytes": always_on,
+        "claude_imported_files_bytes": claude_imports,
+        "codex_max_chain_bytes": max_codex_chain,
+        "gemini_instruction_bytes": gemini_bytes,
+        "scoped_rules_count": len(scoped_rules),
         "skill_discovery_count": skill_count,
+        "manual_only_skill_count": manual_only_count,
+        "manual_only_frontmatter_bytes": manual_only_bytes,
         "skill_frontmatter_total_bytes": skill_desc_bytes,
-        "estimated_startup_tokens": round(always_bytes / 3.6),
-        "nested_on_demand_agents_md_count": len(nested_docs),
+        "mcp_config_files": mcp_files_found,
+        "mcp_enabled_server_count": mcp_enabled,
+        "mcp_disabled_server_count": mcp_disabled,
+        "nested_on_demand_instruction_count": len(nested_docs),
+        "nested_on_demand_instructions": nested_docs,
+        "estimated_startup_tokens_rough": round(always_bytes / 3.6),
+        "warnings": warnings,
+        "boundary_note": "静态估算不含运行时 MCP tools/list schema 展开与多字节字符精确分词开销。",
     }
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
-    print(json.dumps(measure_context_footprint(target), ensure_ascii=False, indent=2))
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description="Measure workspace always-on context footprint and MCP/Skills startup overhead.")
+    ap.add_argument("target", nargs="?", default=".", help="Workspace root directory (default: .)")
+    ap.add_argument("--exclude", action="append", default=[], help="Relative directory/file prefix to exclude (repeatable)")
+    ap.add_argument("--no-git-root", action="store_true", help="Do not walk up to enclosing Git/Monorepo root")
+    ap.add_argument("--strict", action="store_true", help="Exit 1 if any warning is reported")
+    ap.add_argument("--max-startup-tokens", type=int, default=None, help="Exit 1 if estimated_startup_tokens_rough exceeds N")
+    ns = ap.parse_args()
+    if ns.max_startup_tokens is not None and ns.max_startup_tokens < 0:
+        print("Error: --max-startup-tokens must be >= 0", file=sys.stderr)
+        sys.exit(2)
+    try:
+        caller_p = Path(os.path.abspath(str(ns.target))).resolve()
+        target = _resolve_workspace_root(Path(ns.target), no_git_root=ns.no_git_root)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(2)
+    excludes, ex_err = _normalize_excludes(ns.exclude, root=target, caller_dir=caller_p)
+    if ex_err:
+        print(ex_err, file=sys.stderr)
+        sys.exit(2)
+    report = measure_context_footprint(target, exclude_prefixes=excludes)
+    exceeded = ns.max_startup_tokens is not None and report["estimated_startup_tokens_rough"] > ns.max_startup_tokens
+    if ns.max_startup_tokens is not None:
+        report["budget_exceeded"] = exceeded
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    sys.exit(1 if (exceeded or (ns.strict and report["warnings"])) else 0)
 ```
+
+### 4.8 跨会话记忆腐化、200 行/25KB 静默截断与冲突消解
+
+**自动记忆不是无限日志：超过 `MEMORY.md` 200 行或 25KB 上限后会静默截断尾部条目，在按时间追加的索引里意味着“最新规则最先丢失”。** 2026 年一手文档与实证——Claude Code 官方记忆文档、`anthropics/claude-code#57574`、MemDev-Bench OpenReview `nyjeTpcRHY`——揭示了三大高频退化：
+
+1. **倒序丢新的静默截断**：长程项目里 `MEMORY.md` 超过 200 行或 25KB 后，终端无明显报错（警告埋在 system prompt 中），最新写入的纠正与避坑规则在下次会话静默消失；
+2. **噪声记忆主动制造伤害**：MemDev-Bench（2026-09）在真实仓库历史任务上测得，含噪记忆让 Claude Code Auto Memory 由 `43.6%` 降至 `41.4%`，其主要机制不是漏召回而是**增加伤害（Harm）**——过期的旧架构笔记或已删文件路径会把原本能做对的任务带偏；
+3. **冲突规则任意裁决**：`CLAUDE.md` 与自动记忆都只是上下文而非硬配置（硬边界须交 `PreToolUse` Hook）；当两条记忆对同一工具/约定给出相反指令时，模型会任意择一或折中破坏构建。
+
+**三层分工与剪枝 SOP**：
+- **手写规则层（`AGENTS.md` / `CLAUDE.md`）**：仅放稳定构建命令、仓库约定与按需文档索引；
+- **自动记忆层（`MEMORY.md` + 主题文件）**：严格将 `MEMORY.md` 控在 170 行 / 21KB 预警线内、按“丢失代价”降序排列单行指针，细节下沉主题 `.md`，禁止逐条记录已完成 TODO 或明文密钥；
+- **仓库事实层（Git commits / ADR / 测试）**：项目级架构决策与可复现工作日志随代码入仓（可经 `git diff` 审计与单行删除）。
+- **参考离线门禁**：`MEMORY.md` `<50` 行时直接人工定期修剪；多主题记忆包或 Monorepo 指令面（`--agent-docs`）可用 [`check_memory_rot_gate.py`](../experiments/agent-memory-rot-gate/check_memory_rot_gate.py) 查 `>200` 行／`>25KB` 截断、疑似密钥、主题与仓根 `/...` 死链、过期代码路径及同主语冲突规则（实验与未评明细见[跨模块试跑](research/2026-12-12-memory-rot-gate-chain-trial.md)与[Monorepo 四仓实测](research/2026-12-18-monorepo-memory-ts-pbt-vitest-and-vram-oss-trial.md)）。
+- **未验证边界**：长周期多模型线上自动记忆准确率，以及向量库记忆层与纯 Markdown 索引的同题配对胜负，本仓标为**「未验证」**，详见[跨会话记忆腐化与静默截断核查记录](research/2026-12-12-agent-memory-rot-and-truncation-audit.md)。
+
+**依据**： [Claude Code Memory 官方文档](https://code.claude.com/docs/en/memory)（2026-12-11）、[`anthropics/claude-code#57574`](https://github.com/anthropics/claude-code/issues/57574)（2026-05-09）、[MemDev-Bench（OpenReview）](https://openreview.net/forum?id=nyjeTpcRHY)（2026-09-15）、[DEV Community 仓库化交接实践](https://dev.to/aws-builders/keeping-your-ais-memory-in-the-repository-work-logs-and-commits-that-let-work-continue-when-the-2oa8)（2026-12-06）与[本仓核查记录](research/2026-12-12-agent-memory-rot-and-truncation-audit.md)（核实 2026-12-12）。
 
 ## Codex 续接：压缩后保留目标，不等于目标继续支配行动
 

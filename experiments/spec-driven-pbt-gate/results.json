@@ -1,0 +1,286 @@
+{
+  "tool": "spec-driven-pbt-gate",
+  "seed": 20261212,
+  "examples_per_mode": 120,
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "all_passed": true,
+  "tests": [
+    {
+      "name": "01_clean_passes_spec_pbt",
+      "passed": true,
+      "detail": "examples=120 violation=None"
+    },
+    {
+      "name": "02_clean_passes_code_unit_and_robustness",
+      "passed": true,
+      "detail": "unit=True robustness=True"
+    },
+    {
+      "name": "03_stale_hold_false_green_on_code_unit",
+      "passed": true,
+      "detail": "unit_passed=True"
+    },
+    {
+      "name": "04_stale_hold_caught_and_shrunk_by_spec_pbt",
+      "passed": true,
+      "detail": "violation=INV_ACTIVE_HOLDS_MATCH_HELD shrunk_len=3"
+    },
+    {
+      "name": "05_partial_capture_false_green_on_code_unit",
+      "passed": true,
+      "detail": "unit_passed=True"
+    },
+    {
+      "name": "06_partial_capture_caught_and_shrunk_by_spec_pbt",
+      "passed": true,
+      "detail": "violation=INV_BALANCE_CONSERVATION shrunk_len=3"
+    },
+    {
+      "name": "07_limit_off_by_one_false_green_on_code_unit",
+      "passed": true,
+      "detail": "unit_passed=True"
+    },
+    {
+      "name": "08_limit_off_by_one_caught_and_shrunk_by_spec_pbt",
+      "passed": true,
+      "detail": "violation=INV_INCLUSIVE_TX_LIMIT_BOUNDARY shrunk_len=2"
+    },
+    {
+      "name": "09_idempotency_replay_false_green_on_code_unit",
+      "passed": true,
+      "detail": "unit_passed=True"
+    },
+    {
+      "name": "10_idempotency_replay_caught_and_shrunk_by_spec_pbt",
+      "passed": true,
+      "detail": "violation=INV_GRANT_IDEMPOTENCY shrunk_len=2"
+    },
+    {
+      "name": "11_complementarity_malformed_input_caught_by_robustness",
+      "passed": true,
+      "detail": "spec_pbt=True rob=False"
+    },
+    {
+      "name": "12_deterministic_seed_reproducibility",
+      "passed": true,
+      "detail": "reproducible=True"
+    },
+    {
+      "name": "13_zero_raw_assert_python_O_safe",
+      "passed": true,
+      "detail": "raw_assert_lines=[] optimize=1"
+    },
+    {
+      "name": "14_probe_spec_python_stateful_clean_passes",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': True, 'examples_run': 40, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "15_probe_spec_python_stateful_mutant_caught_and_shrunk",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': False, 'examples_run': 1, 'violation': 'INV_REPLACE_ONE', 'original_trace_len': 4, 'shrunk_trace_len': 3, 'shrunk_counterexample': [['replace', 'b', 11], ['append', 'b', 9], ['replace', 'b', 13]], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "16_require_mutant_kill_passes_when_killed",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': True, 'examples_run': 40, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 1, 'mutants_killed': 1, 'mutants': [{'id': 'm_broken', 'killed': True, 'violation': 'INV_REPLACE_ONE', 'shrunk_trace_len': 3, 'shrunk_counterexample': [['replace', 'b', 11], ['append', 'b', 9], ['replace', 'b', 13]]}]}"
+    },
+    {
+      "name": "17_require_mutant_kill_blocks_surviving_mutant",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': False, 'examples_run': 30, 'violation': 'SURVIVING_MUTANT:m_same', 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 1, 'mutants_killed': 0, 'mutants': [{'id': 'm_same', 'killed': False, 'violation': None, 'shrunk_trace_len': 0, 'shrunk_counterexample': []}]}"
+    },
+    {
+      "name": "18_require_mutant_kill_blocks_empty_mutants",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': False, 'examples_run': 20, 'violation': 'MISSING_MUTANTS_FOR_NON_VACUITY_CHECK', 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "19_python_function_properties_clean_passes",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'function_properties', 'module_path': 'codec.py', 'seed': 20261212, 'passed': True, 'examples_run': 30, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "20_python_function_properties_robustness_caught",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'function_properties', 'module_path': 'codec_bad_rob.py', 'seed': 20261212, 'passed': False, 'examples_run': 0, 'violation': 'ROBUSTNESS_FAIL:bad_prefix', 'original_trace_len': 0, 'shrunk_trace_len': 1, 'shrunk_counterexample': ['bad_prefix'], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "21_node_esm_probe_clean_passes",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'node', 'kind': 'function_properties', 'module_path': 'clamp.mjs', 'seed': 20261212, 'passed': True, 'examples_run': 25, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "22_node_esm_probe_mutant_blocked",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'node', 'kind': 'function_properties', 'module_path': 'clamp_bad.mjs', 'seed': 20261212, 'passed': False, 'examples_run': 0, 'violation': 'ROBUSTNESS_FAIL:reject_str', 'original_trace_len': 0, 'shrunk_trace_len': 1, 'shrunk_counterexample': [{'id': 'reject_str', 'call': 'clampUnit', 'args': ['bad'], 'expect_error': True}], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "23_utf8_bom_spec_and_module_supported",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'function_properties', 'module_path': 'bom_mod.py', 'seed': 20261212, 'passed': True, 'examples_run': 15, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "24_parent_traversal_escape_blocked",
+      "passed": true,
+      "detail": "esc_blocked=True"
+    },
+    {
+      "name": "25_symlink_or_junction_escape_blocked",
+      "passed": true,
+      "detail": "junc_blocked=True"
+    },
+    {
+      "name": "26_private_dunder_invariant_ast_blocked",
+      "passed": true,
+      "detail": "priv_rejected=True"
+    },
+    {
+      "name": "27_missing_spec_file_returns_rc1",
+      "passed": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "28_malformed_spec_json_returns_rc1",
+      "passed": true,
+      "detail": "rc=1"
+    },
+    {
+      "name": "29_generator_expr_scope_in_stateful_invariant",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'python', 'kind': 'stateful', 'module_path': 'kv_store.py', 'seed': 20261212, 'passed': True, 'examples_run': 20, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "30_node_ts_enum_barrel_and_workspace_pkg",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'node', 'kind': 'function_properties', 'module_path': 'packages/app/entry.ts', 'seed': 20261212, 'passed': True, 'examples_run': 20, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 0, 'mutants_killed': 0, 'mutants': []}"
+    },
+    {
+      "name": "31_node_ts_stateful_class_pbt_and_shrink",
+      "passed": true,
+      "detail": "r={'mode': 'probe-spec', 'runtime': 'node', 'kind': 'stateful', 'module_path': 'counter.ts', 'seed': 20261212, 'passed': True, 'examples_run': 30, 'violation': None, 'original_trace_len': 0, 'shrunk_trace_len': 0, 'shrunk_counterexample': [], 'mutants_total': 1, 'mutants_killed': 1, 'mutants': [{'id': 'underflow', 'killed': True, 'violation': 'INV_NONNEG', 'shrunk_trace_len': 1, 'shrunk_counterexample': [['sub', 10]]}]}"
+    },
+    {
+      "name": "32_node_transitive_import_escape_blocked",
+      "passed": true,
+      "detail": "blocked=True"
+    }
+  ],
+  "demo_matrix": [
+    {
+      "mode": "clean",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": true,
+      "spec_pbt_violation": null,
+      "spec_pbt_shrunk_len": 0,
+      "spec_pbt_shrunk_counterexample": [],
+      "code_driven_robustness_passed": true,
+      "robustness_failures_count": 0
+    },
+    {
+      "mode": "mutant_stale_hold_after_plan_switch",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": false,
+      "spec_pbt_violation": "INV_ACTIVE_HOLDS_MATCH_HELD",
+      "spec_pbt_shrunk_len": 3,
+      "spec_pbt_shrunk_counterexample": [
+        [
+          "grant",
+          "tx_a",
+          150
+        ],
+        [
+          "hold",
+          "h3",
+          40
+        ],
+        [
+          "switch_plan",
+          50
+        ]
+      ],
+      "code_driven_robustness_passed": true,
+      "robustness_failures_count": 0
+    },
+    {
+      "mode": "mutant_partial_capture_leak",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": false,
+      "spec_pbt_violation": "INV_BALANCE_CONSERVATION",
+      "spec_pbt_shrunk_len": 3,
+      "spec_pbt_shrunk_counterexample": [
+        [
+          "grant",
+          "tx_b",
+          150
+        ],
+        [
+          "hold",
+          "h2",
+          100
+        ],
+        [
+          "capture",
+          "h2",
+          25
+        ]
+      ],
+      "code_driven_robustness_passed": true,
+      "robustness_failures_count": 0
+    },
+    {
+      "mode": "mutant_limit_off_by_one",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": false,
+      "spec_pbt_violation": "INV_INCLUSIVE_TX_LIMIT_BOUNDARY",
+      "spec_pbt_shrunk_len": 2,
+      "spec_pbt_shrunk_counterexample": [
+        [
+          "grant",
+          "tx_b",
+          150
+        ],
+        [
+          "hold",
+          "h2",
+          100
+        ]
+      ],
+      "code_driven_robustness_passed": true,
+      "robustness_failures_count": 0
+    },
+    {
+      "mode": "mutant_idempotency_replay",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": false,
+      "spec_pbt_violation": "INV_GRANT_IDEMPOTENCY",
+      "spec_pbt_shrunk_len": 2,
+      "spec_pbt_shrunk_counterexample": [
+        [
+          "grant",
+          "tx_b",
+          150
+        ],
+        [
+          "grant",
+          "tx_b",
+          150
+        ]
+      ],
+      "code_driven_robustness_passed": true,
+      "robustness_failures_count": 0
+    },
+    {
+      "mode": "mutant_malformed_input_crash",
+      "code_driven_unit_passed": true,
+      "spec_driven_pbt_passed": true,
+      "spec_pbt_violation": null,
+      "spec_pbt_shrunk_len": 0,
+      "spec_pbt_shrunk_counterexample": [],
+      "code_driven_robustness_passed": false,
+      "robustness_failures_count": 4
+    }
+  ]
+}

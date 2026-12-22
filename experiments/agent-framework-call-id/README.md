@@ -65,7 +65,7 @@ env -i HOME="$work/home" PATH="$PATH" \
 
 正常退出时 JSON 的 `all_assertions` 为 `passed`；stderr 的函数失败告警来自预期的缺 ID 对照。任一断言失败均非零退出。不要用 `python -O`，它会关闭断言。
 
-本次环境：Linux、CPython 3.12.14；正式版安装包与固定主干分别导入执行。主干测试沿用 1.24.0 依赖，但导入源码来自固定 checkout；`_tools.py`／`_middleware.py` 与正式包相同，其他文件有差异，不能把两者当同一整包。版本、实际导入文件哈希和完整代表输出在 [results.json](results.json)，复验依赖见 [requirements.txt](requirements.txt)。
+本次环境：Linux、CPython 3.12.14；正式版安装包与固定主干分别导入执行。主干测试沿用 1.24.0 依赖，但导入源码来自固定 checkout；`_tools.py`／`_middleware.py` 与正式包相同，其他文件有差异，不能把两者当同一整包。版本、实际导入文件哈希和完整代表输出在 [results.json](results.json)，复验依赖见 [requirements.txt](requirements.txt)。**原生 Windows 复跑（2026-12-12，CPython 3.12.15 / `uv 0.11.7`）**：直接沿用上方 `env -i HOME=... PATH=...` 剥离 `SYSTEMROOT` 会在 `import asyncio` → `import _overlapped` 阶段即抛 `OSError: [WinError 10106]`（退出 `1`，`0.21s`）；改用 `venv/Scripts/python.exe` 并在隔离环境中保留 `SYSTEMROOT`/`WINDIR`/`COMSPEC`、将 `USERPROFILE`/`TEMP`/`TMP` 指向隔离目录且设 `PYTHONUTF8=1` 后，正式版 `1.24.0`（`1.17s`）与 `1.22.0`（`1.30s`）均退出 `0`、全部 9 个框架场景与 4 项无效 ID 拦截通过（`all_assertions="passed"`，临时目录清零）；原生 Windows 未另跑固定主干 checkout，macOS 与真实模型/外部代理仍未验证。
 
 ## 来源覆盖
 

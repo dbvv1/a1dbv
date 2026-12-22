@@ -17,7 +17,7 @@
 
 ## 当前最高水平：四层解耦与可接收的工作状态
 
-**2026 年下半年 IDE 演进的最大增量不是“谁家的聊天框更好看”，而是编辑器 UI、持久会话宿主、Agent Harness 循环与隔离运行环境四层彻底解耦。** VS Code [8-26 Agent Host 架构](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture)通过 AHP 协议把会话移出单窗口扩展进程；Zed 与 JetBrains Junie 全面拥抱开放 [Agent Client Protocol（ACP）](https://agentclientprotocol.com/protocol/v1/session-setup)；Grok Build（原 Cursor）[7-30 云环境复盘](https://cursor.com/blog/cloud-agent-environment)与 Anthropic [9-23 真实 Chrome 性能复盘](https://claude.dev/blog/how-we-made-claude-ai-faster/)则证明把真实客户端渲染与长进程管理做成确定性底座，远比堆砌提示词有效；Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp) 更展示了企业内部跨多种 Harness 的统一会话编排。
+**2026 下半年 IDE 演进的最大增量不是聊天框样式，而是编辑器 UI、持久会话宿主、Agent Harness 循环与隔离运行环境四层解耦。** VS Code [8-26 Agent Host](https://code.visualstudio.com/blogs/2026/08/26/agent-host-architecture) 用 AHP 把会话移出单窗口扩展进程；Zed 与 Junie 接入开放 [ACP 协议](https://agentclientprotocol.com/protocol/v1/session-setup)；Grok Build [7-30 云环境](https://cursor.com/blog/cloud-agent-environment)与 Anthropic [9-23 Chrome 复盘](https://claude.dev/blog/how-we-made-claude-ai-faster/)证明确定性进程底座远胜堆提示词；Spotify [8-10 Xirp](https://portal.spotify.com/blog/introducing-xirp) 则展示了跨多 Harness 的企业编排。
 
 ```mermaid
 flowchart TB
@@ -108,7 +108,7 @@ flowchart TB
 
 ### 1. Agent Host 持久进程架构与 Worktree 三大权限陷阱
 
-- **Agent Host（`1.129` 引入，`1.138`–`1.148` 扩展至远端）**：[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) 将 Copilot（基于 Copilot SDK）、Claude（基于 Claude Agent SDK）与 Codex 运行在独立于单窗口 Extension Host 的守护进程中，编辑器窗口通过 MIT 开源的 **Agent Host Protocol（AHP）** 订阅状态流；`1.138`/`1.139` 支持将宿主跑在 Dev Container、SSH、Tunnel 与 WSL 内；**`1.148`（2026-12-02）**将响应首字延迟追平旧架构 5% 以内，并新增 `sessions.keepAwakeWhileWorking`（默认外接电源时阻止关窗口后的系统空闲休眠，任务结束后释放）。**边界**：本地模式下退出整个 VS Code 应用或宿主机断电仍会终止运行，且依赖原前端窗口注册的扩展工具会随窗口关闭掉线。
+- **Agent Host（`1.129` 引入，`1.138`–`1.148` 扩至远端）**：[Agent Host](https://code.visualstudio.com/docs/agents/concepts/agent-host) 将 Copilot、Claude 与 Codex 置于独立于单窗口 Extension Host 的守护进程，窗口经 MIT 开源的 **Agent Host Protocol（AHP）** 订阅状态流；`1.138`/`1.139` 支持 Dev Container、SSH、Tunnel 与 WSL；**`1.148`（2026-12-02）**将首字延迟追平旧架构 5% 内并新增 `sessions.keepAwakeWhileWorking`（外接电源下防关窗休眠）。**边界**：退出整个 VS Code 或断电仍会终止运行，依赖原窗口注册的扩展工具会随关窗掉线。
 - **陷阱一：Worktree 会话默认 `Allow all`**：[官方审批文档](https://code.visualstudio.com/docs/agents/run/approvals)明确记载，Copilot Harness 在新建 [Worktree 会话](https://code.visualstudio.com/docs/agents/run/worktrees)中**默认启用 `Allow all` 自动放行**，且内置 sandbox 不覆盖全部工具——必须包含人工门禁的高风险仓库切勿直接以默认配置放跑。
 - **陷阱二：同树多会话与直接落盘**：[会话管理](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions)允许在同一工作目录开多条聊天（fork 对话亦不自动建新分支），并发写入会互相踩踏；同时 [Review and revert](https://code.visualstudio.com/docs/agents/run/review-code-edits) 下的编辑**直接写入磁盘真实文件**，界面上的 `Pending`／`Keep` 只是审阅标记，点撤回亦无法回滚已执行的终端命令或外部 API 副作用。
 
@@ -165,7 +165,7 @@ flowchart TB
 }
 ```
 
-- **自托管 Runtime 数据边界与本机 CLI 加固**：[Self-Hosted Runtime](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)（如 [Navan](https://cursor.com/pt-BR/blog/navan) 采用模式）仅将代码检出与工具执行留在自有机器池，**Agent 循环编排与模型推理仍在云端**，不能满足“代码片段零出域”的绝密合规要求（机器池还需承担镜像重置运维）。本地 CLI 近期已将 Linux 凭据迁入系统 Keyring（Windows 可设 `CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`）、强校安装包 SHA-256、默认阻断同用户 `ptrace` 进程调试附加（需显式 `CURSOR_AGENT_ALLOW_PROCESS_INSPECTION=1`），并支持 Linux 沙箱 `"privateTmp": true` 与 `CURSOR_LOGIN_SHELL=0` 防登录脚本污染 `PATH`。
+- **自托管 Runtime 数据边界与本机 CLI 加固**：[Self-Hosted Runtime](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)（如 [Navan](https://cursor.com/pt-BR/blog/navan) 模式）仅把检出与工具执行留在自有机器池，**循环编排与推理仍在云端**，不满足“代码零出域”合规且需维护镜像重置。本地 CLI 已将 Linux 凭据迁入系统 Keyring（Windows 可设 `CURSOR_CLI_WINDOWS_CREDENTIAL_MANAGER=1`）、强校安装包 SHA-256、默认阻断同用户 `ptrace`（需 `CURSOR_AGENT_ALLOW_PROCESS_INSPECTION=1`），并支持 `"privateTmp": true` 与 `CURSOR_LOGIN_SHELL=0` 防登录脚本污染 `PATH`。
 
 **依据**：[OpenAI × SpaceX 12-02 协议公告](https://openai.com/index/our-decision-on-cursor-following-its-acquisition-by-spacex/)、[Cursor → Grok Build 变更核查（12-06/07）](https://nimbalyst.com/blog/cursor-is-now-grok-build/)、[Cursor Changelog](https://cursor.com/changelog)、[Release Notes](https://cursor.com/docs/release-notes)及 [自托管运行位置文档](https://cursor.com/docs/cloud-agent/self-hosted/choose-runtime)；核实 2026-12-08。
 
@@ -184,7 +184,7 @@ flowchart TB
 
 **🧪 重度依赖 C#／Java／Kotlin 强语义重构、断点调试与 Unity／Unreal 引擎联调的工程，保留 JetBrains IDE 主场，但必须分清 Air（Junie）、AI Chat 内置集成与 ACP 三条截然不同的数据边界：**
 
-1. **Junie Legacy 退役与全新内置 Air 工作台（重要迁移节点）**：JetBrains Marketplace 已正式公告，独立 **Junie Legacy 插件将于 `2027-01-07` 在 2026.2／2026.3 上停止运行**，全面迁入 2026.3 默认内置的多 Agent 工具窗口 **Air**（[Junie Marketplace 迁移公告](https://plugins.jetbrains.com/plugin/26104-junie-the-ai-coding-agent-by-jetbrains/)）。仓库内 `.junie/` 规范与账号计划原样继承；Air 支持跨多 Worktree 并行跑多个 Junie 会话（每会话独立展示变更与成本，并可利用 IDE 原生静态检查做行级批注返修），且为前沿模型默认开启 **Eco mode**（高阶模型写计划、廉价模型跑构建；复杂跨模块任务若构建阶段频繁走偏，建议手动关闭 Eco mode）。
+1. **Junie Legacy 退役与内置 Air 工作台**：独立 [Junie Legacy 插件](https://plugins.jetbrains.com/plugin/26104-junie-the-ai-coding-agent-by-jetbrains/)于 `2027-01-07` 在 2026.2／2026.3 停运并迁入内置多 Agent 窗口 **Air**。`.junie/` 规范与订阅原样继承；Air 支持多 Worktree 并行展示变更与成本，默认开启 **Eco mode**（前沿模型规划、轻量模型构建；跨模块构建走偏时手动关闭）。
 2. **Junie CLI 的双向 ACP 能力与 WSL 补齐**：[Junie CLI（2026-11-27 文档）](https://junie.jetbrains.com/docs/junie-cli-acp.html)现支持作为标准 ACP Server 接入外部编辑器，同项目打开 JetBrains IDE 时还可在会话中执行 `/ide` 检查并调用 IDE 编译器与检查器诊断：
 
 ```bash
@@ -230,22 +230,389 @@ junie --acp true
 }
 ```
 
-配套 `scripts/kiro_pre_tool_guard.py` 通过读取 `stdin` 会话上下文并以退出码 `2` 拦截 `.env` 或锁定规格目录篡改：
+配套 `scripts/kiro_pre_tool_guard.py` 通过读取 `stdin` 结构化会话上下文（兼容 UTF-8 BOM、Windows 反斜杠、`../` 路径规范化与大小写不敏感匹配，仅检查路径与命令参数而不误杀正文提及或 `.env.example` 模板，遇畸形输入默认退出码 `2` 失败关闭）拦截 `.env` 密钥文件或 `tests/locked/` 锁定规格目录篡改：
 
 ```python
 #!/usr/bin/env python3
-import json, sys
+"""Kiro v1 PreToolUse fail-closed guard for .env secrets, control-plane hooks, lockfiles, and tests/locked/."""
+from __future__ import annotations
+import argparse, json, os, posixpath, re, shlex, sys, unicodedata
 
-payload = json.load(sys.stdin)
-raw_str = json.dumps(payload)
-if ".env" in raw_str or "tests/locked/" in raw_str:
-  sys.stderr.write("Blocked by Kiro v1 PreToolUse policy: protected target.\n")
-  raise SystemExit(2)  # Exit code 2 enforces hard block in Kiro 1.x
+def _strict_json_loads(raw):
+    def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def _reject_constant(token):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+    return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+from pathlib import Path
+
+SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
+NULL_SINKS = {"/dev/null", "nul"}
+OUT_REDIR_RE = re.compile(r"^(?:\d*|&)>>?$")
+INLINE_OUT_REDIR_RE = re.compile(r"^(?:\d*|&)>>?(.+)$")
+WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[/\\]")
+LOCKED_SEGMENTS = {".kiro", ".git", ".claude", ".codex", ".gemini", ".agents", ".hooks", ".cursor"}
+LOCKED_PAIRS = {("tests", "locked"), (".github", "workflows"), (".vscode", "mcp.json")}
+LOCKED_BASENAMES = {
+  ".mcp.json", ".cursorrules", "kiro_pre_tool_guard.py",
+  "agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md",
+  "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock",
+  "bun.lockb", "uv.lock", "poetry.lock", "cargo.lock",
+}
+SHELL_WRAPPERS = {"sh", "bash", "dash", "zsh", "ash", "ksh", "cmd", "pwsh", "powershell"}
+INLINE_CODE_RUNNERS = {"python", "python3", "py", "node", "bun", "deno", "ruby", "perl"}
+FILE_WRITE_PROGS = {"cp", "mv", "install", "tee", "ln", "mklink"}
+GIT_READONLY_CONFIG_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l"}
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*")
+PATH_KEYS = ("path", "file_path", "filepath", "target_file", "target_path", "destination", "notebook_path", "paths")
+CMD_KEYS = ("command", "cmd")
+QUOTED_LITERAL_RE = re.compile(r"""['"]([^'"]+)['"]""")
+
+
+def _fold(seg: str) -> str:
+  return unicodedata.normalize("NFC", unicodedata.normalize("NFD", seg)).casefold()
+
+
+def _is_link_or_junction(p: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _has_link_ancestor(p: Path) -> bool:
+  abs_p = Path(os.path.abspath(str(p)))
+  for cand in (abs_p, abs_p.resolve(strict=False)):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        return True
+  return False
+
+
+def _resolve_workspace_root(base_dir: Path) -> Path:
+  cur = base_dir.resolve()
+  for anc in (cur, *cur.parents):
+    if (anc / ".git").exists() or (anc / "pnpm-workspace.yaml").is_file() or (anc / "turbo.json").is_file():
+      return anc
+  return cur
+
+
+def _normalize_parts(raw: str) -> list[str]:
+  cleaned = raw.strip().strip("\"'").replace("\\", "/")
+  if not cleaned:
+    return []
+  norm = posixpath.normpath(cleaned)
+  return [_fold(p) for p in norm.split("/") if p and p != "."]
+
+
+def _parts_protected(parts: list[str]) -> bool:
+  if not parts:
+    return False
+  if any(p in LOCKED_SEGMENTS for p in parts):
+    return True
+  if any((parts[i], parts[i + 1]) in LOCKED_PAIRS for i in range(len(parts) - 1)):
+    return True
+  base = parts[-1]
+  if base in LOCKED_BASENAMES:
+    return True
+  if base == ".env" or (base.startswith(".env.") and not base.endswith(SAFE_ENV_SUFFIXES)):
+    return True
+  return False
+
+
+def is_protected_path(raw: str, base_dir: Path | None = None, enforce_containment: bool = False) -> bool:
+  cleaned = raw.strip().strip("\"'")
+  if not cleaned:
+    return False
+  low_clean = cleaned.replace("\\", "/").lower()
+  if not enforce_containment and (low_clean in NULL_SINKS or low_clean.startswith(("&", "http://", "https://"))):
+    return False
+  parts = _normalize_parts(raw)
+  if _parts_protected(parts):
+    return True
+  raw_parts = [p for p in posixpath.normpath(cleaned.replace("\\", "/")).split("/") if p and p != "."]
+  is_abs = Path(cleaned).is_absolute() or bool(WIN_DRIVE_RE.match(cleaned))
+  if base_dir is None:
+    return bool(enforce_containment and (is_abs or (".." in raw_parts)))
+  try:
+    if _has_link_ancestor(base_dir):
+      return True
+    ws_root = _resolve_workspace_root(base_dir)
+    if is_abs:
+      cand = Path(cleaned)
+      if _has_link_ancestor(cand):
+        return True
+    else:
+      probe = base_dir
+      for seg in raw_parts:
+        probe = probe.parent if seg == ".." else (probe / seg)
+        if _is_link_or_junction(probe):
+          target = probe.resolve()
+          if not target.is_relative_to(ws_root) or _parts_protected([_fold(x) for x in target.relative_to(ws_root).parts]):
+            return True
+      cand = base_dir / cleaned
+    resolved = cand.resolve()
+    if not resolved.is_relative_to(ws_root):
+      if enforce_containment or (".." in raw_parts):
+        return True
+      return False
+    if _parts_protected([_fold(x) for x in resolved.relative_to(ws_root).parts]):
+      return True
+  except OSError:
+    return True
+  return False
+
+
+def _strip_cmd_prefixes(tokens: list[str]) -> list[str]:
+  idx = 0
+  while idx < len(tokens):
+    tok = tokens[idx]
+    if ENV_ASSIGN_RE.match(tok):
+      idx += 1
+      continue
+    base = tok.strip("\"'").rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower()
+    if base.endswith(".exe"):
+      base = base[:-4]
+    if base in {"env", "sudo", "command"}:
+      idx += 1
+      while idx < len(tokens) and (tokens[idx].startswith("-") or ENV_ASSIGN_RE.match(tokens[idx])):
+        idx += 1
+      continue
+    break
+  return tokens[idx:]
+
+
+def find_blocked_command(cmd: str, base_dir: Path | None = None, depth: int = 0) -> str | None:
+  if depth > 4:
+    return "nested shell wrapper depth exceeded"
+  try:
+    lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+    lex.whitespace_split = True
+    tokens = list(lex)
+  except ValueError as exc:
+    return f"unparseable shell syntax ({exc})"
+  segments: list[list[str]] = []
+  cur: list[str] = []
+  for tok in tokens:
+    if set(tok) <= set(";&|()"):
+      if cur:
+        segments.append(cur)
+        cur = []
+    else:
+      cur.append(tok)
+  if cur:
+    segments.append(cur)
+  for raw_seg in segments:
+    seg = _strip_cmd_prefixes(raw_seg)
+    if not seg:
+      continue
+    prog = seg[0].strip("\"'").rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower()
+    if prog.endswith(".exe"):
+      prog = prog[:-4]
+    if prog in SHELL_WRAPPERS:
+      for idx_a, arg in enumerate(seg[1:], start=1):
+        low_a = arg.lower()
+        if low_a == "--":
+          break
+        is_c_flag = (
+          low_a in {"/c", "-command", "-c"}
+          or (low_a.startswith("-") and not low_a.startswith("--") and "c" in low_a[1:])
+        )
+        if is_c_flag and idx_a + 1 < len(seg):
+          inner_cmd = seg[idx_a + 1].replace("\\", "/") if prog in {"cmd", "pwsh", "powershell"} else seg[idx_a + 1]
+          hit = find_blocked_command(inner_cmd, base_dir, depth + 1)
+          if hit is not None:
+            return hit
+    if prog in INLINE_CODE_RUNNERS:
+      code_blobs: list[str] = []
+      for idx_a, arg in enumerate(seg[1:], start=1):
+        if arg in {"-c", "-e", "--eval"} and idx_a + 1 < len(seg):
+          code_blobs.append(seg[idx_a + 1])
+        elif arg.startswith("--eval="):
+          code_blobs.append(arg.split("=", 1)[1])
+      for blob in code_blobs:
+        for lit in QUOTED_LITERAL_RE.findall(blob):
+          low_l = lit.strip().replace("\\", "/").lower()
+          if low_l in NULL_SINKS or low_l.startswith(("http://", "https://")):
+            continue
+          must_c = Path(lit).is_absolute() or bool(WIN_DRIVE_RE.match(lit)) or (".." in low_l.split("/"))
+          if is_protected_path(lit, base_dir, enforce_containment=must_c):
+            return lit
+    if prog == "git":
+      g_sub: str | None = None
+      g_idx = 1
+      while g_idx < len(seg):
+        gt = seg[g_idx]
+        if gt in {"-C", "--git-dir", "--work-tree", "--namespace"}:
+          g_idx += 2
+          continue
+        if gt == "-c" and g_idx + 1 < len(seg):
+          ck = seg[g_idx + 1].split("=", 1)[0].strip().lower()
+          if ck in {"core.hookspath", "core.sshcommand", "core.fsmonitor"} or ck.startswith("alias."):
+            return f"git -c {ck}"
+          g_idx += 2
+          continue
+        if gt.startswith("-"):
+          g_idx += 1
+          continue
+        g_sub = gt.lower()
+        break
+      if g_sub == "config" and not any(a in GIT_READONLY_CONFIG_FLAGS for a in seg[g_idx + 1:]):
+        return "mutating git config"
+    if prog == "rm":
+      has_r = has_f = False
+      for arg in seg[1:]:
+        if arg == "--":
+          break
+        if arg == "--recursive":
+          has_r = True
+        elif arg == "--force":
+          has_f = True
+        elif arg.startswith("-") and not arg.startswith("--"):
+          fl = set(arg[1:])
+          has_r = has_r or bool(fl & {"r", "R"})
+          has_f = has_f or ("f" in fl)
+      if has_r and has_f:
+        return f"rm recursive+force: {cmd}"
+    if prog in {"dd", "shutdown", "reboot", "poweroff", "mkfs"} or prog.startswith("mkfs."):
+      return f"destructive binary {prog}"
+    is_prose_echo = prog in {"echo", "printf"} and not any(">" in t for t in seg[1:])
+    is_file_writer = prog in FILE_WRITE_PROGS
+    skip_next = False
+    next_is_out_redir = False
+    for raw_tok in seg[1:]:
+      if skip_next:
+        skip_next = False
+        continue
+      if prog == "git" and raw_tok in {"-m", "--message"}:
+        skip_next = True
+        continue
+      if is_prose_echo:
+        continue
+      if OUT_REDIR_RE.match(raw_tok):
+        next_is_out_redir = True
+        continue
+      m_in_redir = INLINE_OUT_REDIR_RE.match(raw_tok)
+      is_out_redir = next_is_out_redir or bool(m_in_redir)
+      next_is_out_redir = False
+      for lit in QUOTED_LITERAL_RE.findall(raw_tok):
+        if is_protected_path(lit, base_dir):
+          return lit
+      cleaned = (m_in_redir.group(1) if m_in_redir else re.sub(r"^(?:\d*>>?|\d*<<?)", "", raw_tok)).strip("\"'").rstrip(";,)")
+      cands = [cleaned] if cleaned else []
+      if "=" in cleaned and not cleaned.startswith("="):
+        cands.append(cleaned.split("=", 1)[1].strip("\"'"))
+      for cand in cands:
+        if not cand or cand.startswith("-"):
+          continue
+        must_contain = (is_out_redir or is_file_writer) and cand.replace("\\", "/").lower() not in NULL_SINKS and not cand.startswith("&")
+        if is_protected_path(cand, base_dir, enforce_containment=must_contain):
+          return cand
+  return None
+
+
+def _iter_input_paths(inp: dict) -> list[str]:
+  found: list[str] = []
+  for key in PATH_KEYS:
+    val = inp.get(key)
+    items = val if isinstance(val, list) else ([val] if isinstance(val, str) else [])
+    found.extend(x for x in items if isinstance(x, str) and x.strip())
+  for list_key in ("edits", "changes", "files"):
+    arr = inp.get(list_key)
+    if isinstance(arr, list):
+      for entry in arr:
+        if isinstance(entry, dict):
+          found.extend(_iter_input_paths(entry))
+        elif isinstance(entry, str) and entry.strip():
+          found.append(entry)
+  return found
+
+
+def find_blocked_target(payload: dict, base_dir: Path | None = None) -> str | None:
+  if "tool_input" in payload and payload["tool_input"] is not None and not isinstance(payload["tool_input"], dict):
+    return "malformed non-object tool_input"
+  inp = payload["tool_input"] if isinstance(payload.get("tool_input"), dict) else payload
+  for item in _iter_input_paths(inp):
+    if is_protected_path(item, base_dir, enforce_containment=True):
+      return item
+  for key in CMD_KEYS:
+    val = inp.get(key)
+    if isinstance(val, str):
+      hit = find_blocked_command(val, base_dir)
+      if hit is not None:
+        return hit
+  return None
+
+
+def _run_selftest() -> int:
+  cases = [
+    ({"tool_input": {"command": 'bash -c "cp a .env"'}}, True),
+    ({"tool_input": {"command": 'env X=1 sh -lc "cat a > .mcp.json"'}}, True),
+    ({"tool_input": {"command": 'pwsh -Command "Copy-Item a .kiro/hooks/g.json"'}}, True),
+    ({"tool_input": {"command": "rm -rf src"}}, True),
+    ({"tool_input": {"command": 'bash -c "cp a .env'}}, True),
+    ({"tool_input": {"file_path": "AGENTS.md"}}, True),
+    ({"tool_input": {"file_path": "../../pnpm-lock.yaml"}}, True),
+    ({"tool_input": {"file_path": "../../../outside.py"}}, True),
+    ({"tool_input": "rm -rf .env"}, True),
+    ({"tool_input": {"file_path": ".env.example"}}, False),
+    ({"tool_input": {"command": 'git commit -m "document .env, AGENTS.md and .mcp.json"'}}, False),
+  ]
+  for payload, exp in cases:
+    if (find_blocked_target(payload) is not None) != exp:
+      sys.stderr.write(f"selftest failed on {payload}\n")
+      return 1
+  print(json.dumps({"selftest": "passed", "cases": len(cases)}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  args_list = sys.argv[1:] if argv is None else argv
+  if args_list:
+    ap = argparse.ArgumentParser(description="Kiro v1 PreToolUse path and shell guard.")
+    ap.add_argument("--selftest", action="store_true", help="Run built-in deterministic self-tests.")
+    ns = ap.parse_args(args_list)
+    if ns.selftest:
+      return _run_selftest()
+    return 0
+  try:
+    raw = sys.stdin.buffer.read().decode("utf-8-sig")
+    payload = _strict_json_loads(raw)
+  except (UnicodeDecodeError, ValueError) as exc:
+    sys.stderr.write(f"Blocked by Kiro v1 PreToolUse policy: invalid JSON input ({exc}).\n")
+    return 2
+  if not isinstance(payload, dict):
+    sys.stderr.write("Blocked by Kiro v1 PreToolUse policy: payload must be a JSON object.\n")
+    return 2
+  cwd_val = payload.get("cwd")
+  base_dir = Path(cwd_val) if isinstance(cwd_val, str) and cwd_val.strip() else Path.cwd()
+  if _has_link_ancestor(base_dir):
+    sys.stderr.write(f"Blocked by Kiro v1 PreToolUse policy: cwd traverses symlink or NTFS junction ({base_dir}).\n")
+    return 2
+  hit = find_blocked_target(payload, base_dir)
+  if hit is not None:
+    sys.stderr.write(f"Blocked by Kiro v1 PreToolUse policy: protected target '{hit}'.\n")
+    return 2  # Exit code 2 enforces hard block in Kiro 1.x
+  return 0
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
 ```
 
-- **必须看清的三条隔离与回退短板**：① [本地沙箱契约](https://kiro.dev/docs/sandbox/)仅包裹 **shell 子进程**（stdio MCP 需另配包装，**内建文件读写工具与远程 MCP 完全在沙箱外**，且状态栏显示 `Unavailable` 时为零隔离）；② [云会话](https://kiro.dev/docs/cloud-sessions/)由服务端直接克隆远端仓库，**不支持 Supervised 逐改人工批准**；③ [Checkpoints 能力表](https://kiro.dev/docs/checkpoints/)中 IDE checkpoint 不追踪 bash／MCP 写入且会覆盖后续人工手改，CLI `rewind` 仅分叉聊天记录（Web／Mobile 均无），异步 CI 故障恢复须完全依赖 Git（参见 [headless CI 实验反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
+- **三条隔离与回退短板**：① [本地沙箱](https://kiro.dev/docs/sandbox/)仅包裹 **shell 子进程**（内建文件工具与远程 MCP 在沙箱外，`Unavailable` 时零隔离）；② [云会话](https://kiro.dev/docs/cloud-sessions/)直克远端仓，**无 Supervised 逐改审批**；③ [Checkpoints](https://kiro.dev/docs/checkpoints/) 不追踪 bash／MCP 写入且会覆盖人工手改，CLI `rewind` 仅分叉聊天，CI 恢复须靠 Git（见[无头 CI 反例](https://github.com/nobu-13/article06-kiro-agentic-cicd/tree/0148056517d95cb4dad354e93c26e6e67ab11403)）。
 
-**依据**：[Kiro Hooks v1 官方文档（11-15 更新）](https://kiro.dev/docs/hooks/)、[What's New in 1.0 Hooks](https://kiro.dev/docs/ide/whats-new-v1/hooks/)、[Local Sandboxing](https://kiro.dev/blog/local-sandboxing/)、[Cloud Sessions](https://kiro.dev/docs/cloud-sessions/)、[Checkpoints](https://kiro.dev/docs/checkpoints/)；核实 2026-12-08。
+**依据**：[Kiro Hooks v1 官方文档（11-15 更新）](https://kiro.dev/docs/hooks/)、[What's New in 1.0 Hooks](https://kiro.dev/docs/ide/whats-new-v1/hooks/)、[Local Sandboxing](https://kiro.dev/blog/local-sandboxing/)、[Cloud Sessions](https://kiro.dev/docs/cloud-sessions/)、[Checkpoints](https://kiro.dev/docs/checkpoints/)、[Kiro PreToolUse 守卫实测](../research/2026-12-12-kiro-pre-tool-guard-trial.md)（原核实 2026-12-12）、[多端准入实测](../research/2026-12-17-multiclient-onboarding-hooks-and-governance-oss-trial.md)、[嵌套 Shell／锁文件跨仓实测](../research/2026-12-18-agent-loop-ab-eval-hooks-and-cache-cost-oss-trial.md)与[多端越界与轨迹对账实测](../research/2026-12-18-multiclient-hook-containment-trace-cost-and-ab-eval-oss-trial.md)（本仓未装 Kiro 1.x 客户端，宿主线上调度未验证）。
 
 ## 国内工具（面向中文开发者）
 

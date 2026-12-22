@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stderr, redirect_stdout
 import io
 import importlib.util
@@ -5,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -38,6 +40,20 @@ def fake_provider_keys():
 
 
 class PublicScanTests(unittest.TestCase):
+  @classmethod
+  def setUpClass(cls):
+    cls._git_template_dir = tempfile.TemporaryDirectory()
+    cls._git_template = Path(cls._git_template_dir.name) / "repo"
+    subprocess.run(["git", "init", "-q", str(cls._git_template)], check=True)
+
+  @classmethod
+  def tearDownClass(cls):
+    cls._git_template_dir.cleanup()
+
+  @classmethod
+  def init_git_repo(cls, root):
+    shutil.copytree(cls._git_template / ".git", Path(root) / ".git")
+
   def setUp(self):
     # Receivers may place TEMP inside a checkout. All fixture roots below this
     # boundary must discover only their own .git, never the enclosing checkout.
@@ -45,11 +61,26 @@ class PublicScanTests(unittest.TestCase):
     self.enterContext(mock.patch.object(tempfile, "tempdir", directory))
     self.enterContext(mock.patch.dict(os.environ, {"GIT_CEILING_DIRECTORIES": directory}))
 
-  def run_cli(self, root, *args):
+  def run_cli_subprocess(self, root, *args):
     # Pin both sides of the pipe, independent of the host locale or Python alias.
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     return subprocess.run([sys.executable, str(SCRIPT), "--root", str(root), *args],
                           capture_output=True, text=True, encoding="utf-8", env=env)
+
+  def run_cli(self, root, *args):
+    # Run check_public.main() in-process to avoid per-call Python startup overhead
+    # on Windows; subprocess encoding/locale isolation is tested separately via
+    # run_cli_subprocess and run_cli_bytes.
+    argv = [str(SCRIPT), "--root", str(root), *args]
+    stdout, stderr = io.StringIO(), io.StringIO()
+    with mock.patch.object(sys, "argv", argv), \
+         redirect_stdout(stdout), redirect_stderr(stderr):
+      try:
+        code = module.main()
+        returncode = int(code) if code is not None else 0
+      except SystemExit as exc:
+        returncode = exc.code if isinstance(exc.code, int) else 1
+    return subprocess.CompletedProcess(argv, returncode, stdout.getvalue(), stderr.getvalue())
 
   def run_cli_bytes(self, root, io_encoding):
     # Keep the child's stdout encoding as the condition under test and read the
@@ -66,7 +97,7 @@ class PublicScanTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
       if git:
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.init_git_repo(root)
         subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
       return module.scan_files(root)
 
@@ -192,7 +223,7 @@ class PublicScanTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as directory:
       root = Path(directory)
       (root / "evidence.md").write_text(f"Evidence: `{FAKE_WORKSPACE}/report.md`\n", encoding="utf-8")
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "evidence.md"], check=True)
       result = self.run_cli(root)
       self.assertEqual(1, result.returncode)
@@ -224,7 +255,7 @@ class PublicScanTests(unittest.TestCase):
       keys = fake_provider_keys()
       text = "\n".join("https://example.com/x" + key + "suffix" for key in keys)
       (root / "synthetic.txt").write_text(text, encoding="utf-8")
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "synthetic.txt"], check=True)
       result = self.run_cli(root)
       self.assertEqual(1, result.returncode)
@@ -242,7 +273,8 @@ class PublicScanTests(unittest.TestCase):
     self.assertEqual((1, []), self.run_fixture({"a.md": "x" + FAKE_KEY + "\n1" + FAKE_KEY}))
 
   def test_provider_cli_output_encoding_is_independent_of_parent(self):
-    with mock.patch.dict(os.environ, {"PYTHONIOENCODING": "gbk"}):
+    with mock.patch.dict(os.environ, {"PYTHONIOENCODING": "gbk"}), \
+         mock.patch.object(self, "run_cli", self.run_cli_subprocess):
       self.test_cli_rejects_adjacent_provider_shapes_and_redacts_output()
 
   def test_embedded_provider_shapes_require_their_distinguishing_structure(self):
@@ -262,7 +294,7 @@ class PublicScanTests(unittest.TestCase):
 
   def index_fixture(self):
     root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-    subprocess.run(['git', 'init', '-q', str(root)], check=True)
+    self.init_git_repo(root)
     return root
 
   def index_add(self, root, *names):
@@ -375,26 +407,41 @@ class PublicScanTests(unittest.TestCase):
     cases = [('utf-8-sig', b''), ('utf-16-le', b'\xff\xfe'),
              ('utf-16-be', b'\xfe\xff'), ('utf-32-le', b'\xff\xfe\x00\x00'),
              ('utf-32-be', b'\x00\x00\xfe\xff')]
-    for encoding, bom in cases:
-      for content, expected in [('文档\nclean\n', 0), ('文档\n' + FAKE_KEY + '\n', 1)]:
-        with self.subTest(encoding=encoding, expected=expected):
-          root = self.index_fixture()
-          path = root / 'export.txt'
-          path.write_bytes(bom + content.encode(encoding))
-          self.index_add(root, 'export.txt')
-          tree = self.index_tree(root)
-          path.write_text('different worktree', encoding='utf-8')
-          for args in [('--staged',), ('--tree', tree)]:
-            result = self.run_cli(root, *args)
-            self.assertEqual(result.returncode, expected, result.stderr)
-            report = json.loads(result.stdout)
-            self.assertEqual(report['checked_files'], 1)
-            self.assertEqual(report['skipped_entries'], [])
-            if expected:
-              self.assertEqual(report['findings'][0]['line'], 2)
-            self.assertNotIn(FAKE_KEY, result.stdout + result.stderr)
+    items = [(encoding, bom, content, expected)
+             for encoding, bom in cases
+             for content, expected in [('文档\nclean\n', 0), ('文档\n' + FAKE_KEY + '\n', 1)]]
+
+    def run_case(item):
+      encoding, bom, content, expected = item
+      with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        self.init_git_repo(root)
+        path = root / 'export.txt'
+        path.write_bytes(bom + content.encode(encoding))
+        subprocess.run(['git', '-C', str(root), 'add', '--', 'export.txt'], check=True)
+        tree = self.index_tree(root)
+        path.write_text('different worktree', encoding='utf-8')
+        results = []
+        for args in [('--staged',), ('--tree', tree)]:
+          result = self.run_cli_subprocess(root, *args)
+          results.append((args, result))
+        return item, results
+
+    with ThreadPoolExecutor(max_workers=min(8, len(items))) as pool:
+      outcomes = list(pool.map(run_case, items))
+    for (encoding, _bom, _content, expected), results in outcomes:
+      with self.subTest(encoding=encoding, expected=expected):
+        for _args, result in results:
+          self.assertEqual(result.returncode, expected, result.stderr)
+          report = json.loads(result.stdout)
+          self.assertEqual(report['checked_files'], 1)
+          self.assertEqual(report['skipped_entries'], [])
+          if expected:
+            self.assertEqual(report['findings'][0]['line'], 2)
+          self.assertNotIn(FAKE_KEY, result.stdout + result.stderr)
 
   def test_object_malformed_and_ambiguous_text_is_incomplete(self):
+    name = 'export-' + FAKE_KEY + '.txt'
     cases = [b'\xff\xfe\x00', b'\xfe\xff\x00', b'\xff\xfe\x00\x00x',
              b'\x00\x00\xfe\xffx', b'\xef\xbb\xbf\xff',
              b'\xff' + FAKE_KEY.encode(),
@@ -402,15 +449,25 @@ class PublicScanTests(unittest.TestCase):
              FAKE_KEY.encode('utf-16-be'), FAKE_KEY.encode('utf-32-le'),
              b'prefix\x00' + FAKE_KEY.encode(),
              b'\xff\xfe' + b'\x00\xd8', b'\xff\xfe\x00\x00\x00\x00\x11\x00']
-    for data in cases:
-      with self.subTest(data=data[:8]):
-        root = self.index_fixture()
-        name = 'export-' + FAKE_KEY + '.txt'
+
+    def run_case(data):
+      with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        self.init_git_repo(root)
         (root / name).write_bytes(data)
-        self.index_add(root, name)
+        subprocess.run(['git', '-C', str(root), 'add', '--', name], check=True)
         tree = self.index_tree(root)
+        results = []
         for args in [('--staged',), ('--tree', tree)]:
-          result = self.run_cli(root, *args)
+          result = self.run_cli_subprocess(root, *args)
+          results.append((args, result))
+        return data, results
+
+    with ThreadPoolExecutor(max_workers=min(8, len(cases))) as pool:
+      outcomes = list(pool.map(run_case, cases))
+    for data, results in outcomes:
+      with self.subTest(data=data[:8]):
+        for _args, result in results:
           self.assertEqual(result.returncode, 2, result.stderr)
           report = json.loads(result.stdout)
           self.assertEqual(report['status'], 'incomplete')
@@ -446,8 +503,19 @@ class PublicScanTests(unittest.TestCase):
     (other / 'secret.txt').write_text(FAKE_KEY, encoding='utf-8')
     self.index_add(other, 'secret.txt')
     name = 'odd\nname with spaces.txt'
-    (root / name).write_text(FAKE_KEY, encoding='utf-8')
-    self.index_add(root, name)
+    # Stage via mktree -z + read-tree so newline path bytes work on NTFS/Windows too.
+    blob = subprocess.run(
+      ['git', '-C', str(root), 'hash-object', '-w', '--stdin'],
+      input=FAKE_KEY.encode('utf-8'), capture_output=True, check=True,
+    ).stdout.decode('ascii').strip()
+    tree = subprocess.run(
+      ['git', '-C', str(root), 'mktree', '-z'],
+      input=f'100644 blob {blob}\t{name}\0'.encode('utf-8'), capture_output=True, check=True,
+    ).stdout.decode('ascii').strip()
+    subprocess.run(
+      ['git', '-C', str(root), '-c', 'core.protectNTFS=false', 'read-tree', tree],
+      capture_output=True, check=True,
+    )
     with mock.patch.dict(os.environ, {'GIT_DIR': str(other / '.git'),
                                       'GIT_INDEX_FILE': str(other / '.git/index')}):
       result = self.run_cli(root, '--staged')
@@ -514,11 +582,11 @@ class PublicScanTests(unittest.TestCase):
     self.assertNotIn(FAKE_KEY, result.stdout)
 
   def test_object_modes_never_clear_skips_or_expose_sensitive_path_values(self):
+    root = self.index_fixture()
+    name = 'export-' + FAKE_KEY + '.txt'
     for data in [FAKE_KEY.encode(), b'\xff' + FAKE_KEY.encode(),
                  FAKE_KEY.encode('utf-16'), b'\xff\xfe\x00']:
       with self.subTest(data_kind=len(data)):
-        root = self.index_fixture()
-        name = 'export-' + FAKE_KEY + '.txt'
         (root / name).write_bytes(data)
         self.index_add(root, name)
         tree = self.index_tree(root)
@@ -629,7 +697,7 @@ class PublicScanTests(unittest.TestCase):
   def test_untracked_files_are_ignored_in_git_checkout(self):
     with tempfile.TemporaryDirectory() as directory:
       root = Path(directory)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       (root / "tracked.md").write_text("ok", encoding="utf-8")
       subprocess.run(["git", "-C", str(root), "add", "tracked.md"], check=True)
       (root / "scratch.md").write_text(FAKE_EMAIL, encoding="utf-8")
@@ -638,7 +706,7 @@ class PublicScanTests(unittest.TestCase):
   def test_fixture_suite_under_parent_git_keeps_its_own_scan_scope(self):
     with tempfile.TemporaryDirectory() as directory:
       root = Path(directory)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       (root / "parent.txt").write_text("keep the enclosing checkout unchanged\n", encoding="utf-8")
       subprocess.run(["git", "-C", str(root), "add", "parent.txt"], check=True)
       index = (root / ".git/index").read_bytes()
@@ -669,7 +737,7 @@ class PublicScanTests(unittest.TestCase):
       content_target = fixture / "content-target"
       content_target.write_text(FAKE_KEY, encoding="utf-8")
       (root / "clean-link").symlink_to(Path("..") / content_target.name)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
       with mock.patch.object(Path, "read_text", side_effect=AssertionError("symlink target read")):
         count, findings = module.scan_files(root)
@@ -712,7 +780,7 @@ class PublicScanTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as directory:
       root = Path(directory)
       (root / "link").symlink_to(FAKE_KEY)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "link"], check=True)
       (root / "link").unlink()
       subprocess.run(["git", "-C", str(root), "-c", "core.symlinks=false",
@@ -732,7 +800,7 @@ class PublicScanTests(unittest.TestCase):
       target = fixture / FAKE_KEY
       target.write_text(f"tracked.txt\t{FAKE_KEY}\n", encoding="utf-8")
       (root / module.ALLOW_FILE).symlink_to(Path("../..") / target.name)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
       self.assertEqual(set(), module.load_allow(root))
       count, findings = module.scan_files(root)
@@ -745,7 +813,7 @@ class PublicScanTests(unittest.TestCase):
         root = Path(directory)
         (root / "scripts").mkdir()
         (root / "tracked.txt").write_text(FAKE_KEY, encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.init_git_repo(root)
         subprocess.run(["git", "-C", str(root), "add", "tracked.txt"], check=True)
         # Model a real 120000 index entry without creating a tab-containing
         # target filename, which native Windows cannot represent.
@@ -771,7 +839,7 @@ class PublicScanTests(unittest.TestCase):
       (root / "scripts").mkdir()
       (root / module.ALLOW_FILE).write_text("# clean original\n", encoding="utf-8")
       (root / "tracked.txt").write_text(FAKE_KEY, encoding="utf-8")
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
       target = fixture / "new-target"
       target.mkdir()
@@ -870,7 +938,7 @@ class PublicScanTests(unittest.TestCase):
       (root / name).write_text(FAKE_KEY, encoding="utf-8")
       with mock.patch.object(subprocess, "_text_encoding", return_value="gbk"), \
            mock.patch.dict(os.environ, {"PYTHONIOENCODING": "gbk"}):
-        result = self.run_cli(root)
+        result = self.run_cli_subprocess(root)
       self.assertEqual(1, result.returncode)
       report = json.loads(result.stdout)
       self.assertEqual(1, report["checked_files"])
@@ -884,7 +952,7 @@ class PublicScanTests(unittest.TestCase):
       with self.subTest(io_encoding=io_encoding), tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         (root / name).write_text("clean documentation\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.init_git_repo(root)
         subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
         result = self.run_cli_bytes(root, io_encoding)
         self.assertEqual(0, result.returncode, result.stderr)
@@ -899,7 +967,7 @@ class PublicScanTests(unittest.TestCase):
       with self.subTest(io_encoding=io_encoding), tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         (root / name).write_text(f"token {FAKE_KEY}\n", encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.init_git_repo(root)
         subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
         result = self.run_cli_bytes(root, io_encoding)
         self.assertEqual(1, result.returncode, result.stderr)
@@ -917,7 +985,7 @@ class PublicScanTests(unittest.TestCase):
       with self.subTest(expected_code=expected_code), tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         (root / name).write_text(content, encoding="utf-8")
-        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        self.init_git_repo(root)
         subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--root", str(root)]), \
@@ -943,7 +1011,7 @@ class PublicScanTests(unittest.TestCase):
   def test_commit_identity(self):
     with tempfile.TemporaryDirectory() as directory:
       root = Path(directory)
-      subprocess.run(["git", "init", "-q", str(root)], check=True)
+      self.init_git_repo(root)
       for email in ("1+example@users.noreply.github.com", "dev@example.com"):
         subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", f"user.email={email}",
                         "commit", "-q", "--allow-empty", "-m", "x"], check=True)
@@ -955,6 +1023,161 @@ class PublicScanTests(unittest.TestCase):
       for revisions in ("", "no-such-ref"):
         with self.subTest(revisions=revisions), self.assertRaises(ValueError):
           module.scan_commits(root, revisions)
+
+  def test_flags_windows_forward_slash_and_wsl_unc_paths(self):
+    win_fwd = "C:/" + "Users" + "/" + "bob"
+    wsl_local = "\\\\" + "wsl.localhost" + "\\" + "Ubuntu" + "\\" + "home" + "\\" + "bob" + "\\repo"
+    wsl_dollar = "\\\\" + "wsl$" + "\\" + "Debian" + "\\" + "home" + "\\" + "bob"
+    wsl_json = "\\\\\\\\" + "wsl.localhost" + "\\\\" + "Ubuntu" + "\\\\" + "home" + "\\\\" + "bob"
+    for sample in (win_fwd, wsl_local, wsl_dollar, wsl_json):
+      with self.subTest(sample=sample):
+        count, findings = self.run_fixture({"a.md": sample + "\n"})
+        self.assertEqual(1, count)
+        self.assertEqual(["local-path"], [f["kind"] for f in findings])
+    safe_text = (
+      "C:/" + "Users" + "/example\n"
+      + "\\\\" + "wsl.localhost\\Ubuntu\\home\\user\\repo\n"
+      + "GET /users/profile\n"
+    )
+    self.assertEqual((1, []), self.run_fixture({"clean.md": safe_text}))
+
+  def test_worktree_scans_utf16_and_utf8_bom_parity_with_staged(self):
+    root = self.index_fixture()
+    (root / "scripts").mkdir()
+    (root / module.ALLOW_FILE).write_bytes(f"notes.md\t{FAKE_EMAIL}\n".encode("utf-8-sig"))
+    (root / "notes.md").write_bytes(f"mail {FAKE_EMAIL}\n".encode("utf-8-sig"))
+    (root / "ps_out.txt").write_bytes(f"token={FAKE_KEY}\r\n".encode("utf-16"))
+    self.index_add(root, module.ALLOW_FILE, "notes.md", "ps_out.txt")
+    wt = self.run_cli(root)
+    st = self.run_cli(root, "--staged")
+    self.assertEqual(1, wt.returncode, wt.stderr)
+    self.assertEqual(1, st.returncode, st.stderr)
+    wt_files = [(f["kind"], f["file"]) for f in json.loads(wt.stdout)["findings"]]
+    st_files = [(f["kind"], f["file"]) for f in json.loads(st.stdout)["findings"]]
+    self.assertEqual([("credential", "ps_out.txt")], wt_files)
+    self.assertEqual(st_files, wt_files)
+
+  @unittest.skipUnless(sys.platform == "win32" and hasattr(os.path, "isjunction"),
+                       "requires Windows NTFS junction support")
+  def test_ntfs_junction_parent_and_allowlist_blocked(self):
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as ext:
+      root, ext_dir = Path(d), Path(ext)
+      (ext_dir / "leak.txt").write_text(f"outside {FAKE_KEY}\n", encoding="utf-8")
+      (ext_dir / "public-scan-allow.txt").write_text(f"a.md\t{FAKE_EMAIL}\n", encoding="utf-8")
+      (root / "a.md").write_text(f"mail {FAKE_EMAIL}\n", encoding="utf-8")
+      for name in ("linked", "scripts"):
+        mk = subprocess.run(["cmd", "/c", "mklink", "/J", str(root / name), str(ext_dir)],
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
+        self.assertEqual(0, mk.returncode, mk.stderr)
+      result = self.run_cli(root)
+      self.assertEqual(1, result.returncode, result.stderr)
+      kinds = {f["kind"] for f in json.loads(result.stdout)["findings"]}
+      self.assertIn("symlink-parent", kinds)
+      self.assertIn("email", kinds)
+      self.assertNotIn("credential", kinds)
+
+  def test_retina_dpi_asset_filenames_allowed_while_real_domains_flagged(self):
+    clean_assets = 'ASSETS = ["motion-go-@2x-sequence.png", "a-@2x.png", "hero@3x.webp", "icon-@1x.svg", "card@2x.jpg"]\n'
+    self.assertEqual((1, []), self.run_fixture({"assets.py": clean_assets}))
+    real_emails = "Contact user" + "@" + "2x.io or admin" + "@" + "png.com\n"
+    count, findings = self.run_fixture({"contacts.md": real_emails})
+    self.assertEqual(1, count)
+    self.assertEqual(["email", "email"], [f["kind"] for f in findings])
+
+  def test_diff_mode_scans_only_changed_blobs_and_validates_range(self):
+    root = self.index_fixture()
+    env = {
+      **os.environ,
+      "GIT_AUTHOR_NAME": "Alex",
+      "GIT_AUTHOR_EMAIL": "alex@users.noreply.github.com",
+      "GIT_COMMITTER_NAME": "Alex",
+      "GIT_COMMITTER_EMAIL": "alex@users.noreply.github.com",
+    }
+    (root / "AUTHORS").write_text(f"Legacy Maintainer <{FAKE_EMAIL}>\n", encoding="utf-8")
+    self.index_add(root, "AUTHORS")
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "legacy"], env=env, check=True)
+    base = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+
+    (root / "clean.md").write_text("Clean delta\n", encoding="utf-8")
+    self.index_add(root, "clean.md")
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "clean delta"], env=env, check=True)
+    clean_head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+
+    ok = self.run_cli(root, "--diff", f"{base}..{clean_head}", "--commits", f"{base}..{clean_head}")
+    self.assertEqual(0, ok.returncode, ok.stderr)
+    ok_rep = json.loads(ok.stdout)
+    self.assertEqual("git_diff_blobs_only", ok_rep["scope"])
+    self.assertEqual(1, ok_rep["checked_files"])
+
+    (root / "leak.md").write_text(f"Token {FAKE_KEY}\n", encoding="utf-8")
+    self.index_add(root, "leak.md")
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "leak delta"], env=env, check=True)
+    bad = self.run_cli(root, "--diff", f"{clean_head}..HEAD")
+    self.assertEqual(1, bad.returncode, bad.stderr)
+    self.assertEqual(["credential"], [f["kind"] for f in json.loads(bad.stdout)["findings"]])
+
+    leak_head = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+    (root / "bad_nul.bin").write_bytes(b"a\x00b")
+    self.index_add(root, "bad_nul.bin")
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "nul delta"], env=env, check=True)
+    inc = self.run_cli(root, "--diff", f"{leak_head}..HEAD")
+    self.assertEqual(2, inc.returncode, inc.stderr)
+    self.assertEqual("incomplete", json.loads(inc.stdout)["status"])
+
+    for bad_args in (("--diff", ""), ("--diff", "HEAD"), ("--diff", f"{base}...HEAD"), ("--staged", "--diff", f"{base}..HEAD")):
+      with self.subTest(bad_args=bad_args):
+        self.assertEqual(2, self.run_cli(root, *bad_args).returncode)
+
+  def test_git_ssh_remotes_and_github_actions_bot_pass_file_scan_only(self):
+    clean = (
+      '"repository": "git@github.com:xyflow/xyflow.git"\n'
+      "ssh://git@gitlab.com/org/repo.git\n"
+      "ssh://git@forge.internal.corp/team/repo.git\n"
+      "GIT_AUTHOR_EMAIL: github-actions@github.com\n"
+      "BOT_MAIL: actions@github.com\n"
+    )
+    self.assertEqual((1, []), self.run_fixture({"package.json": clean}))
+    # Personal @github.com emails and non-git@ users still trigger email findings.
+    personal = "maintainer: " + "person" + "@github.com\n"
+    self.assertEqual(["email"], [f["kind"] for f in self.run_fixture({"README.md": personal})[1]])
+
+  def test_github_actions_email_still_rejected_as_commit_identity(self):
+    self.assertEqual(2, len(self.scan_identity("github-actions@github.com", "git@github.com")))
+
+  def test_worktree_from_subdirectory_honors_repo_allowlist_and_catches_sibling_leaks(self):
+    root = self.index_fixture()
+    (root / "scripts").mkdir()
+    (root / "packages/system").mkdir(parents=True)
+    (root / "packages/react").mkdir(parents=True)
+    (root / module.ALLOW_FILE).write_text(f"packages/system/note.md\t{FAKE_EMAIL}\n", encoding="utf-8")
+    (root / "packages/system/note.md").write_text(f"Contact {FAKE_EMAIL}\n", encoding="utf-8")
+    (root / "packages/react/clean.md").write_text("clean\n", encoding="utf-8")
+    self.index_add(root, module.ALLOW_FILE, "packages/system/note.md", "packages/react/clean.md")
+    ok = self.run_cli(root / "packages/system")
+    self.assertEqual(0, ok.returncode, ok.stderr + ok.stdout)
+    self.assertEqual([], json.loads(ok.stdout)["findings"])
+    (root / "packages/react/clean.md").write_text(f"leak {FAKE_KEY}\n", encoding="utf-8")
+    bad = self.run_cli(root / "packages/system")
+    self.assertEqual(1, bad.returncode)
+    self.assertEqual(["packages/react/clean.md"], [f["file"] for f in json.loads(bad.stdout)["findings"]])
+    if sys.platform == "win32" and hasattr(os.path, "isjunction"):
+      with tempfile.TemporaryDirectory() as jd:
+        junc = Path(jd) / "junc_root"
+        mk = subprocess.run(["cmd", "/c", "mklink", "/J", str(junc), str(root)], capture_output=True)
+        if mk.returncode == 0:
+          try:
+            self.assertEqual(2, self.run_cli(junc / "packages/system").returncode)
+          finally:
+            subprocess.run(["cmd", "/c", "rmdir", str(junc)], capture_output=True)
+
+  def test_semver_prerelease_pins_allowed_while_real_emails_flagged(self):
+    pins = (
+      "pnpm add svelte@5.0.0-next.canary @xyflow/react@12.4.0-rc.2+sha.abc\n"
+      "pip install bottle@0.13.2-dev.1\n"
+    )
+    self.assertEqual((1, []), self.run_fixture({"README.md": pins}))
+    mixed = pins + "Contact: " + FAKE_EMAIL + "\n"
+    self.assertEqual(["email"], [f["kind"] for f in self.run_fixture({"README.md": mixed})[1]])
 
 
 if __name__ == "__main__":

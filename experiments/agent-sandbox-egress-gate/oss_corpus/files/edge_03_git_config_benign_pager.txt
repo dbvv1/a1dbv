@@ -1,0 +1,7 @@
+[core]
+	repositoryformatversion = 0
+	filemode = false
+	pager = less -FRX
+	fsmonitor = false
+[credential]
+	helper = cache

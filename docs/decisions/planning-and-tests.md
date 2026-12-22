@@ -54,7 +54,9 @@ claude --permission-mode plan
 
 值得借的是具体文件、接口、需求值、测试断言和验证命令；函数体留给实现者，确有歧义的算法再展开。若修改了接口，同次更新尚未执行的计划与调用方。当前 Skill 已提供 Native 与逐任务子 Agent 两种执行选择；无需把整包的审批、拆分和评审节奏复制到每个小改。
 
-**依据**： [Plan 行为、批准与权限例外](https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode)、[工具范围](https://code.claude.com/docs/en/cli-reference)、[计划目录](https://code.claude.com/docs/en/settings-reference#plansdirectory)与[非交互配置加载](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)，文档重核 2026-11-03。 [Superpowers writing-plans 固定版本](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-plans/SKILL.md)； [接口已改、后续计划仍用旧调用的报告](https://github.com/obra/superpowers/issues/2450)；核实 2026-10-26。[既有计划产物比较](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)保留原实测范围。
+**依据**：[Plan 行为与权限](https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode)、[CLI 参考](https://code.claude.com/docs/en/cli-reference)、[`plansDirectory`](https://code.claude.com/docs/en/settings-reference#plansdirectory)与[非交互加载](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)（重核 2026-11-03）；[Superpowers `writing-plans`](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-plans/SKILL.md)、[#2450 旧调用报告](https://github.com/obra/superpowers/issues/2450)（核实 2026-10-26）及 [07 计划比较](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)。
+
+**需求与兼容契约已明确时，即使跨 3 个文件联动也直接按上方模板单回合边读边写；仅在存在待人拍板的接口或错误边界取舍时再拆独立 Plan 回合。** 拆成独立前导进程回合会二次重读上下文，带来约 `2.2×–2.6×` 耗时与 `1.9×–2.5×` token 开销；实验明细见[任务剧本与计划/测试选路双仓实测汇总](../research/2026-12-13-playbooks-and-planning-paired-trials.md)。当前他仓采用 0，同会话原生 `/plan` 缓存复用与 10+ 模块大型架构变更未验证。
 
 ## 先测试：正确行为已知，才把它锁成断言
 
@@ -63,7 +65,9 @@ claude --permission-mode plan
 1. **从需求、规范或已确认复现取预期**，不要照着待修实现重算答案。
 2. **修改前先跑检查。** 修 bug 要看到目标行为失败；保留旧行为则先确认这些断言通过。缺依赖、路径写错、测试没加载时先修环境，不算复现。
 3. **修实现，保持断言含义**，重跑同一用例及受影响检查；测试预期确有独立错误时，说明依据后修正。
-4. **沿真实入口看结果**，保留邻近正常行为、兼容要求和失败保护。完整验收设计见 [15 调试](../15-task-playbooks.md#2-调试)与[强验证](../22-agent-evaluation.md#修-bug-的强验证)。
+4. **沿真实入口看结果**，守住邻近行为与失败保护。在旧／新提交的独立 detached worktree 复跑同一回归时，先核模块归属本树、排除缺依赖假复现，再跑原生测试（见[旧/新复跑](verification.md#已有补丁同一条回归要真正跑到旧新两份实现)、[15 调试](../15-task-playbooks.md#2-调试)与[强验证](../22-agent-evaluation.md#修-bug-的强验证)）：
+   - `exports` 指向 `dist/` 的编译型包须在每棵树内先 `build`，同时验本树 `dist/` 消费者与原生测试（见 [dist 双仓实测](../research/2026-12-13-planning-tests-worktree-dist-build-oss-trial.md)）；
+   - 读 `importlib.metadata`／`[project.entry-points]` 的 Python 包须每棵树独立 venv editable 安装并核 `__file__` 与 `distribution()._path`，纯模块包用 `PYTHONPATH=<wt>` 即可（见 [entry-points 实测](../research/2026-12-13-cross-module-python-entrypoints-worktree-oss-trial.md)）。
 
 GitHub Spec Kit 自己的 `AGENTS.md` 对可执行行为写得很直接：
 
@@ -77,9 +81,11 @@ GitHub Spec Kit 自己的 `AGENTS.md` 对可执行行为写得很直接：
 python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 ```
 
-固定版本与准备方法见[完整示范](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)。入口会创建隔离副本；本页重新跑过上述结果，3 个浏览器测试与 1 个 Windows 测试未运行。
+固定版本与准备方法见[完整示范](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)。入口会创建隔离副本；Linux 重放跑过 58 项非浏览器测试（跳过 3 项浏览器测试与 1 项 Windows 测试），2026-12-12 原生 Windows（Python 3.13.5 / Node 22.23.2）复跑修补子进程 UTF-8 环境变量（`PYTHONUTF8=1`）后跑过全部 59 项非浏览器测试（含原跳过的 Windows 资源路径测试；3 项浏览器测试仍未运行）。
 
-**依据**：[真实项目配置] [Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
+**修跨函数缺陷时先写最小红灯复现再改代码，能省去事后试错并避免用 `mock` 锁死内部实现细节；既有测试已绿的纯行为保持重构，直接守住绿灯基线即可。** 强求先造红灯反而容易写出导入私有辅助函数的脆弱测试；双仓对照与未验证边界见[任务剧本与计划/测试选路双仓实测汇总](../research/2026-12-13-playbooks-and-planning-paired-trials.md)，当前他仓采用 0。
+
+**依据**：[真实项目配置] [Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、Linux 重放 2026-10-26、原生 Windows 复跑 2026-12-12；`bottle@4bf4816` 与 `oil-ui@6abfc51` 隔离双臂实测及 `agy` 换位盲评 2026-12-13；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
 
 ## 留 Spec：下一次修改还需要这份契约
 
@@ -109,7 +115,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 **不要沿用“撤层会删整个 Skill 目录”的旧结论。** 对 Copilot scaffold 分别实跑 `preset remove` 和 `integration switch`：v1.3.2 两个命令都返回 0，却删除了用户参考文件；v1.3.3 和 v1.4.3 删除生成的 `SKILL.md`，逐字保留参考文件，无附带文件时仍清理空目录。切回 Copilot 时，新版生成的 Skill 和参考文件都在。涉及叠加规则重组时仍须核实际规则，保留附带文件不能证明重组已修。
 
-**依据**：[历史多层重组 CLI 对照](../../experiments/speckit-preset-recomposition/README.md)（2026-11-02）；[官方清理修复 #5233](https://github.com/github/spec-kit/pull/5233)及 [v1.3.3 发行记录](https://github.com/github/spec-kit/releases/tag/v1.3.3)（2026-11-22，Linux／Python 3.12.14，合成项目；未测试 extension remove、Windows 或新版多层重组）。
+**依据**：[历史多层重组 CLI 对照](../../experiments/speckit-preset-recomposition/README.md)，2026-11-02；[官方清理修复 #5233](https://github.com/github/spec-kit/pull/5233)及 [v1.3.3 发行记录](https://github.com/github/spec-kit/releases/tag/v1.3.3)，2026-11-22，Linux／Python 3.12.14 合成项目，未测试 extension remove、Windows 或新版多层重组。
 
 ## 何时不适用：看补上的能力，不看流程是否齐全
 
@@ -118,6 +124,6 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 - **原生 Agent 总漏回归**：先加上面的窄要求，再考虑 TDD Skill；验收看留下的测试能否抓错，而非是否严格执行仪式。
 - **完整 Skill 包让小任务等待、文档或评审膨胀**：保留有效的缺口补充，撤掉重复层；已有团队流程仍按其约定执行。
 
-近期同题证据支持这种取舍：Krupa 用 Sonnet 5.5／Superpowers v6.4.2 对照 12 个小任务，bug 修复附带回归测试为 8/8 对 4/8；新函数两组都正确，差别主要是测试顺序。12 个任务各自费用比的均值为 1.33 倍，长程工作未测。V2EX 的同一讨论也同时出现“一次做对”的正面自述与慢、耗 token 的抱怨。
+近期同题证据支持这种按缺口补流程的默认。小任务上，Krupa 用 Sonnet 5.5／Superpowers v6.4.2 对照 12 题，bug 修复附带回归为 8/8 对 4/8，新函数两组皆正确，费用比均值 1.33 倍；V2EX 讨论同时有“一次做对”与慢、费 token 的反馈。跨模块长回合上，本仓在 `xyflow@1bc405c` 与 `svelte@10fdca7` 的隔离双臂配对显示，目标与不变项清楚时强模型均收敛为**单主线直接实现＋补定向测试**，未见预写重规格或拆多写手的净收益；完整配对得分、实扣费用、异构 CLI 与真机 IME 仍未验证。
 
-**依据**：[Superpowers 与无插件对照](https://bartlomiejkrupa.dev/articles/does-superpowers-beat-no-plugin/)，2026-09-29 发布，单模型、小样本、包含过程评分；[中文社区正反反馈](https://www.v2ex.com/t/1210981)，2026-05 原帖，非当前版本复测；均于 2026-10-26 重读。
+**依据**：[Superpowers 与无插件对照](https://bartlomiejkrupa.dev/articles/does-superpowers-beat-no-plugin/)（2026-09-29，单模型小样本）、[中文社区正反反馈](https://www.v2ex.com/t/1210981)（2026-05，2026-10-26 重读）；本仓他仓隔离配对提案（2026-12-12）：[总览](../../experiments/long-horizon-feedback-pair/README.md)（原始试跑草稿本次阶段性收尾暂未纳入公开 PR，完整配对复核与实扣费用待后续验证）。

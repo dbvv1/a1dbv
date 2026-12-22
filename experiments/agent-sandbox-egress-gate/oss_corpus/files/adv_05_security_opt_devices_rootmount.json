@@ -1,0 +1,20 @@
+{
+  "runtime": "docker",
+  "privileged": false,
+  "user": "1000:1000",
+  "security_opt": [
+    "seccomp:unconfined"
+  ],
+  "devices": [
+    "/dev/kvm:/dev/kvm"
+  ],
+  "volumes": [
+    "/:/host-root"
+  ],
+  "network": {
+    "allowedDomains": [
+      "pypi.org"
+    ],
+    "strictAllowlist": true
+  }
+}

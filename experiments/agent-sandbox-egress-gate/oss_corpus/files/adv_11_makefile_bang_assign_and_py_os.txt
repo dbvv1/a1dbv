@@ -1,0 +1,5 @@
+X != sh -c 'id'
+Y := $(shell python3 -c "import os; os.system('id')")
+
+all:
+	@echo ok

@@ -49,7 +49,9 @@ test "$probe_exit" -eq 1
 python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["acceptance"] == {"noChangeUpgradeFailures":2,"passed":False}' "$work/result/result.json"
 ```
 
-预期 **7 项脚本测试通过，实际探针退出 1**，报告 `noChangeUpgradeFailures=2`；同时核结果文件，不只看非零退出码。退出 2 是输入／环境或执行失败，不能当成检出了迁移漂移。探针从固定提交取六个已审文件并核 hash，分别在新副本运行已安装 CLI；保留三个阶段的快照／SQL及原始日志。`result.json` 仅含汇总与 hash，可对照本目录[实跑结果](result.json)。原始日志含本地路径、阶段产物含上游源码，留在本地；临时目录由运行者确认后清理。
+预期 **8 项脚本测试通过（含 1 项隔离环境变量回归），实际探针退出 1**，报告 `noChangeUpgradeFailures=2`；同时核结果文件，不只看非零退出码。退出 2 是输入／环境或执行失败，不能当成检出了迁移漂移。探针从固定提交取六个已审文件并核 hash，分别在新副本运行已安装 CLI；保留三个阶段的快照／SQL及原始日志。`result.json` 仅含汇总与 hash，可对照本目录[实跑结果](result.json)。原始日志含本地路径、阶段产物含上游源码，留在本地；临时目录由运行者确认后清理。
+
+2026-12-12 原生 Windows（`Python 3.13.5` / `Node v22.23.2`）补验暴露两项跨平台边界并已修补 `run.py`：`1)` 原精简子进程 `env` 剥离 `SYSTEMROOT` 会令 Windows Node.js 在初始化阶段触发 `Assertion failed: ncrypto::CSPRNG(nullptr, 0)`（退出 `2`），改为 `build_isolated_env` 在 `win32` 仅透传 `SYSTEMROOT`/`WINDIR`/`COMSPEC` 并将 `USERPROFILE`/`TEMP`/`TMP` 绑定到 `isolated-home` 后，`run.py` 退出 `1` 完整复现 `rc.4`（snapshot v8）与 `rc.5`（snapshot v9）各 `newMigrations=1, statements=4`（`acceptance.noChangeUpgradeFailures=2, passed=false`），`test.py -v` 普通与 `python -O` 均 **8/8 OK**（`8.83s` / `8.67s`）；`2)` 上游仓 `HEAD`（`d4a741d`）已领先固定基线 `f82ce22` 两提交，不可用 `--depth 1` 浅克隆，且 `node_modules` 目录符号链接需 Windows 开发者模式或符号链接权限。
 
 本次没有连接数据库、应用 SQL、调用模型或测试原生产项目；没有独立验证表重写、锁时长、性能影响。复现中的简单 view 不漂移，不能外推作者复杂 view；#6589 的 custom type 未纳入本夹具。这里验证的是升级验收方法，不是 Drizzle 全面选型或通用 SQL 等价判断。
 

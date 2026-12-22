@@ -57,10 +57,14 @@ def run(
         cwd=cwd,
         env={**env, **(extra_env or {})},
         text=True,
+        encoding="utf-8",
+        errors="replace",
         capture_output=True,
         timeout=180,
     )
-    (work / (label + ".log")).write_text(result.stdout + result.stderr)
+    (work / (label + ".log")).write_text(
+        result.stdout + result.stderr, encoding="utf-8"
+    )
     record = {"step": label, "exit": result.returncode}
     if diagnostic:
         record["diagnostic_matched"] = diagnostic in result.stderr
@@ -117,7 +121,8 @@ run("modern-plain-lock", new, ["lock", *python_args, *network])
 assert lock.read_bytes() == downgraded
 manifest = repo / "pyproject.toml"
 manifest.write_text(
-    manifest.read_text() + '\n[tool.uv]\nrequired-version = ">=0.13.7"\n'
+    manifest.read_text(encoding="utf-8") + '\n[tool.uv]\nrequired-version = ">=0.13.7"\n',
+    encoding="utf-8",
 )
 run(
     "guard-old-relock",
@@ -147,9 +152,12 @@ run(
     ["sync", "--frozen", "--no-dev", *python_args, *network],
     extra_env={"UV_PROJECT_ENVIRONMENT": str(work / "recovered-env")},
 )
+specify_bin = work / "recovered-env" / (
+    "Scripts/specify.exe" if os.name == "nt" else "bin/specify"
+)
 run(
     "real-specify-init",
-    str(work / "recovered-env/bin/specify"),
+    str(specify_bin),
     [
         "init",
         str(work / "reader-project"),
@@ -177,5 +185,7 @@ result = {
         "Project version constraint is absent from lock-only staging directories",
     ],
 }
-(work / "results.json").write_text(json.dumps(result, indent=2) + "\n")
+(work / "results.json").write_text(
+    json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n"
+)
 print(json.dumps(result, indent=2))

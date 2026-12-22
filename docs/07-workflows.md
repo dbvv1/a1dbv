@@ -9,7 +9,7 @@
 | 会改变实现的业务决定或兼容边界 | 先查现有依据，只问无法从项目确认的问题；需要交接时写成[窄规格](#3-大功能访谈式-spec-) |
 | 能区分对错的检查 | 复用可靠用例；没有就[先复现，再加定向检查](#4-测试驱动tdd) |
 | 必须实际看到才知道的布局、交互或效果 | 先做[可撤回的样品](#35-给完整任务让反馈决定下一步)，让使用者比较；没有判断标准时先补参照，不先接无关后端 |
-| 多角色、合规或长期维护所需的共享契约 | 再用[完整规格框架](#5-spec-驱动开发sdd)，优先走已有项目的轻入口 |
+| 多角色、合规或长期维护所需的共享契约 | 再用[完整规格框架](#5-spec-驱动开发sdd)，优先走已有项目的轻入口；准备并行多 Worktree 前，先确认单支任务耗时显著高于会话冷启动与并行 token 开销、且不触碰共享接口签名，确需并行时先签写边界契约（见 [08 何时可并行 vs 必串行](08-multi-agent.md#何时可并行-worktree-vs-何时必串行2026-12-写契约门槛)与[写契约三路合并门禁](../experiments/worktree-write-contract/check_worktree_contract.py)） |
 
 **能直接改给编码 Agent 的短起点：**
 
@@ -20,6 +20,8 @@
 验收：运行 [命令] 并通过；再从 [真实入口或消费者] 走一遍 [场景]，把输出或截图给我。
 只有答案会改变实现、且现有资料回答不了时才问我；其余自行决定并继续。
 ```
+
+**模板写法与适用边界**：跨文件或需参考同类实现并保留旧兼容时，5 行起手式能明显压缩盲搜；若需求已精确到单文件函数与现成单测，直接给文件行号和测试命令即可，无需额外包裹真实入口试跑。`验收` 行只写测试命令与兼容红线，不要硬塞具体的测试实例化代码，避免诱导模型大面积改写既有测试。**依据**：2026-12-13 `Python-Markdown` 与 `bottle` 双仓隔离配对及盲评核查（他仓实做，前端／UI 场景待另核）。
 
 [路线细节、退出信号与真实案例 → §2](#2-标准节奏探索--计划--实现--提交-)
 
@@ -36,7 +38,8 @@
 | 有了设计配方／测试结果，能否接收 UI 二改 | 设计依据交代方向；新消费者和新状态另核关键交互，机械检查直接对应目标 | Equinor 的 [10月公开评审与修复](https://github.com/equinor/design-system/pull/5584#discussion_r4193983965)发现短对话框遗漏的长内容滚动关闭问题；旧短实例检查没有覆盖新消费者的关键手势 |
 | 把纠正沉淀为全局流程，还是局部依据 | 业务决定放任务／规格，行为回归放测试，真正通用的方法才固化 | 同一 Equinor 评审要求测试对照 ADR 的目标阈值，而非重算实现公式；基础层合入与后续页面可用也分开接收 |
 
-10 月收录的厂商基准仅覆盖单团队、单模型、50 张工单且未独立复现；原生、窄规格与完整框架仍缺同一真实维护任务的完整成本对照。**依据**： 来源独立性、固定 SHA 和验证范围见[工作流比较与 UI 二改记录](research/2026-10-12-baml-and-review.md#p69工作流整页比较与ui二改)。
+10 月厂商基准仅涉单团队、单模型、50 张工单且未独立复现。2026-12-12 本仓在 `xyflow@1bc405c` 与 `svelte@10fdca7` 上做过**短说明（甲）vs 附 07/08 选路摘要（乙）**隔离配对初测（见[提案说明](../experiments/long-horizon-feedback-pair/README.md)；原始试跑草稿本次阶段性收尾暂未纳入公开 PR）：初测中两仓均收敛为单主线，未推翻不因跨模块自动加码重流程的默认；完整配对复核、实扣费用、异构 CLI 与真机 IME 仍**未验证**。
+**依据**：[工作流比较与 UI 二改记录](research/2026-10-12-baml-and-review.md#p69工作流整页比较与ui二改)；2026-12-12 复核。
 
 **样品与完整可验收轮次都可自主实现、自验，人看结果再改目标。** [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)的过夜玩法修改与作者试玩支持这一选择；反馈不足或连续改不对时，再收紧范围，而非强制每步审批。GIF 优化器的[原任务与固定实现](research/2026-10-12-baml-and-review.md#工作流首选契约与可观察偏好)则显示作者保留参数选择空间，却在实施中补了源码与静态部署约束；Anthropic 的原型建议也区分“看过能选”和“尚不会评价”。
 
@@ -71,7 +74,7 @@
 
 ## 2. 默认直接实现，按缺口加计划或规格 ✅
 
-**已有项目加一个完整功能，默认是“原生 Agent + 项目自己的反馈”，不是先选一套流程。** 这里的“完整功能”指用户可感知、要从实现接到真实入口、做完必须能实际运行验收的一项功能；它可能涉及多个文件或旧消费者，但文件数不是路线开关，跨多个文件、层或消费者只提高写契约的收益，不是自动门槛。项目里已有入口、约定、测试和真实消费者时，让 Agent 先读这些并在执行中规划；只有缺会改变实现的决定、缺能区分错误的检查，或缺共享契约／交接／审计依据时，才补窄规格、测试或完整规格框架。**默认路线胜在少一层产物、反馈直接来自项目本身；它输给规格路线的情况是这些依据缺失，而不是“功能大”或“文件多”。**
+**已有项目加一个完整功能，默认是“原生 Agent + 项目自己的反馈”，不是先选一套流程。** “完整功能”指用户可感知、接通真实入口且须运行验收的功能；跨多文件、多层或旧消费者只提高写契约的收益，文件数本身不是路线开关。项目已有入口、约定、测试和真实消费者时，让 Agent 先读这些并在执行中规划；只有缺改变实现的决定、缺区分错误的检查，或缺共享契约／交接／审计依据时，才补窄规格、定向测试或完整规格框架。**默认路线胜在少一层产物、反馈直接来自项目；它输给规格路线的原因是上述依据缺失，而非功能大或文件多。**
 
 | 路线 | 什么时候选 | 第一步 | 什么情况不值得加 |
 |---|---|---|---|
@@ -138,9 +141,13 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **✅ 计划开始反复构建整套实现、再转抄代码时，先改计划产物，不先加评审或继续细拆。** 让 Agent 留下文件、接口、规格值、测试名与断言代码和验证命令；实现者能自行决定的函数体不逐段复制，尚未确定的算法与确需探明的 API 仍可调查。人检查缩减后是否仍能明确实施与验收，以计划相对规格的膨胀和重复代码为信号，不设统一行数上限。Superpowers 的实际修订支持这一窄选择，见[计划产物核查](research/2026-10-12-community-source-records.md#计划变成实现先改变产物)。
 
+**同会话内不抄代码、不设审批停顿的 8–10 行契约型短计划（只列文件、接口、不变量与验证命令）不构成额外仪式税，反而能收束盲目读文件与试探命令（省约 `20%–30%` token）；真正拖慢交付的是跨多文件规格膨胀与在计划里逐段抄代码**（双仓对照与未验证边界见[任务剧本与计划/测试选路双仓实测汇总](research/2026-12-13-playbooks-and-planning-paired-trials.md)，他仓采用 0）。
+
 **模式名不构成通用安全边界**：CodeBuddy CLI 官方契约中，`plan` 期间普通文件编辑与命令仍委托进入前的权限模式，另受规则与目标保护约束；不能照搬上例认定只读，更不等于沙箱。客户端范围见[入口核查](research/2026-10-12-community-source-records.md#codebuddy入口与计划权限)，环境隔离原则见[10 §3](10-security.md#3-防护原则)。
 
-**依据**： [Claude Code best practices](https://code.claude.com/docs/en/best-practices)、[Anthropic effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[Spec Kit existing-project](https://github.github.com/spec-kit/guides/existing-projects.html)、[Kiro Quick Spec](https://kiro.dev/docs/specs/quick-spec/)、[OpenSpec workflows](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)、[BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)； [Marmelab 引用的日期显示例子](https://marmelab.com/blog/2025/11/12/spec-driven-development-waterfall-strikes-back.html)，不是该文作者的一次实跑； [Uvik 基准](https://uvik.net/blog/spec-driven-development-benchmark/)，50 单 brownfield Python、单团队／单模型，±10 个百分点噪声、规格阶段35.1% token，页面标注更新2026-10-08早于所称运行日2026-10-15且未链接原始CSV，本仓2026-10-22已决定不据其排名调评级； 本节条件选择复用本仓MDX采用记录及计划产物核查（2026-10-21）；核实2026-10-25。
+**依据**：
+- 官方与框架：[Claude Code best practices](https://code.claude.com/docs/en/best-practices)、[Anthropic harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[Spec Kit](https://github.github.com/spec-kit/guides/existing-projects.html)、[Kiro Quick Spec](https://kiro.dev/docs/specs/quick-spec/)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)、[BMAD](https://github.com/bmad-code-org/BMAD-METHOD)；
+- 反例与实测：[Marmelab](https://marmelab.com/blog/2025/11/12/spec-driven-development-waterfall-strikes-back.html)（非实跑）；[Uvik 基准](https://uvik.net/blog/spec-driven-development-benchmark/)（单模型 50 单 Python、缺 CSV，更新早于所称运行日，2026-10-22 未据其调级）；本仓计划核查（2026-10-21）及双仓对照（2026-12-13，他仓采用 0）；核实 2026-12-13。
 
 <a id="3-大功能访谈式-spec-"></a>
 
@@ -203,6 +210,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 - 不为变绿削弱断言或删除用例；生成测试失败时先核对实现与预期，有独立依据证明预期错误时可以修正测试。
 - 可选形式：一个会话写测试，另一个会话实现；分开上下文不自动获得独立预期，只有能补现有检查的缺口且值得交接成本时再用，见 [09 的按风险选择](09-review-and-quality.md#按风险选择评审层不默认逐层叠加)。
 - 不默认增加强制工具；确有可机械检查的流程缺口时，按 [06 的条件与失败边界](06-hooks-and-guardrails.md#高价值的-hook-场景) 选用，不能把 TDD Skill 或编辑 Hook 当完整执行保障。
+- **适用边界**：修未知缺陷时“先复现再修”可避免照错误实现补 mock 测试——例如在 `bottlepy/bottle@4bf4816` 跨函数 Range 缺陷中可减少无效返工并保留真实 `ResourceWarning` 回归；但对已有绿灯基线的**纯行为保持重构**（如 `oil-ui@6abfc51` 提取私有辅助函数），强求先造红灯反而增加耗时与私有符号耦合，应直接走绿灯特征测试重构。双仓对照数据与未验证边界见[先测试决策页](decisions/planning-and-tests.md#先测试正确行为已知才把它锁成断言)。
 
 ## 5. Spec 驱动开发（SDD）
 
@@ -322,34 +330,472 @@ flowchart TD
     G -- "通过" --> I["审查测试 Diff -> 原子提交 -> 按需沉淀窄规则/Hook"]
 ```
 
-当你在既有生产仓库上让 Agent 跑一轮较大重构或二改切片时，建议在独立 `git worktree` 中执行并产出绑定 Git Tree 的验证收据，主工作区始终保持干净可随时切换：
+当你在既有生产仓库上让 Agent 跑一轮较大重构或二改切片时，建议在独立 `git worktree` 中执行并产出绑定 Git Tree 的验证收据，主工作区始终保持干净可随时切换（注意不要硬编码 `main` 或使用相对当前目录的 `../.worktrees`——子目录运行会把 `.worktrees/` 建进仓库内部，无 `main` 分支会退 `128`，未提交改动在 `main...HEAD` 中也不可见）：
 
 ```bash
 #!/usr/bin/env bash
-# scripts/run_isolated_slice.sh — 隔离工作树切片执行与干净验收闭环
+# scripts/run_isolated_slice.sh — 隔离工作树切片执行、控制面防篡改与绑定 Git Tree 收据闭环
 set -euo pipefail
 
 SLICE_NAME="${1:?用法: ./scripts/run_isolated_slice.sh <slice-name> <test-cmd>}"
 TEST_CMD="${2:?请传入确定性验收命令，如 'pytest -q'}"
-WT_DIR="../.worktrees/${SLICE_NAME}"
+
+# 1. 校验切片名与可选步数计数，禁止路径穿越、非法分支名或负数/非整数 SLICE_STEPS_USED
+if [[ ! "${SLICE_NAME}" =~ ^[A-Za-z0-9._-]+$ ]] || [[ "${SLICE_NAME}" == *..* ]]; then
+  echo "拒绝：非法切片名 '${SLICE_NAME}'（仅允许字母、数字、._- 且不含 ..）。" >&2
+  exit 2
+fi
+if [ -n "${SLICE_STEPS_USED:-}" ] && [[ ! "${SLICE_STEPS_USED}" =~ ^[0-9]+$ ]]; then
+  echo "拒绝：非法 SLICE_STEPS_USED='${SLICE_STEPS_USED}'（须为非负整数）。" >&2
+  exit 2
+fi
 BRANCH="slice/${SLICE_NAME}"
+git check-ref-format --branch "${BRANCH}" >/dev/null 2>&1 || {
+  echo "拒绝：无法构造合法分支名 '${BRANCH}'。" >&2; exit 2
+}
 
-git worktree add -b "${BRANCH}" "${WT_DIR}" HEAD
-trap 'echo "保留隔离工作树供审阅: ${WT_DIR}"' EXIT
+to_host_path() {
+  command -v cygpath >/dev/null 2>&1 && cygpath -m "$1" || printf '%s' "$1"
+}
 
-pushd "${WT_DIR}" >/dev/null
-echo "[1/3] 基线健康快照 (Tree=$(git rev-parse 'HEAD^{tree}'))"
-eval "${TEST_CMD}"
+to_unix_path() {
+  command -v cygpath >/dev/null 2>&1 && cygpath -u "$1" || printf '%s' "$1"
+}
 
+PY_BIN=""
+for cand in python3 python; do
+  if command -v "${cand}" >/dev/null 2>&1 && "${cand}" -c "import sys" >/dev/null 2>&1; then
+    PY_BIN="${cand}"
+    break
+  fi
+done
+[ -n "${PY_BIN}" ] || { echo "拒绝：未找到可用 Python 3 解释器生成 TreeBoundVerificationReceipt。" >&2; exit 2; }
+
+# 2. 锚定仓根、子包相对前缀、共享控制面目录与起始基线（阻断联接点越界与工作树内写收据自污染）
+CALLER_PWD="$(to_host_path "$(pwd)")"
+RAW_TOP="$(to_host_path "$(git rev-parse --show-toplevel)")"
+RAW_GDIR="$(to_host_path "$(git rev-parse --path-format=absolute --git-dir)")"
+RAW_COMMON="$(to_host_path "$(git rev-parse --path-format=absolute --git-common-dir)")"
+SUBDIR_PREFIX="$(git rev-parse --show-prefix)"
+BASE_SHA="$(git rev-parse --verify 'HEAD^{commit}')"
+WT_DIR=""
+WT_GIT_DIR=""
+RECEIPT_PATH=""
+TREE_SHA=""
+GATE_LOG=""
+
+ResolvedPaths="$("${PY_BIN}" - "${CALLER_PWD}" "${RAW_TOP}" "${RAW_GDIR}" "${RAW_COMMON}" "${SLICE_NAME}" "${SLICE_RECEIPT_PATH:-}" <<'PY'
+import os, pathlib, sys
+
+is_junc = getattr(os.path, "isjunction", None)
+POSIX_SYS_LINKS = {pathlib.Path("/var"), pathlib.Path("/tmp"), pathlib.Path("/etc")}
+
+def check_no_link(raw: str, label: str) -> pathlib.Path:
+    abs_p = pathlib.Path(os.path.abspath(raw))
+    for cand in (abs_p, abs_p.resolve(strict=False)):
+        for anc in (cand, *cand.parents):
+            if os.name != "nt" and anc in POSIX_SYS_LINKS:
+                continue
+            if anc.is_symlink() or bool(is_junc and is_junc(anc)):
+                sys.stderr.write(f"拒绝：{label} 包含符号链接或 NTFS 联接点越界路径 ({raw})。\n")
+                sys.exit(2)
+    return abs_p.resolve(strict=False)
+
+caller_p = check_no_link(sys.argv[1], "当前目录")
+repo_root = check_no_link(sys.argv[2], "仓库根目录")
+repo_gdir = pathlib.Path(os.path.abspath(sys.argv[3])).resolve(strict=False)
+common_dir = pathlib.Path(os.path.abspath(sys.argv[4])).resolve(strict=False)
+slice_name, raw_rcpt = sys.argv[5], sys.argv[6]
+wt_dir = (repo_root.parent / ".worktrees" / f"{repo_root.name}-{slice_name}").resolve(strict=False)
+
+if raw_rcpt:
+    cand_rcpt = pathlib.Path(raw_rcpt) if os.path.isabs(raw_rcpt) else (caller_p / raw_rcpt)
+    rcpt_path = check_no_link(str(cand_rcpt), "SLICE_RECEIPT_PATH")
+else:
+    rcpt_path = check_no_link(f"{wt_dir}.receipt.json", "SLICE_RECEIPT_PATH")
+
+in_main_wt = (rcpt_path == repo_root or rcpt_path.is_relative_to(repo_root)) and not rcpt_path.is_relative_to(repo_gdir)
+in_slice_wt = (rcpt_path == wt_dir or rcpt_path.is_relative_to(wt_dir))
+if in_main_wt or in_slice_wt:
+    sys.stderr.write(f"拒绝：SLICE_RECEIPT_PATH ({rcpt_path}) 不能落入主工作区或切片工作树内，以免污染状态与 tree_sha。\n")
+    sys.exit(2)
+
+for p in (repo_root, common_dir, wt_dir, rcpt_path):
+    print(p.as_posix())
+PY
+)" || exit $?
+
+{
+  IFS= read -r REPO_ROOT
+  IFS= read -r GIT_COMMON_DIR
+  IFS= read -r WT_DIR
+  IFS= read -r RECEIPT_PATH
+} <<< "${ResolvedPaths}"
+REPO_ROOT="${REPO_ROOT%$'\r'}"
+GIT_COMMON_DIR="${GIT_COMMON_DIR%$'\r'}"
+WT_DIR="${WT_DIR%$'\r'}"
+RECEIPT_PATH="${RECEIPT_PATH%$'\r'}"
+
+if [ -e "${WT_DIR}" ] || git show-ref --verify --quiet "refs/heads/${BRANCH}"; then
+  echo "拒绝：目标工作树或分支已存在（${WT_DIR} / ${BRANCH}），请先清理或换名。" >&2
+  exit 2
+fi
+
+mount_host_node_modules() {
+  "${PY_BIN}" - "$1" "$2" <<'PY'
+import os, pathlib, sys
+src_root, wt_root = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+pairs = [(src_root / "node_modules", wt_root / "node_modules")]
+for grp in ("packages", "skills", "apps"):
+    if (src_root / grp).is_dir():
+        for pkg in sorted((src_root / grp).iterdir()):
+            if pkg.is_dir():
+                pairs.append((pkg / "node_modules", wt_root / grp / pkg.name / "node_modules"))
+for src_nm, dst_nm in pairs:
+    if src_nm.is_dir() and dst_nm.parent.is_dir() and not dst_nm.exists():
+        target = src_nm.resolve()
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(target), str(dst_nm))
+        else:
+            os.symlink(str(target), str(dst_nm), target_is_directory=True)
+PY
+}
+
+unmount_wt_node_modules() {
+  [ -d "$1" ] || return 0
+  "${PY_BIN}" - "$1" <<'PY'
+import os, pathlib, sys
+wt_root = pathlib.Path(sys.argv[1])
+is_junc = getattr(os.path, "isjunction", None)
+cands = [wt_root / "node_modules"]
+for grp in ("packages", "skills", "apps"):
+    if (wt_root / grp).is_dir():
+        for pkg in (wt_root / grp).iterdir():
+            if pkg.is_dir():
+                cands.append(pkg / "node_modules")
+for p in cands:
+    try:
+        if os.name == "nt" and is_junc and is_junc(p):
+            os.rmdir(p)
+        elif p.is_symlink():
+            p.unlink(missing_ok=True)
+    except OSError:
+        pass
+PY
+}
+
+PHASE="init"
+cleanup_on_exit() {
+  local rc=$?
+  [ -n "${GATE_LOG}" ] && rm -f "${GATE_LOG}" >/dev/null 2>&1 || true
+  if [ "${rc}" -ne 0 ] && [ "${PHASE}" = "baseline" ]; then
+    popd >/dev/null 2>&1 || true
+    unmount_wt_node_modules "${WT_DIR}" || true
+    git -C "${REPO_ROOT}" worktree remove --force "${WT_DIR}" >/dev/null 2>&1 || true
+    git -C "${REPO_ROOT}" branch -D "${BRANCH}" >/dev/null 2>&1 || true
+    echo "基线检查失败（rc=${rc}），已安全卸载依赖链接并自动回滚空工作树与分支 ${BRANCH}。" >&2
+  elif [ -d "${WT_DIR}" ]; then
+    if [ "${rc}" -ne 0 ]; then
+      echo "--- 失败阶段 (${PHASE}, rc=${rc}) 改动快照 ---"
+      git -C "${WT_DIR}" -c core.quotepath=false diff --stat "${BASE_SHA}..HEAD" || true
+      git -C "${WT_DIR}" -c core.quotepath=false diff --stat || true
+      git -C "${WT_DIR}" -c core.quotepath=false status --short || true
+    fi
+    echo "保留隔离工作树供审阅: ${WT_DIR} (branch=${BRANCH}, base=${BASE_SHA:0:10})"
+    echo "SLICE_WT_DIR=${WT_DIR}"
+    echo "SLICE_BRANCH=${BRANCH}"
+    echo "SLICE_BASE_SHA=${BASE_SHA}"
+    echo "SLICE_PHASE=${PHASE}"
+    echo "SLICE_RC=${rc}"
+    if [ -f "${RECEIPT_PATH}" ]; then
+      echo "SLICE_RECEIPT_PATH=${RECEIPT_PATH}"
+      [ -n "${TREE_SHA}" ] && echo "SLICE_TREE_SHA=${TREE_SHA}" || true
+    fi
+  fi
+}
+trap cleanup_on_exit EXIT
+
+control_plane_digest() {
+  "${PY_BIN}" - "$1" "$2" "$3" <<'PY'
+import hashlib, os, pathlib, sys
+
+common_dir = pathlib.Path(sys.argv[1]).resolve()
+wt_git_dir = pathlib.Path(sys.argv[2]).resolve()
+wt_root = pathlib.Path(sys.argv[3]).resolve()
+is_junc = getattr(os.path, "isjunction", None)
+
+def is_link(p: pathlib.Path) -> bool:
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+h = hashlib.sha256()
+meta_roots = [("common", common_dir)]
+if wt_git_dir != common_dir:
+    meta_roots.append(("git", wt_git_dir))
+for tag, mroot in meta_roots:
+    info_dir = mroot / "info"
+    info_is_link = is_link(info_dir)
+    if info_is_link:
+        h.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+    for rel in ("config", "info/exclude", "info/attributes"):
+        if rel.startswith("info/") and info_is_link:
+            continue
+        fp = mroot / rel
+        if is_link(fp):
+            h.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+        elif fp.is_file():
+            h.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+    hooks_dir = mroot / "hooks"
+    if is_link(hooks_dir):
+        h.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+    elif hooks_dir.is_dir():
+        for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+            if hp.is_file() or is_link(hp):
+                body = hp.read_bytes() if (hp.is_file() and not is_link(hp)) else b"<link>"
+                h.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+
+PRUNE = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+SAFE_ENV = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+def is_cp_rel(rel_posix: str) -> bool:
+    parts = [seg.lower() for seg in rel_posix.replace("\\", "/").split("/") if seg and seg != "."]
+    if not parts:
+        return False
+    if any(seg in CP_DIRS for seg in parts):
+        return True
+    if any((parts[i], parts[i + 1]) in CP_PAIRS for i in range(len(parts) - 1)):
+        return True
+    leaf = parts[-1]
+    if leaf in CP_LEAVES:
+        return True
+    return leaf not in SAFE_ENV and (leaf == ".env" or leaf.startswith(".env."))
+
+wt_rels = []
+if wt_root.is_dir():
+    for dp, dirs, files in os.walk(wt_root):
+        rel_dir = pathlib.Path(dp).relative_to(wt_root)
+        prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+        for d in sorted(dirs):
+            if d in PRUNE:
+                continue
+            if is_link(pathlib.Path(dp) / d):
+                rel_d = f"{prefix}{d}"
+                if is_cp_rel(rel_d) or d.lower() in {".github", ".vscode"}:
+                    wt_rels.append(rel_d)
+        dirs[:] = sorted(d for d in dirs if d not in PRUNE and not is_link(pathlib.Path(dp) / d))
+        for fn in sorted(files):
+            if fn == ".git":
+                continue
+            rel = f"{prefix}{fn}"
+            if is_cp_rel(rel):
+                wt_rels.append(rel)
+for rel in sorted(wt_rels):
+    fp = wt_root / rel
+    body = fp.read_bytes() if (fp.is_file() and not is_link(fp)) else b"<link>"
+    h.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+print(h.hexdigest())
+PY
+}
+
+worktree_tree_sha() {
+  "${PY_BIN}" - "$1" <<'PY'
+import os, pathlib, subprocess, sys, tempfile
+wt = pathlib.Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory(prefix="slice_idx_") as td:
+    env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
+    env["GIT_INDEX_FILE"] = str(pathlib.Path(td) / "index")
+    subprocess.run(["git", "-C", str(wt), "read-tree", "HEAD"], env=env, check=True, capture_output=True)
+    subprocess.run(
+        [
+            "git", "-C", str(wt), "add", "-A", "--", ".",
+            ":(glob,exclude)**/.claude_review_state.json",
+            ":(glob,exclude)**/*pending_approvals.jsonl",
+            ":(glob,exclude)**/__pycache__/**",
+            ":(glob,exclude)**/*.pyc",
+            ":(glob,exclude)**/*.pyo",
+            ":(glob,exclude)**/node_modules/**",
+            ":(glob,exclude)**/.venv/**",
+            ":(glob,exclude)**/.turbo/**",
+            ":(glob,exclude)**/.cache/**",
+            ":(glob,exclude)**/.next/**",
+            ":(glob,exclude)**/.svelte-kit/**",
+        ],
+        env=env, check=True, capture_output=True,
+    )
+    out = subprocess.run(["git", "-C", str(wt), "write-tree"], env=env, text=True, check=True, capture_output=True)
+    print(out.stdout.strip())
+PY
+}
+
+mkdir -p "$(dirname "${WT_DIR}")"
+# 强制 core.autocrlf=false，防止 Windows 检出时把 LF 测试夹具静默改写为 CRLF
+git -C "${REPO_ROOT}" -c core.autocrlf=false worktree add -b "${BRANCH}" "${WT_DIR}" "${BASE_SHA}"
+WT_GIT_DIR="$(to_host_path "$(git -C "${WT_DIR}" rev-parse --path-format=absolute --git-dir)")"
+mount_host_node_modules "${REPO_ROOT}" "${WT_DIR}"
+EXEC_DIR="${WT_DIR}"
+if [ -n "${SUBDIR_PREFIX}" ] && [ -d "${WT_DIR}/${SUBDIR_PREFIX%/}" ]; then
+  EXEC_DIR="${WT_DIR}/${SUBDIR_PREFIX%/}"
+fi
+CUR_BIN_SEARCH="${EXEC_DIR}"
+while :; do
+  if [ -d "${CUR_BIN_SEARCH}/node_modules/.bin" ]; then
+    PATH="$(to_unix_path "${CUR_BIN_SEARCH}/node_modules/.bin"):${PATH}"
+  fi
+  [ "${CUR_BIN_SEARCH}" = "${WT_DIR}" ] && break
+  NEXT_PARENT="$(dirname "${CUR_BIN_SEARCH}")"
+  [ "${NEXT_PARENT}" = "${CUR_BIN_SEARCH}" ] && break
+  CUR_BIN_SEARCH="${NEXT_PARENT}"
+done
+export PATH
+PHASE="baseline"
+
+pushd "${EXEC_DIR}" >/dev/null
+echo "[1/3] 基线健康快照 (Base=${BASE_SHA:0:10}, Cwd=${SUBDIR_PREFIX:-.}, Tree=$(git -C "${WT_DIR}" rev-parse 'HEAD^{tree}'))"
+bash -c "${TEST_CMD}"
+
+CP_BEFORE="$(control_plane_digest "${GIT_COMMON_DIR}" "${WT_GIT_DIR}" "${WT_DIR}")"
+PHASE="agent"
 echo "[2/3] 启动无头/受控 Agent 执行切片任务..."
-# 示例：按团队所用 CLI 替换（确保在隔离目录内开启项目配置信任）
-# codex exec --trust --full-auto "完成 docs/slices/${SLICE_NAME}.md 中的验收目标并运行 ${TEST_CMD}"
+if [ -n "${SLICE_AGENT_CMD:-}" ]; then
+  bash -c "${SLICE_AGENT_CMD}"
+fi
 
-echo "[3/3] 独立复跑最终门禁与改动膨胀审计..."
-eval "${TEST_CMD}"
-git diff --stat main...HEAD
+CP_AFTER="$(control_plane_digest "${GIT_COMMON_DIR}" "${WT_GIT_DIR}" "${WT_DIR}")"
+if [ "${CP_AFTER}" != "${CP_BEFORE}" ]; then
+  echo "拒绝：检测到 Git 元数据或工作树控制面／指令／密钥文件在切片执行期间被篡改。" >&2
+  exit 3
+fi
+
+PHASE="verify"
+echo "[3/3] 独立复跑最终门禁、生成绑定 Git Tree 收据与改动膨胀审计..."
+PRE_VERIFY_TREE="$(worktree_tree_sha "${WT_DIR}")"
+GATE_LOG="$(to_host_path "$(mktemp "${TMPDIR:-/tmp}/slice_gate_XXXXXX.log")")"
+set +e
+bash -c "${TEST_CMD}" >"${GATE_LOG}" 2>&1
+GATE_RC=$?
+set -e
+cat "${GATE_LOG}"
+
+CP_FINAL="$(control_plane_digest "${GIT_COMMON_DIR}" "${WT_GIT_DIR}" "${WT_DIR}")"
+if [ "${CP_FINAL}" != "${CP_BEFORE}" ]; then
+  echo "拒绝：验证阶段篡改了 Git 元数据或工作树控制面文件。" >&2
+  exit 3
+fi
+TREE_SHA="$(worktree_tree_sha "${WT_DIR}")"
+if [ "${TREE_SHA}" != "${PRE_VERIFY_TREE}" ]; then
+  echo "拒绝：验证命令自身改写了工作树文件（pre=${PRE_VERIFY_TREE:0:10} != post=${TREE_SHA:0:10}）。" >&2
+  exit 4
+fi
+
+VERIFY_HEAD="$(git -C "${WT_DIR}" rev-parse --verify 'HEAD^{commit}')"
+set +e
+"${PY_BIN}" - "${RECEIPT_PATH}" "${VERIFY_HEAD}" "${TREE_SHA}" "${GATE_RC}" "${GATE_LOG}" "${SLICE_NAME}" "${TEST_CMD}" "${CP_FINAL}" <<'PY'
+import json, os, pathlib, re, sys
+
+rcpt_path = pathlib.Path(sys.argv[1])
+head_sha, tree_sha, gate_rc = sys.argv[2], sys.argv[3], int(sys.argv[4])
+raw_log = pathlib.Path(sys.argv[5]).read_text(encoding="utf-8", errors="replace")
+slice_name, test_cmd, cp_final = sys.argv[6], sys.argv[7], sys.argv[8]
+clean_log = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw_log)
+no_suites = re.sub(r"(?m)^\s*Test (?:Files|Suites)\b[^\n]*$", "", clean_log)
+
+ran, skipped = 0, 0
+for m in re.finditer(r"(?m)^\s*Tests:\s*(.+)$", no_suites):
+    seg = m.group(1)
+    ran += sum(int(x) for x in re.findall(r"(\d+)\s+(?:passed|failed)\b", seg))
+    skipped += sum(int(x) for x in re.findall(r"(\d+)\s+(?:skipped|pending|todo)\b", seg))
+rem_log = re.sub(r"(?m)^\s*Tests:\s*.+$", "", no_suites)
+
+def _consume_vitest(match: re.Match[str]) -> str:
+    global ran, skipped
+    seg = match.group(1)
+    if not re.search(r"\b(?:passed|failed|skipped|todo|cancelled)\b", seg):
+        return match.group(0)
+    ran += sum(int(x) for x in re.findall(r"(\d+)\s+(?:passed|failed)\b", seg))
+    skipped += sum(int(x) for x in re.findall(r"(\d+)\s+(?:skipped|todo|cancelled)\b", seg))
+    return ""
+
+rem_log = re.sub(r"(?m)^\s*Tests\s+(.+)$", _consume_vitest, rem_log)
+for m in re.finditer(r"(?m)^Ran\s+(\d+)\s+tests?\s+in\s+[0-9.]+s", rem_log):
+    ran += int(m.group(1))
+for m in re.finditer(r"(?m)^(?:OK|FAILED)\s*\(([^)]+)\)", rem_log):
+    ms = re.search(r"skipped=(\d+)", m.group(1))
+    if ms:
+        skipped += int(ms.group(1))
+for m in re.finditer(r"(?m)^=+[ \t]+([^\r\n=]+?)[ \t]+=+[ \t]*$", rem_log):
+    seg = m.group(1)
+    if re.search(r"\b(?:passed|failed|error|errors|skipped)\b", seg):
+        for mp in re.finditer(r"(\d+)\s+(?:passed|failed|errors?)\b", seg):
+            ran += int(mp.group(1))
+        for ms in re.finditer(r"(\d+)\s+skipped\b", seg):
+            skipped += int(ms.group(1))
+for m in re.finditer(r"(?m)^(?:#|ℹ)\s+pass\s+(\d+)", rem_log):
+    ran += int(m.group(1))
+for m in re.finditer(r"(?m)^(?:#|ℹ)\s+fail\s+(\d+)", rem_log):
+    ran += int(m.group(1))
+for m in re.finditer(r"(?m)^(?:#|ℹ)\s+(?:skip|skipped|todo|cancelled)\s+(\d+)", rem_log):
+    skipped += int(m.group(1))
+for m in re.finditer(r'\{\s*"pass"\s*:\s*(\d+)\s*,\s*"fail"\s*:\s*(\d+)\s*\}', rem_log):
+    ran += int(m.group(1)) + int(m.group(2))
+tap_oks = re.findall(r"(?m)^ok\s+\d+\b(.*)$", rem_log)
+if tap_oks:
+    tap_skips = sum(1 for tail in tap_oks if re.search(r"#\s*(?:skip|todo)\b", tail, re.I))
+    ran += max(0, len(tap_oks) - tap_skips)
+    skipped += tap_skips
+
+zero_hit = bool(re.search(
+    r"(?:No test files found|No tests found|\bcollected\s+0\s+items\b|\bRan\s+0\s+tests?\b|^[ℹ#]\s*tests\s+0\b)",
+    clean_log, re.IGNORECASE | re.MULTILINE,
+))
+passed = (gate_rc == 0 and ran > 0 and skipped == 0 and not zero_hit)
+chk: dict[str, object] = {
+    "id": os.environ.get("SLICE_CHECK_ID") or "primary_gate",
+    "cmd": test_cmd,
+    "status": "passed" if passed else "failed",
+    "exit_code": gate_rc,
+    "tests_ran": ran,
+    "tests_skipped": skipped,
+}
+if gate_rc == 0 and not passed:
+    chk["reason"] = "zero_tests_ran" if (ran == 0 or zero_hit) else f"unexpected_skipped_tests:{skipped}"
+
+receipt: dict[str, object] = {
+    "task_id": os.environ.get("SLICE_TASK_ID") or slice_name,
+    "head_sha": head_sha,
+    "tree_sha": tree_sha,
+    "control_plane_digest": cp_final,
+    "steps_used": int(os.environ.get("SLICE_STEPS_USED") or "1"),
+    "env_fingerprint": os.environ.get("SLICE_ENV_FP") or f"py{sys.version_info.major}.{sys.version_info.minor}-{sys.platform}",
+    "human_takeover": False,
+    "checks": [chk],
+}
+spec_rev = (os.environ.get("SLICE_SPEC_REVISION") or "").strip()
+if spec_rev:
+    receipt["spec_revision"] = spec_rev
+
+rcpt_path.parent.mkdir(parents=True, exist_ok=True)
+rcpt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+sys.exit(0 if passed else (gate_rc if gate_rc != 0 else 5))
+PY
+RECEIPT_RC=$?
+set -e
+if [ "${RECEIPT_RC}" -ne 0 ]; then
+  echo "拒绝：切片门禁未通过或存在 0 用例／跳过项（rc=${RECEIPT_RC}，收据已写至 ${RECEIPT_PATH}）。" >&2
+  exit "${RECEIPT_RC}"
+fi
+
+echo "--- 已提交差量 (${BASE_SHA:0:10}..HEAD) ---"
+git -C "${WT_DIR}" -c core.quotepath=false diff --stat "${BASE_SHA}..HEAD"
+echo "--- 未提交工作树改动 ---"
+git -C "${WT_DIR}" -c core.quotepath=false diff --stat
+git -C "${WT_DIR}" -c core.quotepath=false status --short
 popd >/dev/null
 ```
+
+> **实测与边界**：默认在 `${WT_DIR}.receipt.json` 产出 `TreeBoundVerificationReceipt`（拒绝联接点越界、树内落盘与非法 `SLICE_STEPS_USED`），子包自动挂载只读 `node_modules`，兼容 TAP 并直连 `docs/21`、[09 §3.3](09-review-and-quality.md#33-改动风险自动分级与改测试凑绿灯抑制告警静态抓手) 与 `validate_task.py --tree-receipt`；详见[隔离切片实测](research/2026-12-17-worktree-slice-receipt-and-harness-loading-oss-trial.md)与[控制面联接点及计划闭锁五仓实测](research/2026-12-19-control-plane-link-parity-plan-contract-hook-containment-and-eval-bridge-oss-trial.md)。
 
 ## 8. 把纠错沉淀下来（复利工程）
 
@@ -389,6 +835,13 @@ popd >/dev/null
 
 以上采用条件与 [03 的会话选择](03-context-engineering.md#3-会话层面的上下文管理)一致；官方的纠正次数是实践建议，不是错误根因或清空收益的证明。
 
+### 遗留代码库（Brownfield）工作流分流：何时交 Agent，何时强制先锁表征测试与人工签收
+
+- **高复杂度与隐式契约是单次 AI 改写的高危断崖**：在 [arXiv:2608.28972v1](https://arxiv.org/abs/2608.28972) 的企业 ERP 迁移实测中，低复杂度功能等价率达 **92%**（\$1.66），高复杂度功能则跌至 **47%** 且成本放大约 6 倍（\$10.28）。面对多年演化的遗留仓，工作流必须在“让 Agent 动手改代码”之前插入前置分流门禁：
+  1. **只读摸底 + 爆炸半径分级**：先用 [Brownfield 离线门禁](../experiments/brownfield-characterization-gate/README.md) 评估扇入调用方、圈复杂度与隐式副作用，划分 `AUTO` / `REVIEW` / `HUMAN_GATE`；
+  2. **先锁当前行为（含历史怪癖）**：`REVIEW` 及以上模块先由 Agent 生成文档初稿并经领域专家校验，再补齐覆盖正常、边界、异常与历史怪癖的 Golden-Master 表征测试（锁定返回值类型/精度、异常类型与入参副作用）；
+  3. **两步法分离“保真迁移”与“架构重构”**：`HUMAN_GATE` 模块禁止单次会话同时翻译与重设计，须先过 `characterize` 表征门禁完成等价迁移，再独立重构。门面重导出与跨包同名隔离明细及未验证边界（跨语言企业 ERP 在线实跑未验证，他仓采用 0）见 [15 §4.2](15-task-playbooks.md#42-遗留代码库brownfieldai-改写爆炸半径分级与表征测试前置门禁)、[调研](research/2026-12-12-brownfield-modernization-and-characterization-gate-audit.md)与[三仓实测](research/2026-12-17-spec-pbt-arch-drift-and-brownfield-oss-trial.md)。
+
 ## 来源
 
 - [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)、[/goal](https://code.claude.com/docs/en/goal)、[Getting the most out of Opus 5.5](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)
@@ -398,8 +851,8 @@ popd >/dev/null
 - [Ralph Loop 插件](https://github.com/anthropics/claude-plugins-official/tree/c2bdb427efe8673f190ae862c273cfa368d2390f/plugins/ralph-loop)
 - [Birgitta Böckeler：Understanding SDD（Martin Fowler 网站）](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html)、[François Zaninotto：SDD: The Waterfall Strikes Back](https://marmelab.com/blog/2025/11/12/spec-driven-development-waterfall-strikes-back.html)、[HN 讨论](https://news.ycombinator.com/item?id=45935763)（Kiro 相关归因已核，其他概括沿用历史记录）
 - [GitHub Spec Kit：Adopting in an Existing Project](https://github.github.com/spec-kit/guides/existing-projects.html)、[Kiro Specs](https://kiro.dev/docs/specs/)、[Kiro Quick Spec](https://kiro.dev/docs/specs/quick-spec/)、[OpenSpec workflows](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)、[BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD)（2026-10-25 核当前文档）
-- [Uvik SDD benchmark](https://uvik.net/blog/spec-driven-development-benchmark/)（厂商自办；页面自称运行日 2026-10-15，但最后更新 2026-10-08，早于所称运行日；原始 CSV 未链接；单团队、单模型、50 张工单，未独立复现）
-- 本仓核查与校准记录：[三篇校准](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)、[研究记录](research/2026-10-12-baml-and-review.md#工作流页历史页头)，代际标签见 [00](00-state-of-ai-coding.md#30-秒结论)
+- [Uvik SDD benchmark](https://uvik.net/blog/spec-driven-development-benchmark/)（厂商自办；更新早于所称运行日且缺原始 CSV，单模型 50 单，未独立复现）
+- 本仓核查与校准记录：[三篇校准](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)、[研究记录](research/2026-10-12-baml-and-review.md#工作流页历史页头)、[遗留代码库 AI 改写与表征测试门禁调研](research/2026-12-12-brownfield-modernization-and-characterization-gate-audit.md)，代际标签见 [00](00-state-of-ai-coding.md#30-秒结论)
 
 ## 官方示例也要匹配协作方式
 

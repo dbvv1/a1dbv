@@ -10,16 +10,46 @@ import shutil
 import stat
 import sys
 import tempfile
+import tomllib
 
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 10 * MAX_FILE
 MANIFEST = "export-manifest.json"
 PATTERNS = [
-  ("credential", re.compile(r"sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{35}")),
+  ("credential", re.compile(
+    r"sk-(?:proj|svcacct|admin)-(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})"
+    r"T3BlbkFJ(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})"
+    r"|sk-[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}"
+    r"|sk-ant-(?:api03|admin01)-[A-Za-z0-9_-]{93}AA"
+    r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"
+    r"|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}"
+    r"|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[A-Za-z0-9_-]{35}"
+    r"|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}")),
   ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
-  ("secret-assignment", re.compile(r'''["']?(?:api[_-]?key|access[_-]?token|token|secret|password)["']?\s*[:=]\s*["']?[^\s"'$}{,;]+''', re.I)),
-  ("local-path", re.compile(r"/(?:Users|home|root|workspace|private)/[^\s]+")),
+  ("secret-assignment", re.compile(
+    r'''["']?(?:api[_-]?key|access[_-]?token|bearer[_-]?token|authorization|x-api-key|token|secret|password)(?:_env_var)?["']?\s*[:=]\s*["']?[^\s"'$}{,;]+''',
+    re.I)),
+  ("local-path", re.compile(
+    r"/(?:Users|home|root|workspace|private)/[^\s]+"
+    r"|[A-Za-z]:(?:/|\\{1,2})(?i:Users)(?:/|\\{1,2})[^\s\"'`]+"
+    r"|\\{2,4}(?i:wsl\.localhost|wsl\$)\\{1,2}[^\s\"'`]+")),
+  ("email", re.compile(r"\b[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
 ]
+SAFE_EMAIL = re.compile(
+  r"@(?:[A-Za-z0-9-]+\.)*(?:example\.(?:com|org|net)|invalid|example|test|localhost)$"
+  r"|@users\.noreply\.github\.com$|^noreply@|^(?:github-actions|actions)@github\.com$", re.I)
+GIT_SSH_USER_HOST_RE = re.compile(
+  r"^git@(?:github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|sr\.ht|ssh\.dev\.azure\.com)$", re.I)
+RETINA_ASSET_RE = re.compile(
+  r"@\d+x(?:[-_.][A-Za-z0-9_-]+)*\.(?:png|jpe?g|webp|gif|svg|avif|ico|bmp|tiff?)$", re.I)
+SEMVER_PIN_RE = re.compile(
+  r"@[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
+SAFE_DYNAMIC_SECRET_RHS_RE = re.compile(
+  r"^(?:None|null|nil|undefined|os\.(?:getenv|environ(?:\.get)?)\b.*|process\.env\.[A-Za-z_][A-Za-z0-9_]*|ENV\[.*|System\.getenv\b.*)$")
+ENV_VAR_BINDING_LINE_RE = re.compile(r"\b(?:env_http_headers|[A-Za-z0-9_]*_env_var)\b")
+UPPER_ENV_VAR_NAME_RE = re.compile(r"^[A-Z][A-Z0-9_]*_[A-Z0-9_]+$")
+HOME_PLACEHOLDER_SEG_RE = re.compile(r"^<[A-Za-z0-9._-]+>$")
 
 
 class ExportError(Exception):
@@ -45,13 +75,29 @@ def canonical(data):
   return (json.dumps(data, ensure_ascii=True, sort_keys=True, indent=2) + "\n").encode()
 
 
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _is_link_or_junction(path):
+  is_junction = getattr(os.path, "isjunction", None)
+  return path.is_symlink() or (is_junction is not None and bool(is_junction(path)))
+
+
 def path_checked(value):
   path = Path(os.path.abspath(value))
-  # Check every component before resolve: symlinks are never followed.
+  # Check every component before resolve: user symlinks/junctions are never followed.
   for part in [path, *path.parents]:
-    if part.is_symlink():
+    if os.name != "nt" and part in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(part):
       fail("符号链接路径不受支持。")
-  return path
+  resolved = path.resolve()
+  for part in [resolved, *resolved.parents]:
+    if os.name != "nt" and part in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(part):
+      fail("符号链接路径不受支持。")
+  return resolved
 
 
 def overlaps(a, b):
@@ -62,8 +108,11 @@ def destination(value, outside_git=False):
   path = path_checked(value)
   if path.exists() or not path.parent.is_dir():
     fail("输出必须是尚不存在的目录，且父目录必须已存在；不会覆盖旧快照。")
+  is_junction = getattr(os.path, "isjunction", None)
   if outside_git and any(
-      (p / ".git").is_file() or (p / ".git").is_symlink() or (p / ".git/HEAD").exists()
+      (p / ".git").is_file() or (p / ".git").is_symlink()
+      or (is_junction is not None and is_junction(p / ".git"))
+      or (p / ".git/HEAD").exists()
       for p in [path.parent, *path.parent.parents]):
     fail("暂存目录必须在 Git 工作树之外。")
   return path
@@ -77,10 +126,21 @@ def allowed(name):
     return False
   if name in ("claude/CLAUDE.md", "claude/settings.json", "codex/AGENTS.md", "gemini/GEMINI.md"):
     return True
-  return (len(p.parts) >= 3 and p.parts[0] == "claude" and
-          ((p.parts[1] in ("agents", "commands", "output-styles") and p.suffix == ".md") or
-           (p.parts[1] == "skills" and p.suffix in (".md", ".sh", ".py")) or
-           (p.parts[1] == "hooks" and p.suffix in (".sh", ".py"))))
+  if len(p.parts) < 3:
+    return False
+  tool, section = p.parts[0], p.parts[1]
+  if tool == "claude" and section in ("agents", "commands", "output-styles") and p.suffix == ".md":
+    return True
+  if tool == "codex" and section == "agents" and p.suffix == ".toml":
+    return True
+  if tool in ("claude", "codex", "gemini") and section == "skills":
+    if p.suffix in (".md", ".sh", ".py", ".mjs"):
+      return True
+    if len(p.parts) >= 5 and p.parts[-2] == "agents" and p.name == "openai.yaml":
+      return True
+  if tool in ("claude", "gemini") and section == "hooks" and p.suffix in (".sh", ".py", ".mjs"):
+    return True
+  return False
 
 
 def read_text(path):
@@ -113,6 +173,8 @@ def parse_json(text):
 
 
 def filter_settings(text):
+  if text.startswith("\ufeff"):
+    text = text[1:]
   settings = parse_json(text)
   if not isinstance(settings, dict):
     fail("settings.json 必须是对象。")
@@ -128,12 +190,56 @@ def filter_settings(text):
   return canonical(result).decode()
 
 
+def normalize_toml(text):
+  clean = text[1:] if text.startswith("\ufeff") else text
+  try:
+    parsed = tomllib.loads(clean)
+  except ValueError:
+    fail("TOML 语法无效。")
+  if not isinstance(parsed, dict) or not parsed:
+    fail("TOML 配置必须为非空对象。")
+  return clean
+
+
+def is_safe_match(category, value, line="", match=None):
+  if category == "email":
+    if (SAFE_EMAIL.search(value) or RETINA_ASSET_RE.search(value)
+        or GIT_SSH_USER_HOST_RE.search(value) or SEMVER_PIN_RE.search(value)):
+      return True
+    if match is not None and value.lower().startswith("git@"):
+      after_ok = match.end() < len(line) and line[match.end()] in (":", "/")
+      before_ok = line[:match.start()].lower().endswith("ssh://")
+      return after_ok or before_ok
+  if category == "secret-assignment":
+    parts_kv = re.split(r"[:=]", value, maxsplit=1)
+    if len(parts_kv) == 2:
+      rhs = parts_kv[1].strip().strip("\"'")
+      if SAFE_DYNAMIC_SECRET_RHS_RE.fullmatch(rhs):
+        return True
+      if ENV_VAR_BINDING_LINE_RE.search(line) and UPPER_ENV_VAR_NAME_RE.fullmatch(rhs):
+        return True
+  if category == "local-path":
+    parts = [p for p in re.split(r"[/\\]+", value) if p]
+    user_seg = None
+    if len(parts) >= 2 and parts[0].lower() in ("users", "home"):
+      user_seg = parts[1]
+    elif len(parts) >= 3 and re.fullmatch(r"[A-Za-z]:", parts[0]) and parts[1].lower() == "users":
+      user_seg = parts[2]
+    elif len(parts) >= 4 and parts[0].lower() in ("wsl.localhost", "wsl$") and parts[2].lower() == "home":
+      user_seg = parts[3]
+    if user_seg is not None:
+      cleaned = user_seg.strip("\"'`,;:)(]")
+      if HOME_PLACEHOLDER_SEG_RE.fullmatch(cleaned):
+        return True
+  return False
+
+
 def scan(name, text, index):
   for category, pattern in PATTERNS:
-    if pattern.search(name):
+    if any(not is_safe_match(category, m.group(0), name, m) for m in pattern.finditer(name)):
       fail("文件 #%d：文件名含疑似敏感信息（%s）。" % (index, category))
     for line, value in enumerate(text.splitlines(), 1):
-      if pattern.search(value):
+      if any(not is_safe_match(category, m.group(0), value, m) for m in pattern.finditer(value)):
         fail("文件 #%d 第 %d 行：疑似敏感信息（%s）；内容未输出。" % (index, line, category))
 
 
@@ -190,6 +296,10 @@ def stage(args):
     text = read_text(sources[tool] / relative)
     if name == "claude/settings.json":
       text = filter_settings(text)
+    elif name.endswith(".toml"):
+      text = normalize_toml(text)
+    elif name.endswith("/agents/openai.yaml") and text.startswith("\ufeff"):
+      text = text[1:]
     files[name] = text.encode("utf-8")
   validate_files(files)
   manifest = {"version": 1, "files": {name: digest(data) for name, data in sorted(files.items())}}
@@ -220,6 +330,8 @@ def promote(args):
       fail("文件在审阅清单生成后发生变化；请重新暂存和审阅。")
     if name == "claude/settings.json" and filter_settings(text) != text:
       fail("暂存 settings 不符合字段白名单。")
+    if name.endswith(".toml"):
+      normalize_toml(text)
     files[name] = data
   actual = set()
   for directory, dirs, names in os.walk(source, followlinks=False):

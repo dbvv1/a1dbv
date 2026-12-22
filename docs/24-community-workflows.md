@@ -95,7 +95,7 @@
 ## 7. 真实人类仍在承担的工作
 
 **✅ 人负责架构不变量、高爆炸半径取舍和对外交付责任，Agent 用真实环境反馈推进。** 结合 2026 下半年四位一线工程作者的实战复盘，人的高杠杆动作高度收敛：
-- **分六步渐进放权，把每次失误沉淀为永久护栏**：Mitchell Hashimoto 在 [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey) 中复盘了自己从“关掉聊天网页框 → 用 Agent 重做一遍刚手写完的任务摸清边界 → 下班前派确定性后台任务 → 外包十拿九稳的机械改动 → **改造 Harness（每次犯错必补自动检查）** → 保持后台常驻一任务”的渐进路径，并提出 [OSC 7501 终端状态协议](https://mitchellh.com/writing/program-status-osc7501)消除多路 Agent 状态盲猜；同时他在 Ghostty [`#8289`](https://github.com/ghostty-org/ghostty/issues/8289) 明确拒绝未经提交者亲自消化审查的 AI PR（详见[原帖范围](research/2026-10-12-community-source-records.md#7-真实人类仍在承担的工作)）。
+- **分六步渐进放权，把每次失误沉淀为永久护栏**：Mitchell Hashimoto 在 [My AI Adoption Journey](https://mitchellh.com/writing/my-ai-adoption-journey) 复盘了“关掉网页聊天框 → 用 Agent 重做刚手写完的任务摸边界 → 下班前派确定性后台任务 → 外包稳妥机械改动 → **改造 Harness（每次犯错必补自动检查）** → 保持后台常驻单任务”的六步法，提出 [OSC 7501 终端状态协议](https://mitchellh.com/writing/program-status-osc7501)，并在 Ghostty [`#8289`](https://github.com/ghostty-org/ghostty/issues/8289) 明确拒收提交者未亲自消化的 AI PR（见[原帖范围](research/2026-10-12-community-source-records.md#7-真实人类仍在承担的工作)）。
 - **只给终态度量、开放全链路 SDLC 视野，把人工精审锁定在高爆炸半径层**：Thorsten Ball（Amp 核心开发）在 [2026-10-25 实战清单](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/)中总结：只提示“要达成什么结果与量化指标”而非手把手教步骤，把日志、部署、特性开关做成工具给 Agent 查看（看不见它就会捏造），强制索要不可辩驳的端到端运行证据，并用 5 路盲测对照检验 `AGENTS.md` 是否真起效；人的审查精力则聚焦在**约 5 个核心状态／鉴权入口文件及所有数据库／协议迁移脚本**。注意在多 Agent 共享仓库中必须先防住未经坏版校准的“幽灵门禁”。
 - **网关级硬预算沙盒与可复核运行件**：Simon Willison 在 [NICAR 2026 数据分析工作坊](https://simonwillison.net/2026/Mar/16/coding-agents-for-data-analysis/)用绑死额度上限的临时 API Key（全班 3 小时仅花 `\$23`）配合 GitHub Codespaces 让学员安全驱动 Codex／Claude Code 探索 SQLite 与生成可视化，把成本失控挡在基础设施层而非靠提示词约束。
 
@@ -171,7 +171,7 @@
 
 ```mermaid
 flowchart TD
-  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + CI 显式 --trust + 禁混放冲突清单"]
+  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + 隔离 CODEX_HOME / 自有仓 --trust + 禁混放冲突清单"]
   G1 --> G2["2. 单命令离线门禁：零测试 / skip 必败 + 双向已知坏版校准"]
   G2 --> G3["3. 架构不变量即报错：把目录依赖禁令写进 Linter / 结构单测并给出修复提示"]
   G3 --> G4["4. 开发期 SDLC 可读化：暴露结构化日志、Schema 导出与 Playwright 四阶段脚本"]
@@ -181,7 +181,7 @@ flowchart TD
 
 | 改造层 | 立即可照做的仓库改造动作 | 验收判据（怎么确认改到位了） | 常见反例 |
 |---|---|---|---|
-| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 非交互运行 `codex exec` 显式确认 `--trust` | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
+| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 非交互运行 `codex exec` 时自有仓传 `--trust`，共享 Runner／第三方仓改用隔离 `CODEX_HOME`（防 `--trust` 永久持久化及 `untrusted` `rc=1`） | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
 | **2. 单命令确定性门禁** | 提供一条 60–120 秒内跑完的无外网依赖命令（如 `make check-agent` 或 `python3 scripts/check_offline.py`），**强制拦截 `testsRun == 0`、`skipped > 0` 与补丁空白错误（`git diff --check`）** | 故意注释掉一处核心边界或塞入 `test.skip`，门禁退出码**必须非 0**（防 Porcupine／Aider `#5898` 式假绿，见 [22 §5](22-agent-evaluation.md#passed-true也要读实际执行数)） | `pytest` 未收集到用例或 Jest 含 23 个 skip 仍返回 `0`，Agent 据此直接宣告修复完成 |
 | **3. 架构不变量转可执行报错** | 把经常在 Code Review 里重复口头纠正的规范（如“UI 层不得直连 DB”“新接口必配 schema 校验”“禁止明文厂商 API 密钥或本机绝对路径”）写成 AST／正则单测，**报错文本直接打印修复指引** | Agent 违规引入跨层 import 时，首次自检即收到带修复指引的精确 `file:line` 退出码 `1`，无需等到人工 PR 评审才打回 | 把 50 条代码风格禁令全塞进 Markdown 文档，长会话压缩后模型忘得一干二净 |
 | **4. 开发期 SDLC 状态可读化** | 提供一键导出当前 DB Schema、最近一次服务启动结构化错误日志（JSONL）、本地健康检查探针与 Playwright 四阶段回归脚本，让 Agent 看得见运行态真相 | Agent 排障时能直接通过只读命令读取精确栈帧、SQL 计划或水合前 DOM 状态，不再靠盲猜重写整个模块 | 日志藏在外部受限控制台或只有一张截屏，Agent 看不见真实报错就开始凭空捏造接口 |
@@ -215,58 +215,566 @@ OpenAI Harness Engineering 的高杠杆技巧之一，是让失败断言的报�
 
 ```python
 #!/usr/bin/env python3
-"""Enforce layered architecture invariants with actionable remediation messages for Agents."""
+"""Enforce layered architecture invariants (Python AST + JS/TS ESM/CJS) with actionable remediation messages."""
 from __future__ import annotations
-import ast, sys
+import argparse, ast, json, os, re, sys, tempfile
 from pathlib import Path
 
-FORBIDDEN_UI_IMPORTS = {"psycopg", "psycopg2", "sqlalchemy", "sqlite3", "pymongo"}
+FORBIDDEN_UI_IMPORTS = {
+  "psycopg", "psycopg2", "sqlalchemy", "sqlite", "sqlite3", "pymongo",
+  "aiosqlite", "asyncpg", "aiomysql", "pymysql", "motor", "peewee", "tortoise",
+  "pg", "mysql", "mysql2", "better-sqlite3", "node:sqlite", "bun:sqlite", "sql.js",
+  "mongodb", "mongoose", "typeorm", "knex", "kysely", "drizzle-orm",
+  "prisma", "@prisma/client", "@libsql/client", "@neondatabase/serverless",
+}
+IGNORED_DIRS = {
+  ".venv", "venv", "__pycache__", ".git", "node_modules", "dist", "build",
+  ".svelte-kit", ".turbo", ".next", ".cache", "coverage",
+}
+PY_EXTS = {".py"}
+JS_EXTS = {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".mts", ".cts"}
+SFC_EXTS = {".svelte", ".vue"}
+SFC_SCRIPT_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.I | re.S)
+JS_STMT_IMPORT_RE = re.compile(
+  r"""\b(?P<kw>import|export)\s+(?:(?P<clause>(?:type\s+(?!from\b))?(?:\*\s*(?:as\s+[A-Za-z_$][\w$]*)?|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\{[^};'"]*\}|\*\s*as\s+[A-Za-z_$][\w$]*))?|\{[^};'"]*\}))\s+from\s*)?['"`](?P<spec>[^'"`${\r\n]+)['"`]""",
+  re.S,
+)
+JS_DYN_IMPORT_RE = re.compile(
+  r"""(?:(?<!\.)\b(?:require|import|getBuiltinModule)|(?<!\.)\bprocess\s*\.\s*getBuiltinModule)\s*\(\s*['"`](?P<spec>[^'"`${\r\n]+)['"`]\s*\)""",
+  re.S,
+)
+REGEX_PREFIX_PUNCT = {"", "(", "[", "{", ",", ";", ":", "=", "?", "!", "&", "|", "^", "~", "+", "-", "*", "%"}
+REGEX_PREFIX_KW = {"return", "throw", "case", "delete", "void", "typeof", "in", "instanceof", "new", "yield", "await", "of"}
 
 
-def check_ui_layer(root: Path, ui_rel_dir: str = "src/ui") -> list[str]:
-  ui_dir = root / ui_rel_dir
-  if not ui_dir.is_dir():
-    return []
-  violations: list[str] = []
-  for py_file in sorted(ui_dir.rglob("*.py")):
-    tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-    for node in ast.walk(tree):
-      mods = ([node.module] if isinstance(node, ast.ImportFrom) and node.module
-              else [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
-      for mod in mods:
-        top = mod.strip().split(".")[0]
-        if top in FORBIDDEN_UI_IMPORTS:
-          rel = py_file.relative_to(root).as_posix()
-          violations.append(
-            f"{rel}:{node.lineno}: FORBIDDEN_DIRECT_DB_IMPORT '{mod}' in UI layer. "
-            f"FIX: call service interfaces in 'src/services/' instead of importing DB drivers directly."
-          )
-  return violations
+def _try_scan_js_regex(source: str, start: int, prev_tok: str) -> int | None:
+  if prev_tok not in REGEX_PREFIX_PUNCT and prev_tok not in REGEX_PREFIX_KW:
+    return None
+  n = len(source)
+  j = start + 1
+  in_class = False
+  while j < n:
+    c = source[j]
+    if c in "\r\n":
+      return None
+    if c == "\\":
+      if j + 1 >= n or source[j + 1] in "\r\n":
+        return None
+      j += 2
+      continue
+    if c == "[":
+      in_class = True
+    elif c == "]" and in_class:
+      in_class = False
+    elif c == "/" and not in_class:
+      k = j + 1
+      while k < n and source[k].isalpha():
+        k += 1
+      return k
+    j += 1
+  return None
+
+
+def _scrub_js_comments(source: str) -> str:
+  out: list[str] = []
+  i, n = 0, len(source)
+  quote = ""
+  tpl_braces: list[int] = []
+  prev_tok = ""
+  while i < n:
+    ch = source[i]
+    if quote:
+      if quote == "`" and ch == "$" and i + 1 < n and source[i + 1] == "{":
+        out.append("${")
+        tpl_braces.append(1)
+        quote = ""
+        prev_tok = "{"
+        i += 2
+        continue
+      out.append(ch)
+      if ch == "\\" and i + 1 < n:
+        out.append(source[i + 1])
+        i += 2
+        continue
+      if ch == quote:
+        quote = ""
+        prev_tok = '"'
+      i += 1
+      continue
+    if tpl_braces:
+      if ch == "{":
+        tpl_braces[-1] += 1
+      elif ch == "}":
+        tpl_braces[-1] -= 1
+        if tpl_braces[-1] == 0:
+          tpl_braces.pop()
+          out.append("}")
+          quote = "`"
+          i += 1
+          continue
+    if ch in ("'", '"', "`"):
+      quote = ch
+      out.append(ch)
+      i += 1
+      continue
+    if ch == "/" and i + 1 < n and source[i + 1] == "/":
+      i += 2
+      while i < n and source[i] != "\n":
+        i += 1
+      continue
+    if ch == "/" and i + 1 < n and source[i + 1] == "*":
+      i += 2
+      while i < n:
+        if source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+          out.append("  ")
+          i += 2
+          break
+        out.append("\n" if source[i] == "\n" else " ")
+        i += 1
+      continue
+    if ch == "/":
+      re_end = _try_scan_js_regex(source, i, prev_tok)
+      if re_end is not None:
+        out.append(" " * (re_end - i))
+        prev_tok = "/re/"
+        i = re_end
+        continue
+    if ch.isalpha() or ch in ("_", "$"):
+      j = i + 1
+      while j < n and (source[j].isalnum() or source[j] in ("_", "$")):
+        j += 1
+      word = source[i:j]
+      out.append(word)
+      prev_tok = word
+      i = j
+      continue
+    if not ch.isspace():
+      prev_tok = ch
+    out.append(ch)
+    i += 1
+  return "".join(out)
+
+
+def _extract_sfc_scripts_aligned(source: str) -> str:
+  chunks: list[str] = []
+  last = 0
+  for m in SFC_SCRIPT_RE.finditer(source):
+    chunks.append("\n" * source[last : m.start(1)].count("\n"))
+    chunks.append(m.group(1))
+    last = m.end(1)
+  chunks.append("\n" * source[last:].count("\n"))
+  return "".join(chunks)
+
+
+def _is_ts_type_only_clause(clause: str | None) -> bool:
+  if not clause:
+    return False
+  c = clause.strip()
+  if re.match(r"^type\s+(?:\*|\{|[A-Za-z_$][\w$]*\s*$)", c, re.S):
+    return True
+  m_brace = re.fullmatch(r"\{([^}]*)\}", c, re.S)
+  if not m_brace:
+    return False
+  items = [it.strip() for it in m_brace.group(1).split(",") if it.strip()]
+  return bool(items) and all(re.match(r"^type\s+\S+", it) for it in items)
+
+
+def _is_link_or_junction(path: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return path.is_symlink() or bool(is_junc and is_junc(path))
+
+
+def _const_str(node: ast.AST | None) -> str | None:
+  if isinstance(node, ast.Constant) and isinstance(node.value, str):
+    return node.value
+  if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+    left, right = _const_str(node.left), _const_str(node.right)
+    if left is not None and right is not None:
+      return left + right
+  return None
+
+
+def _dynamic_import_target(node: ast.Call) -> str | None:
+  func = node.func
+  is_import_call = (
+    (isinstance(func, ast.Name) and func.id in {"__import__", "import_module"})
+    or (isinstance(func, ast.Attribute) and func.attr == "import_module")
+  )
+  if not is_import_call:
+    return None
+  if node.args:
+    return _const_str(node.args[0])
+  for kw in node.keywords:
+    if kw.arg == "name":
+      return _const_str(kw.value)
+  return None
+
+
+def _matches_forbidden(
+  spec: str,
+  base_forbidden: set[str],
+  extra_forbidden: set[str],
+  *,
+  is_relative: bool = False,
+) -> str | None:
+  active = extra_forbidden if is_relative else (base_forbidden | extra_forbidden)
+  if not active:
+    return None
+  raw = spec.strip()
+  if not raw:
+    return None
+  if raw in active:
+    return raw
+  clean = raw.lstrip("./")
+  if not clean:
+    return None
+  if clean in active:
+    return clean
+  if clean.startswith(("node:", "bun:")) and clean.split(":", 1)[1] in active:
+    return clean
+  parts = [p for p in re.split(r"[./]", clean) if p]
+  if parts and parts[0] in active:
+    return parts[0]
+  if len(parts) >= 2 and f"{parts[0]}/{parts[1]}" in active:
+    return f"{parts[0]}/{parts[1]}"
+  return next((seg for seg in parts if seg in active), None)
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _has_link_ancestor(raw_p: Path) -> bool:
+  for cand in (raw_p, raw_p.resolve(strict=False)):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        return True
+  return False
+
+
+def check_ui_layer(
+  root: Path,
+  ui_rel_dir: str = "src/ui",
+  extra_forbidden: set[str] | None = None,
+  service_dir: str = "src/services/",
+  allow_empty: bool = False,
+) -> tuple[list[str], int]:
+  abs_root = Path(os.path.abspath(str(root)))
+  if _has_link_ancestor(abs_root) or not abs_root.is_dir():
+    raise FileNotFoundError(f"Repository root invalid or symlinked: {root}")
+  root_res = abs_root.resolve()
+  raw_ui = root / ui_rel_dir
+  cur = root
+  for part in Path(ui_rel_dir).parts:
+    if part in ("", "."):
+      continue
+    if part == "..":
+      raise ValueError(f"--ui-dir must stay inside --root without '..': {ui_rel_dir}")
+    cur = cur / part
+    if _is_link_or_junction(cur):
+      raise ValueError(f"--ui-dir traverses symlink or junction: {cur}")
+  if not raw_ui.is_dir():
+    raise FileNotFoundError(f"UI directory not found: {raw_ui} (pass --root / --ui-dir)")
+  if not raw_ui.resolve().is_relative_to(root_res):
+    raise ValueError(f"UI directory escapes repository root: {raw_ui}")
+
+  extra_set = {m.strip() for m in (extra_forbidden or set()) if m.strip()}
+  base_set = set(FORBIDDEN_UI_IMPORTS)
+  found: list[tuple[str, int, str]] = []
+  source_files: list[Path] = []
+  stack = [raw_ui]
+  while stack:
+    d = stack.pop()
+    for entry in sorted(os.scandir(d), key=lambda e: e.name):
+      p = Path(entry.path)
+      if entry.name in IGNORED_DIRS:
+        continue
+      rel_p = p.relative_to(root).as_posix()
+      if _is_link_or_junction(p):
+        found.append((rel_p, 1, f"{rel_p}:1: SYMLINK_ESCAPE '{rel_p}' inside UI layer is prohibited."))
+        continue
+      if entry.is_dir(follow_symlinks=False):
+        stack.append(p)
+      elif entry.is_file(follow_symlinks=False) and p.suffix.lower() in (PY_EXTS | JS_EXTS | SFC_EXTS):
+        source_files.append(p)
+
+  for src_file in sorted(source_files):
+    rel = src_file.relative_to(root).as_posix()
+    try:
+      source = src_file.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+      found.append((rel, 1, f"{rel}:1: PARSE_ERROR (UnicodeDecodeError): {exc}"))
+      continue
+    if src_file.suffix.lower() in PY_EXTS:
+      try:
+        tree = ast.parse(source, filename=rel)
+      except SyntaxError as exc:
+        lineno = getattr(exc, "lineno", None) or 1
+        found.append((rel, lineno, f"{rel}:{lineno}: PARSE_ERROR (SyntaxError): {exc}"))
+        continue
+      for node in ast.walk(tree):
+        mod_entries: list[tuple[str, bool]] = []
+        if isinstance(node, ast.ImportFrom):
+          is_rel = (node.level or 0) > 0
+          if node.module:
+            mod_entries.append((node.module, is_rel))
+          if is_rel:
+            mod_entries.extend((alias.name, True) for alias in node.names if alias.name != "*")
+        elif isinstance(node, ast.Import):
+          mod_entries = [(alias.name, False) for alias in node.names]
+        elif isinstance(node, ast.Call):
+          dyn = _dynamic_import_target(node)
+          if dyn:
+            mod_entries = [(dyn, dyn.startswith("."))]
+        for mod, is_rel in mod_entries:
+          hit = _matches_forbidden(mod, base_set, extra_set, is_relative=is_rel)
+          if hit:
+            found.append((
+              rel,
+              node.lineno,
+              f"{rel}:{node.lineno}: FORBIDDEN_DIRECT_DB_IMPORT '{mod}' in UI layer. "
+              f"FIX: call service interfaces in '{service_dir}' instead of importing '{hit}' directly.",
+            ))
+    else:
+      js_body = _extract_sfc_scripts_aligned(source) if src_file.suffix.lower() in SFC_EXTS else source
+      scrubbed = _scrub_js_comments(js_body)
+      js_candidates: list[tuple[int, str]] = []
+      for m in JS_STMT_IMPORT_RE.finditer(scrubbed):
+        if m.group("kw") == "export" and not m.group("clause"):
+          continue
+        if _is_ts_type_only_clause(m.group("clause")):
+          continue
+        js_candidates.append((m.start(), m.group("spec").strip()))
+      for m in JS_DYN_IMPORT_RE.finditer(scrubbed):
+        js_candidates.append((m.start(), m.group("spec").strip()))
+      for pos, spec in sorted(js_candidates, key=lambda it: it[0]):
+        is_rel_js = spec.startswith(("./", "../", "/"))
+        hit = _matches_forbidden(spec, base_set, extra_set, is_relative=is_rel_js)
+        if hit:
+          lineno = scrubbed.count("\n", 0, pos) + 1
+          found.append((
+            rel,
+            lineno,
+            f"{rel}:{lineno}: FORBIDDEN_DIRECT_DB_IMPORT '{spec}' in UI layer. "
+            f"FIX: call service interfaces in '{service_dir}' instead of importing '{hit}' directly.",
+          ))
+
+  if not source_files and not found and not allow_empty:
+    raise ValueError(f"ZERO_SOURCE_FILES_SCANNED under '{ui_rel_dir}' (pass --ui-dir to a non-empty Python/JS/TS directory)")
+  found.sort(key=lambda item: (item[0], item[1], item[2]))
+  return [msg for _, _, msg in found], len(source_files)
+
+
+def _run_selftest() -> int:
+  with tempfile.TemporaryDirectory(prefix="arch_inv_st_") as td:
+    root = Path(td).resolve()
+    ui = root / "src" / "ui"
+    ui.mkdir(parents=True)
+    (ui / "motor.svelte").write_text("<script>export let k = 1</script>\n", encoding="utf-8")
+    (ui / "App.svelte").write_text(
+      '<script lang="ts">\n'
+      'import Motor from "./motor.svelte"\n'
+      'export type UserId = string\n'
+      'const G = "packages/*" && /\\/*/g.test("/*")\n'
+      'import { DatabaseSync } from "node:sqlite"\n'
+      'const E = "*/"\n'
+      'const lazy = () => import(`drizzle-orm`)\n'
+      'const bi = process.getBuiltinModule("sqlite")\n'
+      'import type { InferSelectModel } from "drizzle-orm"\n'
+      '</script>\n',
+      encoding="utf-8",
+    )
+    errs, cnt = check_ui_layer(root, "src/ui")
+    if cnt != 2 or len(errs) != 3 or ":5:" not in errs[0] or ":7:" not in errs[1] or ":8:" not in errs[2]:
+      raise RuntimeError(f"arch selftest failed: cnt={cnt}, errs={errs}")
+  print(json.dumps({"selftest": "passed", "checks": 4}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  parser = argparse.ArgumentParser(description="Check UI-layer architecture invariants.")
+  parser.add_argument("--root", type=Path, default=Path.cwd(), help="Repository root directory")
+  parser.add_argument("--ui-dir", default="src/ui", help="Relative path to UI layer directory")
+  parser.add_argument("--forbid", action="append", default=[], help="Additional forbidden DB/storage module names (repeatable or comma-separated)")
+  parser.add_argument("--service-dir", default="src/services/", help="Service layer path shown in remediation hints")
+  parser.add_argument("--allow-empty", action="store_true", help="Allow 0 source files without failing")
+  parser.add_argument("--json", action="store_true", help="Emit single-document JSON report to stdout")
+  parser.add_argument("--selftest", action="store_true", help="Run offline deterministic parser self-tests")
+  args = parser.parse_args(argv)
+  if args.selftest:
+    return _run_selftest()
+  extra = {part.strip() for item in args.forbid for part in item.split(",") if part.strip()}
+  try:
+    errs, count = check_ui_layer(args.root, args.ui_dir, extra_forbidden=extra, service_dir=args.service_dir, allow_empty=args.allow_empty)
+  except (FileNotFoundError, ValueError) as exc:
+    if args.json:
+      print(json.dumps({"ok": False, "error": str(exc), "scanned_files": 0, "violations": []}, ensure_ascii=False))
+    else:
+      print(f"CONFIG_ERROR: {exc}", file=sys.stderr)
+    return 2
+  if args.json:
+    print(json.dumps({"ok": not errs, "scanned_files": count, "violations": errs}, ensure_ascii=False, indent=2))
+    return 1 if errs else 0
+  if errs:
+    print("\n".join(errs), file=sys.stderr)
+    return 1
+  print(f"Architecture invariants passed ({count} files scanned).")
+  return 0
 
 
 if __name__ == "__main__":
-  errs = check_ui_layer(Path.cwd())
-  if errs:
-    print("\n".join(errs), file=sys.stderr)
-    raise SystemExit(1)
-  print("Architecture invariants passed.")
+  raise SystemExit(main())
 ```
 
-**3）5 分钟本地仓库 Agent 就绪度只读体检命令（在仓库根目录直接执行）**
+> **实测依据**：[`docs/research/2026-12-12-arch-invariants-checker-trial.md`](research/2026-12-12-arch-invariants-checker-trial.md)（核实 2026-12-12）、[多端准入跨模块实测](research/2026-12-17-multiclient-onboarding-hooks-and-governance-oss-trial.md)（核实 2026-12-17）、[内联脚本 `.svelte`/`.vue` SFC 五仓实测](research/2026-12-18-inline-guide-monorepo-control-plane-tree-receipt-and-sfc-oss-trial.md)与[无分号 `export type`／词法注释／相对路径五仓实测](research/2026-12-18-receipt-tamper-arch-ast-trace-ab-and-exploration-oss-trial.md)。
+
+**3）5 分钟本地仓库 Agent 就绪度只读体检命令（仓库根或任意 Monorepo 子包目录均可执行）**
 
 ```bash
 set -eu
-echo "1) 指令文件体积预算检查 (建议总计 < 16384 bytes, Codex 默认警戒线 32768 bytes):"
-wc -c AGENTS.md CLAUDE.md 2>/dev/null || true
+top="$(git rev-parse --show-toplevel)"
+rel="$(git rev-parse --show-prefix)"
 
-echo "2) Git 空白与冲突标记干净度:"
-git diff --check
+echo "1) 指令文件体积预算检查 (按宿主有效加载链去重累计，建议 < 16384 B，Codex 默认上限 32768 B):"
+codex_bytes=0
+claude_bytes=0
+gemini_bytes=0
+cur="$top"
+chain=("$top")
+if [ -n "$rel" ]; then
+  IFS='/' read -r -a parts <<< "${rel%/}"
+  for seg in "${parts[@]}"; do
+    [ -n "$seg" ] || continue
+    cur="$cur/$seg"
+    chain+=("$cur")
+  done
+fi
+py_bin=""
+for cand in python3 python; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+    py_bin="$cand"
+    break
+  fi
+done
+for d in "${chain[@]}"; do
+  for cp in .claude .gemini .codex .cursor .hooks .github .agents .kiro AGENTS.override.md AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md GEMINI.md .gemini/GEMINI.md .github/copilot-instructions.md; do
+    if [ -L "$d/$cp" ]; then
+      echo "[ERROR] 拒绝软链指令或控制面路径: $d/$cp" >&2
+      exit 2
+    fi
+  done
+done
+if [ -n "$py_bin" ]; then
+  "$py_bin" -B - "${chain[@]}" <<'PY' || exit 2
+import os, pathlib, sys
+NAMES = (".claude", ".gemini", ".codex", ".cursor", ".hooks", ".github", ".agents", ".kiro",
+         "AGENTS.override.md", "AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md",
+         "GEMINI.md", ".gemini/GEMINI.md", ".github/copilot-instructions.md")
+is_j = getattr(os.path, "isjunction", lambda _: False)
+for raw_d in sys.argv[1:]:
+  base = pathlib.Path(raw_d)
+  for rel_p in NAMES:
+    p = base / rel_p
+    if p.is_symlink() or is_j(str(p)):
+      print(f"[ERROR] 拒绝软链或 NTFS Junction 控制面路径: {p}", file=sys.stderr)
+      sys.exit(2)
+PY
+fi
+for d in "${chain[@]}"; do
+  for f in AGENTS.override.md AGENTS.md CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md GEMINI.md .gemini/GEMINI.md; do
+    if [ -f "$d/$f" ]; then
+      sz=$(wc -c < "$d/$f" | tr -d '[:space:]')
+      printf "  %8s %s\n" "$sz" "${d#"$top"}/$f"
+    fi
+  done
+  for cf in AGENTS.override.md AGENTS.md CLAUDE.md; do
+    if [ -f "$d/$cf" ]; then
+      csz=$(wc -c < "$d/$cf" | tr -d '[:space:]')
+      codex_bytes=$((codex_bytes + csz))
+      break
+    fi
+  done
+  for gf in GEMINI.md .gemini/GEMINI.md; do
+    if [ -f "$d/$gf" ]; then
+      gsz=$(wc -c < "$d/$gf" | tr -d '[:space:]')
+      gemini_bytes=$((gemini_bytes + gsz))
+    fi
+  done
+  has_claude=0; imports_agents=0
+  for lf in CLAUDE.md .claude/CLAUDE.md CLAUDE.local.md; do
+    if [ -f "$d/$lf" ]; then
+      has_claude=1
+      lsz=$(wc -c < "$d/$lf" | tr -d '[:space:]')
+      claude_bytes=$((claude_bytes + lsz))
+      grep -Eq '^[[:space:]]*@(\./)?AGENTS\.md([[:space:]]|$)' "$d/$lf" 2>/dev/null && imports_agents=1 || true
+    fi
+  done
+  if [ "$has_claude" -eq 0 ] && [ -f "$d/AGENTS.md" ]; then
+    asz=$(wc -c < "$d/AGENTS.md" | tr -d '[:space:]')
+    claude_bytes=$((claude_bytes + asz))
+  elif [ "$imports_agents" -eq 1 ] && [ -f "$d/AGENTS.md" ]; then
+    asz=$(wc -c < "$d/AGENTS.md" | tr -d '[:space:]')
+    claude_bytes=$((claude_bytes + asz))
+  fi
+done
+total_bytes=$(( codex_bytes > claude_bytes ? codex_bytes : claude_bytes ))
+total_bytes=$(( gemini_bytes > total_bytes ? gemini_bytes : total_bytes ))
+echo "CODEX_INSTRUCTION_BYTES=${codex_bytes}"
+echo "CLAUDE_INSTRUCTION_BYTES=${claude_bytes}"
+echo "GEMINI_INSTRUCTION_BYTES=${gemini_bytes}"
+echo "TOTAL_INSTRUCTION_BYTES=${total_bytes}"
 
-echo "3) 排查测试中潜藏的 skip / fixme / xit 假绿温床:"
-git grep -nE '\b(test\.skip|it\.skip|describe\.skip|xit|xtest|test\.fixme|@unittest\.skip)\b' -- 'tests*' '*test*' 2>/dev/null | head -n 20 || echo "未发现显式 skip 标记"
+echo "2) Git 工作区／暂存区空白与未跟踪冲突标记干净度:"
+check_ws() {
+  local out line rel_f rest ln real_err="" skip_plus=0
+  out="$("$@")" && return 0
+  while IFS= read -r line; do
+    line="${line%$'\r'}"
+    if [ "$skip_plus" -eq 1 ]; then
+      skip_plus=0
+      case "$line" in +*) continue ;; esac
+    fi
+    case "$line" in
+      *.md:*": leftover conflict marker"|*.rst:*": leftover conflict marker")
+        rel_f="${line%%:*}"; rest="${line#*:}"; ln="${rest%%:*}"
+        if sed -n "${ln}p" "$top/$rel_f" 2>/dev/null | tr -d '\r' | grep -Eq '^={7,}$' \
+           && ! grep -Eq '^(<{7}( |$)|\|{7}( |$)|>{7}( |$))' "$top/$rel_f" 2>/dev/null; then
+          skip_plus=1; continue
+        fi ;;
+    esac
+    [ -n "$line" ] && real_err="${real_err}${line}"$'\n'
+  done <<< "$out"
+  [ -z "$real_err" ] || { printf '%s' "$real_err" >&2; exit 2; }
+}
+check_ws git -C "$top" diff --check
+check_ws git -C "$top" diff --cached --check
+conflict_hits=""
+while IFS= read -r -d '' uf; do
+  if [ -f "$top/$uf" ] && grep -Iq . "$top/$uf" 2>/dev/null && grep -nE '^(<{7}( |$)|\|{7}( |$)|>{7}( |$))' "$top/$uf" >/dev/null 2>&1; then
+    conflict_hits="${conflict_hits}  conflict marker in untracked: ${uf}\n"
+  fi
+done < <(git -C "$top" ls-files --others --exclude-standard -z)
+if [ -n "$conflict_hits" ]; then
+  printf "%b" "$conflict_hits" >&2
+  exit 1
+fi
 
-echo "4) 排查写死固定端口导致多 worktree 并发互踩的高频位置:"
-git grep -nE 'localhost:(3000|5173|5432|6379|8000|8080)\b' -- 'tests*' 'scripts*' 2>/dev/null | head -n 15 || echo "未发现明显写死测试端口"
+echo "3) 排查测试中潜藏的 skip / fixme / todo / xit 假绿温床:"
+skip_out="$(git -C "$top" -c core.quotepath=false grep -nE '(@unittest\.skip(If|Unless)?|@pytest\.mark\.skip(if)?|\b(test|it|describe)\.(skip|fixme|todo)\b|\b(xit|xtest|xdescribe)\b)' -- ':(glob)**/*test*' ':(glob)**/*spec*' ':(glob)tests/**' ':(glob)test/**' 2>/dev/null || true)"
+if [ -n "$skip_out" ]; then
+  printf '%s\n' "$skip_out" | sed -n '1,20p'
+else
+  echo "未发现显式 skip 标记"
+fi
+
+echo "4) 排查写死固定回环端口导致多 worktree 并发互踩的高频位置:"
+port_out="$(git -C "$top" -c core.quotepath=false grep -nE '(localhost|127\.0\.0\.1):(3000|4173|5173|5432|6379|8000|8080)\b' -- ':(glob)**/*test*' ':(glob)**/*spec*' ':(glob)**/scripts/**' ':(glob)**/playwright*' ':(glob)**/vite.config.*' 2>/dev/null || true)"
+if [ -n "$port_out" ]; then
+  printf '%s\n' "$port_out" | sed -n '1,15p'
+else
+  echo "未发现明显写死测试端口"
+fi
 ```
 
 ## 8. 来源与阅读范围

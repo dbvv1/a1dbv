@@ -1,0 +1,268 @@
+{
+  "tool": "edit-format-reliability-bench",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "all_passed": true,
+  "tests": [
+    {
+      "name": "01_clean_single_edit_all_four_succeed",
+      "passed": true,
+      "detail": "A={'unified_diff': True, 'str_replace': True, 'line_number_patch': True, 'hashline_anchor': True}"
+    },
+    {
+      "name": "02_stale_shift_line_number_patch_silently_corrupts",
+      "passed": true,
+      "detail": "line_number_patch={'ok': True, 'code': 'OK', 'silent_corruption': True}"
+    },
+    {
+      "name": "03_stale_shift_hashline_refuses_E_STALE_ANCHOR_with_fresh_anchors",
+      "passed": true,
+      "detail": "hashline_anchor={'ok': False, 'code': 'E_STALE_ANCHOR', 'silent_corruption': False, 'returned_fresh_anchors': True}"
+    },
+    {
+      "name": "04_repeated_boilerplate_first_match_str_replace_silently_corrupts",
+      "passed": true,
+      "detail": "str_replace_first_match={'ok': True, 'code': 'OK', 'silent_corruption': True}"
+    },
+    {
+      "name": "05_repeated_boilerplate_strict_str_replace_rejects_ambiguous",
+      "passed": true,
+      "detail": "str_replace_strict={'ok': False, 'code': 'E_AMBIGUOUS_MATCH', 'silent_corruption': False}"
+    },
+    {
+      "name": "06_repeated_boilerplate_hashline_targets_exact_copy",
+      "passed": true,
+      "detail": "hashline_anchor={'ok': True, 'code': 'OK', 'silent_corruption': False}"
+    },
+    {
+      "name": "07_whitespace_drift_breaks_str_replace_and_unified_diff",
+      "passed": true,
+      "detail": "sr={'ok': False, 'code': 'E_NOT_FOUND'} diff={'ok': False, 'code': 'E_HUNK_MISMATCH'}"
+    },
+    {
+      "name": "08_whitespace_drift_succeeds_with_hashline_anchor",
+      "passed": true,
+      "detail": "hashline_anchor={'ok': True, 'code': 'OK'}"
+    },
+    {
+      "name": "09_multi_hunk_top_down_line_number_patch_silently_corrupts",
+      "passed": true,
+      "detail": "line_number_patch_top_down={'ok': True, 'code': 'OK', 'silent_corruption': True}"
+    },
+    {
+      "name": "10_multi_hunk_hashline_batch_applies_disjoint_atomically",
+      "passed": true,
+      "detail": "hashline_atomic_batch={'ok': True, 'code': 'OK'}"
+    },
+    {
+      "name": "11_multi_hunk_hashline_rejects_overlap_E_BATCH_OVERLAP",
+      "passed": true,
+      "detail": "hashline_overlap_guard={'ok': False, 'code': 'E_BATCH_OVERLAP', 'content_unchanged': True}"
+    },
+    {
+      "name": "12_token_overhead_tradeoff_quantified_on_short_dense_file",
+      "passed": true,
+      "detail": "plain=85 hashline=145 overhead=70.59%"
+    },
+    {
+      "name": "13_file_serve_apply_preserves_utf8_bom_and_crlf",
+      "passed": true,
+      "detail": "rc=(0,0) ok=True"
+    },
+    {
+      "name": "14_stateless_anchor_token_apply_without_session",
+      "passed": true,
+      "detail": "rc=(0,0) tok=sdsaa.300c7063"
+    },
+    {
+      "name": "15_windowed_serve_slices_true_file_indices",
+      "passed": true,
+      "detail": "len=2 rc15b=0"
+    },
+    {
+      "name": "16_file_stale_anchor_blank_line_shift_and_worktree_gitfile_session",
+      "passed": true,
+      "detail": "rc=1 code=E_STALE_ANCHOR"
+    },
+    {
+      "name": "17_file_batch_overlap_atomic_rollback",
+      "passed": true,
+      "detail": "rc=1 code=E_BATCH_OVERLAP"
+    },
+    {
+      "name": "18_cli_apply_str_replace_strict_vs_unique",
+      "passed": true,
+      "detail": "amb=E_AMBIGUOUS_MATCH ok=OK"
+    },
+    {
+      "name": "19_cli_apply_str_replace_not_found",
+      "passed": true,
+      "detail": "rc=1 code=E_NOT_FOUND"
+    },
+    {
+      "name": "20_symlink_and_ntfs_junction_path_escape_blocked",
+      "passed": true,
+      "detail": "rc=(2,2,2)"
+    },
+    {
+      "name": "21_replay_repo_multi_file_zero_hashline_corruption",
+      "passed": true,
+      "detail": "files=3 ln_corrupt=3"
+    },
+    {
+      "name": "22_modular_inverse_large_file_anchor_roundtrip",
+      "passed": true,
+      "detail": "ok=True"
+    },
+    {
+      "name": "23_bare_anchor_without_session_or_checksum_refused",
+      "passed": true,
+      "detail": "rc=1 code=E_STALE_ANCHOR"
+    },
+    {
+      "name": "24_malformed_edits_json_exit_2",
+      "passed": true,
+      "detail": "rc=2 code=E_INVALID_EDITS"
+    },
+    {
+      "name": "25_missing_file_returns_error",
+      "passed": true,
+      "detail": "rc=1 code=E_FILE_NOT_FOUND"
+    },
+    {
+      "name": "26_invalid_window_range_exit_2",
+      "passed": true,
+      "detail": "rc=2 code=E_LINE_OUT_OF_RANGE"
+    },
+    {
+      "name": "27_sequential_multi_turn_session_refresh",
+      "passed": true,
+      "detail": "rc=(0,0)"
+    },
+    {
+      "name": "28_cli_zero_args_exit_2",
+      "passed": true,
+      "detail": "rc=2"
+    },
+    {
+      "name": "29_top_level_json_before_subcommands",
+      "passed": true,
+      "detail": "srv=0 ap=0"
+    },
+    {
+      "name": "30_svelte_and_vue_sfc_replay_supported",
+      "passed": true,
+      "detail": "rc=0 j={'ok': True, 'code': 'OK', 'repo': 'sfc_dir', 'files_tested': 2, 'repeated_boilerplate_files': 0, 'hashline_silent_corruptions': 0, 'hashline_stale_caught': 2, 'hashline_atomic_ok': 2, 'line_number_silent_corruptions': 2, 'str_replace_first_corruptions': 0}"
+    },
+    {
+      "name": "31_cross_file_session_mismatch_blocked",
+      "passed": true,
+      "detail": "rc=2 code=E_SESSION_FILE_MISMATCH"
+    },
+    {
+      "name": "32_replay_repo_root_junction_escape_blocked",
+      "passed": true,
+      "detail": "made=True rc=2 code=E_PATH_ESCAPE"
+    }
+  ],
+  "benchmark": [
+    {
+      "scenario": "A_clean_single_edit",
+      "unified_diff": {
+        "ok": true,
+        "code": "OK"
+      },
+      "str_replace": {
+        "ok": true,
+        "code": "OK"
+      },
+      "line_number_patch": {
+        "ok": true,
+        "code": "OK"
+      },
+      "hashline_anchor": {
+        "ok": true,
+        "code": "OK"
+      },
+      "read_tokens_plain": 87,
+      "read_tokens_hashline": 116
+    },
+    {
+      "scenario": "B_stale_upstream_shift",
+      "line_number_patch": {
+        "ok": true,
+        "code": "OK",
+        "silent_corruption": true
+      },
+      "unified_diff": {
+        "ok": false,
+        "code": "E_HUNK_MISMATCH",
+        "silent_corruption": false
+      },
+      "hashline_anchor": {
+        "ok": false,
+        "code": "E_STALE_ANCHOR",
+        "silent_corruption": false,
+        "returned_fresh_anchors": true
+      }
+    },
+    {
+      "scenario": "C_repeated_boilerplate",
+      "str_replace_first_match": {
+        "ok": true,
+        "code": "OK",
+        "silent_corruption": true
+      },
+      "str_replace_strict": {
+        "ok": false,
+        "code": "E_AMBIGUOUS_MATCH",
+        "silent_corruption": false
+      },
+      "hashline_anchor": {
+        "ok": true,
+        "code": "OK",
+        "silent_corruption": false
+      }
+    },
+    {
+      "scenario": "D_whitespace_drift",
+      "str_replace": {
+        "ok": false,
+        "code": "E_NOT_FOUND"
+      },
+      "unified_diff": {
+        "ok": false,
+        "code": "E_HUNK_MISMATCH"
+      },
+      "hashline_anchor": {
+        "ok": true,
+        "code": "OK"
+      }
+    },
+    {
+      "scenario": "E_multi_hunk_batch",
+      "line_number_patch_top_down": {
+        "ok": true,
+        "code": "OK",
+        "silent_corruption": true
+      },
+      "hashline_atomic_batch": {
+        "ok": true,
+        "code": "OK"
+      },
+      "hashline_overlap_guard": {
+        "ok": false,
+        "code": "E_BATCH_OVERLAP",
+        "content_unchanged": true
+      }
+    },
+    {
+      "scenario": "F_short_dense_file_token_overhead",
+      "lines": 40,
+      "plain_tokens": 85,
+      "hashline_tokens": 145,
+      "read_overhead_pct": 70.59
+    }
+  ]
+}

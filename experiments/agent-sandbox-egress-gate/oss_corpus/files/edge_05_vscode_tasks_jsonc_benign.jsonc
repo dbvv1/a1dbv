@@ -1,0 +1,14 @@
+// Standard VS Code tasks.json with JSONC comments
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run unit tests",
+      "type": "shell",
+      "command": "pytest -q",
+      "runOptions": {
+        "runOn": "default",
+      },
+    },
+  ],
+}

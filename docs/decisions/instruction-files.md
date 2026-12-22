@@ -10,7 +10,7 @@
 
 ## 第一步：把四件事填进现有文件
 
-**先看项目的 CI、包配置和已有指令，填入实际能用的入口，而不是让 Agent 生成一份全仓说明书。** 下面是可合并的短骨架；方括号都是待替换项，不是可执行命令。没有的项目删掉，不为凑齐栏目新建流程。
+**先看项目的 CI、包配置和已有指令，填入实际能用的入口，而不是让 Agent 生成一份全仓说明书。** ETH Zurich 与 LogicStar.ai 在 4 个编码 Agent（SWE-bench Lite 300 题＋138 题自建基准）上的实测显示，LLM 自动生成的 `AGENTS.md`／`CLAUDE.md` 使任务解决率略降 0.5%–2% 且推理成本上升 20%–23%，开发者手写也仅带来约 +2.4%（无统计显著性）且成本最高增加 19%，原因正是多余规则诱发额外搜索与测试。下面是可合并的短骨架；方括号都是待替换项，不是可执行命令。没有的项目删掉，不为凑齐栏目新建流程。
 
 ```markdown
 ## 入口与验证
@@ -30,7 +30,11 @@
 
 **把已知环境条件写进实际命令，不只放在旁注。** Ruff 的维护者发现，已有沙箱限制说明，Codex 仍先照完整命令跑监听测试；随后把 `-E 'not binary(=file_watching)'` 写进 `cargo nextest run` 命令。涉及文件监听的改动仍须在支持对应 OS 事件的环境另验。
 
-**依据**： 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)，原核实 2026-10-24。Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)，核实 2026-10-28。
+**依据**： 下文 Cloudflare 与 Anthropic 文件；[既有证据与取舍](../03-context-engineering.md#23-写什么不写什么官方最佳实践-一手)（原核实 2026-10-24）；[ETH Zurich 评估 AGENTS.md (arXiv:2602.11988)](https://arxiv.org/html/2602.11988v3)（核实 2026-12-12，外部基准未在本仓重跑）；Ruff 的[维护者反馈 #29190](https://github.com/astral-sh/ruff/pull/29190)与[固定 AGENTS.md L59–96](https://github.com/astral-sh/ruff/blob/c618e8b1382992a27dafe2fc288777792e36ecab/AGENTS.md#L59-L96)（核实 2026-10-28）。
+
+### 精简骨架的胜负关键：写准选测过滤与环境依赖前置
+
+决定指令文件实效的不是字数越短越好，而是**把模型自己猜不到的模块选测过滤（排除慢速浏览器或全量套件避免超时）与环境依赖安装前置（如 `pip install -e .` / 可选解析库）写成可直接运行的真实命令**；泛泛的自动生成目录树和编码口号既增加 token 又容易把 Agent 导向全量测试超时（跨仓双臂对照与反例明细见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)）。
 
 ## 要不要同时放两种文件
 
@@ -97,6 +101,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 - **Codex**：从项目根到当前目录每层最多取一份（优先 `AGENTS.override.md`，再取 `AGENTS.md`／备用文件名），默认合计上限 32 KiB。规则缺失时按两步排查：
   - **看字节预算警告**：0.171.0 会注明截断文件、已读／原始字节及跳过起点；分拆目录不增加总额度，超限时先精简上层文件或调高 `project_doc_max_bytes`。
   - **查空覆盖与工作目录**：项目内空的 `AGENTS.override.md` 仍会遮蔽同目录 `AGENTS.md`（全局空覆盖才会回退），不需覆盖时直接移走。依据：[0.171.0 加载与预算](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L58-L185)、[同目录选择](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L245-L279)、[警告事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/session/mod.rs#L2529-L2537)（核实 2026-11-26）。
+  - **查未信任目录（CI／新 Runner）**：自 `0.169.0` 起，`codex exec`／`review` 在未信任目录默认跳过 `.codex/config.toml`、项目 MCP、hooks 与 exec policies。**勿把 `--trust` 当一次性开关**：同传 `--ephemeral` 且运行失败时，`--trust` 仍把 `trust_level = "trusted"` 写入 `$CODEX_HOME/config.toml`；目录已标 `untrusted` 则退出 `1`。仅长期自有仓用 `--trust`，共享 Runner 或审外仓用临时 `CODEX_HOME`（见[`--trust` 实测](../research/2026-12-13-codex-trust-ephemeral-persistence-oss-trial.md)与[加载核查脚本](../../experiments/harness-tax-and-loading-audit/check_harness_and_loading.py)；核实 2026-12-12）。
 
 核对时选共享文件里已有的一条项目特有契约和一条检查命令，不另加暗号。已在目标目录新开交互会话、尚未给首轮任务的读者，可直接发下面这段；用了上方 Codex 启动命令就无需再发：
 
@@ -207,9 +212,13 @@ issue #92178 的使用者报告，几处字符串替换被写成 50 多行 Pytho
 
 **依据**：[10-22 过期指令研究](https://arxiv.org/html/2610.30571v1)在 40 个合成项目中预设说明过期；[使用者的反向案例](https://github.com/WenJing95/stale-docs-data/issues/1)则指出现行规格正确而代码漂移的情况，尚无同协议定量复验。两者支持先分清哪一边已过时，而非统一让代码覆盖说明；研究数据未在本仓重跑模型。核实：2026-10-27。
 
-**试跑指令里的选测命令，查测试本身的退出码和实跑数量。** 不能只看 `tail` 成功或摘要没有红字。Bash 中必须裁剪日志时，可用 `(set -o pipefail; python -m pytest <实际测试路径> 2>&1 | tail -n 8)`（先替换占位）；仍要确认跑到了预期测试。
+**试跑指令里的选测命令，同时核测试进程原退出码和实际命中的用例数。** 不能只看 `tail` 成功、摘要无红字、Vitest `--passWithNoTests=false` 返回 `0`，或只看 `node --test` 末尾 `# pass 1`。必须裁剪日志或按名过滤时按终端与运行器分别兜底（先替换占位）：
+- **Bash／Git Bash**：`(set -o pipefail; python -m pytest <实际测试路径> 2>&1 | tail -n 8)`
+- **Windows PowerShell 5.1**（勿直接粘贴 `set -o pipefail`；在 `$ErrorActionPreference='Stop'` 严格脚本里调用会写 `stderr` 的原生测试命令时，必须把 `Continue` 局部包在 `& ... 2>&1` 外围，否则全绿 `unittest` 会误崩为退出 `1`，真实非零码也会被吞成 `1`）：`$prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; try { $out = & <测试命令> 2>&1; $rc = $LASTEXITCODE } finally { $ErrorActionPreference = $prev }; $out | ForEach-Object { "$_" } | Select-Object -Last 8; exit $rc`（直接 `| Select-Object -Last 8` 会把 `pytest` 的退出码 `4`/`5` 压成 `1`）
+- **Vitest 按名选测（`-t <pattern>`）**：`--passWithNoTests=false` 只拦截“0 个测试文件”，不会拦截“文件已收集但 `-t` 0 命中、全部标为 `skipped`”（Vitest 4/5 均返回退出码 `0` 且 JSON 报告 `success: true`）；需同时输出 JSON 报告并校验 `numPassedTests >= 1 && numFailedTests === 0`（如 `npx vitest run <测试文件> -t <模式> --passWithNoTests=false --reporter=default --reporter=json --outputFile=<tmp.json>` 后接 `node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if(!r.success||r.numFailedTests>0||r.numPassedTests<1) process.exit(5)" <tmp.json>`）
+- **Node 内置测试（`node --test --test-name-pattern=<模式>`，Node 20+）**：0 命中或误跑非 `node:test` 脚本仍退 `0` 并计文件壳 `# pass 1`，勿用 `node -e "...run()"` 包装。挂载 `data:` reporter 剔除文件壳，0 叶用例通过则退 `5`（PS 5.1 外层改单引号并以 `''` 转义）：`node --test --test-name-pattern=<模式> --test-reporter="data:text/javascript,export default async function*(s){let p=0,f=0;for await(const e of s){const d=e.data||{};if(e.type==='test:fail')f++;if(e.type==='test:pass'&&!d.skip&&!d.todo&&d.details?.type!=='suite'&&!(d.nesting===0&&d.line===1&&d.column===1&&d.file?.endsWith(d.name)))p++;}yield JSON.stringify({pass:p,fail:f})+'\n';if(f||p<1)process.exitCode=f?1:5;}" <测试文件>`
 
-[PyFlow 固定源码](https://github.com/ZJU-PL/pyflow/blob/0128cfd98dccabf86b82d37e0ca956e1ed8852ba/AGENTS.md#L28)的 `pytest tests/ifds tests/cli/test_dataflow.py` 实跑退出 4、没有测试；接 `tail` 却返回 0，开启 `pipefail` 后仍返回 4。同树只将首个路径改为 `tests/analysis/ifds`，463 项通过（Linux／Python 3.12／pytest 8.4.2，2026-11-20）。[原研究](https://arxiv.org/html/2611.09802v1#S4)同一案例中，Sonnet 5.5 的首次验证没跑到测试是保留旧行 19/40、修正后 0/40（两组最终修复率接近）。
+**依据与反例**：[PyFlow 源码](https://github.com/ZJU-PL/pyflow/blob/0128cfd98dccabf86b82d37e0ca956e1ed8852ba/AGENTS.md#L28)旧路径跑 `pytest` 退 `4`（0 项），裸接 `tail` 却退 `0`，加 `pipefail` 改 `tests/analysis/ifds` 后恢复 463 项通过（2026-11-20；[原研究](https://arxiv.org/html/2611.09802v1#S4)首验漏跑 `19/40→0/40`）。PS 5.1、Vitest `-t` 与 Node 22 零命中复验见[退出码](../research/2026-12-12-instruction-files-test-exitcode-windows-trial.md)、[PS5.1／Vitest](../research/2026-12-13-instruction-files-ps51-and-vitest-filter-oss-trial.md)与 [Node 测试](../research/2026-12-13-instruction-files-node-test-filter-oss-trial.md)。
 
 **用眼前的一次真实修改验收：Agent 是否找对入口、保留那条特殊契约、跑了相关检查？** 漏哪项就补哪项；已过时的内容直接替换，不把旧状态和更正说明越叠越长。
 

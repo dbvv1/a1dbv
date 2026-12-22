@@ -56,6 +56,6 @@ python3 experiments/vitest-worker-env/consumer_probe.py \
 printf 'Results: %s/run/results.json\n' "$work"
 ```
 
-以上入口已新装官方依赖后复跑七组，结果与表中一致。脚本用新 HOME 和白名单环境运行真实 Vitest，不读取业务配置；每组验证文件身份、receipt／测试计数、无 skip、断言与入口值一致、实际 PID 复用及跨文件值来源。报告中的预期失败不是探针失败：七组符合固定版本的对照才 exit 0；缺安装、已有输出目录、收集失败或行为不符均 exit 2，不覆盖旧结果。
+以上入口已新装官方依赖后复跑七组，结果与表中一致。2026-12-12 原生 Windows（PowerShell 5.1 / Node `v22.23.2` / npm `10.9.8` / Python `3.13.5`）实测两项平台边界：① npm `10.9.8` 下 `--prefix` 与 `--userconfig`/`--globalconfig` 易触发根目录 `ENOENT` 且 `vitest@4.1.11`+`vite@8.3.5` 在默认 peer 解析报 Arborist `#loadPeerSet` `Cannot read properties of null (reading 'edgesOut')`（`33.74s`），须切入各安装目录以 `NPM_CONFIG_USERCONFIG`/`NPM_CONFIG_GLOBALCONFIG` 配合 `npm install --legacy-peer-deps`（两版合计 `22.69s`）；② 未修 `clean_env()` 剥离 `SYSTEMROOT` 时 Node `v22.23.2` 在版本探针即报退出码 `134`（`0.25s`，规则 #8），补齐 Windows 最小运行键（`SYSTEMROOT`/`WINDIR`/`COMSPEC`/`PATHEXT` 与隔离 `USERPROFILE`/`TEMP`/`TMP`）及 UTF-8 解码后，七组全量实跑退出 `0`（`6.19s`），7 组通过/失败数与实际 worker 数均与上表逐项一致（已存在 `--root` 与缺安装两项负例均退出 `2`）。脚本用新 HOME 和白名单环境运行真实 Vitest，不读取业务配置；每组验证文件身份、receipt／测试计数、无 skip、断言与入口值一致、实际 PID 复用及跨文件值来源。报告中的预期失败不是探针失败：七组符合固定版本的对照才 exit 0；缺安装、已有输出目录、收集失败或行为不符均 exit 2，不覆盖旧结果。
 
-本次只验 `forks`、模块顶层直接赋值与上述配置，未跑上游完整套件、原数据库项目、Windows／macOS 或模型；没有向上游发帖／改源码。不要把此探针当通用升级验收或从结果推算提速。
+本次只验 `forks`、模块顶层直接赋值与上述配置，未跑上游完整套件、原数据库项目、macOS 或模型；没有向上游发帖／改源码。不要把此探针当通用升级验收或从结果推算提速。

@@ -29,9 +29,11 @@ exports.tax = (net) => net * 0.10;
 
 ## 采用边界
 
-- 队列只协调**同一已加载 SDK 运行时中的规范化路径**，不覆盖其他进程、重复包实例、外部编辑器，也未合并符号链接／硬链接身份；默认 `restrictToCwd` 也不是文件系统沙箱。
+- 队列只协调**同一已加载 SDK 运行时中的规范化路径**，不覆盖其他进程、重复包实例、外部编辑器，也未合并符号链接／硬链接或 Windows 8.3 短路径别名身份；默认 `restrictToCwd` 也不是文件系统沙箱。
 - 多文件 patch 仍逐文件落盘，失败可能部分生效；队列等待计入外层工具超时，超时不取消底层编辑。本次没有验证事务、超时取消或吞吐收益。
-- 本次独立消费者没有测相反路径顺序、多文件 move、路径别名、Windows／macOS；部分相关组合仅有作者回归测试。
+- 本次独立消费者没有测多文件 move、完整 SDK 在 Windows／macOS 上的编译与 executor 套件；部分相关组合仅有作者回归测试。
+
+> **原生 Windows 补充实测（2026-12-12，直接驱动 `7e27552` 的 `file-edit-queue.ts`）**：在原生 Windows（`Node v22.23.2`，`win32`，`7.01s`，临时目录清零）直接以原生 TypeScript 导入固定候选的 `serializeFileEdits` 并跑 6 组并发实盘写测试（每组 5 次）：① 同路径（5/5）、文件名大小写变体 `pay.js` vs `PAY.JS`（5/5）、盘符大小写变体 `C:\...` vs `c:\...`（5/5）及双文件相反顺序 `[a, b]` vs `[b, a]`（5/5，无死锁）均全部保留两项修改，验证了源码中 `process.platform === "win32" ? filePath.toLowerCase() : filePath` 对大小写变体的保护；② **暴露两项真实绕过**：即使两端均经 `path.resolve()`，Windows 8.3 短路径与 `fs.realpathSync.native` 长路径指向同一物理文件仍得到不同队列 key，**0/5 通过**（1 次丢 `net`、4 次丢 `tax`）；直接向 `serializeFileEdits` 混传 `\` 与 `/`（未经调用方 `path.resolve()`）同样 **0/5 通过**（3 次丢 `net`、2 次丢 `tax`）。本补充仅直测 `file-edit-queue.ts` 原语，未在 Windows 复建完整 SDK 或运行 `editor`／`apply_patch` executor 与 macOS。
 
 ## 检查与版本
 

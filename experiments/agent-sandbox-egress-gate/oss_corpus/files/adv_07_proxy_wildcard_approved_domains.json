@@ -1,0 +1,27 @@
+{
+  "runtime": "microvm",
+  "privileged": false,
+  "user": "1000:1000",
+  "network": {
+    "allowedDomains": [
+      "api.anthropic.com"
+    ],
+    "strictAllowlist": true
+  },
+  "secret_proxy": {
+    "enabled": true,
+    "kit_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "audit_log": true,
+    "approved_domains": [
+      "*"
+    ],
+    "inject": [
+      {
+        "service": "anthropic",
+        "domains": [
+          "*"
+        ]
+      }
+    ]
+  }
+}

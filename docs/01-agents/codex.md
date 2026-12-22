@@ -5,9 +5,10 @@
 
 **已有可靠配置就保留。没有稳定配置的新任务，默认以 `codex --model gpt-6.2-sol` 配合 Standard 速度档完成首个有验收交付，再按缺口调整：**
 - **版本与速度档核对**：CLI 建议升至 **`0.175.0+`**（截至 2026-12-08 最新 `rust-v0.175.0`；支持 `6.2` 最低需 `0.166.0+`，`0.174.0`–`0.175.0` 新增终端直连 `codex --cloud`、脚本化云任务 `codex exec --cloud`、`plugin.json` Hook 声明、子目录全工作树 `/diff` 与 `/status` 自定义供应商限流显示）；`--model` 不会重置已保存的速度档，开跑前先按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认（ChatGPT Pro `$200/月` 在 GPT-6.2 Sol 上内置最高 `4.5x` Ultrafast）。
-- **非交互 `--trust` 必传门禁**：自 `0.169.0`（2026-11-13）起，在 CI 或全新未信任目录执行 `codex exec`／`codex review` 时，默认跳过仓库 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`（仅打印警告，`--sandbox workspace-write` 不自动视为信任），依赖项目规则时必须显式加 `--trust`（依据：[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)，2026-12-05 核实）。
+- **非交互 `--trust` 门禁与持久化边界**：自 `0.169.0`（2026-11-13）起，未信任目录跑 `codex exec`／`review` 默认跳过仓库 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`。**勿把 `--trust` 当一次性开关**：`0.172.0` 实测同传 `--ephemeral` 且运行失败时，`--trust` 仍把 `trust_level = "trusted"` 写入 `$CODEX_HOME/config.toml`；目录已标 `untrusted` 则退 `1`。仅长期自有仓用 `--trust`，共享 Runner 或审外仓用临时 `CODEX_HOME`（[模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [11 月更新](https://www.builder.io/blog/codex-updates) · [实测](../research/2026-12-13-codex-trust-ephemeral-persistence-oss-trial.md)，2026-12-13 复核）。
 
-**何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
+- **账号模型拒载最小探针与回退**：`codex --version` 正常不代表目标模型在当前账号可执行。派发长任务或换模型前，先跑 1 轮最小探针 `codex exec --ephemeral --skip-git-repo-check --model <目标模型> "Reply OK"`：本机 `codex-cli 0.172.0`（ChatGPT 账号，2026-12-13）实测 `--model gpt-6.3-astra` 因账号不支持退 `1`，改 `--model gpt-6.2-sol` 即退 `0` 返回 `OK`。遇退 `1` 拒载立即回退已验模型或切换可用本地代理，勿在原模型盲目重试（本机 1 组实测、他仓采用 0；API Key 计费与更高版本列表**未验证**）。
+- **何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
 
 **⛔ 不默认选 Ultra、加整套流程包，或为了并行先升最高档。** 只有任务能够独立拆分、有整合者，或原生能力不足以达到明确质量目标时，再加对应的最小能力；新增等待和核查负担没有换来有效结果就撤回。配置能力与例外见下文。
 
@@ -196,11 +197,13 @@ sandbox_mode = "read-only"
 在 CI、脚本或云端批处理中调用 `codex exec` 时，务必注意 `0.169.0+` 的目录信任门禁与 `0.175.0+` 的云端 JSON 流入口：
 
 ```bash
-# 1. 本地 / CI 非交互执行：显式传 --trust 才会加载仓库 AGENTS.md 与 .codex/config.toml
+# 1. 本地自有仓非交互执行：显式传 --trust 才会加载仓库 AGENTS.md 与 .codex/config.toml
+# 注意：--trust 会永久写入 $CODEX_HOME/config.toml（即使加 --ephemeral 或运行失败）；
+# 共享 CI / 一次性审查第三方仓请改设临时隔离 CODEX_HOME，避免污染全局 ~/.codex/config.toml
 codex exec --trust --sandbox workspace-write \
   "修复 scripts/check_repo.py 报告的断链并运行 python3 -m unittest discover -s tests"
 
-# 2. 切换只读高阶 profile 做跨模块独立审查
+# 2. 切换只读高阶 profile 做跨模块独立审查（第三方仓同样用隔离 CODEX_HOME，显式 untrusted 目录传 --trust 会直接 rc=1）
 codex exec --trust --profile deep-review \
   "审查 origin/main..HEAD 的权限边界与回归风险，仅输出会阻断合并的缺陷及文件行号"
 
@@ -394,13 +397,14 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 **需要重现性时，先决定是否需要共享后台。** 不需要时可按入口评估非 daemon 路径；需要时再用已部署版本支持的 pin／更新偏好。0.162.1 已支持关闭自动更新，`daemon update --from-cli` 可固定当前 CLI 包，但会重启并可能中断工作；关闭自动启动、关闭更新、固定包不是同一操作。先读固定官方说明（见本节依据），安排切换窗口后核运行端，不默认强杀／清 socket。两项公开撤回配置支持这条中间路线，尚无同一长任务恢复验收或净省证明。
 
-**依据**： 0.163.0 发布与固定测试定义、[daemon README](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server-daemon/README.md)； 两项公开撤回配置； 见[证据与反例](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)；核实 2026-10-20。目录分流据 [App Server 模型列表](https://learn.chatgpt.com/docs/app-server#list-models-modellist)、[VS Code 内置二进制的列表与界面不同](https://github.com/openai/codex/issues/62279)和[Windows 刷新后的缓存缺项](https://github.com/openai/codex/issues/62187)的用户报告；11-22 用 0.171.0 Linux stdio 和三份本地目录验证正常可见、隐藏与缺失，页大小为 1，未验证真实账号，没复现 IDE／桌面问题或请求推理。
+**依据**：0.163.0 发布、[daemon README](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server-daemon/README.md) 与[续接反例](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)（核实 2026-10-20）；目录分流据 [App Server `model/list`](https://learn.chatgpt.com/docs/app-server#list-models-modellist)、[#62279](https://github.com/openai/codex/issues/62279) 与 [#62187](https://github.com/openai/codex/issues/62187)（11-22 以 0.171.0 Linux stdio 验可见／隐藏／缺失，未验真号与 IDE）。
 
 ## 来源
 
 - **补核（2026-10-17，UTC+8）**：[CLI reference](https://learn.chatgpt.com/docs/cli/reference)、[Developer commands](https://learn.chatgpt.com/docs/developer-commands)。先检索再读原文，用于会话选择建议
 - **各节完整证据、反例与日期**：[Codex 机制与续接记录](../research/2026-10-10-codex-continuity.md)、[开发条件记录](../research/2026-10-12-development-conditions.md)、[官方 Cookbook 核查](../research/2026-10-11-codex-cookbook.md)
 - **官方审批与托管契约（2026-10-11）**：[Auto-review](https://learn.chatgpt.com/docs/sandboxing/auto-review)、[配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[托管配置](https://learn.chatgpt.com/docs/enterprise/managed-configuration)
-- **固定审批源码实现**：[CLI 组合开关](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/utils/cli/src/shared_options.rs)、[headless exec](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/exec/src/lib.rs#L778-L810)、[默认策略](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/guardian/policy.md)、[审批路由](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/ext/guardian-reviewer/src/routing.rs)、[执行编排](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/tools/orchestrator.rs)、[托管要求](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/guardian/decision.rs)
+- **审批源码（CLI 与策略）**：[`shared_options.rs`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/utils/cli/src/shared_options.rs)、[`exec`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/exec/src/lib.rs#L778-L810)、[`policy.md`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/guardian/policy.md)
+- **审批源码（路由与判定）**：[`routing.rs`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/ext/guardian-reviewer/src/routing.rs)、[`orchestrator.rs`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/tools/orchestrator.rs)、[`decision.rs`](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/guardian/decision.rs)
 - **固定指令加载实现**：[agents_md.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md.rs)、[agents_md_tests.rs](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/core/src/agents_md_tests.rs)
 - **当前官方入口**：[Models](https://learn.chatgpt.com/docs/models)、[AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)、[Import](https://learn.chatgpt.com/docs/import)、[更新记录](https://learn.chatgpt.com/docs/whats-new)

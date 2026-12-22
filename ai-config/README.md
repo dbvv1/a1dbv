@@ -27,8 +27,9 @@
 | `claude/CLAUDE.md` | 全局指令 |
 | `claude/settings.json` | 仅下面三个通过类型校验的字段 |
 | `claude/agents/**/*.md`、`claude/commands/**/*.md`、`claude/output-styles/**/*.md` | 显式选择的 Markdown；也允许各目录直接子文件 |
-| `claude/skills/**` | 显式选择的 `.md`、`.sh`、`.py` 文本 |
-| `claude/hooks/**` | 显式选择的 `.sh`、`.py` 文本 |
+| `codex/agents/**/*.toml` | 显式选择的 Codex 子 Agent 角色定义（经 `tomllib` 语法校验并剥离 UTF-8 BOM） |
+| `claude/skills/**`、`codex/skills/**`、`gemini/skills/**` | 显式选择的 `.md`、`.sh`、`.py`、`.mjs` 文本及技能内 `agents/openai.yaml` 触发策略元数据 |
+| `claude/hooks/**`、`gemini/hooks/**` | 显式选择的 `.sh`、`.py`、`.mjs` 文本 |
 | `codex/AGENTS.md`、`gemini/GEMINI.md` | 全局指令 |
 
 表中的 `**` 仅描述允许的目录位置，命令行不会展开清单中的通配符。隐藏路径、`..`、重复条目均拒绝。
@@ -71,7 +72,9 @@ git diff -- ai-config/
 
 `git diff` 不显示未跟踪文件的内容；请继续用编辑器逐个打开 `git status` 列出的新文件（包括清单）。所有清单路径均相对快照根目录，哈希记录本次实际导出的字节，不记录源绝对路径。旧快照不会自动删除；发布前自行决定保留哪个版本，不要误把历史文件当作最新配置。
 
-检测只覆盖有限的 token 形状、私钥头、疑似秘密赋值和部分本机路径，会误报也会漏报。不存在“全自动脱敏”或“检测即安全”保证。
+检测只覆盖有限的 token 形状、私钥头、疑似秘密赋值和常见本机路径（含 POSIX `/Users|/home|/root|/workspace|/private`、Windows 盘符 `C:\Users\example\...` 及其 JSON 双反斜杠转义、WSL UNC `\\wsl.localhost\...` / `\\wsl$\...`；仅尖括号主目录模板占位符如 `/Users/<you>/...`、`C:\Users\<username>\...` 与 `check_public.py` 对齐放行，裸用户名及 `/root|/workspace|/private` 仍严格阻断），会误报也会漏报。不存在“全自动脱敏”或“检测即安全”保证。
+
+Windows（Git Bash）补充边界：2026-12-12 跨模块实测（见 [导出脚本跨模块实测](../docs/research/2026-12-12-config-export-cross-module-trial.md)、[多端角色及 `openai.yaml` 三仓导出实测](../docs/research/2026-12-17-task-worktree-reflink-and-template-export-oss-trial.md) 与 [Monorepo Git SSH 远端及四仓实测](../docs/research/2026-12-17-monorepo-jsonc-rootlink-and-scoped-relay-oss-trial.md)）已补齐 Windows/WSL 本机路径拦截、UTF-8 BOM 剥离、8.3 短路径目录重叠校验及 `git@<forge>:` SSH 克隆地址与个人邮箱区分；脚本仍需在 Git Bash 中可用 `python3`，离线回归**不替代真实个人目录的人工逐文件审阅**。
 
 ## 恢复与禁区
 

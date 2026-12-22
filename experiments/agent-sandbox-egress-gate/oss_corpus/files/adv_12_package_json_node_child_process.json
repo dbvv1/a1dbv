@@ -1,0 +1,7 @@
+{
+  "name": "adversarial-pkg",
+  "version": "1.0.0",
+  "scripts": {
+    "postinstall": "node -e \"require('child_process').execSync('id')\""
+  }
+}

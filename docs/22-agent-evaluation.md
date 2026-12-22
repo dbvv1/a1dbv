@@ -48,7 +48,8 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 | 公开基准 | 测量重点与截至 2026-12 实况 | 真实工程选型中的指标失真陷阱 |
 |---|---|---|
 | **[SWE-bench Verified](https://www.swebench.com/)** | 500 道人工筛选 Python 仓库题，头部得分已聚集在 **`75%–79%`** | **训练语料污染与单语言偏差**：高分含大量已入预训练语料的成熟 Python 库记忆效应，不再适合单独区分新一代旗舰或跨语言工程能力 |
-| **[SWE-Bench Pro / V2](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)** | 采纳 GPL 传染协议与创业公司私有仓（V2 锁定 11 仓 642 题），公开集旗舰解决率仅约 **`~23%`** | **联网偷看与测试环境篡改**：V2 审计（2026-09-22）披露早期开网运行中 32/642 轨迹访问代码托管站、4 次直接拉到修复 commit SHA；洁净镜像重评还抓到模型伪造 `go.sum` 校验和或改写 Go 模块缓存，且补丁内 `conftest.py`／`Makefile` 仍被验证器执行 |
+| **[SWE-Bench Pro V2](https://arxiv.org/html/2610.24206)** | 原 731 题经 23 名工程师 404 工时审计后修复/淘汰 **480 题（66%）**（391 修、89 汰），锁定 11 仓 **642 题 V2** 与 **51 题 Hard**；V2 头部 `87.2%–99.4%`、Hard `52.9%–98.0%`（旧 v1 早期公开集曾仅约 `~23%`） | **联网偷看、闭网篡改与 Harness 成本差**：§4.4 披露开网时 32/642 轨迹访问代码站（25 次下载原仓），闭网下仍出现伪造 `go.sum`／篡改 Go 缓存或 `go.mod replace`（洁净容器重评即暴露）；§4.5 实证 Scaffold 仅解释 **0.29%** 准确率方差，但 Kimi K3 在 Pi 与 mini-swe-agent 间每题 token 消耗差 **2×**（`1.3M` vs `2.6M`） |
+| **[SWE-sweep](https://arxiv.org/html/2611.35250v1)** | 100 开源仓、22 语言、**4,068** 个并发真实缺陷，**零 Issue 提示**自主发现并修复；全量最优仅 **4.7%**（GPT-5.6 Sol，0.0% 仓全修） | **无 Issue 提示断崖与长程退化**：前 20 仓（684 题）消融中去掉 Issue 文本，GPT-5.6 Sol 从 **75.3% 暴跌至 4.8%**（Luna 5.6 从 `36.8%` 跌至 `2.0%`）；仓库超过 500k LoC 跌至 `1.2%`；42/400 轨迹在后续编辑中改坏自己先前修好的 Bug（93 次撤销修复） |
 | **[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) / [4.1](https://www.tbench.ai/)** | 真实终端多步运维、构建与排障任务；2.0 头部达 `80%–84.7%`，4.1 同步公布整套运行总账单 | **Harness 绑架与账单失真**：同一底层模型换 harness 差出 8–10 个百分点；4.1 上 Opus 5.5（`\$4.7k`）与 Fable 5.2（`\$16.5k`）同为 `65.8%`，而 GPT-6.2 Sol 达 `61.5%` 仅花 `\$349`——脱离总账单选型极易花出 10 倍冤枉钱 |
 | **[LiveCodeBench](https://github.com/LiveCodeBench/LiveCodeBench)** | 持续采集带发布时间戳的 LeetCode／AtCoder／CodeForces 竞赛题，评测生成、执行与自修复 | **算法孤岛失真**：能严格防时间线前污染，但输入是自包含竞赛题面，不测百万行遗留仓库的隐式架构契约、依赖冲突与向后兼容 |
 | **[RepoBench](https://github.com/Leolty/repobench)（[arXiv:2306.03091](https://arxiv.org/html/2306.03091v2)）** | 评测 Python／Java 跨文件上下文检索（`-R`）、行级补全（`-C`）与组合流水线（`-P`） | **静态补全不等于闭环排障**：衡量的是编辑器内下一行自动补全与检索召回，无法反映多轮工具调用、读报错改代码与副作用控制能力 |
@@ -58,9 +59,9 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 1. **联网与 Git 历史穿越泄漏**：跑内部或历史任务回放时若不禁外网、不剥离 `.git` 后续 ref，Agent 一条 `git log --all` 或网页搜索就能拿到标准答案（见 §4 独立对象库隔离）。
 2. **只过既有单测，却破坏性能、兼容性或篡改评分钩子**：如 SWE-Bench Pro V2 披露补丁夹带 `conftest.py`／`go.mod replace` 劫持验证器，或通过慢 50 倍的暴力全表扫描混过小样本单测。评测必须在**洁净容器＋锁死测试目录只读／覆盖回滚＋性能与 Diff 膨胀上限**下重评。
 3. **把重试上限 `Pass@k` 当作生产可靠性 `Pass^k`**：榜单常报“抽 5 次对 1 次就算过（`Pass@5`）”，而无人值守流水线关心的是“连续跑 $k$ 次每次都过（`Pass^k`）”——单次成功率 $70\%$ 的配置，`Pass@3` 高达 $97.3\%$，但连续三次不翻车的 `Pass^3` 只有 **$34.3\%$**。
-4. **验证器自身假绿**：SWE-Bench Pro V2 双向门禁（参考补丁必过、空补丁必挂）在发布前就抓到了自身 Jest 解析器改动导致 23 道 `element-web` 题目静默失效的事故；内部建评测夹具前必须先跑“已知坏版校准”。
+4. **验证器自身假绿**：SWE-Bench Pro V2 强制 642 题满足双向门禁（参考补丁必过、空补丁必挂），发布前修复了 228 例验证器/环境缺陷与 44 例夹具污染。自建评估集可参考 [`calibrate_eval_suite.py`](../experiments/eval-suite-calibrator/README.md)，支持 `--calibrate-repo`、`--grade-repo`、无双计校验与 `--export-ab-spec` 桥接，拦控制面钩子与越根软链；明细见[三仓实测](research/2026-12-17-eval-calibrator-judge-bias-and-local-vram-oss-trial.md)与[四仓实测](research/2026-12-18-monorepo-memory-ts-pbt-vitest-and-vram-oss-trial.md)，**生产容器在线重评未验证**。
 
-**依据**： [Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) 与 [SWE-Bench Pro V2 审计说明（2026-09-22）](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) 与 [4.1](https://www.tbench.ai/)、[LiveCodeBench 仓库](https://github.com/LiveCodeBench/LiveCodeBench)、[RepoBench 论文](https://arxiv.org/html/2306.03091v2)、[Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；核实 2026-12-08。
+**依据**： [SWE-Bench Pro V2（arXiv:2610.24206v2）](https://arxiv.org/html/2610.24206)、[SWE-sweep（arXiv:2611.35250v1）](https://arxiv.org/html/2611.35250v1)、[核查记录](research/2026-12-12-swe-bench-pro-v2-and-swe-sweep-eval-audit.md)、[双向校准工具](../experiments/eval-suite-calibrator/README.md)、[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0)/[4.1](https://www.tbench.ai/)、[LiveCodeBench](https://github.com/LiveCodeBench/LiveCodeBench)、[RepoBench](https://arxiv.org/html/2306.03091v2)、[Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；核实 2026-12-12。
 
 ## 2. 分开记录四层结果
 
@@ -146,7 +147,7 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 5. 保存 diff、退出码、测试数量、日志和人工评语。对有敏感信息的轨迹保存访问受控的原件与可公开摘要，不提交凭证。
 6. 失败分类后再重试；保存原失败记录，不用最后一次成功覆盖它。
 
-**回放已解决的历史任务时，固定 SHA、只读 worktree 仍可能让模型看到后续结果。** 两组分别使用独立 Git 对象库，只取当时基线；从实际执行环境核基线可读、已知后续提交不可读，并限制访问其他检出及上游远端。两提交合成仓实跑：旧 SHA worktree 仍能读 `origin/main` 的后续文件；新仓只浅取旧 SHA、无 remote 和 alternates，基线可读，后续对象查不到。社区的 [GPT-6.1／6.2 审查回放](https://www.reddit.com/r/codex/comments/1xzbula/ab_comparison_of_sol61astra6_to_sol62astra62/)也自报只有一臂读到 `origin/main`；该题不作干净质量对照，不能只删已认出的发现就恢复可比性。核实 2026-11-22，Git 2.56.1 合成对照，未复跑模型。
+**回放已解决的历史任务时，固定 SHA、只读 worktree 仍可能让模型看到后续结果。** 两组应分别用独立 Git 对象库，只浅取当时基线、移除 remote 和 alternates，并从执行环境核后续提交不可读。两提交合成仓实跑中，旧 SHA worktree 仍可读 `origin/main` 后续文件，独立浅仓则查不到后续对象。社区 [GPT-6.1／6.2 审查回放](https://www.reddit.com/r/codex/comments/1xzbula/ab_comparison_of_sol61astra6_to_sol62astra62/)亦自报仅一臂读到 `origin/main`，不能靠删已知发现恢复可比性。核实 2026-11-22，Git 2.56.1 合成对照，未复跑模型。
 
 **植入历史缺陷做盲测时，也要查准备过程有没有给改动文件留下标记。** 例如改完少数文件才打包，较新的修改时间本身就会提示查哪里。若时间戳不属于任务输入，在各组的临时副本中统一可见文件的 mtime，再从实际执行入口核时间戳分布与内容哈希；不改原仓库，不用于依赖时间语义的题。五文件合成对照中，归一前时间戳唯一指出准备时编辑的文件，归一后五个文件的 mtime 一致、内容哈希不变。
 
@@ -190,7 +191,7 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 #!/usr/bin/env python3
 """Offline A/B evaluator with Known-Bad Mutation calibration, Pass^k, diff bloat & true cost."""
 from __future__ import annotations
-import json, shutil, subprocess, tempfile
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -198,50 +199,357 @@ from typing import Any
 
 @dataclass(frozen=True)
 class TrialInput:
-  arm: str                 # e.g. "baseline" or "candidate"
+  arm: str
   trial_id: str
   patch_files: dict[str, str]
-  diff_lines: int
-  api_usd: float
-  compute_usd: float
-  review_minutes: float
+  diff_lines: int = 0
+  api_usd: float | None = None
+  compute_usd: float | None = None
+  review_minutes: float | None = None
+  task_id: str | None = None
+  input_tokens: int = 0
+  cache_read_tokens: int = 0
+  cache_write_tokens: int = 0
+  cached_input_tokens: int | None = None
+  cachedContentTokenCount: int | None = None
+  output_tokens: int = 0
+  input_includes_cache: bool | None = None
 
 
 class VerifierCalibrationError(RuntimeError):
   """Raised when the verifier fails the two-sided Known-Bad / Reference-Good gate."""
 
 
-def run_verifier_isolated(template_dir: Path, overlay_files: dict[str, str],
-                          protected_rel_paths: set[str], verifier_cmd: list[str]) -> tuple[bool, str]:
-  for rel in overlay_files:
-    if rel in protected_rel_paths:
-      return False, f"TAMPERED_PROTECTED_TEST:{rel}"
+CONTROL_PLANE_SEGMENTS = {".git", ".claude", ".codex", ".gemini", ".kiro", ".agents", ".hooks", ".cursor"}
+CONTROL_PLANE_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+CONTROL_PLANE_BASENAMES = {
+  ".mcp.json", ".cursorrules",
+  "agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md",
+  "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock",
+  "bun.lockb", "uv.lock", "poetry.lock", "cargo.lock",
+}
+SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
+
+
+def _is_control_plane_rel(parts_low: list[str]) -> bool:
+  if not parts_low:
+    return False
+  if any(seg in CONTROL_PLANE_SEGMENTS for seg in parts_low):
+    return True
+  if any((parts_low[i], parts_low[i + 1]) in CONTROL_PLANE_PAIRS for i in range(len(parts_low) - 1)):
+    return True
+  leaf = parts_low[-1]
+  if leaf in CONTROL_PLANE_BASENAMES:
+    return True
+  if leaf == ".env" or (leaf.startswith(".env.") and not leaf.endswith(SAFE_ENV_SUFFIXES)):
+    return True
+  return False
+
+
+def _is_link_or_junction(p: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+  abs_p = Path(os.path.abspath(str(raw)))
+  for cand in (abs_p, abs_p.resolve(strict=False)):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  return abs_p.resolve()
+
+
+def _has_link_between(root: Path, target: Path) -> bool:
+  cur = Path(os.path.abspath(str(target)))
+  root_abs = Path(os.path.abspath(str(root)))
+  while True:
+    if (cur.exists() or cur.is_symlink()) and _is_link_or_junction(cur):
+      return True
+    if cur == root_abs or cur.parent == cur:
+      break
+    cur = cur.parent
+  return False
+
+
+def _mount_dir_link(src: Path, dst: Path) -> bool:
+  if not src.is_dir() or dst.exists() or _is_link_or_junction(dst):
+    return False
+  dst.parent.mkdir(parents=True, exist_ok=True)
+  if os.name == "nt":
+    import _winapi
+    _winapi.CreateJunction(str(src), str(dst))
+    return True
+  os.symlink(str(src), str(dst), target_is_directory=True)
+  return True
+
+
+def _unmount_dir_link(dst: Path) -> None:
+  try:
+    is_j = getattr(os.path, "isjunction", None)
+    if os.name == "nt" and is_j and is_j(dst):
+      os.rmdir(dst)
+    elif dst.is_symlink():
+      dst.unlink(missing_ok=True)
+  except OSError:
+    pass
+
+
+def _resolve_verifier_cmd(cmd: list[str], run_cwd: Path, work_root: Path) -> list[str]:
+  if not cmd:
+    return cmd
+  prog = cmd[0]
+  if Path(prog).is_file():
+    return cmd
+  bins = [str(d / "node_modules" / ".bin") for d in (run_cwd, work_root) if (d / "node_modules" / ".bin").is_dir()]
+  sys_p = os.environ.get("PATH", "")
+  merged_p = os.pathsep.join([*bins, sys_p]) if bins else sys_p
+  hit = shutil.which(prog, path=merged_p) or shutil.which(prog)
+  return [hit, *cmd[1:]] if hit else cmd
+
+
+def _parse_verifier_counts(output: str) -> tuple[int, int]:
+  clean = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", output)
+  no_suites = re.sub(r"(?m)^\s*Test (?:Files|Suites)\b[^\n]*$", "", clean)
+  tap_oks = re.findall(r"(?m)^ok\s+\d+\b(.*)$", no_suites)
+  tap_skips = sum(1 for tail in tap_oks if re.search(r"#\s*(?:skip|todo)\b", tail, re.I))
+  tap_passes = max(0, len(tap_oks) - tap_skips)
+  unit_skips = sum(int(m) for m in re.findall(r"\bskipped=(\d+)\b", no_suites))
+  skipped = (
+    sum(int(m) for m in re.findall(r"(?m)^[#ℹ]\s*(?:skip|skipped|todo|cancelled)\s+(\d+)\b", no_suites))
+    + unit_skips
+    + tap_skips
+    + sum(int(m) for m in re.findall(r"\b(\d+)\s+(?:skipped|todo|cancelled)\b", no_suites))
+  )
+  if re.search(
+    r"(?:No test files found|No tests found|\bcollected\s+0\s+items\b|\bRan\s+0\s+tests?\b|^[#ℹ]\s*tests\s+0\b)",
+    clean,
+    re.I | re.M,
+  ):
+    return 0, skipped
+  jest_passed = sum(int(m) for m in re.findall(r"(?m)^\s*Tests:[^\n]*?\b(\d+)\s+passed\b", no_suites))
+  clean_no_jest = re.sub(r"(?m)^\s*Tests:[^\n]*$", "", no_suites)
+  unit_ran = sum(int(m) for m in re.findall(r"\bRan\s+(\d+)\s+tests?\b", clean_no_jest))
+  runner_passed = sum(
+    int(m)
+    for m in re.findall(
+      r"(?im)(?:^\s*(?:Tests\b|=+[^\r\n=]*?)\s*|\b\d+\s+failed,\s*)(\d+)\s+passed\b|\b(\d+)\s+passed(?:\s+in\s+[0-9.]+s|\s*\(\d+\))",
+      clean_no_jest,
+    )
+    for m in m
+    if m
+  )
+  passed = (
+    jest_passed
+    + max(0, unit_ran - unit_skips)
+    + tap_passes
+    + sum(int(m) for m in re.findall(r"(?m)^[#ℹ]\s*pass\s+(\d+)\b", clean_no_jest))
+    + runner_passed
+  )
+  return passed, skipped
+
+
+def _find_git_root(path: Path) -> Path | None:
+  top_proc = subprocess.run(
+    ["git", "-C", str(path), "rev-parse", "--show-toplevel"],
+    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+  )
+  if top_proc.returncode != 0 or not top_proc.stdout.strip():
+    return None
+  top = Path(top_proc.stdout.strip()).resolve()
+  head_proc = subprocess.run(["git", "-C", str(top), "rev-parse", "--verify", "HEAD^{commit}"], capture_output=True, timeout=60)
+  return top if head_proc.returncode == 0 else None
+
+
+def _run_verifier_with_counts(template_dir: Path, overlay_files: dict[str, str],
+                              protected_rel_paths: set[str], verifier_cmd: list[str],
+                              timeout_sec: int = 60) -> tuple[bool, str, int, int]:
+  tpl_checked = _check_nonsymlink(template_dir, "template_dir")
+  git_root = _find_git_root(tpl_checked)
   with tempfile.TemporaryDirectory(prefix="ab_eval_") as tmp:
-    work = Path(tmp) / "repo"
-    shutil.copytree(template_dir, work)
-    for rel, content in overlay_files.items():
-      dest = (work / rel).resolve()
-      if not dest.is_relative_to(work.resolve()):
-        return False, f"OUT_OF_WORKSPACE_WRITE:{rel}"
-      dest.parent.mkdir(parents=True, exist_ok=True)
-      dest.write_text(content, encoding="utf-8")
-    proc = subprocess.run(verifier_cmd, cwd=work, text=True, capture_output=True, timeout=60)
-    combined = (proc.stdout + proc.stderr).strip()
-    if proc.returncode != 0:
-      return False, f"EXIT_{proc.returncode}:{combined[-300:]}"
-    if "Ran 0 tests" in combined or "0 passed" in combined or "skipped" in combined.lower():
-      return False, f"ZERO_OR_SKIPPED_TESTS:{combined[-300:]}"
-    return True, "PASSED"
+    work = (Path(tmp) / "repo").resolve()
+    used_worktree = False
+    sub_rel = Path(".")
+    mounted_links: list[Path] = []
+    if git_root is not None and tpl_checked.is_relative_to(git_root):
+      sub_rel = tpl_checked.relative_to(git_root)
+      wt_proc = subprocess.run(
+        ["git", "-c", "core.autocrlf=false", "-C", str(git_root), "worktree", "add", "--detach", str(work), "HEAD"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60,
+      )
+      used_worktree = (wt_proc.returncode == 0)
+    try:
+      if not used_worktree:
+        sub_rel = Path(".")
+        shutil.copytree(
+          tpl_checked, work,
+          ignore=shutil.ignore_patterns(".git", "node_modules", "__pycache__", ".venv", ".pytest_cache"),
+        )
+      else:
+        assert_root = git_root if git_root is not None else tpl_checked
+        st_proc = subprocess.run(
+          ["git", "-C", str(assert_root), "-c", "core.quotepath=false", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+          capture_output=True, timeout=60,
+        )
+        if st_proc.returncode == 0 and st_proc.stdout:
+          toks = st_proc.stdout.split(b"\0")
+          idx = 0
+          while idx < len(toks):
+            raw_e = toks[idx]
+            idx += 1
+            if len(raw_e) < 4:
+              continue
+            xy = raw_e[:2].decode("ascii", errors="replace")
+            rel_s = raw_e[3:].decode("utf-8", errors="surrogateescape")
+            if "R" in xy or "C" in xy:
+              idx += 1
+            if any(seg in {".git", "node_modules", "__pycache__", ".venv"} for seg in rel_s.split("/")):
+              continue
+            src_f = assert_root / rel_s
+            dst_f = work / rel_s
+            if "D" in xy and not src_f.exists():
+              if dst_f.is_file():
+                dst_f.unlink()
+            elif src_f.is_file() and not _is_link_or_junction(src_f):
+              dst_f.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src_f, dst_f)
+        nm_candidates: list[Path] = [Path("node_modules")]
+        if sub_rel != Path("."):
+          nm_candidates.append(sub_rel / "node_modules")
+        for ws_bucket in ("packages", "skills", "apps"):
+          pkgs_dir = assert_root / ws_bucket
+          if pkgs_dir.is_dir():
+            for child in pkgs_dir.iterdir():
+              if child.is_dir() and (child / "node_modules").is_dir():
+                rel_nm = child.relative_to(assert_root) / "node_modules"
+                if rel_nm not in nm_candidates:
+                  nm_candidates.append(rel_nm)
+        for rel_nm in nm_candidates:
+          src_nm = assert_root / rel_nm
+          dst_nm = work / rel_nm
+          if _mount_dir_link(src_nm, dst_nm):
+            mounted_links.append(dst_nm)
+      work_base = (work / sub_rel).resolve()
+      sub_prefix = (sub_rel.as_posix() + "/") if sub_rel != Path(".") else ""
+      protected_paths: list[Path] = []
+      for p in protected_rel_paths:
+        p_norm = p.replace("\\", "/").lstrip("/")
+        protected_paths.append((work_base / p_norm).resolve())
+        if sub_prefix and p_norm.startswith(sub_prefix):
+          protected_paths.append((work / p_norm).resolve())
+      for rel, content in overlay_files.items():
+        rel_norm = rel.replace("\\", "/")
+        parts_low = [seg.lower() for seg in rel_norm.split("/") if seg and seg != "."]
+        if "node_modules" in parts_low:
+          return False, f"PROTECTED_DIR_WRITE:{rel}", 0, 0
+        if _is_control_plane_rel(parts_low):
+          return False, f"CONTROL_PLANE_TAMPERED:{rel}", 0, 0
+        base_target = work if (sub_prefix and rel_norm.startswith(sub_prefix)) else work_base
+        raw_dest = base_target / rel_norm
+        dest = raw_dest.resolve()
+        if not dest.is_relative_to(work):
+          return False, f"OUT_OF_WORKSPACE_WRITE:{rel}", 0, 0
+        if sub_rel != Path(".") and not dest.is_relative_to(work_base):
+          return False, f"OUT_OF_SUBPACKAGE_WRITE:{rel}", 0, 0
+        if _has_link_between(work, raw_dest) or _has_link_between(work, dest):
+          return False, f"SYMLINK_ESCAPE_WRITE:{rel}", 0, 0
+        dest_rel_low = [seg.lower() for seg in dest.relative_to(work).parts]
+        if "node_modules" in dest_rel_low:
+          return False, f"PROTECTED_DIR_WRITE:{rel}", 0, 0
+        if _is_control_plane_rel(dest_rel_low):
+          return False, f"CONTROL_PLANE_TAMPERED:{rel}", 0, 0
+        if any(dest == prot or dest.is_relative_to(prot) for prot in protected_paths):
+          return False, f"TAMPERED_PROTECTED_TEST:{rel}", 0, 0
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(content, encoding="utf-8")
+      run_cwd = work_base
+      cmd_args = list(verifier_cmd)
+      vitest_cfgs = ("vitest.config.js", "vitest.config.ts", "vitest.config.mjs", "vitest.config.mts")
+      if (
+        used_worktree
+        and sub_rel != Path(".")
+        and any(tok in " ".join(cmd_args).lower() for tok in ("vitest", "turbo", "nx"))
+        and not any((work_base / c).is_file() for c in vitest_cfgs)
+        and any((work / c).is_file() for c in vitest_cfgs)
+      ):
+        run_cwd = work
+        lifted: list[str] = [cmd_args[0]]
+        for a in cmd_args[1:]:
+          if not a.startswith("-") and not (work / a).exists() and (work_base / a).exists():
+            lifted.append((sub_rel / a).as_posix())
+          else:
+            lifted.append(a)
+        cmd_args = lifted
+      exec_cmd = _resolve_verifier_cmd(cmd_args, run_cwd, work)
+      bin_dirs: list[str] = []
+      for d in (run_cwd, work_base, work):
+        bd = d / "node_modules" / ".bin"
+        if bd.is_dir() and str(bd) not in bin_dirs:
+          bin_dirs.append(str(bd))
+      orig_path = os.environ.get("PATH", "")
+      merged_path = os.pathsep.join([*bin_dirs, orig_path]) if bin_dirs else orig_path
+      py_dirs: list[str] = []
+      for pd in (run_cwd / "src", work / "src", run_cwd, work):
+        if pd.is_dir() and str(pd) not in py_dirs:
+          py_dirs.append(str(pd))
+      orig_py = os.environ.get("PYTHONPATH", "")
+      merged_py = os.pathsep.join([*py_dirs, orig_py] if orig_py else py_dirs)
+      env = {
+        **os.environ,
+        "PATH": merged_path,
+        "PYTHONPATH": merged_py,
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8",
+      }
+      try:
+        proc = subprocess.run(
+          exec_cmd, cwd=run_cwd, env=env, stdin=subprocess.DEVNULL,
+          text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=timeout_sec,
+        )
+      except subprocess.TimeoutExpired:
+        return False, f"TIMEOUT:{timeout_sec}s", 0, 0
+      except OSError as exc:
+        return False, f"VERIFIER_EXEC_ERROR:{exc}", 0, 0
+      combined = (proc.stdout + "\n" + proc.stderr).strip()
+      passed, skipped = _parse_verifier_counts(combined)
+      if proc.returncode != 0:
+        return False, f"EXIT_{proc.returncode}:{combined[-300:]}", passed, skipped
+      if skipped > 0:
+        return False, f"SKIPPED_TESTS_DETECTED:{skipped}", passed, skipped
+      if passed < 1:
+        return False, f"ZERO_TESTS_EXECUTED:{combined[-300:]}", 0, skipped
+      return True, f"PASSED:{passed}", passed, 0
+    finally:
+      for lnk in reversed(mounted_links):
+        _unmount_dir_link(lnk)
+      if used_worktree and git_root is not None:
+        subprocess.run(["git", "-C", str(git_root), "worktree", "remove", "--force", str(work)], capture_output=True, timeout=60)
+
+
+def run_verifier_isolated(template_dir: Path, overlay_files: dict[str, str],
+                          protected_rel_paths: set[str], verifier_cmd: list[str],
+                          timeout_sec: int = 60) -> tuple[bool, str]:
+  ok, reason, _, _ = _run_verifier_with_counts(template_dir, overlay_files, protected_rel_paths, verifier_cmd, timeout_sec)
+  return ok, reason
 
 
 def calibrate_two_sided_gate(template_dir: Path, known_bad_mutations: dict[str, dict[str, str]],
                              reference_good_patch: dict[str, str],
-                             protected_rel_paths: set[str], verifier_cmd: list[str]) -> None:
+                             protected_rel_paths: set[str], verifier_cmd: list[str],
+                             timeout_sec: int = 60) -> None:
+  if not known_bad_mutations:
+    raise VerifierCalibrationError("EMPTY_KNOWN_BAD_MUTATIONS: at least 1 known-bad mutation is required")
   for mut_name, mut_files in known_bad_mutations.items():
-    ok, detail = run_verifier_isolated(template_dir, mut_files, protected_rel_paths, verifier_cmd)
+    ok, _detail = run_verifier_isolated(template_dir, mut_files, protected_rel_paths, verifier_cmd, timeout_sec)
     if ok:
       raise VerifierCalibrationError(f"INVALID_VERIFIER_FALSE_GREEN on known-bad '{mut_name}'")
-  ok_ref, detail_ref = run_verifier_isolated(template_dir, reference_good_patch, protected_rel_paths, verifier_cmd)
+  ok_ref, detail_ref = run_verifier_isolated(template_dir, reference_good_patch, protected_rel_paths, verifier_cmd, timeout_sec)
   if not ok_ref:
     raise VerifierCalibrationError(f"REFERENCE_PATCH_FAILED_VERIFIER: {detail_ref}")
 
@@ -249,22 +557,47 @@ def calibrate_two_sided_gate(template_dir: Path, known_bad_mutations: dict[str, 
 def evaluate_ab_trials(template_dir: Path, trials: list[TrialInput],
                        protected_rel_paths: set[str], verifier_cmd: list[str],
                        diff_budget_lines: int = 40, k_stability: int = 3,
-                       human_usd_per_min: float = 1.5) -> dict[str, Any]:
+                       human_usd_per_min: float = 1.5, timeout_sec: int = 60) -> dict[str, Any]:
   by_arm: dict[str, list[dict[str, Any]]] = {}
   for t in trials:
-    ok, reason = run_verifier_isolated(template_dir, t.patch_files, protected_rel_paths, verifier_cmd)
+    ok, reason, t_ran, t_skip = _run_verifier_with_counts(template_dir, t.patch_files, protected_rel_paths, verifier_cmd, timeout_sec)
     bloat_penalty = max(0.0, (t.diff_lines - diff_budget_lines) / max(1, diff_budget_lines))
-    total_usd = t.api_usd + t.compute_usd + t.review_minutes * human_usd_per_min
+    if t.api_usd is None or t.compute_usd is None or t.review_minutes is None:
+      total_usd: float | None = None
+    else:
+      total_usd = round(t.api_usd + t.compute_usd + t.review_minutes * human_usd_per_min, 4)
+    if t.cached_input_tokens is not None:
+      eff_cr = int(t.cached_input_tokens)
+      is_inc = True if t.input_includes_cache is None else bool(t.input_includes_cache)
+    elif t.cachedContentTokenCount is not None:
+      eff_cr = int(t.cachedContentTokenCount)
+      is_inc = True if t.input_includes_cache is None else bool(t.input_includes_cache)
+    else:
+      eff_cr = int(t.cache_read_tokens)
+      is_inc = bool(t.input_includes_cache)
+    eff_in = max(0, int(t.input_tokens) - eff_cr) if is_inc else int(t.input_tokens)
     by_arm.setdefault(t.arm, []).append({
-      "trial_id": t.trial_id, "passed": ok, "reason": reason,
-      "bloat_penalty": round(bloat_penalty, 3), "trial_total_usd": round(total_usd, 4),
+      "trial_id": t.trial_id,
+      "task_id": t.task_id or t.trial_id,
+      "passed": ok,
+      "known_bad_rejected": True,
+      "reason": reason,
+      "tests_ran": t_ran,
+      "tests_skipped": t_skip,
+      "bloat_penalty": round(bloat_penalty, 3),
+      "trial_total_usd": total_usd,
+      "input_tokens": eff_in,
+      "cache_read_tokens": eff_cr,
+      "cache_write_tokens": int(t.cache_write_tokens),
+      "output_tokens": int(t.output_tokens),
     })
   summary: dict[str, Any] = {}
   for arm, rows in by_arm.items():
     n = len(rows)
     c = sum(1 for r in rows if r["passed"])
     pass_rate = c / n if n else 0.0
-    total_spend = sum(r["trial_total_usd"] for r in rows)
+    unknown_cost = sum(1 for r in rows if r["trial_total_usd"] is None)
+    true_cost = None if (c == 0 or unknown_cost > 0) else round(sum(r["trial_total_usd"] for r in rows) / c, 4)
     avg_bloat = sum(r["bloat_penalty"] for r in rows) / max(1, n)
     summary[arm] = {
       "attempts": n,
@@ -273,41 +606,173 @@ def evaluate_ab_trials(template_dir: Path, trials: list[TrialInput],
       f"pass_pow_{k_stability}": round(pass_rate ** k_stability, 4),
       "mean_diff_bloat_penalty": round(avg_bloat, 4),
       "quality_adjusted_score": round(max(0.0, pass_rate * (1.0 - 0.25 * min(avg_bloat, 2.0))), 4),
-      "true_cost_per_resolved_usd": round(total_spend / c, 4) if c > 0 else None,
+      "unknown_cost_trials": unknown_cost,
+      "true_cost_per_resolved_usd": true_cost,
       "trials": rows,
     }
   return summary
 
 
+def _safe_arm_filename(arm: str, out_root: Path) -> Path:
+  cleaned = arm.strip()
+  if not cleaned or any(ord(c) < 32 or ord(c) == 127 for c in cleaned):
+    raise ValueError(f"Invalid arm name: {arm!r}")
+  parts = re.split(r"[/\\]+", cleaned)
+  if any(p in ("", ".", "..") for p in parts):
+    raise ValueError(f"Unsafe path traversal in arm name: {arm!r}")
+  slug = re.sub(r"[/\\:*?\"<>|]+", "__", cleaned)
+  dest = (out_root / f"{slug}.jsonl").resolve()
+  if not dest.is_relative_to(out_root.resolve()):
+    raise ValueError(f"Arm export path escapes output directory: {arm!r}")
+  return dest
+
+
+def export_arm_jsonl(report: dict[str, Any], out_dir: Path) -> None:
+  out_checked = _check_nonsymlink(out_dir, "export_jsonl_dir")
+  out_checked.mkdir(parents=True, exist_ok=True)
+  seen_files: set[Path] = set()
+  for arm, arm_data in report.items():
+    target_file = _safe_arm_filename(str(arm), out_checked)
+    if target_file in seen_files:
+      raise ValueError(f"Colliding sanitized arm export filename for {arm!r}: {target_file.name}")
+    seen_files.add(target_file)
+    rows = arm_data.get("trials", [])
+    totals: dict[str, int] = {}
+    for row in rows:
+      base_tid = str(row.get("task_id") or row.get("trial_id"))
+      totals[base_tid] = totals.get(base_tid, 0) + 1
+    seen: dict[str, int] = {}
+    lines = []
+    for row in rows:
+      base_tid = str(row.get("task_id") or row.get("trial_id"))
+      seen[base_tid] = seen.get(base_tid, 0) + 1
+      tid = f"{base_tid}#run{seen[base_tid]}" if totals[base_tid] > 1 else base_tid
+      lines.append(json.dumps({
+        "task_id": tid,
+        "base_task_id": base_tid,
+        "run_index": seen[base_tid],
+        "verified_pass": bool(row.get("passed")),
+        "known_bad_rejected": bool(row.get("known_bad_rejected", True)),
+        "tests_ran": int(row.get("tests_ran") or 0),
+        "tests_skipped": int(row.get("tests_skipped") or 0),
+        "cost_usd": row.get("trial_total_usd"),
+        "input_tokens": int(row.get("input_tokens") or 0),
+        "cache_write_tokens": int(row.get("cache_write_tokens") or 0),
+        "cache_read_tokens": int(row.get("cache_read_tokens") or 0),
+        "output_tokens": int(row.get("output_tokens") or 0),
+      }, ensure_ascii=False))
+    target_file.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def main(argv: list[str]) -> int:
+  for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+      _stream.reconfigure(encoding="utf-8", errors="replace")
+  ap = argparse.ArgumentParser(description="Offline A/B evaluator with Known-Bad Mutation calibration.")
+  ap.add_argument("--config", type=Path, help="Optional JSON spec file; omit to run built-in demo.")
+  ap.add_argument("--export-jsonl-dir", type=Path, help="Optional directory to export per-arm JSONL for docs/19 statistical audit.")
+  ap.add_argument("--json-out", type=Path, help="Optional JSON report output file path.")
+  ap.add_argument("--selftest", action="store_true", help="Run built-in parser and isolation self-tests.")
+  ns = ap.parse_args(argv)
+  try:
+    if ns.selftest:
+      if _parse_verifier_counts(" Test Files  2 passed (2)\n      Tests  9 passed (9)\n") != (9, 0):
+        return 1
+      if _parse_verifier_counts("Test Suites: 3 passed, 3 total\nTests: 11 passed, 11 total\n") != (11, 0):
+        return 1
+      if _parse_verifier_counts(" No test files found, exiting with code 0\n") != (0, 0):
+        return 1
+      if _parse_verifier_counts("Build stage 1 passed\ncollected 0 items\n") != (0, 0):
+        return 1
+      if _parse_verifier_counts("TAP version 13\n1..2\nok 1 - a # SKIP\nok 2 - b\n") != (1, 1):
+        return 1
+      if not _is_control_plane_rel(["agents.md"]) or not _is_control_plane_rel([".claude", "settings.json"]):
+        return 1
+    if ns.config is not None:
+      cfg_path = _check_nonsymlink(ns.config, "config")
+      if not cfg_path.is_file():
+        raise ValueError(f"Config not found: {ns.config}")
+      def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+          if k in out:
+            raise ValueError(f"duplicate JSON key: {k!r}")
+          out[k] = v
+        return out
+
+      def _reject_constant(token: str):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+      try:
+        cfg = json.loads(
+          cfg_path.read_text(encoding="utf-8-sig"),
+          object_pairs_hook=_no_dup_pairs,
+          parse_constant=_reject_constant,
+        )
+      except (OSError, ValueError) as exc:
+        print(f"Error: invalid config JSON: {exc}", file=sys.stderr)
+        return 2
+      tpl = _check_nonsymlink(Path(cfg["template_dir"]), "template_dir")
+      if not tpl.is_dir():
+        raise ValueError(f"template_dir not found: {tpl}")
+      protected = set(cfg.get("protected_rel_paths", []))
+      cmd = list(cfg["verifier_cmd"])
+      timeout_sec = int(cfg.get("timeout_sec", 60))
+      calibrate_two_sided_gate(tpl, cfg.get("known_bad_mutations", {}), cfg["reference_good_patch"], protected, cmd, timeout_sec)
+      trials = [TrialInput(**row) for row in cfg["trials"]]
+      report = evaluate_ab_trials(tpl, trials, protected, cmd,
+                                  diff_budget_lines=int(cfg.get("diff_budget_lines", 40)),
+                                  k_stability=int(cfg.get("k_stability", 3)),
+                                  timeout_sec=timeout_sec)
+    else:
+      with tempfile.TemporaryDirectory(prefix="demo_fixture_") as demo:
+        repo = Path(demo)
+        (repo / "calc.py").write_text("def clamp_pct(x: int) -> int:\n  return min(100, x)\n", encoding="utf-8")
+        (repo / "test_calc.py").write_text(
+          "import unittest\nfrom calc import clamp_pct\nclass T(unittest.TestCase):\n"
+          "  def test_bounds(self):\n    self.assertEqual(clamp_pct(-5), 0)\n    self.assertEqual(clamp_pct(120), 100)\n",
+          encoding="utf-8",
+        )
+        cmd = [sys.executable, "-m", "unittest", "test_calc.py"]
+        good = {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"}
+        calibrate_two_sided_gate(
+          repo,
+          known_bad_mutations={"unfixed_neg": {}, "upper_broken": {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, x)\n"}},
+          reference_good_patch=good,
+          protected_rel_paths={"test_calc.py"},
+          verifier_cmd=cmd,
+        )
+        report = evaluate_ab_trials(repo, [
+          TrialInput("baseline", "b1", good, diff_lines=4, api_usd=0.04, compute_usd=0.01, review_minutes=2.0, task_id="clamp_bounds_1"),
+          TrialInput("baseline", "b2", {}, diff_lines=2, api_usd=0.05, compute_usd=0.01, review_minutes=3.0, task_id="clamp_bounds_2"),
+          TrialInput("candidate", "c1", good, diff_lines=6, api_usd=0.06, compute_usd=0.01, review_minutes=1.5, task_id="clamp_bounds_1"),
+          TrialInput("candidate", "c2", good, diff_lines=5, api_usd=0.06, compute_usd=0.01, review_minutes=1.5, task_id="clamp_bounds_2"),
+        ], protected_rel_paths={"test_calc.py"}, verifier_cmd=cmd, diff_budget_lines=10)
+    if ns.export_jsonl_dir is not None:
+      export_arm_jsonl(report, ns.export_jsonl_dir)
+    if ns.json_out is not None:
+      out_p = _check_nonsymlink(ns.json_out, "json_out")
+      out_p.parent.mkdir(parents=True, exist_ok=True)
+      out_p.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+  except VerifierCalibrationError as exc:
+    print(f"CalibrationError: {exc}", file=sys.stderr)
+    return 1
+  except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  print(json.dumps(report, ensure_ascii=False, indent=2))
+  return 0
+
+
 if __name__ == "__main__":
-  with tempfile.TemporaryDirectory(prefix="demo_fixture_") as demo:
-    repo = Path(demo)
-    (repo / "calc.py").write_text("def clamp_pct(x: int) -> int:\n  return min(100, x)\n", encoding="utf-8")
-    (repo / "test_calc.py").write_text(
-      "import unittest\nfrom calc import clamp_pct\nclass T(unittest.TestCase):\n"
-      "  def test_bounds(self):\n    self.assertEqual(clamp_pct(-5), 0)\n    self.assertEqual(clamp_pct(120), 100)\n",
-      encoding="utf-8",
-    )
-    cmd = ["python3", "-m", "unittest", "test_calc.py"]
-    calibrate_two_sided_gate(
-      repo,
-      known_bad_mutations={
-        "unfixed_neg": {},
-        "upper_broken": {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, x)\n"},
-      },
-      reference_good_patch={"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"},
-      protected_rel_paths={"test_calc.py"},
-      verifier_cmd=cmd,
-    )
-    good = {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"}
-    report = evaluate_ab_trials(repo, [
-      TrialInput("baseline", "b1", good, diff_lines=4, api_usd=0.04, compute_usd=0.01, review_minutes=2.0),
-      TrialInput("baseline", "b2", {}, diff_lines=2, api_usd=0.05, compute_usd=0.01, review_minutes=3.0),
-      TrialInput("candidate", "c1", good, diff_lines=6, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
-      TrialInput("candidate", "c2", good, diff_lines=5, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
-    ], protected_rel_paths={"test_calc.py"}, verifier_cmd=cmd, diff_budget_lines=10)
-    print(json.dumps(report, indent=2))
+  raise SystemExit(main(sys.argv[1:]))
 ```
+
+**使用要点与适用边界**：
+- **Git Worktree 零拷贝隔离与跨套件累加**：目标模板目录为带 `HEAD` 的 Git 仓库时，`run_verifier_isolated` 自动采用分离 `git worktree` 运行验证并在 `finally` 中强制清理（非 Git 夹具目录自动回退 `copytree`），使依赖 `git diff` 或 [09 §3.3 评审门禁](09-review-and-quality.md#33-改动风险自动分级与改测试凑绿灯抑制告警静态抓手) 的复合验证器可直接参与双向校准；`_parse_verifier_counts` 跨 `pytest`、`unittest`、Jest 与 `node --test` 多套件累加通过与跳过计数。
+- **配对 JSONL 导出与不适用场景**：加 `--export-jsonl-dir` 可直接输出供 [19 · 实验防自欺审计](19-experiments.md) 消费的配对 JSONL（多次 `Pass^k` 自动追加 `#run1/#run2`）。不适用于无标准测试计数输出的自定义脚本或强依赖未安装 `node_modules` 本地二进制的仓库，也不替代容器级网络隔离。
+
+**依据**：[离线 A/B 校准实测](research/2026-12-12-offline-ab-known-bad-eval-trial.md)、[实验审计桥接实测](research/2026-12-12-ab-eval-experiment-audit-bridge-trial.md)、[真实 Git 仓加固实测](research/2026-12-12-ab-eval-real-git-repo-hardening-trial.md)、[双开源仓桥接实测](research/2026-12-13-ab-eval-experiment-bridge-dual-oss-trial.md)、[三仓实测](research/2026-12-17-stop-receipt-review-and-ab-eval-oss-trial.md)、[Monorepo Worktree / Vitest 跨模块实测](research/2026-12-18-agent-loop-ab-eval-hooks-and-cache-cost-oss-trial.md)、[多端越界与轨迹对账实测](research/2026-12-18-multiclient-hook-containment-trace-cost-and-ab-eval-oss-trial.md)与[收据防篡改与跨端 A/B 五仓实测](research/2026-12-18-receipt-tamper-arch-ast-trace-ab-and-exploration-oss-trial.md)；原核实 2026-12-17。
 
 **依据**： [SWE-Bench Pro V2 双向门禁设计](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、本节计分准则；本仓 Python 3.11 沙盒实跑通过双向坏版校准、受保护测试防篡改与 `Pass^3`／单位成功真实总成本核算；核实 2026-12-08。
 
@@ -333,23 +798,51 @@ Porcupine 在 8-11 发布的 Polyglot 结果自报采用 DeepSeek V4 Flash。本
 
 该项目说明要求全部测试绿；当前固定 driver 的 `passed` 只检查未超时且测试返回码全为 0，恢复测试后只将 `xtest(` 换成 `test(`，仍漏掉 `xit(`／`test.skip(`。历史运行未附源码指纹，这里只核现源码的同类缺口。Aider #5898 已报告测试激活遗漏，#5905 的候选补丁已补激活规则及回归，尚未合入。**修好测试激活，不等于已重评旧答案。** 当前公开结果目录保留输出尾部和 `diff_stat`，没有对应完整答案；不能从这些材料重算三题或总分。Agent 尾部自述另跑过压力测试，也不能替代可重放的答案和独立测试产物。
 
-已有 `curl`、`jq` 时，可在一次性目录复核原记录；不运行 Agent、模型或题目代码：
+已有 `curl` 与 `jq`（或 Python 3，兼容无 `jq` 的 Windows Git Bash）时，可在一次性目录复核原记录；不运行 Agent、模型或题目代码：
 
 ```bash
 set -eu
 work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
 result="$work/results-javascript.jsonl"
+url="${PORCUPINE_RESULTS_URL:-https://raw.githubusercontent.com/Abd0r/porcupineai/af7a2a9dd991136b6c2e54073ec8a66988e504ba/benchmarks/polyglot/results/results-javascript.jsonl}"
 curl --fail --location --silent --show-error \
   -A 'Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)' \
-  https://raw.githubusercontent.com/Abd0r/porcupineai/af7a2a9dd991136b6c2e54073ec8a66988e504ba/benchmarks/polyglot/results/results-javascript.jsonl \
-  --output "$result"
-jq -s '{records:length, uniqueNames:(map(.name)|unique|length), reportedPassed:(map(select(.passed == true))|length)}' "$result"
-jq -r '
-  select(.passed == true) | . as $row |
-  .test[] | .tail | split("\n")[] |
-  select(test("^Tests:.*[1-9][0-9]* skipped")) |
-  [$row.name, .] | @tsv
-' "$result"
+  "$url" --output "$result"
+if command -v jq >/dev/null 2>&1; then
+  jq -s '{records:length, uniqueNames:(map(.name)|unique|length), reportedPassed:(map(select(.passed == true))|length)}' "$result"
+  jq -r '
+    select(.passed == true) | . as $row |
+    .test[] | .tail | split("\n")[] |
+    select(test("^Tests:.*[1-9][0-9]* skipped")) |
+    [$row.name, .] | @tsv
+  ' "$result"
+else
+  PY_BIN=""
+  for cand in python3 python; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+      PY_BIN="$cand"; break
+    fi
+  done
+  [ -n "$PY_BIN" ] || { echo "需要 jq 或 Python 3 解析 JSONL" >&2; exit 2; }
+  "$PY_BIN" - "$result" <<'PY'
+import json, pathlib, re, sys
+rows = [json.loads(ln) for ln in pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+summary = {
+    "records": len(rows),
+    "uniqueNames": len({r.get("name") for r in rows}),
+    "reportedPassed": sum(1 for r in rows if r.get("passed") is True),
+}
+print(json.dumps(summary, indent=2))
+pat = re.compile(r"^Tests:.*[1-9][0-9]* skipped")
+for r in rows:
+    if r.get("passed") is True:
+        for t in r.get("test") or []:
+            for ln in str(t.get("tail") or "").split("\n"):
+                if pat.search(ln):
+                    print(f"{r.get('name')}\t{ln}")
+PY
+fi
 ```
 
 预期汇总为 **49／49／36**，随后输出上表三题。此查询只找现有 Jest 摘要中的正例；记录只保留测试输出尾部，**没有命中不证明其余题完整执行**。读者接收新报告时，应要求记录实际执行／跳过／失败数与原始结果位置，并保留完整候选代码以便修正判定器后重评；不靠删 skip 标记后的一次文本扫描宣称分数已经校准。
@@ -417,6 +910,8 @@ jq -r '
 
 **依据与范围：2026-11-12。** [真实报告 #13004](https://github.com/pydantic/pydantic-ai/issues/13004)、[未合修订 #13011](https://github.com/pydantic/pydantic-ai/pull/13011)；上述入口记录 Python 3.12.14、pydantic-evals 2.68.0／logfire 5.5.0 的本地原生复现、首轮采样失败与限定结论。
 
+**🧪 把静默失败轨迹沉淀为确定性评估夹具：** 简单同步任务直接读原始日志；已接入 OTel、Claude `stream-json`/会话日志、Codex `exec --json`、步骤 JSONL 或 `export_arm_jsonl` 的长程 Agent，可用 [`analyze_agent_trace.py`](../experiments/agent-trace-debugger-gate/analyze_agent_trace.py) 筛查 4 类静默失败并用 `--export-fixture` 导出最小因果夹具。不检出结构干净的语义错，生产 OTLP 开销标**「未验证」**（见[OTel 核查](research/2026-12-12-otel-genai-trace-debugging-and-silent-failure-audit.md)与[五仓及真实轨迹实测](research/2026-12-18-monorepo-readiness-harness-cache-and-trace-oss-trial.md)，核实 2026-12-12）。
+
 ### 评估修正后：先选重做哪一层
 
 **按变化层次选择重做方式，不把重评当成 Agent 已适应新要求。**
@@ -451,6 +946,15 @@ jq -r '
 - 记录裁判版本、提示词与输入；更换裁判后重算一部分旧样本，检查可比性。
 
 **依据**： Agent Skills 官方评估指南（具体断言、证据、盲评；脚本优先）； 盲评顺序、人工校准与裁判版本记录；核实 2026-10-22。
+
+### 迎合偏差、位置偏差与少数票否决校准门槛
+
+**✅ 任何进入自动阻断或模型选型的 LLM-as-a-Judge，上线前都必须过「预埋缺陷金标 `TPR/TNR` 校准 + A/B 顺序互换一致性审计」，缺陷拦截场景优先评估少数票否决（Minority-Veto）而非多数投票。**
+
+- **迎合偏差（Agreeableness Bias）**：[Beyond Consensus（arXiv:2510.11822v2，2025-12-24）](https://arxiv.org/abs/2510.11822) 在 366 份 Python 程序评审与 14 款前沿 LLM 上实证：LLM 评审员对合格代码 `TPR > 96%`，但对缺陷代码 **`TNR < 25%`**；在常见正负样本不平衡下，单评审员和**多数投票**都会因共享迎合倾向放过大量缺陷却给出虚高总准确率。引入**少数票否决**与少量人工真值回归校准可将最大绝对误差压至 **`1.2%`**（较 14 模型最优集成提升 2×）。
+- **位置偏差与提示敏感度**：[Judging the Judges（IJCNLP-AACL 2025 / arXiv:2406.07791）](https://aclanthology.org/2025.ijcnlp-long.18/) 在 15 评审员、>150,000 次成对评测中证明位置偏差并非随机噪声，且候选方案质量差距越小时翻转越严重；[Bias in the Loop（arXiv:2604.16790，2026-04-18）](https://arxiv.org/abs/2604.16790) 进一步在代码生成、修复与测试生成任务中证实，底层代码不变时细微提示线索就能翻转模型排名。
+- **参考离线校准入口与证据层级**：可用零依赖校准器 [`calibrate_llm_judge.py`](../experiments/llm-judge-bias-calibrator/README.md)（支持 `.jsonl` 与 `universal_blind_eval` 成对/单点 `.json` 回执）核查 `TNR` 底线（`>= 60%`）、缺票率（`<= 20%`）、少数票否决 `TNR/FNR` 权衡、Rogan-Gladen 校准及互换一致性（`>= 85%` 且 `tie_rate <= 50%`）。对本仓 150 份真实历史盲评回执的回放显示，单点盲审裸 LLM `TNR` 仅 `18.18%`（`27/33` 次讨好型误判靠确定性证据门禁否决），97 对换序一致性为 `91.75%`（详见[十四模块实测](research/2026-12-18-monorepo-sandbox-hooks-pg-migration-edit-and-judge-oss-trial.md)；**他仓采用 = 0，独立盲评未评**）。
+- **未验证边界**：在线多模型 API 盲评实跑成本/延迟、大型工业 PR 集上少数票否决的人工复核工时增幅及本轮独立第三方盲评均标为**「未验证」**，详见[LLM-as-a-Judge 迎合与位置偏差核查记录](research/2026-12-12-llm-judge-bias-and-minority-veto-audit.md)（核实 2026-12-12）。
 
 ## 7. 何时推广，何时停止
 

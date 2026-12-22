@@ -1,0 +1,356 @@
+{
+  "suite": "worktree-write-contract-selftest",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+    {
+      "name": "01_clean_disjoint_contract",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "02_glob_write_overlap",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "GLOB_WRITE_OVERLAP"
+      ],
+      "actual_codes": [
+        "GLOB_WRITE_OVERLAP"
+      ]
+    },
+    {
+      "name": "03_unowned_hotspot_and_spine",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "SHARED_HOTSPOT_CONTESTED",
+        "READONLY_SPINE_VIOLATION"
+      ],
+      "actual_codes": [
+        "READONLY_SPINE_VIOLATION",
+        "SHARED_HOTSPOT_CONTESTED"
+      ]
+    },
+    {
+      "name": "04_dependency_cycle",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DEPENDENCY_CYCLE"
+      ],
+      "actual_codes": [
+        "DEPENDENCY_CYCLE",
+        "WAVE_DEPENDENCY_VIOLATION"
+      ]
+    },
+    {
+      "name": "05_wave_dependency_violation",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "WAVE_DEPENDENCY_VIOLATION"
+      ],
+      "actual_codes": [
+        "WAVE_DEPENDENCY_VIOLATION"
+      ]
+    },
+    {
+      "name": "06_serialized_wave_and_owned_hotspot",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "07_clean_worktrees_and_merge_tree",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "08_dirty_worktree_detected",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DIRTY_WORKTREE"
+      ],
+      "actual_codes": [
+        "DIRTY_WORKTREE"
+      ]
+    },
+    {
+      "name": "09_out_of_bounds_write_detected",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "OUT_OF_BOUNDS_WRITE"
+      ],
+      "actual_codes": [
+        "OUT_OF_BOUNDS_WRITE"
+      ]
+    },
+    {
+      "name": "10_real_merge_tree_conflict",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MERGE_TREE_CONFLICT",
+        "OUT_OF_BOUNDS_WRITE"
+      ],
+      "actual_codes": [
+        "MERGE_TREE_CONFLICT",
+        "OUT_OF_BOUNDS_WRITE"
+      ]
+    },
+    {
+      "name": "11_numbered_migration_collision",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "NUMBERED_MIGRATION_COLLISION"
+      ],
+      "actual_codes": [
+        "NUMBERED_MIGRATION_COLLISION",
+        "SHARED_HOTSPOT_CONTESTED"
+      ]
+    },
+    {
+      "name": "12_empty_contract_rejected",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "CONTRACT_SCHEMA_INVALID"
+      ],
+      "actual_codes": [
+        "CONTRACT_SCHEMA_INVALID"
+      ]
+    },
+    {
+      "name": "13_runtime_pycache_ignored_in_worktree",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "14_invalid_branch_ref_fails_closed",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "INVALID_GIT_REF"
+      ],
+      "actual_codes": [
+        "INVALID_GIT_REF",
+        "WORKTREE_BRANCH_MISMATCH"
+      ]
+    },
+    {
+      "name": "15_single_star_glob_blocks_nested_subdir",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "OUT_OF_BOUNDS_WRITE"
+      ],
+      "actual_codes": [
+        "OUT_OF_BOUNDS_WRITE"
+      ]
+    },
+    {
+      "name": "16_non_hotspot_lock_substring_allowed",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "17_main_advanced_three_dot_diff_no_false_oob",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "18_non_ascii_path_in_worktree_allowed",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "19_worktree_branch_mismatch_detected",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "WORKTREE_BRANCH_MISMATCH"
+      ],
+      "actual_codes": [
+        "WORKTREE_BRANCH_MISMATCH"
+      ]
+    },
+    {
+      "name": "20_receipt_bound_uncommitted_slices_pass",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "21_post_receipt_tamper_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "STALE_OR_INVALID_SLICE_RECEIPT"
+      ],
+      "actual_codes": [
+        "STALE_OR_INVALID_SLICE_RECEIPT"
+      ]
+    },
+    {
+      "name": "22_uncommitted_receipt_merge_conflict_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MERGE_TREE_CONFLICT"
+      ],
+      "actual_codes": [
+        "MERGE_TREE_CONFLICT"
+      ]
+    },
+    {
+      "name": "23_spoofed_standalone_git_dir_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "WORKTREE_COMMON_DIR_MISMATCH"
+      ],
+      "actual_codes": [
+        "WORKTREE_COMMON_DIR_MISMATCH"
+      ]
+    },
+    {
+      "name": "24_alembic_collision_and_pnpm_hotspot_with_head_base",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "NUMBERED_MIGRATION_COLLISION",
+        "SHARED_HOTSPOT_CONTESTED"
+      ],
+      "actual_codes": [
+        "NUMBERED_MIGRATION_COLLISION",
+        "SHARED_HOTSPOT_CONTESTED"
+      ]
+    },
+    {
+      "name": "25_monorepo_disjoint_subpackage_manifests_and_barrels_pass",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "26_unanchored_wildcard_subpackage_manifest_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "SHARED_HOTSPOT_CONTESTED"
+      ],
+      "actual_codes": [
+        "SHARED_HOTSPOT_CONTESTED"
+      ]
+    },
+    {
+      "name": "27_contested_same_subpackage_manifest_overlap_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "GLOB_WRITE_OVERLAP"
+      ],
+      "actual_codes": [
+        "GLOB_WRITE_OVERLAP"
+      ]
+    },
+    {
+      "name": "28_detached_slice_receipt_with_claude_review_state_passes",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "29_detached_committed_conflict_and_oob_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MERGE_TREE_CONFLICT",
+        "OUT_OF_BOUNDS_WRITE"
+      ],
+      "actual_codes": [
+        "MERGE_TREE_CONFLICT",
+        "OUT_OF_BOUNDS_WRITE"
+      ]
+    },
+    {
+      "name": "30_zero_tests_slice_receipt_rejected",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "STALE_OR_INVALID_SLICE_RECEIPT"
+      ],
+      "actual_codes": [
+        "STALE_OR_INVALID_SLICE_RECEIPT"
+      ]
+    },
+    {
+      "name": "31_missing_contract_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "32_junction_repo_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    }
+  ]
+}

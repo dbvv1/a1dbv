@@ -1,0 +1,209 @@
+{
+  "mode": "selftest",
+  "total": 24,
+  "passed": 24,
+  "failed": 0,
+  "status": "PASS",
+  "cases": [
+    {
+      "test": "t01_hardened_agent_workflow_passes",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t02_prt_untrusted_checkout_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_PRT_UNTRUSTED_CHECKOUT"
+      ],
+      "triggered_rules": [
+        "CI_PRT_UNTRUSTED_CHECKOUT"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t03_prt_base_checkout_allowed",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t04_write_all_permissions_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_EXCESSIVE_PERMISSIONS"
+      ],
+      "triggered_rules": [
+        "CI_EXCESSIVE_PERMISSIONS"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t05_missing_permissions_on_agent_workflow_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_EXCESSIVE_PERMISSIONS"
+      ],
+      "triggered_rules": [
+        "CI_EXCESSIVE_PERMISSIONS"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t06_unpinned_action_tag_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_UNPINNED_ACTION"
+      ],
+      "triggered_rules": [
+        "CI_UNPINNED_ACTION"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t07_local_and_sha_pinned_actions_allowed",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t08_missing_timeout_and_budget_cap_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+      ],
+      "triggered_rules": [
+        "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t09_excessive_timeout_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+      ],
+      "triggered_rules": [
+        "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+      ],
+      "violation_count": 1,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t10_untrusted_metadata_in_run_and_prompt_blocked",
+      "passed": true,
+      "expected_rules": [
+        "CI_UNTRUSTED_METADATA_INJECTION"
+      ],
+      "triggered_rules": [
+        "CI_UNTRUSTED_METADATA_INJECTION"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t11_metadata_via_env_var_allowed",
+      "passed": true,
+      "expected_rules": [],
+      "triggered_rules": [],
+      "violation_count": 0,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t12_deploy_secret_exposed_vs_llm_key_allowed",
+      "passed": true,
+      "expected_rules": [
+        "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT"
+      ],
+      "triggered_rules": [
+        "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT"
+      ],
+      "violation_count": 2,
+      "missing_expected": [],
+      "unexpected_forbidden": []
+    },
+    {
+      "test": "t13_workflow_run_untrusted_checkout_calibrated_vs_baseline",
+      "passed": true,
+      "detail": "cal=['CI_PRT_UNTRUSTED_CHECKOUT'] base=[]"
+    },
+    {
+      "test": "t14_remote_reusable_workflow_unpinned_calibrated_vs_baseline",
+      "passed": true,
+      "detail": "cal=['CI_UNPINNED_ACTION'] base=[]"
+    },
+    {
+      "test": "t15_local_reusable_workflows_allowed",
+      "passed": true,
+      "detail": "rules=[]"
+    },
+    {
+      "test": "t16_zero_indent_steps_multiline_run_injection",
+      "passed": true,
+      "detail": "cal=['CI_UNTRUSTED_METADATA_INJECTION'] base=[]"
+    },
+    {
+      "test": "t17_github_script_multiline_injection",
+      "passed": true,
+      "detail": "cal=['CI_UNTRUSTED_METADATA_INJECTION'] base=[]"
+    },
+    {
+      "test": "t18_non_agent_version_tag_advisory_not_blocking",
+      "passed": true,
+      "detail": "cal=PASS/adv=1 base=FAIL"
+    },
+    {
+      "test": "t19_non_agent_floating_branch_still_blocked",
+      "passed": true,
+      "detail": "rules=['CI_UNPINNED_ACTION']"
+    },
+    {
+      "test": "t20_oidc_federation_id_token_allowed_calibrated_vs_baseline",
+      "passed": true,
+      "detail": "cal=PASS base=['CI_EXCESSIVE_PERMISSIONS']"
+    },
+    {
+      "test": "t21_invalid_mode_raises_value_error",
+      "passed": true,
+      "detail": "expected ValueError"
+    },
+    {
+      "test": "t22_empty_and_malformed_yaml_safe_handling",
+      "passed": true,
+      "detail": "empty=PASS malformed=PASS"
+    },
+    {
+      "test": "t23_missing_paths_and_malformed_manifest_fail_cleanly",
+      "passed": true,
+      "detail": "scan_rc=2 manifest_rc=2 malformed_ok=True"
+    },
+    {
+      "test": "t24_offline_oss_manifest_replay_gate",
+      "passed": true,
+      "detail": "base_fpr=33.33% cal_fpr=0.0% base_tpr=66.67% cal_tpr=100.0%"
+    }
+  ]
+}

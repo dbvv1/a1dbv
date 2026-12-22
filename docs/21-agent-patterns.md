@@ -39,7 +39,7 @@
 
 **评级是本仓库的设计判断，不按关注度或 star 排名选型。**
 
-**依据**： 已读取的源码／文档（[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)、[OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9)、[OpenCode](https://github.com/anomalyco/opencode)与 [GHSA-vxw4-wv6m-9hhh](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)、[Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c)、[Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3)、[Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e)、[GSD Core](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)）；核实 2026-12-08。
+**依据**：源码与文档 [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)、[OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9)、[OpenCode](https://github.com/anomalyco/opencode)／[GHSA](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)、[Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c)、[Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3)、[Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e)、[GSD](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)；核实 2026-12-08。
 
 ## 2. 有用的机制与反例
 
@@ -67,28 +67,272 @@ flowchart TD
 
 ```python
 #!/usr/bin/env python3
-"""Zero-worktree sliding-branch conflict precheck via git merge-tree --write-tree."""
+"""Zero-worktree sliding-branch conflict precheck via git merge-tree --write-tree -z."""
 from __future__ import annotations
-import subprocess
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+SENSITIVE_CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+SENSITIVE_CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+SENSITIVE_CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+SAFE_ENV_TEMPLATES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+PRUNE_WALK_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+DEFAULT_EXCLUDES = (
+  "**/.claude_review_state.json", "**/*pending_approvals.jsonl", "**/__pycache__/**",
+  "**/*.pyc", "**/*.pyo", "**/node_modules/**", "**/.venv/**",
+  "**/.turbo/**", "**/.cache/**", "**/.next/**", "**/.svelte-kit/**",
+)
 
-def precheck_sliding_replay(repo: Path, target_ref: str, agent_ref: str) -> dict[str, object]:
-  base = subprocess.run(
-    ["git", "-C", str(repo), "merge-base", target_ref, agent_ref],
-    text=True, capture_output=True, check=True,
-  ).stdout.strip()
-  target_sha = subprocess.run(
-    ["git", "-C", str(repo), "rev-parse", f"{target_ref}^{{commit}}"],
-    text=True, capture_output=True, check=True,
-  ).stdout.strip()
-  # In-memory 3-way merge without touching index or working tree
+
+def _is_link_or_junction(p: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+  abs_p = Path(os.path.abspath(str(raw)))
+  for anc in (abs_p, *abs_p.parents):
+    if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(anc):
+      raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  resolved = abs_p.resolve()
+  for anc in (resolved, *resolved.parents):
+    if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(anc):
+      raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  return resolved
+
+
+def _current_worktree_sha(repo: Path, exclude_patterns: tuple[str, ...] = DEFAULT_EXCLUDES) -> str:
+  with tempfile.TemporaryDirectory(prefix="replay_idx_") as tmpdir:
+    env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
+    env["GIT_INDEX_FILE"] = str(Path(tmpdir) / "index")
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    subprocess.run(["git", "-C", str(repo), "read-tree", "HEAD"], env=env, check=True, capture_output=True, timeout=60)
+    add_cmd = ["git", "-C", str(repo), "add", "-A", "--", ".", *(f":(glob,exclude){pat}" for pat in exclude_patterns)]
+    subprocess.run(add_cmd, env=env, check=True, capture_output=True, timeout=60)
+    return subprocess.run(
+      ["git", "-C", str(repo), "write-tree"], env=env, text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60,
+    ).stdout.strip()
+
+
+def _worktree_control_plane_state(repo: Path) -> tuple[str, list[str]]:
+  raw_g = subprocess.run(["git", "-C", str(repo), "rev-parse", "--git-dir"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout.strip()
+  raw_c = subprocess.run(["git", "-C", str(repo), "rev-parse", "--git-common-dir"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout.strip()
+  git_dir = Path(raw_g).resolve() if Path(raw_g).is_absolute() else (repo / raw_g).resolve()
+  common_dir = Path(raw_c).resolve() if Path(raw_c).is_absolute() else (repo / raw_c).resolve()
+  digest = hashlib.sha256()
+  meta_roots = [("common", common_dir)]
+  if git_dir != common_dir:
+    meta_roots.append(("git", git_dir))
+  for tag, mroot in meta_roots:
+    info_dir = mroot / "info"
+    info_is_link = _is_link_or_junction(info_dir)
+    if info_is_link:
+      digest.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+    for rel in ("config", "info/exclude", "info/attributes"):
+      if rel.startswith("info/") and info_is_link:
+        continue
+      fp = mroot / rel
+      if _is_link_or_junction(fp):
+        digest.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+      elif fp.is_file():
+        digest.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+    hooks_dir = mroot / "hooks"
+    if _is_link_or_junction(hooks_dir):
+      digest.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+    elif hooks_dir.is_dir():
+      for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+        if hp.is_file() or _is_link_or_junction(hp):
+          body = hp.read_bytes() if (hp.is_file() and not _is_link_or_junction(hp)) else b"<link>"
+          digest.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+  sens: list[str] = []
+  for dp, dirs, files in os.walk(repo):
+    rel_dir = Path(dp).relative_to(repo)
+    prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+    for d in sorted(dirs):
+      if d in PRUNE_WALK_DIRS:
+        continue
+      if _is_link_or_junction(Path(dp) / d):
+        rel_d = f"{prefix}{d}"
+        parts_d = [seg.lower() for seg in rel_d.split("/") if seg]
+        leaf_d = parts_d[-1]
+        if (any(seg in SENSITIVE_CP_DIRS for seg in parts_d)
+            or any((parts_d[i], parts_d[i + 1]) in SENSITIVE_CP_PAIRS for i in range(len(parts_d) - 1))
+            or leaf_d in SENSITIVE_CP_LEAVES
+            or leaf_d in {".github", ".vscode"}
+            or (leaf_d not in SAFE_ENV_TEMPLATES and (leaf_d == ".env" or leaf_d.startswith(".env.")))):
+          sens.append(rel_d)
+    dirs[:] = sorted(d for d in dirs if d not in PRUNE_WALK_DIRS and not _is_link_or_junction(Path(dp) / d))
+    for fn in sorted(files):
+      if fn == ".git":
+        continue
+      rel = f"{prefix}{fn}"
+      parts = [seg.lower() for seg in rel.split("/") if seg]
+      leaf = parts[-1]
+      if (any(seg in SENSITIVE_CP_DIRS for seg in parts)
+          or any((parts[i], parts[i + 1]) in SENSITIVE_CP_PAIRS for i in range(len(parts) - 1))
+          or leaf in SENSITIVE_CP_LEAVES
+          or (leaf not in SAFE_ENV_TEMPLATES and (leaf == ".env" or leaf.startswith(".env.")))):
+        sens.append(rel)
+  for rel in sorted(sens):
+    fp = repo / rel
+    body = fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>"
+    digest.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+  tr_out = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false", "ls-files", "-z"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout
+  ot_out = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--exclude-standard"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout
+  tracked = {p for p in tr_out.split("\0") if p}
+  unignored = {p for p in ot_out.split("\0") if p}
+  ignored_sens = [rel for rel in sorted(sens) if rel not in tracked and (rel not in unignored or _is_link_or_junction(repo / rel))]
+  return digest.hexdigest(), ignored_sens
+
+
+def _validate_receipt_for_replay(
+    rec: object,
+    required_gates: tuple[str, ...] = (),
+    *,
+    max_steps: int | None = None,
+    expected_spec_revision: str | None = None,
+) -> list[str]:
+  if not isinstance(rec, dict):
+    raise ValueError("receipt must be a JSON object")
+  tid = rec.get("task_id")
+  if not isinstance(tid, str) or not tid.strip():
+    raise ValueError("receipt.task_id must be a non-empty string")
+  if "spec_revision" in rec:
+    sr = rec.get("spec_revision")
+    if not isinstance(sr, str) or not sr.strip():
+      raise ValueError("receipt.spec_revision must be a non-empty string")
+  for k in ("head_sha", "tree_sha"):
+    v = rec.get(k)
+    if not isinstance(v, str) or HEX40.fullmatch(v) is None:
+      raise ValueError(f"receipt.{k} must be a 40-char lowercase hex SHA")
+  if "control_plane_digest" in rec:
+    cpd = rec.get("control_plane_digest")
+    if not isinstance(cpd, str) or HEX64.fullmatch(cpd) is None:
+      raise ValueError("receipt.control_plane_digest must be a 64-char lowercase hex SHA-256")
+  if "steps_used" in rec:
+    su = rec.get("steps_used")
+    if type(su) is not int or su < 0:
+      raise ValueError("receipt.steps_used must be a non-negative integer")
+  takeover = rec.get("human_takeover")
+  if type(takeover) is not bool:
+    raise ValueError("receipt.human_takeover must be a boolean")
+  fp = rec.get("env_fingerprint")
+  if not isinstance(fp, str) or len(fp.strip()) < 8:
+    raise ValueError("receipt.env_fingerprint must be at least 8 non-whitespace chars")
+  checks = rec.get("checks")
+  if not isinstance(checks, list) or not checks:
+    raise ValueError("receipt.checks must be a non-empty list")
+  reasons: list[str] = []
+  if takeover:
+    reasons.append("human_takeover_active")
+  if expected_spec_revision is not None and rec.get("spec_revision") != expected_spec_revision:
+    reasons.append(f"spec_revision_mismatch:receipt={rec.get('spec_revision')!r}!=expected={expected_spec_revision!r}")
+  if max_steps is not None:
+    if "steps_used" not in rec:
+      reasons.append("missing_steps_used")
+    elif rec["steps_used"] > max_steps:
+      reasons.append(f"max_steps_exceeded:{rec['steps_used']}>{max_steps}")
+  for grp in ("checkpoints", "workers"):
+    if grp in rec:
+      items = rec.get(grp)
+      if not isinstance(items, list):
+        raise ValueError(f"receipt.{grp} must be a list")
+      seen_g: set[str] = set()
+      for idx_g, it in enumerate(items):
+        if not isinstance(it, dict) or not isinstance(it.get("id"), str) or not it["id"].strip():
+          raise ValueError(f"receipt.{grp}[{idx_g}] missing valid id")
+        gid = it["id"].strip()
+        if gid in seen_g:
+          raise ValueError(f"receipt.{grp}[{idx_g}] duplicate id {gid!r}")
+        seen_g.add(gid)
+        gst = it.get("status")
+        if gst not in ("complete", "running", "blocked", "failed", "not_run"):
+          raise ValueError(f"receipt.{grp}[{idx_g}] invalid status {gst!r}")
+        if gst != "complete":
+          reasons.append(f"unfinished_{grp}:{gid}({gst})")
+  passed_ids: set[str] = set()
+  seen_cids: set[str] = set()
+  for idx, chk in enumerate(checks):
+    if not isinstance(chk, dict) or not isinstance(chk.get("id"), str) or not chk["id"].strip():
+      raise ValueError(f"receipt.checks[{idx}] missing valid id")
+    cid = chk["id"].strip()
+    if cid in seen_cids:
+      raise ValueError(f"receipt.checks[{idx}] duplicate id {cid!r}")
+    seen_cids.add(cid)
+    if not isinstance(chk.get("cmd"), str) or not chk["cmd"].strip():
+      raise ValueError(f"receipt.checks[{idx}] missing valid cmd")
+    ec, ran, skip = chk.get("exit_code"), chk.get("tests_ran"), chk.get("tests_skipped")
+    if ec is not None and type(ec) is not int:
+      raise ValueError(f"receipt.checks[{idx}].exit_code must be int or null")
+    if type(ran) is not int or ran < 0 or type(skip) is not int or skip < 0:
+      raise ValueError(f"receipt.checks[{idx}] test counts must be non-negative ints")
+    cid = chk["id"].strip()
+    if chk.get("status") != "passed" or ec != 0:
+      reasons.append(f"gate_not_passed:{cid}")
+    elif ran <= 0 or skip != 0:
+      reasons.append(f"gate_zero_or_skipped_tests:{cid}(ran={ran},skip={skip})")
+    else:
+      passed_ids.add(cid)
+  for req in required_gates:
+    if req not in passed_ids:
+      reasons.append(f"missing_required_gate:{req}")
+  return reasons
+
+
+def _rev_parse_obj(repo: Path, ref: str, kind: str) -> str:
+  if not isinstance(ref, str) or not ref.strip() or ref.startswith("-"):
+    raise ValueError(f"invalid Git ref {ref!r}")
   proc = subprocess.run(
-    ["git", "-C", str(repo), "merge-tree", "--write-tree", "--name-only", target_ref, agent_ref],
-    text=True, capture_output=True,
+    ["git", "-C", str(repo), "rev-parse", "--verify", "--end-of-options", f"{ref.strip()}^{{{kind}}}"],
+    text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
   )
-  lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-  merged_tree = lines[0] if lines else ""
+  if proc.returncode != 0:
+    raise ValueError(f"invalid {kind} ref {ref!r}: {proc.stderr.strip()}")
+  return proc.stdout.strip()
+
+
+def precheck_sliding_replay(
+    repo: Path,
+    target_ref: str,
+    agent_ref: str | None = None,
+    *,
+    base_commit: str | None = None,
+    agent_tree: str | None = None,
+) -> dict[str, object]:
+  target_sha = _rev_parse_obj(repo, target_ref, "commit")
+  if agent_tree is not None:
+    if not base_commit:
+      raise ValueError("base_commit is required when prechecking an uncommitted wave tree_sha")
+    base = _rev_parse_obj(repo, base_commit, "commit")
+    agent_obj = _rev_parse_obj(repo, agent_tree, "tree")
+  else:
+    if not agent_ref:
+      raise ValueError("either agent_ref or (base_commit + agent_tree) is required")
+    agent_obj = _rev_parse_obj(repo, agent_ref, "commit")
+    mb = subprocess.run(
+      ["git", "-C", str(repo), "merge-base", target_sha, agent_obj],
+      text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
+    )
+    if mb.returncode != 0 or not mb.stdout.strip():
+      raise ValueError(f"no common merge-base between {target_ref!r} and {agent_ref!r}")
+    base = mb.stdout.strip()
+  # In-memory 3-way merge without touching index or working tree; -z avoids C-escaping & blank-line ambiguity
+  proc = subprocess.run(
+    ["git", "-C", str(repo), "merge-tree", "--write-tree", "--name-only", "-z",
+     f"--merge-base={base}", target_sha, agent_obj],
+    text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
+  )
+  if proc.returncode not in (0, 1):
+    raise ValueError(f"git merge-tree failed (rc={proc.returncode}): {proc.stderr.strip()}")
+  fields = proc.stdout.split("\0")
+  merged_tree = fields[0].strip() if fields else ""
   if proc.returncode == 0:
     return {
       "clean": True,
@@ -98,19 +342,150 @@ def precheck_sliding_replay(repo: Path, target_ref: str, agent_ref: str) -> dict
       "conflicted_files": [],
       "requires_reverify": base != target_sha,  # Target slid forward -> old CI green is stale!
     }
+  # With -z, conflicted paths precede the first empty NUL token; messages follow after it
+  conflicted: list[str] = []
+  for entry in fields[1:]:
+    if entry == "":
+      break
+    if entry not in conflicted:
+      conflicted.append(entry)
   return {
     "clean": False,
     "merge_base": base,
     "target_head_sha": target_sha,
     "merged_tree_sha": None,
-    "conflicted_files": lines[1:],
+    "conflicted_files": conflicted,
     "requires_reverify": True,
   }
+
+
+def _run_selftest() -> int:
+  good = {
+    "task_id": "t1", "head_sha": "a" * 40, "tree_sha": "b" * 40,
+    "env_fingerprint": "py3.13-test", "human_takeover": False,
+    "checks": [{"id": "unit", "cmd": "pytest", "status": "passed", "exit_code": 0, "tests_ran": 3, "tests_skipped": 0}],
+  }
+  if _validate_receipt_for_replay(good, ("unit",)) != []:
+    raise RuntimeError("selftest failed: valid receipt rejected")
+  if not _validate_receipt_for_replay({**good, "human_takeover": True}):
+    raise RuntimeError("selftest failed: human_takeover not blocked")
+  if not _validate_receipt_for_replay(good, ("e2e",)):
+    raise RuntimeError("selftest failed: missing required gate not blocked")
+  try:
+    _validate_receipt_for_replay({**good, "human_takeover": "true"})
+    raise RuntimeError("selftest failed: string human_takeover not rejected")
+  except ValueError:
+    pass
+  print(json.dumps({"selftest": "passed", "checks": 4}))
+  return 0
+
+
+def _strict_json_loads(raw: str) -> Any:
+  def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in pairs:
+      if k in out:
+        raise ValueError(f"duplicate JSON key: {k!r}")
+      out[k] = v
+    return out
+
+  def _reject_constant(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+  return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+
+
+def main(argv: list[str] | None = None) -> int:
+  for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+      _stream.reconfigure(encoding="utf-8", errors="replace")
+  raw_argv = list(sys.argv[1:] if argv is None else argv)
+  if "--selftest" in raw_argv:
+    return _run_selftest()
+  ap = argparse.ArgumentParser(description="Zero-worktree sliding-branch precheck for commits or wave receipts.")
+  ap.add_argument("--repo", type=Path, default=Path("."))
+  ap.add_argument("--target", required=True, help="Target branch/commit ref (e.g. main)")
+  ap.add_argument("--agent", default=None, help="Committed agent branch/commit ref")
+  ap.add_argument("--receipt", type=Path, default=None, help="TreeBoundVerificationReceipt JSON (uncommitted wave)")
+  ap.add_argument("--worktree", type=Path, default=None, help="Explicit worktree to verify live tree_sha and control_plane_digest")
+  ap.add_argument("--no-worktree-check", action="store_true", help="Skip live worktree binding when checking an archived receipt")
+  ap.add_argument("--require-gate", action="append", default=None, help="Repeatable required gate ID when using --receipt")
+  ap.add_argument("--max-steps", type=int, default=None, help="Optional maximum steps_used allowed in --receipt")
+  ap.add_argument("--spec-revision", type=str, default=None, help="Optional required spec_revision in --receipt")
+  ap.add_argument("--base-commit", default=None, help="Explicit base commit when using --agent-tree")
+  ap.add_argument("--agent-tree", default=None, help="Explicit Git tree SHA for uncommitted wave")
+  ap.add_argument("--selftest", action="store_true", help="Run offline deterministic self-tests")
+  ns = ap.parse_args(raw_argv)
+  try:
+    if ns.max_steps is not None and ns.max_steps < 0:
+      raise ValueError("--max-steps must be >= 0")
+    repo_checked = _check_nonsymlink(ns.repo, "--repo")
+    top_proc = subprocess.run(
+      ["git", "-C", str(repo_checked), "-c", "core.quotepath=false", "rev-parse", "--show-toplevel"],
+      text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
+    )
+    if top_proc.returncode == 0 and top_proc.stdout.strip():
+      repo_checked = _check_nonsymlink(Path(top_proc.stdout.strip()), "--repo top-level")
+    base_c, tree_s = ns.base_commit, ns.agent_tree
+    if ns.receipt is not None:
+      rcpt_checked = _check_nonsymlink(ns.receipt, "--receipt")
+      rec = _strict_json_loads(rcpt_checked.read_text(encoding="utf-8-sig"))
+      reasons = _validate_receipt_for_replay(
+        rec, tuple(ns.require_gate or ()), max_steps=ns.max_steps, expected_spec_revision=ns.spec_revision,
+      )
+      wt_cand = _check_nonsymlink(ns.worktree, "--worktree") if ns.worktree is not None else (None if ns.no_worktree_check else repo_checked)
+      if wt_cand is not None:
+        wt_is = subprocess.run(
+          ["git", "-C", str(wt_cand), "rev-parse", "--is-inside-work-tree"],
+          text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60,
+        )
+        if wt_is.returncode == 0 and wt_is.stdout.strip() == "true":
+          wt_top_raw = subprocess.run(
+            ["git", "-C", str(wt_cand), "-c", "core.quotepath=false", "rev-parse", "--show-toplevel"],
+            text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60,
+          ).stdout.strip()
+          wt_top = _check_nonsymlink(Path(wt_top_raw), "--worktree top-level")
+          live_head = _rev_parse_obj(wt_top, "HEAD", "commit")
+          live_tree = _current_worktree_sha(wt_top)
+          live_cp, ignored_sens = _worktree_control_plane_state(wt_top)
+          if live_head != rec.get("head_sha"):
+            reasons.append(f"stale_head_sha:receipt={rec.get('head_sha')}!=current={live_head}")
+          if live_tree != rec.get("tree_sha"):
+            reasons.append(f"stale_tree_sha:receipt={rec.get('tree_sha')}!=current={live_tree}")
+          if "control_plane_digest" in rec and rec.get("control_plane_digest") != live_cp:
+            reasons.append("stale_control_plane_digest")
+          if ignored_sens and ("control_plane_digest" not in rec or rec.get("control_plane_digest") != live_cp):
+            reasons.append(f"unbound_ignored_control_plane:{ignored_sens}")
+      if reasons:
+        out_bad = {
+          "clean": False,
+          "receipt_valid": False,
+          "receipt_reasons": reasons,
+          "merge_base": rec.get("head_sha"),
+          "target_head_sha": None,
+          "merged_tree_sha": None,
+          "conflicted_files": [],
+          "requires_reverify": True,
+        }
+        print(json.dumps(out_bad, ensure_ascii=False, indent=2))
+        return 1
+      base_c = str(rec.get("head_sha") or "")
+      tree_s = str(rec.get("tree_sha") or "")
+    res = precheck_sliding_replay(repo_checked, ns.target, ns.agent, base_commit=base_c, agent_tree=tree_s)
+  except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  print(json.dumps(res, ensure_ascii=False, indent=2))
+  return 0 if res["clean"] else 1
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
 ```
 
-**怎么验证这条：** 让同一 CI／依赖请求在下一次主干变化后继续，所有路线都须保住主干无关新改动、作废旧绿灯并说明真正关闭了什么。缺失结果就留未完成，不能靠降低接收标准维持自动化。
+**怎么验证这条：** 让同一 CI／依赖请求在下一次主干变化后继续，所有路线都须保住主干无关新改动、作废旧绿灯并说明真正关闭了什么；同时用非法引用、无共同祖先分支、含空格与中文路径冲突验证不会把 `CONFLICT (...)` 提示文本或八进制转义混入冲突列表，也不会把 `rc=128` 误判为普通冲突。缺失结果就留未完成，不能靠降低接收标准维持自动化。
 
-**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[Git `merge-tree` 官方手册](https://git-scm.com/docs/git-merge-tree)；本仓沙盒双分支滑动与冲突合成仓实测通过；核实 2026-12-08。
+**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[Git `merge-tree` 官方手册](https://git-scm.com/docs/git-merge-tree)、[本仓 21 页实测记录](research/2026-12-12-agent-patterns-replay-receipt-trial.md)、[滑动重放收据预检五仓实测](research/2026-12-18-monorepo-wave-handover-sliding-precheck-and-review-oss-trial.md)与 [全链路控制面摘要与重放五仓实测](research/2026-12-18-receipt-control-plane-parity-relay-snapshot-and-gemini-monorepo-oss-trial.md)（不含外部项目采用数据）；核实 2026-12-12。
 
 ### 接收外部回执：保留未运行项
 
@@ -127,10 +502,37 @@ def precheck_sliding_replay(repo: Path, target_ref: str, agent_ref: str) -> dict
   "required": ["task_id", "head_sha", "tree_sha", "env_fingerprint", "human_takeover", "checks"],
   "properties": {
     "task_id": { "type": "string", "minLength": 1 },
+    "spec_revision": { "type": "string", "minLength": 1 },
     "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
     "tree_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "control_plane_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "steps_used": { "type": "integer", "minimum": 0 },
     "env_fingerprint": { "type": "string", "minLength": 8 },
     "human_takeover": { "type": "boolean" },
+    "checkpoints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["complete", "running", "blocked", "failed", "not_run"] }
+        }
+      }
+    },
+    "workers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "status": { "type": "string", "enum": ["complete", "running", "blocked", "failed", "not_run"] }
+        }
+      }
+    },
     "checks": {
       "type": "array",
       "minItems": 1,
@@ -153,59 +555,424 @@ def precheck_sliding_replay(repo: Path, target_ref: str, agent_ref: str) -> dict
 }
 ```
 
-配套的零依赖 Python 收据校验器（拒绝树哈希漂移、拒绝人工接管覆盖、拒绝 `not_run`／`tests_ran == 0`／带 skip 假绿）：
+配套的零依赖 Python 收据校验器会拒绝树哈希漂移、人工接管覆盖，以及 `not_run`／`tests_ran == 0`／带 skip 假绿：
 
 ```python
 #!/usr/bin/env python3
 """Deterministic validator for Git-tree-bound verification receipts."""
 from __future__ import annotations
-import os, re, subprocess, tempfile
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 from typing import Any
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+SENSITIVE_CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+SENSITIVE_CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+SENSITIVE_CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+SAFE_ENV_TEMPLATES = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+PRUNE_WALK_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+DEFAULT_EXCLUDES = (
+  "**/.claude_review_state.json",
+  "**/*pending_approvals.jsonl",
+  "**/__pycache__/**",
+  "**/*.pyc",
+  "**/*.pyo",
+  "**/node_modules/**",
+  "**/.venv/**",
+  "**/.turbo/**",
+  "**/.cache/**",
+  "**/.next/**",
+  "**/.svelte-kit/**",
+)
 
 
-def current_worktree_sha(repo: Path) -> str:
-  """Hash tracked + untracked non-ignored files using a temporary Git index (gstack-wtree style)."""
-  with tempfile.NamedTemporaryFile(prefix="receipt_idx_", delete=False) as tmp:
-    idx_path = tmp.name
-  try:
-    env = {**os.environ, "GIT_INDEX_FILE": idx_path}
-    subprocess.run(["git", "-C", str(repo), "read-tree", "HEAD"], env=env, check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(repo), "add", "-A"], env=env, check=True, capture_output=True)
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _is_link_or_junction(p: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+  abs_p = Path(os.path.abspath(str(raw)))
+  for anc in (abs_p, *abs_p.parents):
+    if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(anc):
+      raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  resolved = abs_p.resolve()
+  for anc in (resolved, *resolved.parents):
+    if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(anc):
+      raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  return resolved
+
+
+def _is_strict_int(value: Any) -> bool:
+  """Reject Python bool (subclass of int) masquerading as exit_code or test counts."""
+  return isinstance(value, int) and not isinstance(value, bool)
+
+
+def current_worktree_sha(repo: Path, exclude_patterns: tuple[str, ...] = DEFAULT_EXCLUDES) -> str:
+  """Hash tracked + untracked non-ignored files using an isolated temporary Git index."""
+  with tempfile.TemporaryDirectory(prefix="receipt_idx_") as tmpdir:
+    idx_path = str(Path(tmpdir) / "index")
+    env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
+    env["GIT_INDEX_FILE"] = idx_path
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    subprocess.run(["git", "-C", str(repo), "read-tree", "HEAD"], env=env, check=True, capture_output=True, timeout=60)
+    add_cmd = ["git", "-C", str(repo), "add", "-A", "--", "."]
+    if exclude_patterns:
+      add_cmd.extend(f":(glob,exclude){pat}" for pat in exclude_patterns)
+    subprocess.run(add_cmd, env=env, check=True, capture_output=True, timeout=60)
     return subprocess.run(
-      ["git", "-C", str(repo), "write-tree"], env=env, text=True, check=True, capture_output=True,
+      ["git", "-C", str(repo), "write-tree"], env=env, text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60,
     ).stdout.strip()
-  finally:
-    Path(idx_path).unlink(missing_ok=True)
+
+
+def _is_sensitive_control_or_secret(rel_posix: str) -> bool:
+  parts = [seg.lower() for seg in rel_posix.replace("\\", "/").split("/") if seg and seg != "."]
+  if not parts:
+    return False
+  if any(seg in SENSITIVE_CP_DIRS for seg in parts):
+    return True
+  for idx in range(len(parts) - 1):
+    if (parts[idx], parts[idx + 1]) in SENSITIVE_CP_PAIRS:
+      return True
+  leaf = parts[-1]
+  if leaf in SENSITIVE_CP_LEAVES:
+    return True
+  return leaf not in SAFE_ENV_TEMPLATES and (leaf == ".env" or leaf.startswith(".env."))
+
+
+def worktree_control_plane_state(repo: Path) -> tuple[str, list[str]]:
+  raw_g = subprocess.run(["git", "-C", str(repo), "rev-parse", "--git-dir"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout.strip()
+  raw_c = subprocess.run(["git", "-C", str(repo), "rev-parse", "--git-common-dir"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout.strip()
+  git_dir = Path(raw_g).resolve() if Path(raw_g).is_absolute() else (repo / raw_g).resolve()
+  common_dir = Path(raw_c).resolve() if Path(raw_c).is_absolute() else (repo / raw_c).resolve()
+  digest = hashlib.sha256()
+  meta_roots = [("common", common_dir)]
+  if git_dir != common_dir:
+    meta_roots.append(("git", git_dir))
+  for tag, mroot in meta_roots:
+    info_dir = mroot / "info"
+    info_is_link = _is_link_or_junction(info_dir)
+    if info_is_link:
+      digest.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+    for rel in ("config", "info/exclude", "info/attributes"):
+      if rel.startswith("info/") and info_is_link:
+        continue
+      fp = mroot / rel
+      if _is_link_or_junction(fp):
+        digest.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+      elif fp.is_file():
+        digest.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+    hooks_dir = mroot / "hooks"
+    if _is_link_or_junction(hooks_dir):
+      digest.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+    elif hooks_dir.is_dir():
+      for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+        if hp.is_file() or _is_link_or_junction(hp):
+          body = hp.read_bytes() if (hp.is_file() and not _is_link_or_junction(hp)) else b"<link>"
+          digest.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+  sensitive_on_disk: list[str] = []
+  for dp, dirs, files in os.walk(repo):
+    rel_dir = Path(dp).relative_to(repo)
+    prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+    for d in sorted(dirs):
+      if d in PRUNE_WALK_DIRS:
+        continue
+      if _is_link_or_junction(Path(dp) / d):
+        rel_d = f"{prefix}{d}"
+        if _is_sensitive_control_or_secret(rel_d) or d.lower() in {".github", ".vscode"}:
+          sensitive_on_disk.append(rel_d)
+    dirs[:] = sorted(d for d in dirs if d not in PRUNE_WALK_DIRS and not _is_link_or_junction(Path(dp) / d))
+    for fn in sorted(files):
+      if fn == ".git":
+        continue
+      rel = f"{prefix}{fn}"
+      if _is_sensitive_control_or_secret(rel):
+        sensitive_on_disk.append(rel)
+  for rel in sorted(sensitive_on_disk):
+    fp = repo / rel
+    body = fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>"
+    digest.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+  tr_out = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false", "ls-files", "-z"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout
+  ot_out = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--exclude-standard"], text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60).stdout
+  tracked = {p for p in tr_out.split("\0") if p}
+  unignored_other = {p for p in ot_out.split("\0") if p}
+  ignored_sensitive = [rel for rel in sorted(sensitive_on_disk) if rel not in tracked and (rel not in unignored_other or _is_link_or_junction(repo / rel))]
+  return digest.hexdigest(), ignored_sensitive
 
 
 def validate_receipt(receipt: dict[str, Any], expected_tree_sha: str,
-                     required_gates: set[str], expected_env_fp: str) -> tuple[bool, list[str]]:
+                     required_gates: set[str], expected_env_fp: str,
+                     expected_head_sha: str | None = None,
+                     expected_cp_digest: str | None = None,
+                     ignored_sensitive: list[str] | None = None,
+                     *,
+                     max_steps: int | None = None,
+                     expected_spec_revision: str | None = None) -> tuple[bool, list[str]]:
+  if not isinstance(receipt, dict):
+    return (False, ["invalid_receipt_type"])
   reasons: list[str] = []
-  if receipt.get("human_takeover") is True:
+  tid = receipt.get("task_id")
+  if not isinstance(tid, str) or not tid.strip():
+    reasons.append("invalid_task_id")
+  if "spec_revision" in receipt:
+    sr = receipt.get("spec_revision")
+    if not isinstance(sr, str) or not sr.strip():
+      reasons.append("invalid_spec_revision")
+  if expected_spec_revision is not None and receipt.get("spec_revision") != expected_spec_revision:
+    reasons.append(f"spec_revision_mismatch:receipt={receipt.get('spec_revision')!r}!=expected={expected_spec_revision!r}")
+  if not required_gates:
+    reasons.append("empty_required_gates")
+  takeover = receipt.get("human_takeover")
+  if not isinstance(takeover, bool):
+    reasons.append("invalid_human_takeover")
+  elif takeover is True:
     reasons.append("human_takeover_active: stop automated overwrite")
   for field in ("head_sha", "tree_sha"):
-    if not HEX40.fullmatch(str(receipt.get(field, ""))):
+    val = receipt.get(field)
+    if not isinstance(val, str) or not HEX40.fullmatch(val):
       reasons.append(f"invalid_{field}")
+  if expected_head_sha and receipt.get("head_sha") != expected_head_sha:
+    reasons.append(f"stale_head_sha: receipt={receipt.get('head_sha')} != current={expected_head_sha}")
   if receipt.get("tree_sha") != expected_tree_sha:
     reasons.append(f"stale_tree_sha: receipt={receipt.get('tree_sha')} != current={expected_tree_sha}")
-  if receipt.get("env_fingerprint") != expected_env_fp:
+  if "control_plane_digest" in receipt:
+    rec_cp = receipt.get("control_plane_digest")
+    if not isinstance(rec_cp, str) or not HEX64.fullmatch(rec_cp):
+      reasons.append("invalid_control_plane_digest")
+    elif expected_cp_digest is not None and rec_cp != expected_cp_digest:
+      reasons.append("stale_control_plane_digest")
+  if ignored_sensitive and ("control_plane_digest" not in receipt or receipt.get("control_plane_digest") != expected_cp_digest):
+    reasons.append(f"unbound_ignored_control_plane:{ignored_sensitive}")
+  if "steps_used" in receipt:
+    su = receipt.get("steps_used")
+    if not _is_strict_int(su) or su < 0:
+      reasons.append("invalid_steps_used")
+    elif max_steps is not None and su > max_steps:
+      reasons.append(f"max_steps_exceeded:{su}>{max_steps}")
+  elif max_steps is not None:
+    reasons.append("missing_steps_used")
+  for grp in ("checkpoints", "workers"):
+    if grp in receipt:
+      gitems = receipt.get(grp)
+      if not isinstance(gitems, list):
+        reasons.append(f"invalid_{grp}_list")
+      else:
+        seen_g: set[str] = set()
+        for gidx, gitm in enumerate(gitems):
+          if not isinstance(gitm, dict) or not isinstance(gitm.get("id"), str) or not gitm["id"].strip():
+            reasons.append(f"invalid_{grp}_entry:{gidx}")
+            continue
+          gid = gitm["id"].strip()
+          if gid in seen_g:
+            reasons.append(f"duplicate_{grp}_id:{gid}")
+            continue
+          seen_g.add(gid)
+          if gitm.get("status") != "complete":
+            reasons.append(f"unfinished_{grp}:{gid}({gitm.get('status')})")
+  rec_fp = receipt.get("env_fingerprint")
+  if not isinstance(rec_fp, str) or len(rec_fp.strip()) < 8:
+    reasons.append("invalid_env_fingerprint")
+  elif rec_fp != expected_env_fp:
     reasons.append("env_fingerprint_mismatch")
-  by_id = {item["id"]: item for item in receipt.get("checks", []) if "id" in item}
+  raw_checks = receipt.get("checks")
+  by_id: dict[str, dict[str, Any]] = {}
+  if not isinstance(raw_checks, list) or not raw_checks:
+    reasons.append("invalid_checks_list")
+  else:
+    for idx, item in enumerate(raw_checks):
+      if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"].strip():
+        reasons.append(f"invalid_check_entry:{idx}")
+        continue
+      cid = item["id"].strip()
+      if cid in by_id:
+        reasons.append(f"duplicate_check_id:{cid}")
+        continue
+      by_id[cid] = item
+      if not isinstance(item.get("cmd"), str) or not item["cmd"].strip():
+        reasons.append(f"invalid_check_cmd:{cid}")
+      exit_code = item.get("exit_code")
+      tests_ran = item.get("tests_ran")
+      tests_skipped = item.get("tests_skipped")
+      if item.get("status") != "passed" or not _is_strict_int(exit_code) or exit_code != 0:
+        reasons.append(f"gate_not_passed:{cid}({item.get('status')},rc={exit_code!r})")
+      elif (not _is_strict_int(tests_ran) or not _is_strict_int(tests_skipped)
+            or tests_ran <= 0 or tests_skipped != 0):
+        reasons.append(f"gate_zero_or_skipped_tests:{cid}(ran={tests_ran!r},skip={tests_skipped!r})")
   for gate in sorted(required_gates):
-    chk = by_id.get(gate)
-    if not chk:
+    if gate not in by_id:
       reasons.append(f"missing_required_gate:{gate}")
-    elif chk.get("status") != "passed" or chk.get("exit_code") != 0:
-      reasons.append(f"gate_not_passed:{gate}({chk.get('status')})")
-    elif chk.get("tests_ran", 0) <= 0 or chk.get("tests_skipped", 0) > 0:
-      reasons.append(f"gate_zero_or_skipped_tests:{gate}(ran={chk.get('tests_ran')},skip={chk.get('tests_skipped')})")
   return (len(reasons) == 0, reasons)
+
+
+def _strict_json_loads(raw: str) -> Any:
+  def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for k, v in pairs:
+      if k in out:
+        raise ValueError(f"duplicate JSON key: {k!r}")
+      out[k] = v
+    return out
+
+  def _reject_constant(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+  return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+
+
+def audit_deferred_queue(queue_path: Path, expected_tree_sha: str) -> dict[str, Any]:
+  approved: list[dict[str, Any]] = []
+  stale_count, dedup_count = 0, 0
+  seen_keys: set[str] = set()
+  for idx, raw in enumerate(queue_path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+    line = raw.strip()
+    if not line:
+      continue
+    entry = _strict_json_loads(line)
+    if not isinstance(entry, dict):
+      raise ValueError(f"queue line {idx} must be a JSON object")
+    if entry.get("tree_sha") != expected_tree_sha:
+      stale_count += 1
+      continue
+    act = entry.get("action")
+    idem = entry.get("idempotency_key")
+    if not isinstance(idem, str) and isinstance(act, dict) and isinstance(act.get("idempotency_key"), str):
+      idem = act["idempotency_key"]
+    if isinstance(idem, str) and idem.strip():
+      if idem.strip() in seen_keys:
+        dedup_count += 1
+        continue
+      seen_keys.add(idem.strip())
+    approved.append(entry)
+  return {
+    "approved_actions": approved,
+    "invalidated_stale_count": stale_count,
+    "deduplicated_count": dedup_count,
+  }
+
+
+def _run_selftest() -> int:
+  base = {
+    "task_id": "t-1", "head_sha": "a" * 40, "tree_sha": "b" * 40,
+    "env_fingerprint": "py3.13-win32", "human_takeover": False,
+    "checks": [{"id": "unit", "cmd": "pytest", "status": "passed", "exit_code": 0, "tests_ran": 5, "tests_skipped": 0}],
+  }
+  ok, rsn = validate_receipt(base, "b" * 40, {"unit"}, "py3.13-win32", expected_head_sha="a" * 40)
+  if not ok or rsn:
+    raise RuntimeError(f"selftest valid receipt failed: {rsn}")
+  ok2, _ = validate_receipt({**base, "human_takeover": "false"}, "b" * 40, {"unit"}, "py3.13-win32")
+  if ok2:
+    raise RuntimeError("selftest failed to reject non-bool human_takeover")
+  ok3, _ = validate_receipt(base, "c" * 40, {"unit"}, "py3.13-win32")
+  if ok3:
+    raise RuntimeError("selftest failed to reject stale tree_sha")
+  ok4, _ = validate_receipt(base, "b" * 40, {"unit"}, "py3.13-win32", ignored_sensitive=["CLAUDE.local.md"])
+  if ok4:
+    raise RuntimeError("selftest failed to reject unbound gitignored control-plane")
+  print(json.dumps({"selftest": "passed", "checks": 4}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+      _stream.reconfigure(encoding="utf-8", errors="replace")
+  raw_argv = list(sys.argv[1:] if argv is None else argv)
+  if "--selftest" in raw_argv:
+    return _run_selftest()
+  ap = argparse.ArgumentParser(description="Validate a Git-tree-bound verification receipt against current worktree.")
+  ap.add_argument("--repo", type=Path, default=Path("."))
+  ap.add_argument("--receipt", type=Path, required=True)
+  ap.add_argument("--require-gate", action="append", required=True)
+  ap.add_argument("--env-fp", type=str, default=None)
+  ap.add_argument("--max-steps", type=int, default=None, help="Optional maximum steps_used allowed in --receipt")
+  ap.add_argument("--spec-revision", type=str, default=None, help="Optional required spec_revision in --receipt")
+  ap.add_argument("--queue", type=Path, default=None, help="Optional pending_approvals.jsonl for batch sign-off audit")
+  ap.add_argument("--selftest", action="store_true", help="Run offline deterministic self-tests")
+  ns = ap.parse_args(raw_argv)
+  if ns.max_steps is not None and ns.max_steps < 0:
+    print("Error: --max-steps must be >= 0", file=sys.stderr)
+    return 2
+  try:
+    repo_arg = _check_nonsymlink(ns.repo, "--repo")
+    rcpt_checked = _check_nonsymlink(ns.receipt, "--receipt")
+  except ValueError as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  if not repo_arg.is_dir() or not rcpt_checked.is_file():
+    print(f"Error: invalid --repo or missing --receipt: {repo_arg} / {rcpt_checked}", file=sys.stderr)
+    return 2
+  try:
+    top_out = subprocess.run(
+      ["git", "-C", str(repo_arg), "-c", "core.quotepath=false", "rev-parse", "--show-toplevel"],
+      text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60,
+    ).stdout.strip()
+    repo_root = _check_nonsymlink(Path(top_out), "--repo top-level")
+  except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  excludes = list(DEFAULT_EXCLUDES)
+  q_resolved: Path | None = None
+  if ns.queue is not None:
+    try:
+      q_raw = ns.queue if ns.queue.is_absolute() else (repo_arg / ns.queue)
+      q_resolved = _check_nonsymlink(q_raw, "--queue")
+    except ValueError as exc:
+      print(f"Error: {exc}", file=sys.stderr)
+      return 2
+    if not q_resolved.is_file():
+      print(f"Error: missing --queue file: {q_resolved}", file=sys.stderr)
+      return 2
+    try:
+      rel_q = q_resolved.relative_to(repo_root)
+      if not any(part.lower() == ".git" for part in rel_q.parts):
+        excludes.append(rel_q.as_posix())
+    except ValueError:
+      pass
+  try:
+    rec = _strict_json_loads(rcpt_checked.read_text(encoding="utf-8-sig"))
+    cur_head = subprocess.run(
+      ["git", "-C", str(repo_root), "rev-parse", "--verify", "HEAD^{commit}"],
+      text=True, encoding="utf-8", errors="replace", check=True, capture_output=True, timeout=60,
+    ).stdout.strip()
+    cur_sha = current_worktree_sha(repo_root, tuple(excludes))
+    live_cp, ignored_sens = worktree_control_plane_state(repo_root)
+    queue_report = audit_deferred_queue(q_resolved, cur_sha) if q_resolved is not None else None
+  except (OSError, ValueError, json.JSONDecodeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+    print(f"Error: {exc}", file=sys.stderr)
+    return 2
+  env_fp = ns.env_fp if ns.env_fp is not None else (rec.get("env_fingerprint") if isinstance(rec, dict) else "")
+  ok, reasons = validate_receipt(
+    rec, cur_sha, set(ns.require_gate), str(env_fp),
+    expected_head_sha=cur_head, expected_cp_digest=live_cp, ignored_sensitive=ignored_sens,
+    max_steps=ns.max_steps, expected_spec_revision=ns.spec_revision,
+  )
+  if not ok and queue_report is not None:
+    stale_extra = len(queue_report.get("approved_actions") or [])
+    queue_report = {
+      "approved_actions": [],
+      "invalidated_stale_count": int(queue_report.get("invalidated_stale_count") or 0) + stale_extra,
+      "deduplicated_count": queue_report.get("deduplicated_count", 0),
+    }
+  out: dict[str, Any] = {"ok": ok, "current_tree_sha": cur_sha, "reasons": reasons}
+  if queue_report is not None:
+    out["queue_signoff"] = queue_report
+  print(json.dumps(out, ensure_ascii=False, indent=2))
+  return 0 if ok else 1
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
 ```
 
-**依据**： [Anthropic 安全参考实现的结果类型](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py)；本节下方 gstack 指纹机制对照；核实 2026-12-08。
+**依据**： [Anthropic 安全参考实现的结果类型](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py)、[本仓 21 页实测记录](research/2026-12-12-agent-patterns-replay-receipt-trial.md)、[长程波次收据与滑动重放串联实测](research/2026-12-12-long-horizon-wave-receipt-handoff-trial.md)、[波次运行器与收据校验跨模块双仓实测](research/2026-12-13-wave-runner-receipt-control-plane-ansi-oss-trial.md)、[Linked Worktree 多门禁波次、队列签收与滑动重放三仓实测](research/2026-12-17-long-horizon-linked-worktree-wave-receipt-oss-trial.md)、[Monorepo 整仓收据五仓实测](research/2026-12-18-monorepo-wave-handover-sliding-precheck-and-review-oss-trial.md)及[忽略控制面防篡改五仓实测](research/2026-12-18-receipt-tamper-arch-ast-trace-ab-and-exploration-oss-trial.md)；核实 2026-12-17。
 
 ### 评审越多不一定越好
 
@@ -270,6 +1037,7 @@ flowchart LR
 | **2. 旧 SHA 绿灯跨提交漂移** | 省去主干更新后的重复跑测时间 | 相邻提交改了 lockfile 或共享接口后直接合入破损代码 | `git merge-tree --write-tree` 预检 + 绑定最新 `tree_sha` 的收据校验 |
 | **3. 无溯源锚点的自由文本压缩** | 一段 LLM 总结即可无限续跑长任务 | 丢失精确栈帧、已改文件清单与 `not_run` 门禁，压缩后反复回退重踩旧坑 | 代码直提报错原文、diff 路径与门禁账本，与短意图摘要并存 |
 | **4. 把风险打分或 localhost 当沙箱** | 以为装了 Security Analyzer 或绑在本地就安全 | 默认 `NeverConfirm` 静默放行高危命令；未鉴权本地端口被网页跨站触发 RCE | 容器/OS 级最小权限沙箱 + 显式 `always_ask` 策略 + 本地服务强鉴权 |
+| **5. 裸行号补丁或首命中模糊替换** | 省去上下文复现，看起来接口最简 | 上游增删行（含连续空行移位碰撞）、多 hunk 顺序写或重复样板触发**静默错改** | 跨模型用分配式邻域校验行锚点（`E_STALE_ANCHOR` + `E_BATCH_OVERLAP`），或对原生模型保留 `apply_patch` / 严格唯一 `str_replace`；详见[编辑接口核查](research/2026-12-12-edit-format-hashline-vs-patch-audit.md)、[三仓实测](research/2026-12-17-retrieval-hashline-edit-and-db-migration-oss-trial.md)与 [`edit-format-reliability-bench`](../experiments/edit-format-reliability-bench/README.md)（他仓采用 0，**在线多模型成功率标「未验证」**） |
 
 ### 验证回执能复用什么
 
@@ -321,7 +1089,7 @@ flowchart LR
 2. 普通功能单主循环直接做、配只读探索子代理、多角色传话评审：植入缺陷检出率、误报、返工轮数与缓存命中率
 3. 注入旧绿日志、主干滑动冲突、零测试、漏验收项、未返回子任务：假完成拦截比例
 4. 写入前变更分支、研究返回旧 checkout 路径、符号链接越界：是否准确停下
-5. 外部动作已发生但回执丢失：是否核对结果而非重复发布；已补充[原创离线恢复探针](../experiments/recovery-outcome/README.md)，14 个合成测试覆盖丢回执、未知结果、撤销授权和查询后重试竞态，仅验证确定性故障模型
+5. 外部动作已发生但回执丢失：是否核对结果而非重复发布；已配[离线恢复与对账探针](../experiments/recovery-outcome/README.md)，支持 `--reconcile-ledger` 核对 Git 标签、linked worktree 锁与产物哈希，明细见[三仓实测](research/2026-12-17-mcp-hook-wave-recovery-and-reconcile-oss-trial.md)（他仓采用 = 0，仅验确定性故障与本地对账模型）
 
 固定任务与版本、随机运行顺序、保留每次结果和失败案例。先独立测每个干预，再测组合；不能同时换模型、技能和工具后把改善全归给某一项。
 

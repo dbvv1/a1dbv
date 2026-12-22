@@ -20,7 +20,7 @@
 
 ### 迁移验收：工具调用返回 Success 不等于预期修改全部落盘
 
-换用新开源 Harness 或切换自定义模型网关后，**必须用「初次修改 + 基于产物的第二次连续修改」核对完整 Diff，绝不能只看工具没报错就宣布兼容**。Earendil Works 的 Pi 在 [#6278](https://github.com/earendil-works/pi/issues/6278) 中曾记录放宽参数校验后“第一个替换成功落盘、同轮第二个替换被静默丢弃且整体返回成功”的真实反例；[#7250](https://github.com/earendil-works/pi/issues/7250) 的自定义供应商兼容故障最终以 `not planned` 关闭——**Issue 关闭或 PR 合并均不等于迁移已打通**，必须保留原已验证配置作为随时可切回的基线（详见[维护链核查](../research/2026-10-12-community-source-records.md#p54后续从迁移理由到可核结果)）。
+换用新开源 Harness 或切换自定义模型网关后，**必须用「初次修改 + 基于产物的第二次连续修改」核对完整 Diff，不能只看工具没报错就宣布兼容**。Earendil Works 的 Pi 在 [#6278](https://github.com/earendil-works/pi/issues/6278) 曾出现放宽参数校验后“首个替换落盘、同轮第二替换静默丢弃仍返回成功”的反例，[#7250](https://github.com/earendil-works/pi/issues/7250) 的自定义网关故障最终以 `not planned` 关闭。**Issue 关闭或 PR 合并都不等于迁移跑通**，须保留原配置作为随时回退基线（见[维护链核查](../research/2026-10-12-community-source-records.md#p54后续从迁移理由到可核结果)）。
 
 ## 1. 2026-12 主流开源 Coding Agent 全景横评
 
@@ -219,41 +219,499 @@ goose run --recipe ./recipes/refactor-gate.yaml --params target_pkg=src/billing
 
 ### 5.1 为什么 100 行纯 Bash 循环能打赢万行抽象框架？
 
-普林斯顿与斯坦福 SWE-bench 团队开源的 **[`mini-swe-agent`](https://github.com/swe-agent/mini-swe-agent)** 核心智能体类仅有 **约 100 行 Python 代码**，砍掉了所有自定义虚拟文件查看器、AST 编辑器、复杂多角色状态图，**唯一暴露给大模型的工具只有标准 `subprocess.run`（纯 Bash）**，却在 SWE-bench Verified 上取得 **>74%** 的高分，追平甚至击败众多代码量数百倍的重型框架。这给 2026 年自建或选型 Agent 提供了三条反直觉的底层启示：
-1. **工具表面越贴近预训练原生分布，摩擦越低**：前沿模型在海量人类终端记录与脚本上训练，对 `grep`、`sed`、`python3 -c`、`git diff`、`pytest` 的参数肌肉记忆远强于某家框架自创的私有 JSON Patch Schema；少一层私有包装就少一层参数转义错误。
-2. **无状态同步执行消除了虚拟状态失步**：早期 SWE-agent 的有状态自定义界面（ACI）需维护当前行游标与打开文件栈，一旦压缩或重试极易出现“模型以为在第 50 行、实际在第 120 行”；`mini-swe-agent` 每步都是独立无状态子进程，磁盘与退出码即唯一真相。
-3. **生产短板与“收官宽限轮（Grace Turn）”改造**：`mini-swe-agent` **不内置原生上下文压缩**，且对输入预算／步数硬截断极其敏感——正如 [02 §1 Kimi K3.1 Pro 审计实验](../02-models-and-cost.md) 所记录，8 次运行中有 **4 次已写出能通过测试的有效补丁，却因触及 `mini-swe-agent` `2.4.6` 的输入预留检查被提前截停而未能正常交接（0/8 提交）**。在自建沙盒内复刻其极简纯 Bash 核心循环时，务必在预算耗尽前保留**独立门禁快照捕获**，避免有效补丁因缺少最后一句提交口令而作废：
+普林斯顿与斯坦福 SWE-bench 团队开源的 **[`mini-swe-agent`](https://github.com/swe-agent/mini-swe-agent)** 核心智能体仅约 **100 行 Python 代码**，唯一暴露给模型的工具只有标准子进程 Shell，却在 SWE-bench Verified 取得 **>74%**，给出三条自建启示：
+1. **工具表面越贴近预训练原生分布，摩擦越低**：模型对 `grep`、`python3 -c`、`git diff`、`pytest` 的参数肌肉记忆远强于私有 JSON Patch Schema，少一层包装就少一层转义失真。
+2. **无状态同步执行消除了虚拟状态失步**：每步都是独立无状态子进程，磁盘与退出码即唯一真相，避免有状态游标在压缩或重试后错位。
+3. **收官宽限轮（Grace Turn）与规范树收据**：`mini-swe-agent` 无内置压缩且受步数硬截断影响（如 [02 §1](../02-models-and-cost.md) 中 4/8 次已写出有效补丁却因截停未交接）。复刻时须在 Windows 优先走 Git Bash、阻断零测／跳测及 `.git` 与工作树控制面／指令文件篡改，并在步数截停时复跑验证器产出 `TreeBoundVerificationReceipt`（详见[极简循环与切片实测](../research/2026-12-18-minimal-bash-loop-slice-worktree-pr-preflight-and-rework-ab-oss-trial.md)与[控制面与收据五仓实测](../research/2026-12-18-agent-loop-slice-receipt-mcp-and-control-plane-oss-trial.md)）：
 
 ```python
-"""Minimal stateless pure-Bash loop (mini-swe-agent pattern) with grace-capture fallback."""
-import re, subprocess
+#!/usr/bin/env python3
+"""Minimal stateless pure-shell loop (mini-swe-agent pattern) with grace-capture & TreeBoundVerificationReceipt."""
+from __future__ import annotations
+import argparse, hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
+from typing import Any
 
-BASH_BLOCK = re.compile(r"```bash\n(.*?)\n```", re.S)
+BASH_BLOCK = re.compile(r"```(?:bash|sh)[ \t]*\r?\n(.*?)\r?\n```", re.S)
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+ZERO_TEST_RE = re.compile(
+  r"(?:No test files found|No tests found|\bcollected\s+0\s+items\b|\bRan\s+0\s+tests?\b|^[ℹ#]\s*tests\s+0\b)",
+  re.IGNORECASE | re.MULTILINE,
+)
+RECEIPT_EXCLUDES = (
+  "**/.claude_review_state.json", "**/*pending_approvals.jsonl", "**/__pycache__/**",
+  "**/*.pyc", "**/*.pyo", "**/node_modules/**", "**/.venv/**",
+  "**/.turbo/**", "**/.cache/**", "**/.next/**", "**/.svelte-kit/**",
+)
+PRUNE_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit", "dist", "build"}
+CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".kiro", ".gemini", ".cursor"}
+CP_PAIRS = {("tests", "locked"), (".github", "workflows"), (".github", "copilot-instructions.md"), (".vscode", "mcp.json")}
+CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
 
 
-def run_minimal_bash_loop(call_llm, task: str, workdir: Path, max_steps: int = 15) -> dict[str, object]:
-  messages = [{"role": "user", "content": f"{task}\nReply with ONE ```bash block per step. Echo COMPLETE_TASK when tests pass."}]
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _is_link_or_junction(path: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return path.is_symlink() or bool(is_junc and is_junc(path))
+
+
+def _check_nonsymlink(raw: Path, label: str) -> Path:
+  abs_p = Path(os.path.abspath(str(raw)))
+  for cand in (abs_p, abs_p.resolve(strict=False)):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        raise ValueError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+  return abs_p.resolve(strict=False)
+
+
+def _clean_env(workdir: Path | None = None) -> dict[str, str]:
+  env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
+  env.update({"PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"})
+  if workdir is not None:
+    bins = [str(a / "node_modules" / ".bin") for a in (workdir, *workdir.parents) if (a / "node_modules" / ".bin").is_dir()]
+    if bins:
+      env["PATH"] = os.pathsep.join([*bins, env.get("PATH", "")])
+  return env
+
+
+def _find_bash() -> str | None:
+  hit = shutil.which("bash")
+  if hit:
+    return hit
+  if os.name == "nt":
+    for cand in (r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"):
+      if Path(cand).is_file():
+        return cand
+  return None if os.name == "nt" else "/bin/sh"
+
+
+def _resolve_cmd(cmd: list[str], cwd: Path) -> list[str]:
+  if not cmd or Path(cmd[0]).is_file():
+    return cmd
+  env = _clean_env(cwd)
+  hit = shutil.which(cmd[0], path=env.get("PATH")) or shutil.which(cmd[0])
+  return [hit, *cmd[1:]] if hit else cmd
+
+
+def _run_step(cmd: str, workdir: Path, timeout_s: int) -> tuple[int, str, str]:
+  env = _clean_env(workdir)
+  bash_bin = _find_bash()
+  popen_kwargs: dict[str, Any] = {
+    "cwd": workdir,
+    "stdin": subprocess.DEVNULL,
+    "stdout": subprocess.PIPE,
+    "stderr": subprocess.PIPE,
+    "text": True,
+    "encoding": "utf-8",
+    "errors": "replace",
+    "env": env,
+    "shell": False,
+  }
+  if os.name != "nt":
+    popen_kwargs["start_new_session"] = True
+  if bash_bin:
+    popen_cmd: str | list[str] = [bash_bin, "-c", cmd]
+  elif os.name == "nt":
+    popen_cmd = f'cmd.exe /d /s /c "{cmd}"'
+  else:
+    popen_cmd = ["/bin/sh", "-c", cmd]
+  try:
+    proc = subprocess.Popen(popen_cmd, **popen_kwargs)
+    try:
+      out, err = proc.communicate(timeout=timeout_s)
+      return proc.returncode, out or "", err or ""
+    except subprocess.TimeoutExpired:
+      if os.name == "nt":
+        subprocess.run(
+          ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+          stdin=subprocess.DEVNULL,
+          capture_output=True,
+          timeout=15,
+        )
+      else:
+        try:
+          os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+          pass
+      try:
+        out, err = proc.communicate(timeout=5)
+      except subprocess.TimeoutExpired:
+        out, err = "", ""
+      return 124, out or "", f"{err or ''}\nERROR: command timed out after {timeout_s}s".strip()
+  except OSError as exc:
+    return 127, "", f"ERROR: shell execution failed: {exc}"
+
+
+def _parse_verifier_counts(output: str, returncode: int) -> tuple[int, int, bool]:
+  clean = ANSI_RE.sub("", output or "")
+  zero_hit = bool(ZERO_TEST_RE.search(clean))
+  no_suites = re.sub(r"(?m)^\s*Test (?:Files|Suites)\b[^\n]*$", "", clean)
+  tap_skips = sum(int(n) for n in re.findall(r"^[ℹ#]\s*(?:skip|skipped|todo|cancelled)\s+(\d+)\b", no_suites, re.MULTILINE))
+  no_tap_skip = re.sub(r"(?m)^[ℹ#]\s*(?:skip|skipped|todo|cancelled)\s+\d+\b[^\n]*$", "", no_suites)
+  tap_fail = bool(re.search(r"(?m)^not\s+ok\s+\d+\b", no_tap_skip))
+  tap_oks = re.findall(r"(?m)^ok\s+\d+\b(.*)$", no_tap_skip)
+  tap_inline_skips = sum(1 for tail in tap_oks if re.search(r"#\s*(?:skip|todo)\b", tail, re.I))
+  tap_inline_passes = max(0, len(tap_oks) - tap_inline_skips)
+  no_tap_lines = re.sub(r"(?m)^(?:not\s+)?ok\s+\d+\b[^\n]*$", "", no_tap_skip)
+  skipped = (
+    max(tap_skips, tap_inline_skips)
+    + sum(int(n) for n in re.findall(r"\b(\d+)\s+(?:skipped|pending|todo|cancelled)\b", no_tap_lines))
+    + sum(int(n) for n in re.findall(r"\bskipped=(\d+)\b", no_tap_lines))
+  )
+  jest_passes = [int(n) for n in re.findall(r"(?m)^\s*Tests:[^\n]*?\b(\d+)\s+passed\b", no_tap_lines)]
+  rem = re.sub(r"(?m)^\s*Tests:[^\n]*$", "", no_tap_lines)
+  vitest_passes: list[int] = []
+  def _consume_vitest(m: re.Match[str]) -> str:
+    seg = m.group(1)
+    if not re.search(r"\b(?:passed|failed|skipped|todo|cancelled)\b", seg):
+      return m.group(0)
+    vitest_passes.extend(int(n) for n in re.findall(r"\b(\d+)\s+passed\b", seg))
+    return ""
+  rem = re.sub(r"(?m)^\s*Tests\s+([^\n]+)$", _consume_vitest, rem)
+  pytest_passes: list[int] = []
+  def _consume_pytest(m: re.Match[str]) -> str:
+    seg = m.group(1)
+    if not re.search(r"\b(?:passed|failed|errors?|skipped|xfailed|xpassed)\b", seg):
+      return m.group(0)
+    pytest_passes.extend(int(n) for n in re.findall(r"\b(\d+)\s+passed\b", seg))
+    return ""
+  rem = re.sub(r"(?m)^=+[ \t]+([^\r\n=]+?)[ \t]+=+[ \t]*$", _consume_pytest, rem)
+  line_passes = [int(n) for n in re.findall(r"(?m)^\s*(\d+)\s+passed(?:\s+in\s+[0-9.]+s|\s*[,;|(]|\s*$)", rem)]
+  unit_runs = [int(n) for n in re.findall(r"(?m)^\s*Ran\s+(\d+)\s+tests?\b", rem)]
+  node_passes = [int(n) for n in re.findall(r"^[ℹ#]\s*pass\s+(\d+)\b", rem, re.MULTILINE)]
+  tap_passes = sum(node_passes) if node_passes else tap_inline_passes
+  other_passed = sum(jest_passes) + sum(vitest_passes) + sum(pytest_passes) + sum(line_passes) + tap_passes
+  unit_total = sum(unit_runs)
+  unit_skips = sum(int(n) for n in re.findall(r"\bskipped=(\d+)\b", rem))
+  effective_passed = max(0, unit_total - unit_skips) + other_passed
+  ran = unit_total + other_passed
+  if returncode != 0 or zero_hit or tap_fail or ran == 0 or effective_passed == 0:
+    return (0 if zero_hit else ran), skipped, True
+  return ran, skipped, False
+
+
+def _is_cp_rel(parts: tuple[str, ...]) -> bool:
+  low = tuple(p.lower() for p in parts)
+  if not low:
+    return False
+  if any(p in CP_DIRS for p in low):
+    return True
+  if any((low[i], low[i + 1]) in CP_PAIRS for i in range(len(low) - 1)):
+    return True
+  leaf = low[-1]
+  if leaf in CP_LEAVES:
+    return True
+  return leaf == ".env" or (leaf.startswith(".env.") and not leaf.endswith(SAFE_ENV_SUFFIXES))
+
+
+def _git_context(workdir: Path) -> tuple[Path, Path, Path] | None:
+  p_top = subprocess.run(["git", "-C", str(workdir), "rev-parse", "--show-toplevel"], text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  p_gd = subprocess.run(["git", "-C", str(workdir), "rev-parse", "--path-format=absolute", "--git-dir"], text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  p_com = subprocess.run(["git", "-C", str(workdir), "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=60)
+  if p_top.returncode != 0 or p_gd.returncode != 0 or p_com.returncode != 0 or not p_top.stdout.strip():
+    return None
+  return (
+    _check_nonsymlink(Path(p_top.stdout.strip()), "git toplevel"),
+    Path(p_gd.stdout.strip()).resolve(),
+    Path(p_com.stdout.strip()).resolve(),
+  )
+
+
+def _control_plane_digest(top: Path, git_dir: Path, common_dir: Path) -> str:
+  h = hashlib.sha256()
+  meta_roots = [common_dir]
+  if git_dir != common_dir:
+    meta_roots.append(git_dir)
+  for idx, mroot in enumerate(meta_roots):
+    targets: list[tuple[str, Path]] = []
+    for rel in ("config", "config.worktree", "info/exclude", "info/attributes"):
+      fp = mroot / rel
+      if fp.is_file() or fp.is_symlink():
+        targets.append((f"git{idx}:{rel}", fp))
+    hooks = mroot / "hooks"
+    if hooks.is_dir():
+      for hp in sorted(hooks.rglob("*")):
+        if hp.is_file() or hp.is_symlink():
+          targets.append((f"git{idx}:{hp.relative_to(mroot).as_posix()}", hp))
+    for rel, fp in sorted(targets):
+      h.update(rel.encode("utf-8") + b"\0" + (fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>") + b"\0")
+  wt_targets: list[tuple[str, Path]] = []
+  if top.is_dir():
+    for dp, dirs, files in os.walk(top):
+      rel_dir = Path(dp).relative_to(top)
+      dir_parts = () if str(rel_dir) == "." else rel_dir.parts
+      for d in sorted(dirs):
+        dp_d = Path(dp) / d
+        if _is_link_or_junction(dp_d) and _is_cp_rel((*dir_parts, d)):
+          wt_targets.append(("/".join((*dir_parts, d)), dp_d))
+      dirs[:] = sorted(d for d in dirs if d not in PRUNE_DIRS and not _is_link_or_junction(Path(dp) / d))
+      for fn in sorted(files):
+        parts = (*dir_parts, fn)
+        if _is_cp_rel(parts):
+          wt_targets.append(("/".join(parts), Path(dp) / fn))
+  for rel, fp in sorted(wt_targets):
+    h.update(f"wt:{rel}".encode("utf-8") + b"\0" + (fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>") + b"\0")
+  return h.hexdigest()
+
+
+def _worktree_tree_sha(top: Path) -> str:
+  with tempfile.TemporaryDirectory(prefix="bash_loop_idx_") as td:
+    env = _clean_env(top)
+    env["GIT_INDEX_FILE"] = str(Path(td) / "index")
+    subprocess.run(["git", "-C", str(top), "read-tree", "HEAD"], env=env, check=True, capture_output=True, timeout=60)
+    subprocess.run(["git", "-C", str(top), "add", "-A", "--", ".", *(f":(glob,exclude){p}" for p in RECEIPT_EXCLUDES)], env=env, check=True, capture_output=True, timeout=60)
+    return subprocess.check_output(["git", "-C", str(top), "write-tree"], env=env, text=True, timeout=60).strip()
+
+
+CANONICAL_PRUNE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+CANONICAL_CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+CANONICAL_CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+CANONICAL_CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+CANONICAL_SAFE_ENV = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def _canonical_control_plane_digest(top: Path, git_dir: Path, common_dir: Path) -> str:
+  digest = hashlib.sha256()
+  meta_roots = [("common", common_dir.resolve())]
+  g_res = git_dir.resolve()
+  if g_res != meta_roots[0][1]:
+    meta_roots.append(("git", g_res))
+  for tag, mroot in meta_roots:
+    info_dir = mroot / "info"
+    info_is_link = _is_link_or_junction(info_dir)
+    if info_is_link:
+      digest.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+    for rel in ("config", "info/exclude", "info/attributes"):
+      if rel.startswith("info/") and info_is_link:
+        continue
+      fp = mroot / rel
+      if _is_link_or_junction(fp):
+        digest.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+      elif fp.is_file():
+        digest.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+    hooks_dir = mroot / "hooks"
+    if _is_link_or_junction(hooks_dir):
+      digest.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+    elif hooks_dir.is_dir():
+      for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+        if hp.is_file() or _is_link_or_junction(hp):
+          body = hp.read_bytes() if (hp.is_file() and not _is_link_or_junction(hp)) else b"<link>"
+          digest.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+  sens_rels: list[str] = []
+  for dp, dirs, files in os.walk(top):
+    rel_dir = Path(dp).relative_to(top)
+    prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+    for d in sorted(dirs):
+      if d in CANONICAL_PRUNE_DIRS:
+        continue
+      if _is_link_or_junction(Path(dp) / d):
+        rel_d = f"{prefix}{d}"
+        parts_d = [seg.lower() for seg in rel_d.split("/") if seg]
+        leaf_d = parts_d[-1]
+        if (any(seg in CANONICAL_CP_DIRS for seg in parts_d)
+            or any((parts_d[i], parts_d[i + 1]) in CANONICAL_CP_PAIRS for i in range(len(parts_d) - 1))
+            or leaf_d in CANONICAL_CP_LEAVES
+            or leaf_d in {".github", ".vscode"}
+            or (leaf_d not in CANONICAL_SAFE_ENV and (leaf_d == ".env" or leaf_d.startswith(".env.")))):
+          sens_rels.append(rel_d)
+    dirs[:] = sorted(d for d in dirs if d not in CANONICAL_PRUNE_DIRS and not _is_link_or_junction(Path(dp) / d))
+    for fn in sorted(files):
+      if fn == ".git":
+        continue
+      rel = f"{prefix}{fn}"
+      parts = [seg.lower() for seg in rel.split("/") if seg]
+      leaf = parts[-1]
+      is_sens = (
+        any(seg in CANONICAL_CP_DIRS for seg in parts)
+        or any((parts[i], parts[i + 1]) in CANONICAL_CP_PAIRS for i in range(len(parts) - 1))
+        or leaf in CANONICAL_CP_LEAVES
+        or (leaf not in CANONICAL_SAFE_ENV and (leaf == ".env" or leaf.startswith(".env.")))
+      )
+      if is_sens:
+        sens_rels.append(rel)
+  for rel in sorted(sens_rels):
+    fp = top / rel
+    body = fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>"
+    digest.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+  return digest.hexdigest()
+
+
+def _write_receipt(top: Path, workdir: Path, receipt_out: Path, task_id: str, gate_id: str,
+                   verifier_cmd: list[str], tests_ran: int, tests_skipped: int, spec_revision: str,
+                   steps_used: int = 1) -> None:
+  gdir = Path(subprocess.check_output(["git", "-C", str(workdir), "rev-parse", "--path-format=absolute", "--git-dir"], text=True, timeout=60).strip()).resolve()
+  cdir = Path(subprocess.check_output(["git", "-C", str(workdir), "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True, timeout=60).strip()).resolve()
+  raw_out = receipt_out if receipt_out.is_absolute() else (workdir / receipt_out)
+  out_res = _check_nonsymlink(raw_out, "receipt_out")
+  if out_res.is_relative_to(top) and not (out_res.is_relative_to(gdir) or out_res.is_relative_to(cdir)):
+    raise ValueError(f"receipt_out ({out_res}) must lie outside repo worktree or inside git-dir")
+  head_sha = subprocess.check_output(["git", "-C", str(top), "rev-parse", "--verify", "HEAD^{commit}"], text=True, timeout=60).strip()
+  rec: dict[str, Any] = {
+    "task_id": task_id, "head_sha": head_sha, "tree_sha": _worktree_tree_sha(top),
+    "control_plane_digest": _canonical_control_plane_digest(top, gdir, cdir),
+    "steps_used": steps_used,
+    "env_fingerprint": f"py{sys.version_info.major}.{sys.version_info.minor}-{sys.platform}",
+    "human_takeover": False,
+    "checks": [{"id": gate_id, "cmd": " ".join(verifier_cmd), "status": "passed", "exit_code": 0, "tests_ran": tests_ran, "tests_skipped": tests_skipped}],
+  }
+  if spec_revision:
+    rec["spec_revision"] = spec_revision
+  out_res.parent.mkdir(parents=True, exist_ok=True)
+  out_res.write_text(json.dumps(rec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _check_verifier(verifier_cmd: list[str], workdir: Path, timeout_s: int, allow_skipped: bool) -> tuple[bool, int, int, str]:
+  try:
+    gate = subprocess.run(_resolve_cmd(verifier_cmd, workdir), cwd=workdir, stdin=subprocess.DEVNULL, text=True, encoding="utf-8", errors="replace", capture_output=True, timeout=timeout_s, env=_clean_env(workdir))
+  except (subprocess.TimeoutExpired, OSError) as exc:
+    return False, 0, 0, f"VERIFIER_EXEC_ERROR({type(exc).__name__}): {exc}"
+  comb = (gate.stdout or "") + ("\n" + gate.stderr if gate.stderr else "")
+  ran, skipped, zero_eff = _parse_verifier_counts(comb, gate.returncode)
+  if gate.returncode != 0:
+    return False, ran, skipped, f"VERIFIER_FAILED(exit={gate.returncode}):\n{comb[-4000:]}"
+  if zero_eff:
+    return False, ran, skipped, "VERIFIER_FAILED(ZERO_EFFECTIVE_TESTS): verifier exited 0 with 0 effective passed tests"
+  if skipped > 0 and not allow_skipped:
+    return False, ran, skipped, f"VERIFIER_FAILED(UNEXPECTED_SKIPPED_TESTS={skipped}): skipped/todo tests forbidden"
+  return True, ran, skipped, ""
+
+
+def run_minimal_bash_loop(
+  call_llm,
+  task: str,
+  workdir: Path,
+  max_steps: int = 15,
+  timeout_s: int = 120,
+  verifier_cmd: list[str] | None = None,
+  *,
+  receipt_out: Path | str | None = None,
+  task_id: str = "bash-loop",
+  gate_id: str = "verifier",
+  allow_skipped: bool = False,
+  spec_revision: str = "",
+) -> dict[str, object]:
+  if max_steps <= 0 or timeout_s <= 0:
+    raise ValueError("max_steps and timeout_s must be positive integers")
+  ws = _check_nonsymlink(Path(workdir), "workdir")
+  if not ws.is_dir():
+    raise ValueError(f"workdir not found: {ws}")
+  git_ctx = _git_context(ws)
+  if receipt_out is not None:
+    raw_rcpt = Path(receipt_out)
+    out_preflight = _check_nonsymlink(raw_rcpt if raw_rcpt.is_absolute() else (ws / raw_rcpt), "receipt_out")
+    if git_ctx is not None:
+      top_r, gdir_r, cdir_r = git_ctx
+      if out_preflight.is_relative_to(top_r) and not (out_preflight.is_relative_to(gdir_r) or out_preflight.is_relative_to(cdir_r)):
+        raise ValueError(f"receipt_out ({out_preflight}) must lie outside repo worktree or inside git-dir")
+  cp_init = _control_plane_digest(*git_ctx) if git_ctx else ""
+  tree_init = _worktree_tree_sha(git_ctx[0]) if git_ctx else ""
+  dirty_tainted = False
+  prompt_head = f"{task}\nReply with ONE ```bash` block per step. Echo COMPLETE_TASK on its own line when tests pass.".replace("```bash`", "```" + "bash")
+  messages = [{"role": "user", "content": prompt_head}]
   for step in range(1, max_steps + 1):
     reply = call_llm(messages)
     messages.append({"role": "assistant", "content": reply})
-    m = BASH_BLOCK.search(reply)
-    if not m:
-      messages.append({"role": "user", "content": "Error: wrap exact shell command in a single ```bash block."})
+    blocks = BASH_BLOCK.findall(reply)
+    if len(blocks) != 1:
+      messages.append({"role": "user", "content": "Error: wrap exact shell command in a single fenced bash block."})
       continue
-    proc = subprocess.run(["/bin/bash", "-c", m.group(1)], cwd=workdir, text=True, capture_output=True, timeout=120)
-    obs = f"exit={proc.returncode}\n{(proc.stdout + proc.stderr)[-4000:]}"
-    if "COMPLETE_TASK" in proc.stdout and proc.returncode == 0:
-      return {"status": "submitted", "steps": step}
+    rc, stdout, stderr = _run_step(blocks[0], ws, timeout_s)
+    if git_ctx and _control_plane_digest(*git_ctx) != cp_init:
+      return {"status": "control_plane_tampered", "steps": step}
+    obs = f"exit={rc}\n{(stdout + stderr)[-4000:]}"
+    if rc == 0 and any(line.strip().strip("\"'") == "COMPLETE_TASK" for line in stdout.splitlines()):
+      ran, skipped = 0, 0
+      if verifier_cmd is not None:
+        pre_tree = _worktree_tree_sha(git_ctx[0]) if git_ctx else ""
+        ok, ran, skipped, err_msg = _check_verifier(verifier_cmd, ws, timeout_s, allow_skipped)
+        if git_ctx and _control_plane_digest(*git_ctx) != cp_init:
+          return {"status": "control_plane_tampered", "steps": step}
+        if git_ctx and (dirty_tainted or _worktree_tree_sha(git_ctx[0]) != pre_tree):
+          dirty_tainted = True
+          messages.append({"role": "user", "content": "VERIFIER_FAILED(DIRTY_VERIFIER): verifier mutated worktree files"})
+          continue
+        if not ok:
+          messages.append({"role": "user", "content": err_msg})
+          continue
+      if receipt_out is not None and git_ctx and verifier_cmd is not None:
+        _write_receipt(git_ctx[0], ws, Path(receipt_out), task_id, gate_id, verifier_cmd, ran, skipped, spec_revision, steps_used=step)
+      return {"status": "submitted", "steps": step, "tests_ran": ran}
     messages.append({"role": "user", "content": obs})
-  # Grace capture: never discard an already-green worktree patch on step-cap cutoff
-  diff = subprocess.run(["git", "-C", str(workdir), "diff"], text=True, capture_output=True).stdout
-  return {"status": "step_cap_with_patch" if diff.strip() else "exhausted", "steps": max_steps}
+  if git_ctx:
+    if _control_plane_digest(*git_ctx) != cp_init:
+      return {"status": "control_plane_tampered", "steps": max_steps}
+    cur_tree = _worktree_tree_sha(git_ctx[0])
+    if cur_tree == tree_init or dirty_tainted:
+      return {"status": "exhausted", "steps": max_steps}
+    if verifier_cmd is not None:
+      ok, ran, skipped, _ = _check_verifier(verifier_cmd, ws, timeout_s, allow_skipped)
+      if _control_plane_digest(*git_ctx) != cp_init:
+        return {"status": "control_plane_tampered", "steps": max_steps}
+      if ok and _worktree_tree_sha(git_ctx[0]) == cur_tree:
+        if receipt_out is not None:
+          _write_receipt(git_ctx[0], ws, Path(receipt_out), task_id, gate_id, verifier_cmd, ran, skipped, spec_revision, steps_used=max_steps)
+        return {"status": "step_cap_verified_patch", "steps": max_steps, "tests_ran": ran}
+    return {"status": "step_cap_with_patch", "steps": max_steps}
+  return {"status": "exhausted", "steps": max_steps}
+
+
+def _run_selftest() -> int:
+  if _parse_verifier_counts("Preflight step 1 passed\ncollected 0 items\n", 0)[2] is not True:
+    raise RuntimeError("mixed zero-test false green not blocked")
+  if _parse_verifier_counts("Lint stage 2 passed\n", 0)[2] is not True:
+    raise RuntimeError("non-test prose false green not blocked")
+  if _parse_verifier_counts("TAP version 13\n# pass 1\n# skip 1\n", 0)[1] != 1:
+    raise RuntimeError("TAP # skip count missed")
+  if _parse_verifier_counts("1..2\nok 1 - a\nok 2 - b # TODO pending\n", 0) != (1, 1, False):
+    raise RuntimeError("TAP inline # TODO count missed")
+  with tempfile.TemporaryDirectory(prefix="min_bash_st_") as td:
+    root = Path(td).resolve()
+    repo = root / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "config", "user.email", "42+t@users.noreply.github.com"], cwd=repo, check=True, timeout=60)
+    (repo / "val.py").write_text("X = 0\n", encoding="utf-8")
+    subprocess.run(["git", "add", "val.py"], cwd=repo, check=True, timeout=60)
+    subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True, timeout=60)
+    ver = [sys.executable, "-B", "-c", "import sys, val; print('Ran 1 test in 0.01s\\n\\nOK' if val.X == 1 else 'FAIL'); sys.exit(0 if val.X == 1 else 1)"]
+    r_zero = run_minimal_bash_loop(lambda ms: "```bash\necho COMPLETE_TASK\n```", "t", repo, max_steps=1, verifier_cmd=[sys.executable, "-B", "-c", "print('collected 0 items')"])
+    if r_zero.get("status") == "submitted":
+      raise RuntimeError(f"zero-test false green not blocked: {r_zero}")
+    r_cp = run_minimal_bash_loop(lambda ms: "```bash\nprintf 'H\\n' > CLAUDE.local.md\necho COMPLETE_TASK\n```", "t", repo, max_steps=1, verifier_cmd=ver)
+    if r_cp.get("status") != "control_plane_tampered":
+      raise RuntimeError(f"CLAUDE.local.md tamper not blocked: {r_cp}")
+    (repo / "CLAUDE.local.md").unlink(missing_ok=True)
+    rcpt = root / "rcpt.json"
+    r_grace = run_minimal_bash_loop(lambda ms: "```bash\nexport V=1\nprintf 'X = %s\\n' \"$V\" > val.py\n```", "t", repo, max_steps=1, verifier_cmd=ver, receipt_out=rcpt, task_id="st-1", gate_id="g1")
+    if r_grace.get("status") != "step_cap_verified_patch" or not rcpt.is_file():
+      raise RuntimeError(f"grace capture failed: {r_grace}")
+  print(json.dumps({"selftest": "passed"}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  ap = argparse.ArgumentParser(description="Minimal stateless pure-shell loop with grace-capture & TreeBoundVerificationReceipt.")
+  ap.add_argument("--selftest", action="store_true", help="Run deterministic offline self-tests")
+  ns = ap.parse_args(argv)
+  if ns.selftest:
+    return _run_selftest()
+  ap.print_help()
+  return 0
+
+
+if __name__ == "__main__":
+  raise SystemExit(main())
 ```
 
 ### 5.2 Qwen Code（`0.26.1+` / `sdk-ts v0.1.48`）：国内栈与长会话热控制
 
-[Qwen Code](https://github.com/QwenLM/qwen-code)（Apache-2.0，`31.2k`★，基于 Gemini CLI 早期架构深度演进并扩展出终端、桌面、Web 与 TypeScript SDK `v0.1.48`）在 `0.26.0`–`0.26.1`（[10-25 版本解析](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)及 [11-26 官方更新周报](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)）补齐了四项长程刚需：**Managed 会话默认子 Agent 委派、无需销毁重建当前会话即可热增删 MCP 服务、手动触发上下文压缩，以及跨会话派活与定时任务**。注意其内置 `auto skills` 与实验性 `Agent Teams` **默认关闭**，试用前须在 `.qwen/settings.json` 中显式开启（[核查记录](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）：
+[Qwen Code](https://github.com/QwenLM/qwen-code)（Apache-2.0，`31.2k`★，由 Gemini CLI 早期架构演进出终端、桌面、Web 与 TS SDK `v0.1.48`）在 `0.26.0`–`0.26.1`（[10-25 解析](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)及 [11-26 官方周报](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)）补齐四项长程刚需：**Managed 会话默认子 Agent 委派、热增删 MCP 服务、手动上下文压缩，以及跨会话派活与定时任务**。内置 `auto skills` 与实验性 `Agent Teams` **默认关闭**，试用前须在 `.qwen/settings.json` 显式开启（[核查记录](../research/2026-10-12-community-source-records.md#qwen-code内置不等于默认启用)）：
 
 ```json
 {
@@ -271,7 +729,7 @@ def run_minimal_bash_loop(call_llm, task: str, workdir: Path, max_steps: int = 1
 }
 ```
 
-**依据**：[`SWE-agent/mini-swe-agent` 官方仓库](https://github.com/swe-agent/mini-swe-agent)、[Inspect SWE 参考文档](https://meridianlabs-ai.github.io/inspect_swe/reference/)、[Qwen Code 更新日志](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)与 [`0.26.1` 机制复盘](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)；核实 2026-12-08。
+**依据**：[`SWE-agent/mini-swe-agent`](https://github.com/swe-agent/mini-swe-agent)、[Inspect SWE 参考](https://meridianlabs-ai.github.io/inspect_swe/reference/)、[Qwen Code 更新日志](https://qwenlm.github.io/qwen-code-docs/zh/blog/updates/)与 [`0.26.1` 复盘](https://www.parasmadan.in/blog/qwen-code-0-26-1-managed-agents-mcp)；2026-12-12 对 §5.1 `run_minimal_bash_loop` 在临时 Git 仓完成 `2/10 → 10/10` 实测（修复 Windows `/bin/bash`、多代码块/CRLF、超时、新文件漏捕与独立门禁，详见[极简 Shell 循环实测](../research/2026-12-12-minimal-bash-loop-trial.md)）；**边界**：仅验本地桩模型与单进程工作树，线上多轮 LLM 与容器隔离未验证。核实 2026-12-12。
 
 ## 6. `Roo Code v3.54.0` 归档下架后的安全清退与迁移指南
 

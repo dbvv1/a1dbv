@@ -1,0 +1,342 @@
+{
+  "suite": "compaction-handoff-audit-selftest",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+    {
+      "name": "01_clean_json_handoff",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "02_clean_markdown_handoff",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "03_missing_ruled_out",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ],
+      "actual_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ]
+    },
+    {
+      "name": "04_lost_resolution_unsettled",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ],
+      "actual_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ]
+    },
+    {
+      "name": "05_dropped_prior_ruled_out",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ],
+      "actual_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ]
+    },
+    {
+      "name": "06_premature_commitment_fail",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "07_premature_commitment_no_cmd",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "08_missing_symbol_anchor",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MISSING_SYMBOL_OR_FILE_ANCHOR"
+      ],
+      "actual_codes": [
+        "MISSING_SYMBOL_OR_FILE_ANCHOR"
+      ]
+    },
+    {
+      "name": "09_oversized_ref_file_no_summary",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "OVERSIZED_REFERENCED_FILE"
+      ],
+      "actual_codes": [
+        "OVERSIZED_REFERENCED_FILE"
+      ]
+    },
+    {
+      "name": "10_handoff_token_bloat",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "HANDOFF_TOKEN_BLOAT"
+      ],
+      "actual_codes": [
+        "HANDOFF_TOKEN_BLOAT"
+      ]
+    },
+    {
+      "name": "11_git_state_drift",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "GIT_STATE_DRIFT"
+      ],
+      "actual_codes": [
+        "GIT_STATE_DRIFT"
+      ]
+    },
+    {
+      "name": "12_missing_goal_and_done",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MISSING_GOAL_OR_DONE_CRITERIA"
+      ],
+      "actual_codes": [
+        "MISSING_GOAL_OR_DONE_CRITERIA"
+      ]
+    },
+    {
+      "name": "13_zero_failed_pycache_inrepo_fullsha",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "14_anchor_path_traversal_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "ANCHOR_PATH_ESCAPE"
+      ],
+      "actual_codes": [
+        "ANCHOR_PATH_ESCAPE"
+      ]
+    },
+    {
+      "name": "15_anchor_oob_line_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "MISSING_SYMBOL_OR_FILE_ANCHOR"
+      ],
+      "actual_codes": [
+        "MISSING_SYMBOL_OR_FILE_ANCHOR"
+      ]
+    },
+    {
+      "name": "16_real_nonzero_failure_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "17_handoff_skill_md_utf8_bom_passes",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "18_version_prefix_and_js_dollar_symbol",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "19_junction_anchor_escape_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "ANCHOR_PATH_ESCAPE"
+      ],
+      "actual_codes": [
+        "ANCHOR_PATH_ESCAPE",
+        "GIT_STATE_DRIFT"
+      ]
+    },
+    {
+      "name": "20_handoff_skill_premature_commitment_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "21_handoff_skill_dropped_ruled_out_caught",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ],
+      "actual_codes": [
+        "DROPPED_RULED_OUT_HYPOTHESIS"
+      ]
+    },
+    {
+      "name": "22_detached_worktree_handoff_passes",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "23_malformed_json_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "24_tree_bound_receipt_passes_with_claude_review_state",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "25_tree_bound_receipt_zero_tests_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "26_tree_bound_receipt_skipped_tests_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ],
+      "actual_codes": [
+        "PREMATURE_COMMITMENT_UNVERIFIED"
+      ]
+    },
+    {
+      "name": "27_stale_tree_receipt_blocked",
+      "passed": true,
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "expected_codes": [
+        "STALE_VERIFICATION_RECEIPT"
+      ],
+      "actual_codes": [
+        "STALE_VERIFICATION_RECEIPT"
+      ]
+    },
+    {
+      "name": "28_sveltekit_route_and_mts_markdown_anchors",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "29_monorepo_scope_isolates_sibling_changes",
+      "passed": true,
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "30_escaping_scope_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "31_missing_repo_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    },
+    {
+      "name": "32_junction_repo_cli_rc2",
+      "passed": true,
+      "expected_status": "RC2",
+      "actual_status": "RC2",
+      "expected_codes": [],
+      "actual_codes": []
+    }
+  ]
+}

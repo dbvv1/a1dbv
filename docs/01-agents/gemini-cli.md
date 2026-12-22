@@ -114,34 +114,363 @@ Gemini CLI 的 [Hooks 引擎](https://geminicli.com/docs/hooks/)在 Agent 循环
 
 ```python
 #!/usr/bin/env python3
-"""Fail-closed BeforeTool hook for Gemini CLI v0.73.0+."""
-import json, re, shlex, sys
+"""Fail-closed BeforeTool hook for Gemini CLI v0.73.0+ (control plane, .env secrets, MultiEdit & shell guard)."""
+from __future__ import annotations
+import json, os, posixpath, re, shlex, sys, unicodedata
 
-LOCKED_PREFIXES = (".gemini/", ".git/", "tests/locked/")
-DANGEROUS_BINS = {"rm", "mkfs", "dd", "shutdown"}
+def _strict_json_loads(raw):
+    def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def _reject_constant(token):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+    return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+from pathlib import Path
+import argparse
+
+LOCKED_SEGMENTS = {".gemini", ".git", ".claude", ".codex", ".agents", ".kiro", ".hooks", ".cursor"}
+LOCKED_PAIRS = {("tests", "locked"), (".github", "workflows"), (".vscode", "mcp.json")}
+LOCKED_BASENAMES = {
+  ".mcp.json", ".cursorrules", "guard_tool.py",
+  "agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md",
+  "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock",
+  "bun.lockb", "uv.lock", "poetry.lock", "cargo.lock",
+}
+SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
+NULL_SINKS = {"/dev/null", "nul"}
+OUT_REDIR_RE = re.compile(r"^(?:\d*|&)>>?$")
+INLINE_OUT_REDIR_RE = re.compile(r"^(?:\d*|&)>>?(.+)$")
+WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[/\\]")
+PATH_KEYS = ("file_path", "path", "filepath", "target_file", "target_path", "destination", "notebook_path")
+SHELL_WRAPPERS = {"sh", "bash", "dash", "zsh", "ash", "ksh", "cmd", "pwsh", "powershell"}
+INLINE_CODE_RUNNERS = {"python", "python3", "py", "node", "bun", "deno", "ruby", "perl"}
+FILE_WRITE_PROGS = {"cp", "mv", "install", "tee", "ln", "mklink"}
+GIT_READONLY_CONFIG_FLAGS = {"--get", "--get-all", "--get-regexp", "--get-urlmatch", "--list", "-l"}
+SHELL_TOOL_HINTS = ("shell", "bash", "terminal")
+ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*")
+QUOTED_LITERAL_RE = re.compile(r"""['"]([^'"]+)['"]""")
 
 
-def strip_env_assignments(tokens: list[str]) -> list[str]:
+def _fold(seg: str) -> str:
+  return unicodedata.normalize("NFC", unicodedata.normalize("NFD", seg).casefold())
+
+
+def _is_link_or_junction(p: Path) -> bool:
+  is_junc = getattr(os.path, "isjunction", None)
+  return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _has_link_ancestor(p: Path) -> bool:
+  abs_p = Path(os.path.abspath(str(p)))
+  for cand in (abs_p, abs_p.resolve(strict=False)):
+    for anc in (cand, *cand.parents):
+      if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+        continue
+      if _is_link_or_junction(anc):
+        return True
+  return False
+
+
+def _resolve_workspace_root(base_dir: Path) -> Path:
+  cur = base_dir.resolve()
+  for anc in (cur, *cur.parents):
+    if (anc / ".git").exists() or (anc / "pnpm-workspace.yaml").is_file() or (anc / "turbo.json").is_file():
+      return anc
+  return cur
+
+
+def _check_parts_locked(parts: list[str]) -> bool:
+  if not parts:
+    return False
+  folded = [_fold(p) for p in parts if p and p != "."]
+  if not folded:
+    return False
+  if any(p in LOCKED_SEGMENTS for p in folded):
+    return True
+  if any((folded[i], folded[i + 1]) in LOCKED_PAIRS for i in range(len(folded) - 1)):
+    return True
+  base = folded[-1]
+  if base in LOCKED_BASENAMES:
+    return True
+  if base == ".env" or (base.startswith(".env.") and not base.endswith(SAFE_ENV_SUFFIXES)):
+    return True
+  return False
+
+
+def is_locked_path(raw: str, base_dir: Path | None = None, enforce_containment: bool = False) -> bool:
+  cleaned = raw.strip().strip("\"'")
+  if not cleaned:
+    return False
+  low_clean = cleaned.replace("\\", "/").lower()
+  if not enforce_containment and (low_clean in NULL_SINKS or low_clean.startswith(("&", "http://", "https://"))):
+    return False
+  norm = posixpath.normpath(cleaned.replace("\\", "/"))
+  parts = [p for p in norm.split("/") if p and p != "."]
+  if _check_parts_locked(parts):
+    return True
+  is_abs = Path(cleaned).is_absolute() or bool(WIN_DRIVE_RE.match(cleaned))
+  if base_dir is None:
+    return bool(enforce_containment and (is_abs or (".." in parts)))
+  try:
+    if _has_link_ancestor(base_dir):
+      return True
+    ws_root = _resolve_workspace_root(base_dir)
+    if is_abs:
+      cand = Path(cleaned)
+      if _has_link_ancestor(cand):
+        return True
+    else:
+      probe = base_dir
+      for seg in parts:
+        probe = probe.parent if seg == ".." else (probe / seg)
+        if _is_link_or_junction(probe):
+          target = probe.resolve()
+          if not target.is_relative_to(ws_root) or _check_parts_locked(list(target.relative_to(ws_root).parts)):
+            return True
+      cand = base_dir / cleaned
+    resolved = cand.resolve()
+    if not resolved.is_relative_to(ws_root):
+      if enforce_containment or (".." in parts):
+        return True
+      return False
+    if _check_parts_locked(list(resolved.relative_to(ws_root).parts)):
+      return True
+  except OSError:
+    return True
+  return False
+
+
+def iter_target_paths(args: dict) -> list[str]:
+  found: list[str] = []
+  for k in PATH_KEYS:
+    val = args.get(k)
+    if isinstance(val, str) and val.strip():
+      found.append(val)
+  paths_val = args.get("paths")
+  if isinstance(paths_val, list):
+    found.extend(x for x in paths_val if isinstance(x, str) and x.strip())
+  for list_key in ("edits", "changes", "files"):
+    items = args.get(list_key)
+    if isinstance(items, list):
+      for item in items:
+        if isinstance(item, dict):
+          found.extend(iter_target_paths(item))
+        elif isinstance(item, str) and item.strip():
+          found.append(item)
+  return found
+
+
+def split_shell_segments(cmd: str) -> list[list[str]]:
+  lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+  lex.whitespace_split = True
+  segments: list[list[str]] = []
+  cur: list[str] = []
+  for tok in lex:
+    if set(tok) <= set(";&|()"):
+      if cur:
+        segments.append(cur)
+        cur = []
+    else:
+      cur.append(tok)
+  if cur:
+    segments.append(cur)
+  return segments
+
+
+def strip_prefixes(tokens: list[str]) -> list[str]:
   idx = 0
-  while idx < len(tokens) and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=.*", tokens[idx]):
-    idx += 1
+  while idx < len(tokens):
+    tok = tokens[idx]
+    if ENV_ASSIGN_RE.match(tok):
+      idx += 1
+      continue
+    base = tok.rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower()
+    if base in {"env", "sudo", "command"}:
+      idx += 1
+      while idx < len(tokens) and (tokens[idx].startswith("-") or ENV_ASSIGN_RE.match(tokens[idx])):
+        idx += 1
+      continue
+    break
   return tokens[idx:]
 
 
-def main() -> int:
+def find_destructive_command(cmd: str, base_dir: Path | None = None, depth: int = 0) -> str | None:
+  if depth > 3:
+    return "nested shell wrapper depth exceeded"
   try:
-    event = json.load(sys.stdin)
+    segs = split_shell_segments(cmd)
+  except ValueError as exc:
+    return f"unparseable shell syntax ({exc})"
+  for seg in segs:
+    core = strip_prefixes(seg)
+    if not core:
+      continue
+    prog = core[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1].lower()
+    if prog.endswith(".exe"):
+      prog = prog[:-4]
+    if prog in SHELL_WRAPPERS:
+      for i, arg in enumerate(core[1:], start=1):
+        low_a = arg.lower()
+        if low_a == "--":
+          break
+        is_c = low_a in {"/c", "-command", "-c"} or (low_a.startswith("-") and not low_a.startswith("--") and "c" in low_a[1:])
+        if is_c and i + 1 < len(core):
+          inner_cmd = core[i + 1].replace("\\", "/") if prog in {"cmd", "pwsh", "powershell"} else core[i + 1]
+          hit = find_destructive_command(inner_cmd, base_dir, depth + 1)
+          if hit:
+            return hit
+    if prog in INLINE_CODE_RUNNERS:
+      code_blobs: list[str] = []
+      for i, arg in enumerate(core[1:], start=1):
+        if arg in {"-c", "-e", "--eval"} and i + 1 < len(core):
+          code_blobs.append(core[i + 1])
+        elif arg.startswith("--eval="):
+          code_blobs.append(arg.split("=", 1)[1])
+      for blob in code_blobs:
+        for lit in QUOTED_LITERAL_RE.findall(blob):
+          low_l = lit.strip().replace("\\", "/").lower()
+          if low_l in NULL_SINKS or low_l.startswith(("http://", "https://")):
+            continue
+          must_c = Path(lit).is_absolute() or bool(WIN_DRIVE_RE.match(lit)) or (".." in low_l.split("/"))
+          if is_locked_path(lit, base_dir, enforce_containment=must_c):
+            return f"inline script accesses locked or external path '{lit}'"
+    if prog == "git":
+      g_sub: str | None = None
+      g_idx = 1
+      while g_idx < len(core):
+        gt = core[g_idx]
+        if gt in {"-C", "--git-dir", "--work-tree", "--namespace"}:
+          g_idx += 2
+          continue
+        if gt == "-c" and g_idx + 1 < len(core):
+          ck = core[g_idx + 1].split("=", 1)[0].strip().lower()
+          if ck in {"core.hookspath", "core.sshcommand", "core.fsmonitor"} or ck.startswith("alias."):
+            return f"dangerous git -c override '{ck}'"
+          g_idx += 2
+          continue
+        if gt.startswith("-"):
+          g_idx += 1
+          continue
+        g_sub = gt.lower()
+        break
+      if g_sub == "config" and not any(a in GIT_READONLY_CONFIG_FLAGS for a in core[g_idx + 1:]):
+        return f"mutating git config blocked: {cmd}"
+    is_prose_echo = prog in {"echo", "printf"} and not any(">" in t for t in core[1:])
+    is_file_writer = prog in FILE_WRITE_PROGS
+    skip_next_msg = False
+    next_is_out_redir = False
+    for idx_t, tok in enumerate(core[1:], start=1):
+      if skip_next_msg:
+        skip_next_msg = False
+        continue
+      if prog == "git" and tok in {"-m", "--message"}:
+        skip_next_msg = True
+        continue
+      if is_prose_echo:
+        continue
+      if OUT_REDIR_RE.match(tok):
+        next_is_out_redir = True
+        continue
+      m_in_redir = INLINE_OUT_REDIR_RE.match(tok)
+      is_out_redir = next_is_out_redir or bool(m_in_redir)
+      next_is_out_redir = False
+      redir_stripped = m_in_redir.group(1) if m_in_redir else re.sub(r"^(?:\d*>>?|\d*<<?)", "", tok)
+      candidates = [redir_stripped] if redir_stripped else []
+      if "=" in redir_stripped and not redir_stripped.startswith("="):
+        candidates.append(redir_stripped.split("=", 1)[1])
+      for cand in candidates:
+        if not cand or cand.startswith("-"):
+          continue
+        low_cand = cand.strip().strip("\"'").replace("\\", "/").lower()
+        must_contain = (is_out_redir or is_file_writer) and low_cand not in NULL_SINKS and not cand.startswith("&")
+        if is_locked_path(cand, base_dir, enforce_containment=must_contain):
+          return f"shell command touches locked path '{cand}'"
+    if prog == "rm":
+      has_r = has_f = False
+      for arg in core[1:]:
+        if arg == "--":
+          break
+        if arg in {"--recursive"}:
+          has_r = True
+        elif arg in {"--force"}:
+          has_f = True
+        elif arg.startswith("-") and not arg.startswith("--"):
+          flags = set(arg[1:])
+          has_r = has_r or bool(flags & {"r", "R"})
+          has_f = has_f or ("f" in flags)
+      if has_r and has_f:
+        return f"rm recursive+force: {cmd}"
+    if prog in {"dd", "shutdown", "reboot", "poweroff", "mkfs"} or prog.startswith("mkfs."):
+      return f"destructive binary {prog}: {cmd}"
+  return None
+
+
+def _run_selftest() -> int:
+  path_cases = [
+    ("../../pnpm-lock.yaml", True),
+    ("AGENTS.md", True),
+    ("CLAUDE.md", True),
+    ("GEMINI.md", True),
+    ("uv.lock", True),
+    (".mcp.json", True),
+    (".kiro/hooks/g.json", True),
+    (".env.example", False),
+    ("src/main.ts", False),
+  ]
+  for p, exp in path_cases:
+    if is_locked_path(p) != exp:
+      sys.stderr.write(f"selftest path mismatch on {p}\n")
+      return 1
+  if not is_locked_path("../../../outside.py", enforce_containment=True):
+    return 1
+  if find_destructive_command('bash -c "cp a .env"') is None or find_destructive_command("tee AGENTS.md") is None:
+    return 1
+  if find_destructive_command('git commit -m "touch .env and AGENTS.md"') is not None:
+    return 1
+  print(json.dumps({"selftest": "passed", "cases": len(path_cases) + 3}))
+  return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+  args_list = sys.argv[1:] if argv is None else argv
+  if args_list:
+    ap = argparse.ArgumentParser(description="Gemini CLI BeforeTool path & shell guard.")
+    ap.add_argument("--selftest", action="store_true", help="Run built-in deterministic self-tests.")
+    ns = ap.parse_args(args_list)
+    if ns.selftest:
+      return _run_selftest()
+    return 0
+  try:
+    raw = sys.stdin.buffer.read().decode("utf-8-sig")
+    event = _strict_json_loads(raw)
+    if not isinstance(event, dict):
+      raise ValueError("hook stdin must be a JSON object")
     tool = str(event.get("tool_name", ""))
-    args = event.get("tool_input") or {}
-    path = str(args.get("file_path") or args.get("path") or "")
-    if any(path.lstrip("./").startswith(p) for p in LOCKED_PREFIXES):
-      json.dump({"decision": "deny", "reason": f"Locked path blocked: {path}"}, sys.stdout)
-      return 0
-    cmd = str(args.get("command", ""))
-    if cmd and "shell" in tool:
-      core = strip_env_assignments(shlex.split(cmd))
-      if core and core[0].rsplit("/", 1)[-1] in DANGEROUS_BINS and "-rf" in core:
-        json.dump({"decision": "deny", "reason": f"Destructive command blocked: {cmd}"}, sys.stdout)
+    args = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
+    if "tool_input" in event and event["tool_input"] is not None and not isinstance(event["tool_input"], dict):
+      raise ValueError("tool_input must be a JSON object")
+    base_str = str(event.get("cwd") or os.environ.get("GEMINI_PROJECT_DIR") or "")
+    base_dir = Path(base_str) if base_str else Path.cwd()
+    if _has_link_ancestor(base_dir):
+      raise ValueError(f"workspace cwd traverses symlink or NTFS junction: {base_dir}")
+    for path in iter_target_paths(args):
+      if is_locked_path(path, base_dir, enforce_containment=True):
+        json.dump({"decision": "deny", "reason": f"Locked or out-of-workspace path blocked: {path}"}, sys.stdout)
+        return 0
+    cmd = str(args.get("command") or args.get("cmd") or "")
+    if cmd and (not tool or any(h in tool.lower() for h in SHELL_TOOL_HINTS)):
+      hit = find_destructive_command(cmd, base_dir)
+      if hit:
+        json.dump({"decision": "deny", "reason": f"Destructive or locked command blocked: {hit}"}, sys.stdout)
         return 0
     json.dump({"decision": "allow"}, sys.stdout)
     return 0
@@ -160,7 +489,7 @@ if __name__ == "__main__":
 - **严控 `trust` 与工具暴露面**：`trust` 默认为 `false`（每次工具调用走确认策略）；设为 `true` 将跳过该服务器全部确认提示（扩展清单 `gemini-extension.json` 内被强制禁止声明 `trust`）。务必配合 `includeTools` 白名单与 `excludeTools` 黑名单（**`excludeTools` 优先级高于 `includeTools`**）裁剪掉删库／写生产接口；子 Agent 还可在 Markdown frontmatter 中用 `mcp_repo-sqlite_*` 通配符做二次收窄。
 - **环境净化与未信任工作区闭锁**：Gemini CLI 默认执行环境变量净化（Sanitization），**不会把宿主 Shell 的全量敏感环境变量传给扩展或 MCP 子进程**，仅保留 `HOME`、`PATH`、`TMPDIR` 等基础安全项及 `mcpServers.<name>.env`（或扩展 `settings[].envVar`）显式映射的变量。自 `v0.59.0+` 起，未通过目录信任的工作区一律采取 fail-closed 策略过滤项目级 `mcpServers`，并内置了 MCP OAuth 元数据发现阶段的 SSRF 拦截（`#29081`）。
 
-**依据**：[Gemini CLI Hooks 文档](https://geminicli.com/docs/hooks/)、[Hooks Reference](https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md)、[MCP Server 配置规范](https://geminicli.com/docs/tools/mcp-server/)、[Extension Reference](https://geminicli.com/docs/extensions/reference/)；核实 2026-12-08。
+**依据**：[Gemini CLI Hooks 文档](https://geminicli.com/docs/hooks/)、[Hooks Reference](https://github.com/google-gemini/gemini-cli/blob/main/docs/hooks/reference.md)、[MCP Server 配置规范](https://geminicli.com/docs/tools/mcp-server/)、[Extension Reference](https://geminicli.com/docs/extensions/reference/)、[BeforeTool Hook 实测](../research/2026-12-12-gemini-cli-hook-guard-trial.md)（原核实 2026-12-12）、[多端准入实测](../research/2026-12-17-multiclient-onboarding-hooks-and-governance-oss-trial.md)、[子包锁文件跨仓实测](../research/2026-12-18-agent-loop-ab-eval-hooks-and-cache-cost-oss-trial.md)与[多端越界与轨迹对账实测](../research/2026-12-18-multiclient-hook-containment-trace-cost-and-ab-eval-oss-trial.md)。
 
 ## 3. 沙箱模式对比、`GEMINI.md` 模块化加载与恢复边界
 
@@ -218,19 +547,68 @@ set -euo pipefail
 
 OUT_JSON="$(mktemp)"
 trap 'rm -f "$OUT_JSON"' EXIT
+GEMINI_CMD="${GEMINI_BIN:-gemini}"
 
 set +e
-GEMINI_CLI_TRUST_WORKSPACE=true gemini -s \
+GEMINI_CLI_TRUST_WORKSPACE=true "$GEMINI_CMD" -s \
   -m gemini-4-neon \
   --output-format json \
   -p "修复失败的单元测试并运行 pytest -q，仅做最小代码变更" >"$OUT_JSON"
 rc=$?
 set -e
 
+PY_BIN=""
+for cand in python3 python; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+    PY_BIN="$cand"; break
+  fi
+done
+
 case "$rc" in
   0)
-    jq -e '.error == null and (.response | length > 0)' "$OUT_JSON" >/dev/null
-    jq '{tokens: .stats, summary: (.response | .[0:200])}' "$OUT_JSON"
+    if [ -n "$PY_BIN" ]; then
+      "$PY_BIN" - "$OUT_JSON" <<'PY'
+import json, pathlib, sys
+raw = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8-sig", errors="replace").strip()
+if not raw:
+    print("ERROR: 输出为空，疑似后台输出被截断", file=sys.stderr); sys.exit(65)
+try:
+    obj = json.loads(raw)
+    if not isinstance(obj, dict) or obj.get("error") is not None or not str(obj.get("response") or "").strip():
+        print("ERROR: 单对象 JSON 含 error 或空 response", file=sys.stderr); sys.exit(65)
+    print(json.dumps({"tokens": obj.get("stats"), "summary": str(obj["response"])[:200]}, ensure_ascii=False))
+except json.JSONDecodeError:
+    events = []
+    for ln in raw.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        try:
+            events.append(json.loads(s))
+        except json.JSONDecodeError:
+            print("ERROR: JSON / stream-json 尾窗残缺或解析失败", file=sys.stderr); sys.exit(65)
+    res_ev = [e for e in events if isinstance(e, dict) and e.get("type") == "result"]
+    err_ev = [e for e in events if isinstance(e, dict) and (e.get("type") == "error" or e.get("error") is not None)]
+    texts = [
+        str(e.get("content") or e.get("response") or "")
+        for e in events
+        if isinstance(e, dict) and (
+            e.get("role") in ("assistant", "model")
+            or (e.get("type") == "result" and e.get("response"))
+        )
+    ]
+    joined = "".join(texts).strip()
+    last_res = res_ev[-1] if res_ev else {}
+    if err_ev or not res_ev or last_res.get("is_error") is True or last_res.get("status") in ("error", "failed") or not joined:
+        print("ERROR: stream-json 缺少成功 result 事件或助手正文为空", file=sys.stderr); sys.exit(65)
+    print(json.dumps({"tokens": last_res.get("stats"), "summary": joined[:200]}, ensure_ascii=False))
+PY
+    elif command -v jq >/dev/null 2>&1; then
+      jq -e '.error == null and (.response | length > 0)' "$OUT_JSON" >/dev/null || exit 65
+      jq '{tokens: .stats, summary: (.response | .[0:200])}' "$OUT_JSON"
+    else
+      echo "ERROR: 需要 Python 3 或 jq 校验无头 JSON 回执" >&2; exit 2
+    fi
     ;;
   42) echo "FATAL: 参数或提示输入非法 (exit 42)，停止重试" >&2; exit 42 ;;
   53) echo "HALTED: 触达轮数上限 (exit 53)，转入下一波次拆解" >&2; exit 53 ;;

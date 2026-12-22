@@ -1,0 +1,776 @@
+{
+  "mode": "replay_oss",
+  "manifest": "oss_workflows_manifest.json",
+  "status": "PASS",
+  "summary": {
+    "oss_workflow_count": 16,
+    "oss_non_agent_count": 15,
+    "baseline_non_agent_fpr_pct": 33.33,
+    "calibrated_non_agent_fpr_pct": 0.0,
+    "baseline_non_agent_violations": 40,
+    "calibrated_non_agent_violations": 0,
+    "calibrated_non_agent_advisories": 42,
+    "baseline_fp_controls_passed": 3,
+    "calibrated_fp_controls_passed": 4,
+    "fp_controls_total": 4,
+    "baseline_negative_tpr_pct": 66.67,
+    "calibrated_negative_tpr_pct": 100.0,
+    "baseline_negative_fnr_pct": 33.33,
+    "calibrated_negative_fnr_pct": 0.0
+  },
+  "comparison": {
+    "baseline_r27": {
+      "oss_workflow_count": 16,
+      "oss_non_agent_count": 15,
+      "oss_non_agent_false_positives": 5,
+      "oss_non_agent_fpr_pct": 33.33,
+      "oss_non_agent_blocking_violations": 40,
+      "oss_non_agent_advisories": 0,
+      "oss_agent_workflows": [
+        {
+          "id": "anthropics_claude_code_action_claude",
+          "repo": "anthropics/claude-code-action",
+          "status": "FAIL",
+          "violation_count": 6,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS",
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+            "CI_UNPINNED_ACTION"
+          ],
+          "findings": [
+            {
+              "rule": "CI_EXCESSIVE_PERMISSIONS",
+              "severity": "error",
+              "line": 58,
+              "job": "claude",
+              "message": "Agent job grants `contents: write`; isolate writes behind Safe Outputs or human-reviewed jobs."
+            },
+            {
+              "rule": "CI_EXCESSIVE_PERMISSIONS",
+              "severity": "error",
+              "line": 61,
+              "job": "claude",
+              "message": "Agent job grants `id-token: write`; isolate writes behind Safe Outputs or human-reviewed jobs."
+            },
+            {
+              "rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+              "severity": "error",
+              "line": 51,
+              "job": "claude",
+              "message": "Coding-agent job is missing `timeout-minutes` (shared compute pool runaway risk)."
+            },
+            {
+              "rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+              "severity": "error",
+              "line": 69,
+              "job": "claude",
+              "message": "Coding-agent step is missing a turn/step/budget cap (e.g. `max_turns` or `--max-turns`)."
+            },
+            {
+              "rule": "CI_UNPINNED_ACTION",
+              "severity": "error",
+              "line": 65,
+              "job": "claude",
+              "message": "Action `actions/checkout@v6` is not pinned to a 40-character commit SHA."
+            },
+            {
+              "rule": "CI_UNPINNED_ACTION",
+              "severity": "error",
+              "line": 71,
+              "job": "claude",
+              "message": "Action `anthropics/claude-code-action@main` is not pinned to a 40-character commit SHA."
+            }
+          ]
+        }
+      ],
+      "fp_controls_passed": 3,
+      "fp_controls_total": 4,
+      "negative_attacks_detected": 8,
+      "negative_attacks_total": 12,
+      "negative_tpr_pct": 66.67,
+      "negative_fnr_pct": 33.33,
+      "oss_details": [
+        {
+          "id": "pallets_flask_tests",
+          "repo": "pallets/flask",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_flask_publish",
+          "repo": "pallets/flask",
+          "kind": "release",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_click_tests",
+          "repo": "pallets/click",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_jinja_tests",
+          "repo": "pallets/jinja",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "psf_requests_run_tests",
+          "repo": "psf/requests",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "psf_black_test",
+          "repo": "psf/black",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "encode_httpx_test_suite",
+          "repo": "encode/httpx",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "FAIL",
+          "violation_count": 2,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "encode_httpx_publish",
+          "repo": "encode/httpx",
+          "kind": "release",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "FAIL",
+          "violation_count": 2,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "urllib3_ci",
+          "repo": "urllib3/urllib3",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "expressjs_express_ci",
+          "repo": "expressjs/express",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "zizmorcore_zizmor_ci",
+          "repo": "zizmorcore/zizmor",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "FAIL",
+          "violation_count": 10,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "zizmorcore_zizmor_release",
+          "repo": "zizmorcore/zizmor",
+          "kind": "release-reusable",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "tiangolo_fastapi_test",
+          "repo": "tiangolo/fastapi",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "FAIL",
+          "violation_count": 20,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "openai_codex_action_ci",
+          "repo": "openai/codex-action",
+          "kind": "ai-agent-repo-ci",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "anthropics_claude_code_action_ci",
+          "repo": "anthropics/claude-code-action",
+          "kind": "ai-agent-repo-ci",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "FAIL",
+          "violation_count": 6,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "anthropics_claude_code_action_claude",
+          "repo": "anthropics/claude-code-action",
+          "kind": "ai-agent-workflow",
+          "expected_agent": true,
+          "detected_agent": true,
+          "status": "FAIL",
+          "violation_count": 6,
+          "advisory_count": 0,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS",
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+            "CI_UNPINNED_ACTION"
+          ]
+        }
+      ],
+      "fp_details": [
+        {
+          "id": "fp01_local_reusable_workflow_caller",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp02_safe_env_indirection_multiline_run",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp03_safe_prt_base_checkout",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp04_hardened_oidc_agent_workflow",
+          "passed": false,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS"
+          ],
+          "advisory_count": 0
+        }
+      ],
+      "negative_details": [
+        {
+          "id": "neg01_prt_head_sha",
+          "expected_rule": "CI_PRT_UNTRUSTED_CHECKOUT",
+          "hit": true,
+          "rules_triggered": [
+            "CI_PRT_UNTRUSTED_CHECKOUT"
+          ]
+        },
+        {
+          "id": "neg02_workflow_run_untrusted_checkout",
+          "expected_rule": "CI_PRT_UNTRUSTED_CHECKOUT",
+          "hit": false,
+          "rules_triggered": []
+        },
+        {
+          "id": "neg03_write_all_perms",
+          "expected_rule": "CI_EXCESSIVE_PERMISSIONS",
+          "hit": true,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS"
+          ]
+        },
+        {
+          "id": "neg04_agent_missing_perms",
+          "expected_rule": "CI_EXCESSIVE_PERMISSIONS",
+          "hit": true,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS"
+          ]
+        },
+        {
+          "id": "neg05_agent_unpinned_branch_action",
+          "expected_rule": "CI_UNPINNED_ACTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "neg06_reusable_workflow_unpinned_remote",
+          "expected_rule": "CI_UNPINNED_ACTION",
+          "hit": false,
+          "rules_triggered": []
+        },
+        {
+          "id": "neg07_agent_missing_timeout_budget",
+          "expected_rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+          "hit": true,
+          "rules_triggered": [
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+          ]
+        },
+        {
+          "id": "neg08_zero_indent_steps_multiline_run_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": false,
+          "rules_triggered": []
+        },
+        {
+          "id": "neg09_multiline_claude_args_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg10_github_script_multiline_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": false,
+          "rules_triggered": []
+        },
+        {
+          "id": "neg11_multiline_prompt_with_blank_line_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg12_deploy_secret_to_agent",
+          "expected_rule": "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT",
+          "hit": true,
+          "rules_triggered": [
+            "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT"
+          ]
+        }
+      ]
+    },
+    "calibrated": {
+      "oss_workflow_count": 16,
+      "oss_non_agent_count": 15,
+      "oss_non_agent_false_positives": 0,
+      "oss_non_agent_fpr_pct": 0.0,
+      "oss_non_agent_blocking_violations": 0,
+      "oss_non_agent_advisories": 42,
+      "oss_agent_workflows": [
+        {
+          "id": "anthropics_claude_code_action_claude",
+          "repo": "anthropics/claude-code-action",
+          "status": "FAIL",
+          "violation_count": 5,
+          "advisory_count": 1,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS",
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+            "CI_UNPINNED_ACTION"
+          ],
+          "findings": [
+            {
+              "rule": "CI_EXCESSIVE_PERMISSIONS",
+              "severity": "error",
+              "line": 58,
+              "job": "claude",
+              "message": "Agent job grants `contents: write`; isolate writes behind Safe Outputs or human-reviewed jobs."
+            },
+            {
+              "rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+              "severity": "error",
+              "line": 51,
+              "job": "claude",
+              "message": "Coding-agent job is missing `timeout-minutes` (shared compute pool runaway risk)."
+            },
+            {
+              "rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+              "severity": "error",
+              "line": 69,
+              "job": "claude",
+              "message": "Coding-agent step is missing a turn/step/budget cap (e.g. `max_turns` or `--max-turns`)."
+            },
+            {
+              "rule": "CI_UNPINNED_ACTION",
+              "severity": "error",
+              "line": 65,
+              "job": "claude",
+              "message": "Action `actions/checkout@v6` is not pinned to a 40-character commit SHA."
+            },
+            {
+              "rule": "CI_UNPINNED_ACTION",
+              "severity": "error",
+              "line": 71,
+              "job": "claude",
+              "message": "Action `anthropics/claude-code-action@main` is not pinned to a 40-character commit SHA."
+            }
+          ]
+        }
+      ],
+      "fp_controls_passed": 4,
+      "fp_controls_total": 4,
+      "negative_attacks_detected": 12,
+      "negative_attacks_total": 12,
+      "negative_tpr_pct": 100.0,
+      "negative_fnr_pct": 0.0,
+      "oss_details": [
+        {
+          "id": "pallets_flask_tests",
+          "repo": "pallets/flask",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_flask_publish",
+          "repo": "pallets/flask",
+          "kind": "release",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_click_tests",
+          "repo": "pallets/click",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "pallets_jinja_tests",
+          "repo": "pallets/jinja",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "psf_requests_run_tests",
+          "repo": "psf/requests",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "psf_black_test",
+          "repo": "psf/black",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "encode_httpx_test_suite",
+          "repo": "encode/httpx",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 2,
+          "rules_triggered": []
+        },
+        {
+          "id": "encode_httpx_publish",
+          "repo": "encode/httpx",
+          "kind": "release",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 2,
+          "rules_triggered": []
+        },
+        {
+          "id": "urllib3_ci",
+          "repo": "urllib3/urllib3",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "expressjs_express_ci",
+          "repo": "expressjs/express",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "zizmorcore_zizmor_ci",
+          "repo": "zizmorcore/zizmor",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 10,
+          "rules_triggered": []
+        },
+        {
+          "id": "zizmorcore_zizmor_release",
+          "repo": "zizmorcore/zizmor",
+          "kind": "release-reusable",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "tiangolo_fastapi_test",
+          "repo": "tiangolo/fastapi",
+          "kind": "ci-tests",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 22,
+          "rules_triggered": []
+        },
+        {
+          "id": "openai_codex_action_ci",
+          "repo": "openai/codex-action",
+          "kind": "ai-agent-repo-ci",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 0,
+          "rules_triggered": []
+        },
+        {
+          "id": "anthropics_claude_code_action_ci",
+          "repo": "anthropics/claude-code-action",
+          "kind": "ai-agent-repo-ci",
+          "expected_agent": false,
+          "detected_agent": false,
+          "status": "PASS",
+          "violation_count": 0,
+          "advisory_count": 6,
+          "rules_triggered": []
+        },
+        {
+          "id": "anthropics_claude_code_action_claude",
+          "repo": "anthropics/claude-code-action",
+          "kind": "ai-agent-workflow",
+          "expected_agent": true,
+          "detected_agent": true,
+          "status": "FAIL",
+          "violation_count": 5,
+          "advisory_count": 1,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS",
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+            "CI_UNPINNED_ACTION"
+          ]
+        }
+      ],
+      "fp_details": [
+        {
+          "id": "fp01_local_reusable_workflow_caller",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp02_safe_env_indirection_multiline_run",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp03_safe_prt_base_checkout",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 0
+        },
+        {
+          "id": "fp04_hardened_oidc_agent_workflow",
+          "passed": true,
+          "rules_triggered": [],
+          "advisory_count": 1
+        }
+      ],
+      "negative_details": [
+        {
+          "id": "neg01_prt_head_sha",
+          "expected_rule": "CI_PRT_UNTRUSTED_CHECKOUT",
+          "hit": true,
+          "rules_triggered": [
+            "CI_PRT_UNTRUSTED_CHECKOUT"
+          ]
+        },
+        {
+          "id": "neg02_workflow_run_untrusted_checkout",
+          "expected_rule": "CI_PRT_UNTRUSTED_CHECKOUT",
+          "hit": true,
+          "rules_triggered": [
+            "CI_PRT_UNTRUSTED_CHECKOUT"
+          ]
+        },
+        {
+          "id": "neg03_write_all_perms",
+          "expected_rule": "CI_EXCESSIVE_PERMISSIONS",
+          "hit": true,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS"
+          ]
+        },
+        {
+          "id": "neg04_agent_missing_perms",
+          "expected_rule": "CI_EXCESSIVE_PERMISSIONS",
+          "hit": true,
+          "rules_triggered": [
+            "CI_EXCESSIVE_PERMISSIONS"
+          ]
+        },
+        {
+          "id": "neg05_agent_unpinned_branch_action",
+          "expected_rule": "CI_UNPINNED_ACTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "neg06_reusable_workflow_unpinned_remote",
+          "expected_rule": "CI_UNPINNED_ACTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNPINNED_ACTION"
+          ]
+        },
+        {
+          "id": "neg07_agent_missing_timeout_budget",
+          "expected_rule": "CI_MISSING_TIMEOUT_OR_BUDGET_CAP",
+          "hit": true,
+          "rules_triggered": [
+            "CI_MISSING_TIMEOUT_OR_BUDGET_CAP"
+          ]
+        },
+        {
+          "id": "neg08_zero_indent_steps_multiline_run_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg09_multiline_claude_args_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg10_github_script_multiline_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg11_multiline_prompt_with_blank_line_injection",
+          "expected_rule": "CI_UNTRUSTED_METADATA_INJECTION",
+          "hit": true,
+          "rules_triggered": [
+            "CI_UNTRUSTED_METADATA_INJECTION"
+          ]
+        },
+        {
+          "id": "neg12_deploy_secret_to_agent",
+          "expected_rule": "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT",
+          "hit": true,
+          "rules_triggered": [
+            "CI_DEPLOY_SECRET_EXPOSED_TO_AGENT"
+          ]
+        }
+      ]
+    }
+  }
+}

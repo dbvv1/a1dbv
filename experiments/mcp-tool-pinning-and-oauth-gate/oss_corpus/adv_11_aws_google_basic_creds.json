@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cloud": {
+      "type": "http",
+      "url": "https://mcp.example.com/api",
+      "headers": {
+        "Authorization": "Basic dXNlcjpzZWNyZXQ="
+      },
+      "env": {
+        "AWS_ACCESS_KEY_ID": "AKIAIOSFODNN7EXAMPLE"
+      }
+    }
+  }
+}
