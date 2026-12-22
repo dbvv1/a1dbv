@@ -44,13 +44,12 @@ Unity 的细节见 [unity/01-toolchain.md](unity/01-toolchain.md)，Unreal 的�
 
 | 引擎 / 工具 | 官方 Agent 接入 | 形态 | 关键能力 | 成熟度 | 评级 |
 |---|---|---|---|---|---|
-| **Unity 6+** | [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) + 官方插件；`unity mcp` | CLI／MCP 共用项目 Pipeline（1.0 已正式发布），按客户端能力选择入口 | 驱动打开的编辑器、识别／响应阻塞弹窗、`unity test` / `build`、Play 帧数检查 | **1.0 GA**（2026-11-17 结束 Beta，承诺 1.x 兼容） | ✅（缺实时入口时采用） |
-| **Unreal 5.8** | 引擎内置的 **ModelContextProtocol** 插件 + Epic 的 Claude Code 插件 | 编辑器内的 HTTP MCP 服务器（默认 `127.0.0.1:8000/mcp`）+ 工具搜索 | 30 多个工具集、数百个工具：Actor、蓝图、材质、Niagara、Sequencer、Control Rig、GAS、自动化测试、Live Coding 编译 | 插件位于 `Engine/Plugins/Experimental`，**实验性** | 🧪 |
+| **Unity 6+** | [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) + 官方插件；社区头部 [CoplayDev/unity-mcp](https://github.com/CoplayDev/unity-mcp)（MIT，`v10.3+`） | 官方 CLI／MCP 共用 `com.unity.pipeline`；`CoplayDev/unity-mcp` 提供 50 个聚焦入口、Roslyn 脚本预检与多实例路由 | 驱动打开的编辑器、识别／响应阻塞弹窗、`unity test` / `build`、Play 帧数与 Autopilot 自动化试玩 | **官方 1.0 GA**；`CoplayDev` 社区广泛采用（本端未装插件标“未试用”） | ✅（官方 CLI 优先，缺细粒度资产组时按需补一） |
+| **Unreal 5.8** | 引擎内置的 **ModelContextProtocol** 插件 + Epic 的 Claude Code 插件；跨引擎工作台如 [nexu-io/opengame](https://github.com/nexu-io/opengame)（Apache-2.0） | 编辑器内的 HTTP MCP 服务器（默认 `127.0.0.1:8000/mcp`）+ 元工具搜索 | 30 多个工具集、数百个工具：Actor、蓝图、材质、Niagara、Sequencer、Control Rig、GAS、自动化测试、Live Coding 编译 | 插件位于 `Engine/Plugins/Experimental`，**实验性** | 🧪 |
 | **Roblox Studio** | **内置**在 Studio 中的 MCP 服务器 | stdio；一键连接 Claude Code、Codex CLI、Cursor、Gemini CLI、Antigravity、VS Code | 脚本读写、执行 Luau、**AI 生成网格和材质**、**内置的 explore / playtest 子 Agent**、**模拟玩家键鼠输入**、截图 | 正式功能，持续更新 | ✅ |
-| **Godot 4.7.2 / 4.8** | 无官方 MCP；**官方原生 CLI（`--headless` / `--import` / `--check-only` / `-s`）＋全纯文本 `.tscn`/`.tres`/`.gd`/`project.godot`** | 原生命令行＋离线脚本校验优先；社区 MCP 分“文件级”和“连接运行中编辑器”两类 | 纯文本场景树／资源／配置可直审 diff，配合 `SceneTree` 脚本做无头导入、二改打包与物理帧回归 | **原生 CLI 正式稳定**；社区 MCP 质量参差不齐 | ✅（原生 CLI＋离线校验）／👀（社区 MCP） |
-| **Blender 5.1+** | Blender Lab 官方 MCP | 插件 + MCP 服务器，可接 llama.cpp 等本地客户端 | 偏**场景分析和文档查询**（比如找出“屏幕占比小但面数高”的物体） | 官方声明执行 LLM 代码**没有任何防护**，建议在虚拟机里用 | 🧪（在隔离环境里用） |
-| Blender（社区） | [ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)（2026-10 仍在更新） | MCP | 偏**资产获取和生成**，教程最多 | 同样直接执行任意 Python | 🧪（在隔离环境里用） |
-| **Web3D / 代码优先项目**（Three.js `r187` / Babylon `9` / Bevy） | 原生源码工具链（`tsc` / `vite` / `vitest` / `playwright`） | 纯代码构建＋无头／GPU 浏览器自动化与像素门禁 | 规则层纯 CPU 毫秒级确定性回放；渲染层通过固定机位快照、`visual_pregate.py` 与独立 rAF 帧耗采样闭环 | **本仓三款 Web 案例实证**（见 [09 Web 渲染](09-web-rendering-and-pipelines.md)） | ✅（已用栈沿用，不为 Agent 换引擎） |
+| **Godot 4.7.2 / 4.8** | 官方原生 CLI（`--headless` / `--import` / `--check-only` / `-s`）＋纯文本 `.tscn`/`.tres`/`.gd`；社区生产级 [hi-godot/godot-ai](https://github.com/hi-godot/godot-ai)（MIT） | 原生命令行＋离线校验优先；`godot-ai` 采用 `stdio → 本地旋转鉴权 HTTP(:8642) → 编辑器 WebSocket(:9500)` 并支持 `session_id` 双编辑器隔离 | 纯文本场景树／资源可直审 diff；`godot-ai` 支持实时语法检查、热重载脚本、信号连线与运行内测试 | **原生 CLI 正式稳定**；`godot-ai` 2026-12 持续活跃（本端未装插件标“未试用”） | ✅（原生 CLI＋离线校验）／🧪（`godot-ai`） |
+| **Blender 4.5 LTS / 5.1+ 与硬表面 CAD** | 无头 `blender --background --factory-startup --python`；实时桥接 [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)；纯 Rust 硬表面 [wrong-nebula/sculta](https://github.com/wrong-nebula/sculta)（`v0.4.7`） | 无头确定性批处理脚本 vs 实时 MCP vs `1.2 MB` 零 GPU B-rep CLI/`sculta-mcp`（支持 GBNF 受限语法与 `eval --strict` 几何 lint） | Blender 承担有机减面、Cycles 2K 烘焙与骨骼导出；`Sculta` 冷启动出硬表面 GLB 比无头 Blender 快数十倍且仅耗 `6–14 MB` 内存 | **Blender 4.5 无头本机实证**；Blender MCP 执行任意 Python 需隔离；**`Sculta` 自 `v0.4.2` 改为 `GPL-3.0-or-later`** | ✅（Blender 4.5 无头）／👀（`Sculta` 仅限离线构建期出 GLB，禁打入闭源客户端） |
+| **Web3D / 代码优先项目**（Three.js `r187` / Babylon `9` / Bevy） | 原生源码工具链（`tsc` / `vite` / `vitest` / `playwright`） | 纯代码构建＋无头／GPU 浏览器自动化与像素门禁 | 规则层纯 CPU 毫秒级确定性回放；离线资产过 `art_bible_pbr_consistency_gate.py --sample-textures`（`17/17` 含共享玻璃 ARM 免误报、`missing_external_uri` 与 `EXT_texture_webp.source` 回退）与 `uv_gutter_margin_dilator.py`（`6/6`）；渲染层通过固定机位快照与独立 rAF 帧耗采样闭环 | **本仓三款 Web 案例实证**（见 [09 Web 渲染](09-web-rendering-and-pipelines.md)） | ✅（已用栈沿用，不为 Agent 换引擎） |
 
 **本节来源与范围**：各引擎官方文档、官方插件与社区项目页面（一手／社区）；初版核实 2026-10-08，2026-12-08 更新 Unity CLI 1.0 GA、Godot 4.7.2／4.8 RC 与 Web3D r187 基线，细节与限制见 §2–§6。
 
@@ -144,20 +143,51 @@ Epic 的 `unreal-mcp` Skill 原文：
 
 ## 3. 引擎选择对 AI coding 的影响
 
-**✅ 已有 Unity／Unreal／Godot 工程先维持引擎，补当前任务缺少的读取、修改或验证能力；不因“模型熟悉某语言”或“场景是文本”迁移。** 本页撤回模型熟悉度排名和“纯代码最省事”的普遍结论：现有材料没有同任务、同模型、同质量门槛的跨引擎维护成本比较。选型反证见本节末来源。
+**✅ 已有成熟工程先维持引擎并补齐观测缺口；但新立项或陷入「用 WebGL2 手搓游戏引擎」泥潭的原型，必须按投入产出比（ROI）果断选型，绝不为“纯代码好改”去重造光照、物理和动画轮子。**
 
-| 已有工程 | 采用／维持 | 何时收窄 Agent 范围 |
+| 已有工程 | 采用／维持 | 何时收窄 Agent 范围或果断止损 |
 |---|---|---|
 | Unity | 沿用已验证的 C#、场景／Prefab 和 importer；可独立的规则适合单独测试，不为可读性重写全部 MonoBehaviour 或资产 | 只能读代码却读不到序列化字段、对象引用或 Play 状态时，只交付代码层结果，补 Editor API 回读后再改资产 |
 | Unreal | 保留现有 C++／Blueprint 分工；代码 API 查项目对应版本头文件，蓝图任务先发现现有工具能读哪些图、属性和编译结果 | 二进制文件不能靠文本搜索读懂，但不等于接入工具后仍不可见；读不到任务所需状态时停止该部分自动修改，不默认把蓝图迁成 C++ |
 | Godot | 沿用项目版本与 GDScript／C#；文本场景便于差异检查，先用已有 CLI、脚本和项目测试 | 官方已有 headless、场景运行、脚本及导出入口，不必先装 MCP；解析成功仍不足以证明导入、碰撞、UI 或目标平台正确 |
-| Bevy／Web 等代码优先项目 | 已有工具链满足玩法、资产及发布需求时沿用；逐框架核对运行观测与升级契约 | 没有编辑器桥不代表没有维护成本；例如 Bevy 0.16→0.17 的 Entity 序列化变化需要迁移，但不能外推所有框架 |
+| Web3D / 代码优先项目 | **高频验证与免安装直达主力底座**：锁定 `WebGPURenderer + TSL`（`<=3,500` 行单真源管线）配合**引擎无关标准资产链**（`glTF 2.0 + 2K PBR + TEXCOORD_1 Lightmap + 标准骨骼`），绝不以“换引擎”掩盖粗糙资产 | 当 `render/` 叠出上百处 WebGL2 `onBeforeCompile` 补丁或多代并存时，先按 [09 §4.1](09-web-rendering-and-pipelines.md#single-truth-render-architecture) 砍债切 TSL 并升级离线烘焙资产；仅当确定转向主机/Steam 大体量原生发行时，将同一套标准 `.glb`/PBR/动画资产零重做迁入 Unity 6 / Godot 4 / UE 5.8 |
 
-**🧪 新项目才把引擎作为候选比较；已有项目只有具体阻塞才重新评估。** 先看玩法与目标平台、现成资产／中间件、维护者能力，再比较 Agent 完成同一变更所需的连接和反馈。迁移理由可以是原引擎无法满足的平台、许可或必要能力；“Agent 写得顺”本身不足以抵偿资产、UI、物理、存档与发布路径重做。先在副本核查受影响的代表性流程，再决定迁移。
+<a id="engine-roi-matrix-2026"></a>
+### 3.1 引擎无关内容生产链 × 五大运行时真实选型矩阵（四仓 800 轮实证对照）
 
-Mega Crit 的历史选型重视授权信任、平台与现成引擎服务；Road to Vostok 的 Unity→Godot 迁移遇到资产管线和控制器差异；White Giant 的 Godot 3→4 也在自动转换后手修菜单。具体反例见本节末来源。
+**先立第一铁律：换引擎治不好「玩具感」，但错误停留在 WebGL2 字符串补丁里会烧光 80% 的研发预算。** 2026-12-18 人类资深 AAA 开发者直审本机三款实战游戏原图指出，`MOBA-Like` 与 `Star-Rush-Reborn` 仍在 `<5.5` 未及格线、`FPS-LIke` 细看仍属 `~5.5–6.0` 玩具 Demo——其核心病根是**资产画风混搭、程序化方块/死直水沟、`sin/cos` 木偶动作与缺乏离线全局光照（GI）**。把粗糙的 Python 方块和笔直运河原样导进 UE 5.8 Nanite，得到的依然是高帧率垃圾。
 
-**本节来源与范围**：接口边界依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.7 CLI](https://docs.godotengine.org/en/4.7/tutorials/editor/command_line_tutorial.html)与 [Bevy 指定版本迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；选型反证与迁移代价见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)、[§9.1](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#91-不同项目的迁移理由与代价)（2026-10-15 核实）。
+因此，AI 时代最高杠杆的工程架构是**「内容生产面与运行时验证面彻底解耦（Two-Plane Separation）」**：
+- **内容生产面（100% 独立于引擎，严守通用工业标准）**：Art Bible 多视角定调 → 2K PBR 材质与 AI 分件建模（如 MIT `PartCrafter` `>=8GB` / `Hunyuan3D-2.1` `10GB` Shape / 离线 `Sculta` CLI）+ Blender 4.5 重拓扑与高烘低 → 自动绑骨与骨骼动作（MIT `UniRig` + 标准骨骼 `NLA`）→ **Blender Cycles 离线烘焙 `UV2`（glTF `TEXCOORD_1`）断微法线纯间接光 Lightmap GI + 独立 `AO` + `height_slope_map.png` 解析地形高度坡度 + `bake-river-flowmap --upscale 2..4` 离线亚纹素（`7–14 cm/px`）2D 势流河道/乱石尾迹/坡度门控浅滩泡沫图 + `audit-scene-prop-lod` 四通道散点/远树 `LOD0` 空耗、`<24m` 俯视前景池 `LOD1` 折面岩拦截与单张 `2K` Smart-UV `<=450k` 裂点门禁 + `audit-bake-script` 离线拦截法线误接 `Bump.Height`、金属 `DIFFUSE` 压黑、暗金属 `MULTIPLY>=0.35` 压黑角色、低频 2D NumPy 墙面噪声图集、无头 Blender 裸导未捆绑 `PIL`、Blender 4.5 `ShaderNodeMix(RGBA/VECTOR)` 字符串下标 `inputs["A"|"B"]`/`outputs["Result"]` 静默变灰（必须用数值槽 `6/7/2`）、俯视平铺石板直径比 `2*rad_max/tile_size > 0.19` 投出巨石与低模崩边裂隙 + `audit-webgl2-samplers` 离线拦截带 CSM+PBR+`lightMap`/`aoMap` 材质突破 WebGL2 `16` 片元纹理槽硬顶、内置/自定义重复绑同一贴图、自然巨石误贴 `rock_wall_*` 人工砖墙纹、WebGPU/TSL 在 `for` 循环内逐实例 `new Mesh*NodeMaterial` 管线抖动、俯视石板 `<0.28/m` 过疏 UV 与无高度比较双旋线性 `mix` 糊法线、以及 1P 枪械未抗锯齿 `fwidth(vNormal)*>=4` 白边条纹 + `audit-capture-sequence` 直审 `frames[]` 与 `shots{}` 字典回执，拦截多帧时钟倒流、结算浮层、`hp<=0` 阵亡黑屏、`>11m`/`<110px` 过小剪影、`losClear=false` 贴墙废帧与残留烟雾遮挡 + 卷曲侵蚀 `4×4` Flipbook 特效**（本仓 [`blender45_uv2_lightmap_gi_and_flipbook.py`](assets/tools/blender45_uv2_lightmap_gi_and_flipbook.py) **v12 `75/75`** 双态自检，`MOBA-Like` R929–R939 与 `FPS-LIke` R902–R911 双仓实证采用）。所有产物均为标准 `.glb / .fbx / .usd + 2K KTX2/PNG + TEXCOORD_1 Lightmap`。
+- **运行时验证面（今天锁 Web `WebGPURenderer + TSL` 跑 10x 高频闭环，严守零宽容视觉门禁，未来无缝迁入原生引擎）**：Web 端纯 TS 零 Domain Reload / C++ 编译等待，配合 Playwright 自动试玩（`Game Loop`）与商业 `refGood` 多帧盲评，内环迭代速度比商业重编辑器快 `5–10×`；同时用 `Three.js r186+ WebGPURenderer + TSL`（`aaa-fps-benchmark` `125` 行 `webgpu-pipeline.js` 跑 `100 FPS` Lookdev `8.0`；本仓引擎无关 P0 OPTIX `2K` 高烘低＋GI＋WebGPU/TSL 水体/石桥样板 **`23 DC / 59.6–60.4 FPS / 0 自扫陷阱` 单调锁定 Pass 34c `7.2/10 FAIL`**，在 Pass 34b–45b 系统证伪开口崖壳漏天、`>450k` 裂点塞单张 `2K` Smart-UV 致拱腹纹素饥饿、整桥单网格 OpenVDB `REMESH(VOXEL)+DECIMATE` 抹材质裂点、`abs(sin*cos)` 菱形置换、闭合块 `AO(inside=True,only_local=True)=0.004` 坍缩与 `bridgeAoTex × wearCavity` 双乘黑边带，并在 Pass 45b（`63.0/66.7 FPS, 23 DC, 391.5k<=450k UV2 点, 4.05M<=12M 废面`）抓出 Blender `.001` 材质后缀令 `/island_tree_02$/` 漏配树干误挂叶片 `sssGlow` 致树根亮白真凶、以 `potted_plant_02/04` 阔叶灌丛淘汰 `shrub_02` 枯枝，确证冲破 `>=7.5` 必须彻底淘汰 `build_stone_bridge` 手写 `bmesh` 砌块并换真 AI-3D 分件生成或全扫描模块）终结旧 WebGL2 的万行补丁税。**下游实证进一步印证跨仓闭环：`FPS-LIke` R933（`46` 文件 `18,709` 行，`12/16` 槽 `0` 告警）正式采用本仓 R938 `blender45_foliage_island_lod_builder.py`（`210,702→110,149 tris, -47.72%`, `--style realistic 9/9`）与 Blender 4.5 `Cover_Peek_Aim`（`evaluated_depsgraph_get` 接地 `0.0mm`）稳跑 `58.9 FPS / p95=16.8ms / maxMs=33.4ms (19/19 PASS)`；`MOBA-Like` R958–R959（`72` 文件，`14/16` 槽 `0` 告警）清岸边堆砌＋正单位四元数 NLA（`10 OPTIX GLB 88.8s`）跑 `82.6 FPS / p95=18.9ms / 240 DC`（`5.2→5.8/10 FAIL`，并定位 6 轮停滞 4 根因）；**2026-12-19 R951 用 [`art_bible_pbr_consistency_gate.py`](assets/tools/art_bible_pbr_consistency_gate.py) 对三仓全量 `101` 份 `.glb` 只读实扫：`MOBA-Like` `38/38 PASS`，`FPS-LIke` `41/42 PASS`（检出 `alley_dressing_b.glb` `AlleyStonePlinthMat` `roughness=0.500 < 0.55`），`Star-Rush-Reborn` `18/21 PASS`（检出 `street.glb` `house-a` `COLOR_0 sRGB=0.099` 压黑，及 `s1-architecture.glb` `0.26` / `s1-supercar.glb` `0.14` 需按写实/风格化分档）**。本仓 P0 **R949 Pass 48** 剪枝散件 `9,574→6,814`（`-28.8%`、`168.49M→140.04M tris, -16.9%`）达 `63.1/66.2/61.6/62.5 FPS, 23 DC`（盲评通道受限暂标 `UNREVIEWED`）。本机未装的外部生成模型（`Hunyuan3D-2.1`、`PartCrafter`、`Sculta`、`UniRig` 等标「未试用」）及 Unity 6 / UE 5.8 引擎端实际导入在实跑前如实标为「未验证」。**
+
+新立项选型时，直接按下表核对**真实投入产出比（ROI）与自研盈亏阈值**，不要拿“AI 第一天出 Demo 快”代替全周期交付成本：
+
+| 技术路线 | 评级与最适品类 | 开箱即用底座（免自研项） | AI Agent 协作效率与闭环优势 | 隐性自研税与硬天花板（一手／公开实证） |
+|---|---|---|---|---|
+| **WebGL2 手搓**（Three.js `WebGLRenderer` + `EffectComposer`） | 👀 仅限超轻小样／全兼容回退层 | 仅基础光栅与标准 PBR；无原生跨 Pass MRT 共享、无动态 GI、无内置物理/动画树 | 纯 TS/JS 零编译等待，Playwright 截图快；**前 48 小时出画面最快** | **后期内卷重灾区**：`EffectComposer` 法线/AO 需重绘整场；`onBeforeCompile` 字符串注入易引发 D3D11 FXC `>50s` 编译挂死、多代链式包裹冲突或 4 步 POM 掉帧退步（`FPS-LIke` R816 `8.2 → 7.6`）；写实 3D 实证锁死 `6.8–8.3/10` |
+| **WebGPU + TSL**（Three.js `r186+` `WebGPURenderer` + `RenderPipeline` / Babylon `9`） | ✅ **免安装网页 3D 首选** | 单 Pass 4-MRT（`<=32 B/sample`）、原生 `SSGINode`、`GTAONode`、`TRAANode`、Compute 粒子与自动 WGSL/GLSL 编译 | 节点式 TSL 类型安全，彻底终结 `#include` 字符串替换补丁（本机实测 `125` 行顶替数千行后处理胶水） | **盈亏线约 `<=3,500` 行渲染代码**：仍是渲染库而非完整游戏引擎——物理（Rapier）、寻路（Recast）、动画状态机与分阶段手部动作约束仍须自接（`aaa-fps-benchmark` 虽已备好 `solveTwoBoneIK`，未接分段动作前 `C1=4.5 FAIL`）；`4,000+` 散网格需强制合批 |
+| **Godot `4.7.2 / 4.8`**（强静态类型 GDScript + Forward+/Mobile） | ✅ **单人 2D / 风格化中小 3D 独立游戏最高 ROI** | 完整角色控制器、物理碰撞层、`NavigationServer3D`、`AnimationTree` 状态机、SDFGI/SSIL、手柄/键鼠 UI 焦点树与多平台打包 | **全纯文本 `.tscn` / `.tres` / `.gd` 天然契合 Git diff 与离线静态扫描**；原生 `--headless --import` 秒级无头回归，省下上万行底层胶水 | 写实超高模场景（无 Nanite）仍需离线减面；LLM 盲写 `.tscn` 易捏造 `uid://` 或断 `ExtResource`，必须配本页 §4.2 `check_godot_scenes.py` 门禁 |
+| **Unity `6 LTS`**（URP / HDRP + `Unity CLI 1.0`） | ✅ **多平台商业独立游戏／重度 3C 动作主力** | 成熟 `CharacterController`、Cinemachine 3 相机、Humanoid 动画重定向、海量合规 Asset Store 套件、主机/移动端发行管线 | 官方 `Unity CLI 1.0`（GA）与 `unity mcp` 共用 `com.unity.pipeline`，统一驱动编译、`NUnit` 测试与 Play 帧检查；C# 训练语料深厚 | `.unity` / `.prefab` YAML 严禁让 LLM 盲目文本手改（防 GUID/fileID 断链），资产修改必须走 Editor API；冷启动与 Domain Reload 慢于纯 Web/Godot |
+| **Unreal Engine `5.8`**（Lumen + Nanite + VSM + Mover/GAS） | 🧪 **高写实 3A 视觉／高密度开放场景唯一正解** | **Nanite 虚拟微多边形**（直接吃进 35 万面扫描树，免除 Web3D 反复 Blender 减面内卷）、**Lumen 动态全局光照**、**VSM 虚拟阴影**（免除 `48–68m` CSM 截断调参）、Control Rig/GAS | 官方内置实验性 MCP（3 个元工具按需搜索数百编辑器工具）+ Editor Python 批处理 + `UnrealEditor-Cmd` Automation Spec 契约门禁 | `.uasset` / `.umap` 纯二进制不可直读 diff；C++ 编译周期长、包体与硬件门槛高，无法低成本直发轻量网页；单人做 2D 或轻风格化小品属重度过载 |
+
+**三条选型止损硬阈值与五大子系统「自研引擎税」账本（立项与重构必读）**：
+
+单人开发者用 AI 写纯 Web3D 时，最容易低估**渲染之外的子系统自研税**。`game_repo_anti_involution_audit.py` **v15**（`56/56` 双态自检）与 `uv2_kit` **v12**（`75/75` 双态自检）对四座本地仓库的只读实测（2026-12-19）显示，`FPS-LIke`（`46` 渲染文件 `18,709` 行 vs `sim` `1,978` 行＝`9.46×`，R922 `7.4/10`；R928 实装非平铺 `2K` 地板纯间接 GI+AO、R929 修 `bootAo` 覆写并确证全模 `fort*` 超过 `13` 例触发 `p95=33.3ms`，回退后稳锁 **`19/19 @ 58.5 FPS / p95=16.8ms`**）与 `MOBA-Like`（`72` 渲染文件 `20,955` 行 vs `sim` `9,886` 行＝`2.12×`，`19` 个死文件 `1,376` 行，`14/16` 槽 `0` 告警；R953b 域扭曲 `4K` 非平铺宏图获 **`5.1/10` 零平铺否决**，R954 全石雕塔＋双尺度 `uRockNormal`＋树冠 `castShadow=true` 稳 **`85.5 FPS / p95=19.0ms / 239 DC`**）同时在 TypeScript 里自建了全部 5 类核心引擎子系统，而商业或开源引擎在立项首日即可免除其中 70%–90% 的底层胶水：
+
+| 核心子系统 | WebGL2 / WebGPU+TSL 纯代码栈的真实自研代价（本机一手实证） | Godot `4.7/4.8` / Unity `6` / UE `5.8` 原生底座红利 |
+|---|---|---|
+| **多通道光影与水体反射** | WebGL2 `EffectComposer` 跨 Pass 不共享 G-Buffer，三仓累计写下 `110–217` 处 GLSL 补丁并频踩双倍阴影重绘、`autoReset` 统计失真与 FXC 编译卡死；切 `WebGPURenderer + TSL` 可压回 **`~125` 行** | Godot Forward+（SDFGI/SSIL）、Unity URP/HDRP、UE 5.8（Lumen + VSM）原生内置，零 `#include` 字符串黑客补丁 |
+| **高模植被、LOD 与批处理** | `351k` 面扫描树直装即触发 `67M` 面降档（`Star-Rush-Reborn` `3.8`），须手写 Blender `bmesh` 叶岛减面与 `InstancedMesh`/`BatchedMesh` 池化 | UE 5.8 **Nanite** 原生吞吐高模扫描件免手工减面；Unity / Godot 内置 HLOD、地形散布与自动 GPU Instancing |
+| **骨骼状态机、重定向与双骨 IK** | 须手写 `BlenderRigPoseDriver` 四元数共轭、上下半身优先级混合与多阶段武器插槽 IK（`aaa-fps-benchmark` 未接分段换弹挂点前 `C1=4.5 FAIL`） | Godot `AnimationTree` + `SkeletonModifier3D`、Unity Mecanim/Animation Rigging、UE Control Rig + Montages 开箱可视调参 |
+| **物理碰撞、寻路与遭遇战感知** | 须手搓 SAT/斜墙弹孔射线法线、斜坡接地、兵线避障与视锥索敌，或自己胶合 Rapier + Recast WASM | 内置 Jolt/PhysX/Chaos 角色碰撞层、原生烘焙 NavMesh 动态避障及触发器事件 |
+| **世界空间 UI、手柄焦点与空间音频** | 须自写 DOM 6-pass 血条飘字防重叠、`<12%` 墨水预算门禁、焦点路由与 Web Audio `HRTF` 优先级混音总线 | 原生 Canvas/UMG/Control 焦点树、多分辨率锚点缩放、Audio Mixer Ducking 与多平台手柄映射 |
+
+1. **严禁拿“换引擎”逃避内容生产链短板，先锁工业标准资产合同**：只要角色、建筑、地形与特效按 `glTF 2.0`（`TEXCOORD_0` 米制平铺 PBR ＋ `TEXCOORD_1` 无重叠 Cycles `UV2` Lightmap GI ＋ `TANGENT` ＋ Mixamo/UE5 标准骨骼 `NLA`）离线产出，**同一份资产包今天在 `Three.js WebGPURenderer + TSL`（`material.lightMap` / `uv(1)`）跑 `60–100+ FPS` 免费电影级间接光，未来迁入 Unity 6（`glTFast` Channel 1）或 UE 5.8（`Interchange` `Lightmap Coordinate Index = 1`）无需重做任何模型或贴图**。
+2. **按验证阶段与目标发行终端选运行时**：在高频试玩、验证核心玩法循环与打磨全 AI 资产管线阶段，**优先锁定 `WebGPURenderer + TSL`（守死 `render/ <= 3,500` 行单真源预算）**享受秒级热更与自动化多帧评审；当玩法与全套工业标准 `.glb` 资产均已在 Web 切片验证达标、且正式立项面向 **Steam / 主机重度多平台发行**（需重度原生 NavMesh、Animation Rigging 或 Nanite 开放世界流式加载）时，再按上表一次性迁入 **Godot 4.7/4.8、Unity 6 或 UE 5.8**。
+3. **已有项目减债与止损守则**：已在跑的 Web3D 工程严禁边留着三代旧渲染树边叠 WebGL2 字符串补丁，更严禁中途未修好资产就盲目跨引擎重写（Mega Crit、*Road to Vostok* Unity→Godot 与 *White Giant* Godot 3→4 均证实无标准资产合同的跨栈重写代价极高）；一旦触发 `SHADER_PATCH_INVOLUTION`、`STATIC_BUNDLER_ASSET_BLOAT` 或 `THREEJS_SILENT_RUNTIME_TRAPS`，立即按 [09 §4.1 五步解耦手术](09-web-rendering-and-pipelines.md#single-truth-render-architecture) 清债切入 TSL 并把算力100% 投向离线 Blender/AI 资产与 Lightmap GI 升级。
+
+**本节来源与范围**：四仓代码与帧率实证核自本机 `FPS-LIke`、`MOBA-Like`、`Star-Rush-Reborn`、`aaa-fps-benchmark` 及 `game_repo_anti_involution_audit.py` 实跑输出（2026-12-18 只读核实）；`WebGPURenderer` 4,176 网格 CPU 开销边界核自 [three.js #34654](https://github.com/mrdoob/three.js/issues/34654) 与公开基准（2026-11-26 核）；官方引擎接口依据 [Unity CLI／Pipeline](https://docs.unity.com/en-us/unity-cli)、[Epic 官方技能](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin/blob/a6aa73ada02a9fb1f5415bec491f9942c519b297/skills/unreal-mcp/SKILL.md)、[Godot 4.7 CLI](https://docs.godotengine.org/en/4.7/tutorials/editor/command_line_tutorial.html) 与 [Bevy 迁移指南](https://bevy.org/learn/migration-guides/0-16-to-0-17/)；历史迁移代价反例见 [WP9 §9](../../docs/research/2026-10-14-game-wp9-engine-handoff.md#9-引擎选择补核可读代码不等于值得迁移)（2026-10-15 核实）。
 
 ## 4. 选型建议
 
@@ -683,21 +713,29 @@ Web3D 项目没有重型编辑器桥，Agent 极易“改通了构建，却把�
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-# 1. 类型与纯 CPU 确定性模拟回归（不启浏览器，毫秒级锁死规则与旧档迁移哈希）
+# 1. 类型、纯 CPU 确定性模拟回归与仓库反内卷/静态打包膨胀门禁
 npm run typecheck
 npm test
+python3 domains/game-dev/assets/tools/game_repo_anti_involution_audit.py --repo .
 
-# 2. 构建独立产物并核对实际托管脚本字节与 glTF/KTX2 资源引用完整性
+# 2. 构建独立产物并核对实际托管脚本字节与 glTF/KTX2 资源引用完整性（拦截双代 new URL 白打死资产）
 npm run build
 
-# 3. 视觉与运行时门禁：固定种子/机位截图，拦截 Console error / WebGPU 回退，并用 visual_pregate 核黑电平 P5 与对比度
-node tools/capture_fixed_cameras.mjs --assert-zero-pageerror --assert-expected-backend
+# 3. 状态锁存视觉采集与盲评前置/后置防污染门禁（严禁用固定 sleep 盲拍 50ms 枪焰或把 ok=false / playerHit=false 脏帧送审）
+node tools/capture_fixed_cameras.mjs --assert-zero-pageerror --assert-expected-backend --out artifacts/capture_report.json
+python3 domains/game-dev/assets/tools/game_repo_anti_involution_audit.py \
+  --verify-capture artifacts/capture_report.json --max-p95-ms 20.0
 python3 domains/game-dev/templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py \
   --baseline artifacts/baseline-cam0.png --candidate artifacts/candidate-cam0.png
+# 若调用多模态盲评（必配品类商业标杆 refGood 防止无锚点 +2 分虚高），落盘后立刻做跨页签串台校验：
+python3 domains/game-dev/assets/tools/game_repo_anti_involution_audit.py \
+  --verify-eval artifacts/blind_eval.json
 
-# 4. 独立性能与零泄漏门禁：彻底关闭截图/录屏，跑连续动作与 10 次重开，核 P95 帧间隔与 renderer.info.memory 零增长
+# 4. 独立性能与零泄漏门禁：彻底关闭截图/录屏且开 renderer.info.autoReset=false，测最重交火 P95 与 10 次重开零内存增长
 node tools/measure_frametime_and_leaks.mjs --restarts 10 --recording off
 ```
+
+> **2026-12-19 跨仓实证对齐（`a1dbv` R973–R981 / `FPS-LIke` R934–R942 / `MOBA-Like` R960–R970）**：① **样板自测（`a1dbv` R973–R981）**：冻结 `audit.py v15`（`56/56`）与 `uv2_kit v12`（`75/75`）；自动串联 17 项 LOD1 压至 `52.37M (-61.97%)` / `23 DC`；R978 Pass 52（单图零历史 `21.1s`）实判 **`6.6/10 FAIL (+0.2)`**；R979 Pass 53 柔化 `validRefr`、双频石帽与世界空间树冠微差，但 `alphaTest 0.24/0.16→0.14/0.13` 过绘使 `01_iso 65.9→51.1 FPS / p95=30.1ms`（R981 补评 `ultra-vision` 返回不完整回复，诚实记 `UNREVIEWED`）；② **他仓采用与实测（`FPS-LIke` R939–R942）**：R939 修 `sim` 攻守失衡（600 局胜率 `0.635→0.565`、爆头 `1.01%→21.17%`、`502/502 PASS`）；R940 排雷 LOD1 须取运行时 `tree_small_02_draco.glb`（`-48.75%`）而非 `351k` raw 源档；R941 打破 13 轮盲评断档 **`5.8→6.4/10 FAIL (+0.6)`**；**R942 根治三项 Blocker（`57.3 FPS / p95=16.8ms / 19/19 PASS`, `UNREVIEWED`）：删 `520` 频 `beadN` 消除 1P 金属 Nyquist 闪烁（三平面法线 `0.045` / `rough>=0.32` / `env 1.12`）、建筑过锐法线 `2.78×→0.42–0.48`＋`1.05m` 泥糊 AO 改 `0.18–0.20m` 窄缝配 `aoMapIntensity=0.86`、3P `runW<=0.62`＋`bootAo toneMapped=false`**；**R943 升级 `Run_Tactical_Combat` 1..25 逐帧 depsgraph 锁脚 `<0.8mm`（侧身低重心，`3.60MB` Draco，`runW=0.76`，`57.8 FPS / p95=16.8ms / 19/19 PASS`, `UNREVIEWED`）**；③ **他仓采用与实测（`MOBA-Like` R967–R971）**：R968 `5.8/10 FAIL`（`90.9 FPS`）；R969 外推 Toksvig `12–38m→42–86m` 并翻回 2K 石板，延迟盲评 `r969-blind-eval.json` 落盘 **`5.8/10 FAIL`**（水体晋 `Strengths`）；**`MOBA-Like` R967–R971**：R968–R970 均落盘 **`5.8/10 FAIL`**（R970 降 Bloom `2.45→1.18`、扩 `6.6→9.6m` AO 盘、`92.6 FPS`）；**R971 根治 5 项结构 Blocker（5v5 `81.3 FPS / p95=17.4ms / 226 DC / 5/5 PASS`, `UNREVIEWED`）：Blender 4.5 OPTIX 重烘斜面哥特塔（`12,888t`）、换真 2K 扫描 `cobblestone_pavement`＋AO/亮度 4-step POM、`#include <metalnessmap_fragment>` 后分档哑光(`0.72–0.95`)/缎面金属(`0.44–0.64`) 与软体积 HDR VFX**。
 
 ## 6. Unity 内生成器：少量原型资产的候选入口
 

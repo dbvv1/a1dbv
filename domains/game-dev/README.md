@@ -1,166 +1,125 @@
-# 领域分支：AI coding × 游戏开发
+# 领域分支：AI coding × 游戏开发（反内卷与 10x 提效主册）
 
-> 这个分支回答：**只有一名程序员、没有美术和音频人员时，怎样借助 AI 把独立游戏做到可发布质量？** 先从玩法和目标设备确定资产规格，许可清晰的现成资源、程序化资源和生成资源都可采用；人负责选择、重生成、程序处理和引擎调整，不以人工修图、刷权重或补动画为兜底。引擎知识只服务于这些选择与验证。
-> **方向**：本分支的研究方向和基准场景（单人程序、无人工美术修补、垂直切片要经历第二次修改）见 [AGENTS.md 方向锚点](../../AGENTS.md)“重点领域：游戏开发”；候选问题见 [研究队列](../../docs/research/BACKLOG.md#游戏开发方向)。
-> 前置阅读：[07 工作流](../../docs/07-workflows.md)（验证闭环）、[14 深度分析](../../docs/14-synthesis.md)（底层规律）。
+> 本分支回答单人或小团队最痛的核心问题：**没有专职美术与音频人员时，为什么让 AI 跑几百轮 Web3D 仍常卡在 `6.5–7.5/10` 的技术 Demo，以及怎样用正确选型与分层把独立游戏真正推向「强可玩、风格统一、真可发布质量」？**
+> 研究方向与基准场景（单人程序、无人工美术手修、垂直切片必过第二次需求修改）见 [AGENTS.md 方向锚点](../../AGENTS.md)；通用验证与合成规律前置阅读见 [07 工作流](../../docs/07-workflows.md)、[14 深度分析](../../docs/14-synthesis.md)。
 
-**从这里开始：[独立游戏从概念到发布的路线图](06-indie-roadmap.md)。** 按概念、原型、垂直切片、内容生产、打磨、发布和上线后选择下一步；每阶段列质量标准、AI 能做、人必须决定与对应专题。先过许可与真人反馈；扩角色／组合前确认玩家能察觉核心选择差异；切片必须经历第二次需求修改。G1 实测范围见第 5 节。
+## 30 秒总纲：四仓 800 轮复盘后的四条破局铁律
 
-**正在做一个 Web 可玩小样：** 先用[三段简报](03-generative-ai-in-games.md#small-scene-quality-loop)选一个画面样段或一段完整流程。近景不够精细时，[先让一件合法资产进普通入口](assets/3d.md#licensed-closeup-assets)；操作有问题时，[先从真实按键验方向、幅度和松手恢复](02-verification-and-playtesting.md#handling-regression)。
+本机三款实战 Web3D 游戏（`FPS-LIke`、`MOBA-Like`、`Star-Rush-Reborn`）与独立现代渲染标杆仓（`aaa-fps-benchmark`）累计超过 800 轮无人值守与人机协同迭代的一手源码与原图盲评表明：**卡在 `6.5–7.5` 从来不是因为模型不够努力，而是做反了层次**——用几万行 WebGL2 字符串补丁修资产缺陷、在 `500` 行薄弱玩法上堆渲染、把不同画风的扫描件硬拼成写实恐怖谷，并用单张静帧打分代替实玩手感。
 
-## 三个网页案例：先找要玩的版本，再找证据
+```mermaid
+flowchart LR
+  E["1. 引擎无关生产链 × Web 高频底座<br/>资产严守 glTF/FBX/USD + 2K PBR + UV2 Lightmap + 标准骨骼<br/>实战锁 WebGPU+TSL 10x 快验，未来零重做迁 Unity 6 / UE 5.8"] --> G["2. 玩法与 3C 灰盒先行<br/>贴第一张 2K 贴图前锁死 60s 核心循环<br/>有符号 3C + Hitstop + Game Loop 三跑法博弈"]
+  G --> A["3. 量化 Art Bible 与单真源架构<br/>概念母图+三视图锁风格，离线 Cycles GI + 雕刻地貌<br/>单真源渲染 + 废弃即删（严禁拿换引擎掩盖粗糙资产）"]
+  A --> V["4. 四层动态验收替代唯静帧论<br/>GLB/UV2 离线预检 + 代码/采样反内卷门禁<br/>多帧连续动作 + 商业 refGood 实玩双盲"]
+```
 
-**线上试玩：** [Star-Rush-Reborn · 海岸公路](https://dbvv1-star-rush.pretty-llama-9945.chatgpt.site/road/) ｜ [FPS-Like · 爆破训练](https://dbvv1-fps-like.pretty-llama-9945.chatgpt.site/) ｜ [MOBA-Like · 单线乱斗](https://dbvv1-moba-like.pretty-llama-9945.chatgpt.site/)。
+- **马上开新项目**：先看 [01 引擎无关资产标准与五大运行时 ROI 矩阵](01-engine-integration.md#engine-roi-matrix-2026) 划清「离线内容生产链 vs 运行时底座」，再按 [06 独立游戏反内卷路线图](06-indie-roadmap.md) 走通灰盒玩法与第二次需求修改。
+- **已有 Web3D 项目卡在玩具感平台期**：绝不以“换引擎就能治好玩具感”逃避资产与光照短板——先跑 [`game_repo_anti_involution_audit.py`](assets/tools/game_repo_anti_involution_audit.py) 清退多代死代码与静态打包死重，再接入 [`blender45_uv2_lightmap_gi_and_flipbook.py`](assets/tools/blender45_uv2_lightmap_gi_and_flipbook.py) 升级离线 `UV2` Lightmap GI、宏观蜿蜒 Splat 地形与卷曲侵蚀 Flipbook（见 [09 §4.4](09-web-rendering-and-pipelines.md#uv2-lightmap-gi-splat-and-flipbook) 与 [10 四仓 800 轮复盘](10-commercial-benchmarks-and-7pillar-craft.md#four-repo-800-round-postmortem)）。
 
-想复现验收，按下表的固定构建与回执走，不用浮动的试玩地址代替实测构建。产品默认分支、线上打包源码和实测构建不是同一个标识。MOBA-Like 按当前单线乱斗验收，不以缺少三路或野区扣分；Unity／Unreal 不替代网页案例实测。
+## 四仓一手实证对照与人类 AAA 零宽容校准
 
-### 历史实测索引（不是当前部署表）
+**线上历史试玩入口**（供快速体验基线，不代替固定构建验收）：[Star-Rush-Reborn · 海岸公路](https://dbvv1-star-rush.pretty-llama-9945.chatgpt.site/road/) ｜ [FPS-Like · 爆破训练](https://dbvv1-fps-like.pretty-llama-9945.chatgpt.site/) ｜ [MOBA-Like · 单线乱斗](https://dbvv1-moba-like.pretty-llama-9945.chatgpt.site/)。
 
-| 案例 | 当时线上版本（Sites 来源，待与新源码同步） | 最新默认分支源码基线（2026-12-08 核） | 已核实测与当前收口重点 |
+> **2026-12-18 人类 AAA 开发者零宽容实判校准**：早期无商业标杆锚点（缺 `refGood`）的多模态静帧盲评存在 `+1.5 ~ +2.5` 分虚高（曾打出 `7.4–8.2/10`）。经人类资深 AAA 开发者直审原图并升级零宽容商业锚点标尺后核实：**`MOBA-Like` 与 `Star-Rush-Reborn` 真实观感仍在 `<5.5` 未及格线（死直河道、平绿草皮、三代资产混搭塑料感），`FPS-LIke` 仅 1P 持枪初看尚可、细看墙/树/道具与薄弱核心玩法仍属 `~5.5–6.0` 玩具 Demo（收紧 checklist 后 R821 实测回落至 `6.4 FAIL`，`MOBA-Like` R858 回落至 `6.4 FAIL`）**。下表严格按该真实标尺与 `game_repo_anti_involution_audit.py` **v15**（双态 `56/56 PASS`）只读实测记录（外部仓库本地实验分支不冒充线上已发布）：
+
+| 案例仓库 | 他仓采用本仓方法 vs 源码/打包实测（分开记录） | 人类 AAA 实判与他仓最新实测真相（一手证据） | 高杠杆破局路径（引擎无关全 AI 生产链落 Web） |
 |---|---|---|---|
-| **Star-Rush-Reborn** | v11 · 海岸公路，`38978955`（源码 `1299e5a7`） | [`master fd9efc10`](https://github.com/dbvv1/Star-Rush-Reborn/commit/fd9efc10)（`1796e9fc` 海岛外观已升为公路默认，`?scene=baseline` 可回退） | [`d1607a5` 两入口](../../docs/collaboration/local-jobs/B-STAR-DEFAULT-SMOKE-20261112.md) 与 GPU 圈速 `01:52.58` 已核；待收拢 `b/star-*` 体验分支、隔离自动试驾与手动最佳幽灵槽位并压低软件尾部帧耗 |
-| **FPS-Like** | v25 · 全场材质，`1521e434` | [`main 3f8acbab`](https://github.com/dbvv1/FPS-LIke/commit/3f8acbab)（`445b93b1` 庭院静态材质合批已升为首页默认，六回合训练赛与旧 1v1 模拟分离） | [`658b2e5` 六回合](../../docs/collaboration/local-jobs/B-FPS-DEFAULT-FULL-PAIR-20261112.md) 与 GPU 60 fps 已核；待补齐四阶段可读换弹、首个真实遮挡烟幕／过期侦察战术切片并优化低端 1.3× 帧间隔 |
-| **MOBA-Like** | v22 · 原默认，`0d36007`（源码 `002ae06`） | [`main 85793fe8`](https://github.com/dbvv1/MOBA-Like/commit/85793fe8)（v11 森林走道布景与 quiet 材质默认，`?scene=baseline` 可回退，含本地存档续玩） | [quiet 原配对与默认回执](../../docs/collaboration/local-jobs/B-MOBA-QUIET-PAIR-20261112.md) 及 300s 整局已核；待收拢 `b/moba-*` 候选分支、补齐第二名差异化技能英雄并强化团战施法预警可读性 |
+| **FPS-LIke**（战术庭院 WebGL2） | **【已采用本仓方法】** R1028 只读实测 `sim` `1,999L/19f`（根 `549L`）vs `render` `19,233L/55f`（**`9.62×`**，`0.0 MiB` 死资源，`3` 死文件/`28L`）；R946–R955 Draco6、归档 `111` 份死重（`-30.78%`）、扩边与 WebP 双门禁；R957 采纳 R1023 预算纪律，落地 Draco `accessors[].count` 门禁 #21 并拆分 `courtyard-props-dressing.ts`（`1,222→498L, -59.2%`） | **人类 AAA 实判 `~5.5–6.0`**；【他仓实测】R955 `19/30 GLB` 更新（`47.01→26.58 MB`）；R957 `30/30` 活跃 GLB `maxSingle=106,949 <= 120k`/`totalUnique=522,126 <= 600k`/`totalBytes=28.87 MB <= 32 MiB`，`build 740ms` + `21/21 PASS` + RTX 5070 `@gpu 19/19 PASS`（`58.6 FPS, p95=16.8ms`）；R1028 `audit v15` 检出 `1` 处 `stackedAdditiveMuzzleBloomWhiteouts` | 清零 `1` 处叠加态枪口 Bloom 过曝；本仓 `art_bible_pbr_consistency_gate.py`（`17/17 PASS`）已补 `EXT_texture_webp.source` 回退；视觉过 `8.0` 后需补强根 `src/sim/`（`9.62×` 倒挂） |
+| **MOBA-Like**（单线乱斗 WebGL2） | **【已采用本仓方法】** R1028 只读实测 `sim` `9,886L/22f` vs `render` `21,524L/72f`（**`2.18×`**，`19` 死文件/`1,376L`，`20` 死资源/`3.21 MiB`）；R971–R987 采纳 `alphaTest=0.19`、断档铁律、二分隔离、UV 扩边、真 Z-Height、破碎 `shoreLace`、VFX Bloom 甜点、BSP 石板、有机破损路缘簇与 `0` 采样器微磨损 | **人类 AAA 实判 `<5.5` 未及格**；【他仓实测】R984 冲至 **`6.4/10 FAIL`**；R986 5v5 `p95 22.7→17.0ms / 84.7 FPS`；**R987** 亚泛光 3D 体积 VFX（`PointLight=115.0`、炭黑底烟+受光碎屑，亮度稳 `80.04→80.41`）+ `0` 采样器塔/英雄微磨损 + `+160` 丛草（`1 DC`），5v5 **`75.2 FPS / p95=17.6ms / 218 DC / 4.30M tris / 0 err`**（`UNREVIEWED`）；R1028 `audit v15` 检出 `7` 处 `negativeMipBiasTerrainShimmers` 与 `1` 处 `nonPhysicalDynamicLightDecays` | 待 `ultra-vision` 恢复复评 R986–R987；清退 `19` 份不可达死文件（`1,376L`）与 `20` 份静态死资源（`3.21 MiB`），修复 `7` 处负 mip 偏置与 `1` 处非物理光衰减 |
+| **Star-Rush-Reborn**（海岸竞速 WebGL2） | **【待采用本仓 v15 修复】** 驾驶模拟 `1,497` 行 vs `10` 渲染模块 `10,132` 行（`6.77×`，`148` 处补丁）；`audit.py` v15 检出 `render-three-island.js:831` `2` 处反向 `smoothstep` 与 `s1-coast-layer.mjs` `4` 处超单位 PBR 反照率（达 `1.80×` 粉白塑料化）；**R951 PBR 门禁只读实扫 `18/21 PASS`**（检出 `street.glb` `house-a` `COLOR_0 sRGB=0.099` 压黑及 `s1-architecture.glb`/`s1-supercar.glb` 写实金属低粗糙度需分档） | **人类 AAA 实判 `<5.5` 未及格**；【他仓实测】R818 `bmesh` 叶岛抽稀放大 `2.1×` 锁 `60 FPS`（`r818b` `7.6` → `r818c` `7.2 FAIL`），蹭栏浓烟无软深度切穿护栏与引擎盖 | 钳回超单位反照率 `<=1.0`、抬升 `street.glb` 顶点 AO 至 `>=0.56`、修 `831` 行 `1.0 - smoothstep`，胎烟换卷曲软粒子 Flipbook 并按 `Game Loop` 三跑法校准漂移快于蹭墙 |
+| **aaa-fps-benchmark & P0 引擎无关 WebGPU 样板**（对照与零宽容门禁） | **【本机对照与门禁冻结】** `aaa-fps-benchmark`（`125` 行 `webgpu-pipeline.js`，`0` 处 `onBeforeCompile`）；冻结 `audit.py v15`（`56/56`）与 `uv2_kit v12`（`75/75`）；R1012 `8/8` 岩石扩边；R1016 真接 3 轴 Triplanar+湿石岸沫；R1022 两阶八边形尖艏帽+`leaf_stride=6` 密树冠；**R1026 补 `>25m` 远景树 LOD1 分距实例化（保留 `16` 棵 `<=25m` 近景密冠）** | `aaa-fps-benchmark` `100 FPS` Lookdev `8.0`；R1015 `ultra-vision` `6.4/10 FAIL`；R1023 全量重烘 `206.26M tris`（`46.7–51.1 FPS`）；R1024 切 `15` 非树 LOD1 恢复 `135.68M tris / 59.6–64.8 FPS`；**R1026 `324/340`（`95.3%`）`>25m` 树切 LOD1（`9,873`/`7,102 tris`），4-pass 压至 `56.62M tris (-58.3%)`，RTX 5070 恢复 `82.5–98.9 FPS`（近景 `p95=10.3ms`）/ `23 DC / 0 err`（vs R1024 `meanAbsDiff=3.168–4.589`）** | 待 `ultra-vision` 恢复独立盲评 `r1026_p0_tree_lod1`（本轮诚实记 `UNREVIEWED`）；R934-P1 扫描桥壳待盲评恢复后推进 |
 
-> **离线对照核验边界**：上表三款 `2026-12-09` 离线对照实验构建均**未合入对应外部案例仓远端默认分支**，其外部构建产物、外部单测与连续实机运行画面未随本知识库分发，在本仓内统一标为**「未验证」**（本仓仅归档 24 帧阶跃采样序列供 `06 §8.3` `--selftest` 离线复算数学指标）。
+> **核验边界说明**：严格区分四类证据——① **他仓采用本仓方法**（**`FPS-LIke` R914–R925 实装 `2K` OPTIX `UV2` 纯间接 GI/AO（`12/16` 槽 `0` 告警）、Blender `depsgraph` 逐帧接地锁、删净 `149` 行死枪焰代码、挂载 `5` 类 `modular_fort_01` 扫描墙塔（`13` 处实例），并在 R922 按本仓 R940 Trap 19 处方改用 `FrontSide` `±1.5cm` 外偏星刃枪芯将 `refGood` 推升 `+1.2` 至 `7.4/10`**；**`MOBA-Like` R945–R950 采纳 `bmesh.ops.triangulate` 保 `TANGENT`、NumPy `28` 叶簇卡树（`-94k tris`）、`4K` 非平铺主色宏图与 `only_local=False` 真实 `glTF Occlusion` 连线，在 `89.3 FPS / p95=13.8ms / 14/16 槽` 下将放射圣坛与鎏金 HUD 双双送入 `Strengths`**）；② **他仓独立实测**（`FPS-LIke` R922b–R925b 证伪砍半 1P `indirectSpecular` 与浅泥黄 3P 背心并恢复 Keep-or-Revert 纪律；`MOBA-Like` R949b–R950 证伪 `25.6 px/m` 全图低纹素法线、全技能浓烟/`2K` 塔过绘并定位 `voronoi_polygonal_slabs` 六边形网格源头）；③ **本仓样板自测**（冻结 `audit.py v15 56/56` 与 `uv2_kit v12 75/75`，R941 Pass 45/45b 在 `63.0–66.7 FPS / 23 DC` 下根治 `.001` 树干误挂 `sssGlow` 亮白树根、淘汰 `shrub_02` 枯枝并证伪 `bridgeAo × wearCavity` 双乘黑边带，字节级回锁 Pass 34c `7.2/10 FAIL`，2026-12-19）；④ 本机未安装的外部生成模型（`Hunyuan3D-2.1`、`PartCrafter`、`Sculta`、`UniRig`、`HY-Motion-1.0`、`ACE-Step-1.5` 等均标**「未试用」**）、`Star-Rush-Reborn` `6` 处 v15 待修项、Unity 6 / UE 5.8 实际导入及连续多帧 `Game Loop` 在实装验收前记为**「待采用／未验证」**。
 
-[海岛／庭院／森林小路](../../docs/collaboration/look-guide-trial-20261114.md#11-15-开关候选作者试跑尚未验收)及[后续换默认记录](../../docs/collaboration/look-guide-trial-20261114.md#11-17-换默认)记录了三案的开关演进与源码入口变更。当前三案默认状态及待完成验收项见 [TASKS 项目板](../../docs/collaboration/TASKS.md#项目板)。早期候选局部测试回流已各自并入 [04](04-client-modules.md) 与 [05](05-gameplay-architecture.md) 对应模块正文。
-
+<a id="核心页面成熟度"></a>
 ## 模块与制作链地图
 
-**先看你要做的模块或资源现在做到什么程度。** 成熟度：案例证实＝在本仓案例里用上并验证；可用＝有默认做法、实现起点和 AI 怎样实施；研究中＝只有零散研究或缺页。引擎专属内容以官方文档与工具为据，未在引擎里实跑的最多标“可用”。
+成熟度定义：**案例证实**＝已在真实可玩案例中落地并完成独立验证；**可用**＝有明确默认方案、代码起点与撤回条件；**研究中**＝仅有局部试验。未在目标商业引擎实跑的方案最高标“可用”。
 
-| 核心模块 | 去哪看 | 成熟度 |
+| 核心模块 | 决策与实现入口 | 当前成熟度 |
 |---|---|---|
-| 游戏循环、固定步长与确定性回放 | [05 游戏循环](05-gameplay-architecture.md) | 案例证实（网页） |
-| 流程与场景状态机（启动、菜单、加载、对局、结算） | [05](05-gameplay-architecture.md)、[04 场景切换](04-client-modules.md) | 可用 |
-| 输入与操作手感（含 3A 级 3C 五轨 Timeline 与二阶弹簧手感） | [04 输入](04-client-modules.md#input-production)、[04 3C 与二阶弹簧](04-client-modules.md#aaa-3c-timeline-and-procedural-feel) | 案例证实（网页键鼠接线）；原生手柄／多人方案可用、未实测，手感待评 |
-| 相机 | [05 相机](05-gameplay-architecture.md)、[04](04-client-modules.md) | 可用 |
-| 战斗、技能与命中反馈（含五轨毫秒帧数据审计） | [05 战斗与帧数据门禁](05-gameplay-architecture.md#combat-five-track-frame-data-contract) | 案例证实（网页） |
-| AI 行为与寻路 | [05](05-gameplay-architecture.md) | 案例证实（网页） |
-| 数据驱动配置 | [05](05-gameplay-architecture.md) | 可用 |
-| 关卡与遭遇 | [08 关卡与遭遇](08-level-design-and-encounters.md) | 可用 |
-| 动画运行时 | [动画](assets/animation.md)、[Unity 动画运行时](unity/04-animation-runtime.md)、[UE 动画与运动](unreal/04-animation-and-locomotion.md) | 案例证实（网页） |
-| 物理、碰撞与交互 | [04](04-client-modules.md)、[Unity 物理交互](unity/06-physics-interaction.md)、[UE Chaos 物理交互](unreal/06-chaos-physics-and-interaction.md) | 可用 |
-| 渲染、光照与性能 | [04 渲染](04-client-modules.md)、[09 WebGPU/TSL 七大支柱 Physical PBR 基线与反玩具 `≤4.0` 门禁](09-web-rendering-and-pipelines.md#aaa-webgpu-physical-pbr-baseline)、[Nano Banana 3A 美术管线](assets/nano-banana-3a-pipeline.md)、[Unity 场景光照](unity/07-scene-rendering-and-lighting.md)、[UE Lumen 与 MegaLights](unreal/07-lumen-megalights-and-lighting.md) | 案例证实（WebGL2／RTX 5070 PBR+HDRI 实测；WebGPU 七大支柱基线与离线门禁已落地） |
-| 资源加载与内存 | [04](04-client-modules.md) | 案例证实（网页） |
-| UI 与 HUD（含主机级 SDF 斜切着色器、幽灵血条与 `<12%` 墨水预算） | [04 主机级 HUD 动效与 SDF](04-client-modules.md#host-grade-hud-sdf-and-motion-craft) | 可用 |
-| 音频事件与混音（含 Wwise 2026.1.3 MCP、三层洗牌袋 Foley 与节拍量化配乐） | [04](04-client-modules.md)、[音频 Wwise MCP 与动态混音](assets/audio.md#wwise-2026-mcp-layered-foley-and-beat-sync-music) | 案例证实（听感待评） |
-| 存档、本地化、设置与可访问性 | [04](04-client-modules.md) | 可用 |
-| 调试、日志、遥测与崩溃 | [04 发行后诊断](04-client-modules.md) | 可用 |
-| 内容制作工具与编辑器扩展 | [Unity 内容工具](unity/05-content-authoring-tools.md)、[UE 内容工具与 PCG 5.8](unreal/05-pcg-and-content-authoring.md) | 可用 |
-| 引擎接入知识参照（Unity／Unreal） | [01 引擎接入](01-engine-integration.md)、[Unity](unity/README.md)、[Unreal](unreal/README.md) | 可用 |
-| 平台与发布 | [04](04-client-modules.md) | 可用 |
-| 服务端：联网同步、房间、账号与云存档 | [07 联网与服务端](07-networking-and-server.md) | 可用 |
-
-| 制作链 | 没有美术时现在能做到 | 离品类标杆还差 |
-|---|---|---|
-| [2D](assets/2d.md) | AI 插画用于菜单选卡；源图标沿配方导出，[成套二改失败保旧批](assets/2d.md#icon-family-rebuild) | 角色、地表与 UI 套件的风格一致性 |
-| [3D 角色与场景](assets/3d.md) | CC0 低模包加脚本改色、重塑；[成套重导出失败保旧批](assets/3d.md#asset-family-rebuild) | 角色精度与场景丰富度；AI 生成 3D 尚未进作品 |
-| [动画](assets/animation.md) | CC0 成熟动作源重采样、实际左右校正到既有骨架＋脚本动作 | 文生动作与动捕清理 |
-| [材质、特效与光照](assets/materials.md) | 共享渐变图集、局部地表边簇、[quiet 材质复用与失败清理](assets/materials.md#quiet-material-family)（产品 main 默认，线上仍为旧版；上表列实测范围）、程序特效与卡通／Lambert 光照 | 光照氛围、后处理与技能特效 |
-| [音频](assets/audio.md) | CC0 音效、程序合成音乐；开放权重生成的环境声候选 | 听感与混音层级；配音 |
-| [视频](assets/video.md) | 实验短片 | 尚未进作品 |
+| 引擎选型、CLI/MCP 桥接与无头防假绿门禁 | [01 引擎接入与选型矩阵](01-engine-integration.md) | 案例证实（Web3D／Godot 4.7 无头实跑）；Unity 6 CLI／UE 5.8 MCP 可用 |
+| 动态验证、有符号 3C 探针与最重交火机位门禁 | [02 验证与试玩](02-verification-and-playtesting.md) | 案例证实（三款网页游戏采用） |
+| 概念锚定 Art Bible、生成式资产与商用授权清权 | [03 生成式 AI 资产管线](03-generative-ai-in-games.md)、[Nano Banana 3A 管线](assets/nano-banana-3a-pipeline.md) | 案例证实（2K PBR／HDRI／GLB 预检三仓全覆盖） |
+| 输入、二阶弹簧 3C、主机级 HUD 与空间音频 | [04 客户端核心模块](04-client-modules.md)、[音频管线](assets/audio.md) | 案例证实（网页键鼠与 HRTF 接线）；原生手柄待实机 |
+| 确定性游戏循环、五轨战斗帧数据与状态机 | [05 Gameplay 架构](05-gameplay-architecture.md) | 案例证实（网页 30Hz/60Hz 确定性哈希锁死） |
+| 反内卷七阶段路线图与垂直切片「第二次需求修改」 | [06 独立游戏路线图](06-indie-roadmap.md) | 案例证实（G1 v1→v2 迁移及三案离线轨迹复算） |
+| 联网同步、预测回滚与房间状态确认 | [07 联网与服务端](07-networking-and-server.md) | 可用（Colyseus 双端模拟帧消费实试） |
+| 关卡灰盒尺度、视线引导与遭遇战节奏 | [08 关卡与遭遇](08-level-design-and-encounters.md) | 可用 |
+| WebGPU/TSL 4-MRT 管线、单真源解耦与反玩具门禁 | [09 Web 渲染与资产解耦](09-web-rendering-and-pipelines.md) | 案例证实（RTX 5070 WebGPU vs WebGL2 同机位实测） |
+| 商业实机标杆拆解、800 轮复盘与可复用工具套件 | [10 商业标杆与反内卷工艺](10-commercial-benchmarks-and-7pillar-craft.md) | 案例证实（`game_b_glb_preflight.mjs` 等获三仓直接采用） |
+| Blender 4.5 无头建模/烘焙/骨骼共轭桥接 | [Blender 4.5 无头管线](assets/blender-45-headless-pipeline.md) | 案例证实（四元数共轭与离线烘焙已在下游落地） |
 
 ## 用 AI 做游戏
 
-**先借可核的制作步骤，再验当前游戏。** 下表保留真实尺度、混合资产、图标二改与玩家反馈线索；哈耶克的文明已实跑同版新档的手动槽／自动档恢复，Battle Drones 历史 v4 已玩完两局败局并通过 Rematch 调整下一局决策。其余案例未做本端实玩。
+**先借外部创作者验证过的制作分工，不在纯程序几何里死磕写实资产。** 下表汇总社区公开 AI 游戏案例的真实人机分工与本端复核范围（核实截至 2026-11-02，未在本端实玩的均如实标注）：
 
-| 作品与入口 | AI 与人做了什么 | 制作线索与实跑范围 |
+| 作品与入口 | AI 与人各自做了什么 | 可借用的高杠杆机制与核实范围 |
 |---|---|---|
-| 🧪 [Riposte: Frontline](https://www.playriposte.com/)：网页 FPS | 作者用 Claude Code 写 Three.js 几何与玩法，人提供参考、逐件调整并试玩；照片贴图、动画和声音另有来源。 | 先核真实尺度、建筑体量与通行／视线布局，再试立面构造；给旧盒子贴百叶不等于完整场景。代码 MIT 不覆盖整包资产，详见[作者、源码与排除项](../../docs/research/2026-10-23-game-worth-trying.md#riposte建筑先有构造再加材质)。 |
-| 🧪 [Formula Minus One](https://fm1.app/)：反重力赛车 | 作者持续六个月迭代；草图→图像生成→Tripo 3D→Blender 清理，另有现成声音、人工音乐草稿与风格指南。 | 待试整条赛道的主题与资产组合，而非坚持全程序几何。流程含 Blender 清理，未证实无需手修；[过程与成本](../../docs/research/2026-10-23-game-worth-trying.md#formula-minus-one混合供给仍需设计与清理)。 |
-| 👀 [Turbo Tails](https://turbo-tails.vercel.app/)：网页卡丁车 | 作者做过 [Fable／Opus 早期对照](https://www.youtube.com/watch?v=SsSKJA0EHD4&t=184s)，随后另发[迭代说明](https://nitter.gq/petergyang/status/2120266047484056018)，不把当前线上版本当早期一次出稿。 | 当前交付源码按赛道键管理音乐和循环点，现有四个赛道键不同于早期更新所述三条；可复用[曲目交付合同](assets/audio.md#音乐先定出场密度再定循环和状态切换)。未实玩、试听或验证联机。 |
-| 🧪 [DragonScape Idle](https://dragonscapeidle.com/)：网页 idle RPG | 作者用游戏数据生成分类风格静图，人选图与重生成。 | 待试暗底小图标与二改保留，详见[作者原文](../../docs/research/2026-10-23-game-worth-trying.md#dragonscape-idle分类风格与保留已验图片)。 |
-| 👀 Brickbrag／Permit Pending：网页建造／管理 | 作者将玩家的建造卡关、手机操作及 GPU 分配错误交给 Agent 修订，具体分工与来源见[发布后二改](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)。 | 先按更新后的教程重放，再在原失败设备验证资源档回退；两作按作者公开记录整理，未在本端试玩。 |
-| 🧪 [哈耶克的文明](https://hkingauditore.github.io/civ-game/)：网页策略 | 作者仓库公开 AI 协作协议；具体模型贡献与人工修改比例未知。 | 已在 v2.3.64 实跑建造、保存、改状态和两次读回；源码显示启动按时间戳选最新档，刷新不能替代指定手动槽恢复验收。可复用[槽位＋可见标记的分验步骤](06-indie-roadmap.md#ai-制作实例把玩家报错交给-agent但先更新复现路径)，跨版迁移与后期性能未验。 |
-| 🧪 [Battle Drones v4](https://simonw.github.io/battledrones/v4/)：历史 2D RTS | 作者用 Claude Code 多轮开发并亲自试玩；本端完成两局败局与一次 Rematch，按首局建议先补防空。 | 可试战后关键事件＋一条具体建议，让下一局操作发生改变；不从不同对手下的数字推策略因果。静音、未验胜利／长期平衡／当前 3D；[原作者与实玩范围](../../docs/research/2026-10-23-game-worth-trying.md#4-battle-drones确实玩到了什么)。 |
+| 🧪 [Riposte: Frontline](https://www.playriposte.com/)（网页 FPS） | Claude Code 写 Three.js 玩法与灰盒，作者锁真实建筑尺度并接入外部照片贴图、动作与音效 | **先锁通行尺度与立面体块，再上贴图**；代码 MIT 不含资产许可（[拆解](../../docs/research/2026-10-23-game-worth-trying.md#riposte建筑先有构造再加材质)，未本端实玩） |
+| 🧪 [Formula Minus One](https://fm1.app/)（反重力赛车） | 6 个月迭代：草图→生图→Tripo 3D→Blender 人工清理＋外部音效与风格指南 | **概念图锁风格指南＋3D 生成过 Blender 清理**，证伪“零清理直出商业赛道”（[拆解](../../docs/research/2026-10-23-game-worth-trying.md#formula-minus-one混合供给仍需设计与清理)） |
+| 👀 [Blackout](https://github.com/anstapnever/blackout) & *Saltline*（Fable 5.2 网页 3D） | *Blackout* 用 6 步 MRT + 背景 Kuwahara 笔触统一画风；*Saltline* 用第一人称雨夜＋无人机敌人规避写实人形短板 | **单人团队靠强风格化 Shader 或题材裁剪避开写实人体恐怖谷**（公开源码与 [HuggingFace 复盘](https://huggingface.co/blog/aiddroid/how-saltline-ai-game-was-built-with-claude-fable) 观察） |
+| 🧪 [哈耶克的文明](https://hkingauditore.github.io/civ-game/)（网页策略） | 仓库公开 AI 协作协议，按槽位管理存档与回合状态 | 本端已在 v2.3.64 实跑建造、存读档与状态回读；验证存档恢复必须指定手动槽位而非仅刷最新时间戳 |
+| 🧪 [Battle Drones v4](https://simonw.github.io/battledrones/v4/)（2D RTS） | 作者用 Claude Code 快原型迭代并每轮亲自试玩改平衡 | 本端实玩两局败局＋Rematch；**战后具体事件回放＋高频真人试玩**比空跑自动化更能推动玩法进化 |
 
-![Battle Drones v4 2026-10-22 历史窄试玩：Airpad 与 Wasp 生产队列，非两局新画面](../../docs/img/2026-10-23-game-battledrones-v4.jpg)
+![Battle Drones v4 2026-10-22 历史窄试玩：Airpad 与 Wasp 生产队列](../../docs/img/2026-10-23-game-battledrones-v4.jpg)
 
-**依据**：公开产物截图（2026-10-22 UTC）、两局实玩（2026-11-02）与作者记录／固定源码（2026-10-27 UTC），详见[制作边界、未验与来源](../../docs/research/2026-10-23-game-worth-trying.md#8-用-ai-做游戏制作过程与采用边界)；资产许可与规格沿 [2D](assets/2d.md)／[3D](assets/3d.md)／[音频](assets/audio.md) 核对。
+**依据**：公开源码、创作者复盘（2026-10～11 核）与 [外部案例总表](../../docs/research/2026-10-23-game-worth-trying.md#8-用-ai-做游戏制作过程与采用边界)。
 
 ## 游戏版值得一试
 
-**先按任务选工具，不按热度换栈。** 下表汇总七项首试候选（核实截至 2026-10-23）：
+| 任务场景 | 推荐入口与做法 | 撤回条件与本端状态 |
+|---|---|---|
+| **小切片快原型与对抗性试玩调参** | ✅ 借鉴 [`awesome-gamedev-agent-skills`](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) 3.0 `Game Loop`（Apache-2.0）：先做可重开计时切片，再让 Agent **按三种策略跑同一关卡/弯道**（如早刹 vs 漂移 vs 蹭墙）校准风险收益，严禁蹭墙快于漂移 | 核心博弈无收益差即停铺美术；G1 与三款网页案例已验证确定性单测基线 |
+| **开源/商业引擎成熟 MCP 与模板复用** | ✅ Godot 4 原生 `--headless` 或 [`hi-godot/godot-ai`](https://github.com/hi-godot/godot-ai)（MIT，旋转凭据＋多编辑器 `session_id` 隔离）；Unity 6 用官方 `Unity CLI 1.0` 或 [`CoplayDev/unity-mcp`](https://github.com/CoplayDev/unity-mcp)（MIT，50 工具＋Roslyn 校验）；多品类原型对照 [`nexu-io/opengame`](https://github.com/nexu-io/opengame)（Apache-2.0） | 严禁同编辑器混装多套重跌 MCP；外部 MCP 项目于 2026-12-18 完成公开仓库核查（本机未装插件标“未试用”） |
+| **组合式部件 3D 生成、硬表面 CAD 与 PBR 分解** | ✅ 多部件道具/武器/载具评估 [`wgsxm/PartCrafter`](https://github.com/wgsxm/PartCrafter)（NeurIPS 2025，**MIT**，`>=8GB` 显存适配本机 12GB RTX 5070，一次生成分件网格防粘连）；硬表面用离线 [`wrong-nebula/sculta`](https://github.com/wrong-nebula/sculta) 或 [`img2threejs/img2threejs`](https://github.com/img2threejs/img2threejs)（Apache-2.0）；PBR 生成评估 [`zzzyuqing/DreamMat`](https://github.com/zzzyuqing/DreamMat)（MIT） | **商用清权红线（2026-12-18 一手核）**：`PartCrafter` 默认去背 `briaai/RMBG-1.4` 非商用（须传预抠 RGBA 或换 MIT `BiRefNet`）；**[`ubisoft/ubisoft-laforge-chord`](https://github.com/ubisoft/ubisoft-laforge-chord) 为 `Research-Only - Copyleft` 严禁商用**；`Sculta`（`GPL-3.0-or-later`）禁将 `sculta.wasm` 打入闭源客户端 |
+| **12GB 显卡自动绑骨、动作生成、本地配乐与语音** | ✅ 自动绑骨用 [`VAST-AI-Research/UniRig`](https://github.com/VAST-AI-Research/UniRig)（MIT，`>8GB`）；本地商用配乐用 [`ACE-Music/ACE-Step-1.5`](https://github.com/ACE-Music/ACE-Step-1.5)（MIT，`2B <4GB` / `4B XL >=12GB` offload）；多语角色语音设计用 [`OpenBMB/VoxCPM`](https://github.com/OpenBMB/VoxCPM)（`VoxCPM2` Apache-2.0）；静态大远景评估 [`sparkjsdev/spark`](https://github.com/sparkjsdev/spark)（MIT 3DGS） | **显存、地域与依赖红线**：`Hunyuan3D-2.1`（`Shape 10GB`/`Paint 21GB`）与 `HY-Motion-1.0`（默认 `24GB`）均**排除欧盟/英国/韩国商用**；[`flowhmr/flowhmr`](https://github.com/flowhmr/flowhmr)（代码 Apache-2.0，`12GB+` 视频转动作）底层 `SMPL/MANO` 人体网格非商用（商用仅限提取关节旋转重定向至开放骨架）；`MMAudio` 预训练权重 `CC-BY-NC` 禁入商业包 |
+| **离线 `UV2` 纯间接 Lightmap GI、亚纹素 2D 势流河道与采样/烘焙/采集门禁** | ✅ [`blender45_uv2_lightmap_gi_and_flipbook.py`](assets/tools/blender45_uv2_lightmap_gi_and_flipbook.py) **v12**（`--input-glb --indirect-only --draco` 断微法线保彩弹光＋槽位原地恢复＋`bake-river-flowmap --upscale 2..4` 亚纹素绕石尾迹＋`audit-webgl2-samplers` 拦 `>16` 采样槽/重复绑定/自然岩误贴人工砖墙纹/WebGPU 循环 `new NodeMaterial`/俯视 `<0.28/m` 过疏石板 UV 与双旋线性 `mix` 糊法线/1P 未抗锯齿 `fwidth(vNormal)` 白边条纹＋`audit-bake-script` 拦 Blender 4.5 `ShaderNodeMix(RGBA)` 字符串槽变灰、俯视石块直径比 `>0.19` 巨石与无头裸导 `PIL`＋`audit-capture-sequence` 直审 `shots` 字典拦 `hp<=0`/`<110px`/`losClear=false` 贴墙废帧） | 双态 `--selftest` **`75/75 PASS`（已冻结）**；已获 `FPS-LIke` R914–R916（10 主墙实装 OPTIX `2K` `UV2` `lightmap_gi`+`ao_map` `12/16` 槽 `0` 告警、`p95` `50.0→16.7ms`、`7.64m` 近距 3P `6/6` 过采集门禁）与 `MOBA-Like` R940–R943（`14/16` 槽 `0` 告警、高金属英雄改走 `2K EMIT` 烘焙、清零 `ao_factor²` 双乘与 `CircleGeometry` 圆盘解除 `antiToyVeto`）双仓持续实装 |
+| **工程结构、WebGPU/GLSL 30 大静默陷阱审计、PBR 一致性门禁与盲评校验** | ✅ [`game_repo_anti_involution_audit.py`](assets/tools/game_repo_anti_involution_audit.py) **v15**（`56/56` 双态自检＋Trap 29–30）+ [`art_bible_pbr_consistency_gate.py`](assets/tools/art_bible_pbr_consistency_gate.py)（**`17/17 PASS`**，支持 `.glb` + 松散 `.gltf/.bin` + `.json` + `--sample-textures`、`missing_external_uri` 与 `EXT_texture_webp.source` 回退解析、共享玻璃 ARM 免误报，分档 `--style stylized|realistic`）+ [`blender45_modular_fort_lod_builder.py`](assets/tools/blender45_modular_fort_lod_builder.py)（`8/8`）+ [`blender45_foliage_island_lod_builder.py`](assets/tools/blender45_foliage_island_lod_builder.py)（`26/26`）+ [`game_b_glb_preflight.mjs`](assets/tools/game_b_glb_preflight.mjs) | R951 实扫 `101` 份 `.glb`；R1000 实扫 `30/30` 松散 `.gltf`；R1001 `--sample-textures` 跨仓只读实扫 `53/53` 份（`errors=0` / `sampledMats=60`）；R1012 `r1012_p0_pass56_dilated` `23/23` GLB `0 err / 0 warn`；R1019–R1022 补 `EXT_texture_webp` 回退并修无 PIL 回退分支（`17/17 PASS`）；`FPS-LIke` R956–R957 交叉验证 `30/30` 活跃 GLB 零告警并上线 Draco 预算门禁 #21 |
 
-| 任务 | 为什么值得试 | 先试什么与撤回 | 本端实际状态 |
-|---|---|---|---|
-| 🧪 ChatGPT／Gemini：理需求、查资料 | [GDC 调查](https://investgame.net/wp-content/uploads/2026/01/2026-01-29-dec052f4_d88e_48ce_9f83_a18ce2f2a6e5_541400_GDC26_PDF_SOTI_Report.pdf)中 AI 用户最常报研究／头脑风暴，适合先把玩法疑问变成可核查问题。 | 拿一条玩法写规则与反例并逐条查原文，来源或版本对不上就退回直接查资料。 | 未试用（调查为 1 月跨岗位样本）。 |
-| 🧪 Claude Code／Codex：小切片与二改 | [Playgama](https://playgama.com/ai-game-index/)站内历史游戏自报归属为 50%／20%，配合[制作案例](https://simonwillison.net/2026/Oct/20/battledrones/)将两者列入网页原型对照。 | 同一基线做“移动→采集→造单位”后再改建造规则，旧流程或引用被破坏就撤补丁。 | [产物窄试玩见上节](#用-ai-做游戏)，未复现制作，也未比较两工具。 |
-| 🧪 Cursor／GitHub Copilot：沿既有 IDE 改代码 | [游戏团队复盘](https://www.gametactics.io/blog/ai-tools-for-game-development-2026)给出 Unity C#／编辑器实践及误改序列化字段反例，已用 Cursor 可沿其 Agent，其他 IDE 先比兼容的 Copilot。 | 在现工程补一项编辑器校验并二改提示，越界改序列化字段或维护成本更高就退回原编辑流程。 | 未试用。 |
-| 🧪 Context7：精确版本资料入口 | [固定检索记录](https://github.com/dbvv1/a1dbv/blob/1ae780868ba4d1bfeb7e322e5b89896f0c994320/docs/research/wp10-content.md#文档检索窄试用先辨版本再读源码)暴露了库名命中但版本未命中的真实边界。 | 用项目锁定包问一次取消时序，拿不到精确版本就停止文档查询并读固定 tag 原文。 | 两次 resolve 未返回所需版本 ID，已回 InputSystem／UniTask 固定源码。 |
-| 🧪 Meshy＋Blender 脚本：局部资产候选 | [开发者原帖](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)把生成、尺寸与绑定处理连到 UE，提供了值得拆开验证的制作链。 | 先做三件同族刚体并脚本统一二改尺寸／挂点，风格或轮廓需手修就回合格现成或参数化资源。 | 未试用，作者角色手指／握持／肩部仍有问题，零手修链未成立。 |
-| 🧪 ElevenLabs：有限台词／占位旁白 | [同一作者](https://www.reddit.com/r/aigamedev/comments/1x6ql3o/2_weeks_of_work_now_im_fully_committed_on_the/)主要用于预告片旁白，适合先验证短文本而非整套角色演出。 | 用有授权的声音做三句并改其中一句，口吻接不上就退字幕／合法占位音频。 | 未试用，连续补句、整套演出质量与完整成本未知。 |
-| 🧪 [pxl：共享源的像素资产族](../../docs/research/2026-10-23-game-worth-trying.md#7-pxl让资产族共享源但补丁不会自动跟着形状走)（新意候选） | [公开示例](https://github.com/uilianks/pxl/blob/a012fc78b92e5deff27e56bba563f22895c3916c/examples/basics.px.js)把主体、换色变体与局部补丁写成可审文本。 | 先改一处主体，再核变体与所有帧；坐标补丁错位就修源，已有合格 PNG／Aseprite 管线不为换色迁移。 | 源码静读／公开产物观察；工具未运行，无可比二改前后，成本未知。 |
+## 1. 结合方式全景：每个环节 AI 与人的真实分工
 
-**依据**：一手公开源码与调查报告、社区制作复盘及本仓固定检索记录；表内试用与撤回边界为本仓研究判断。
+| 开发环节 | AI 高杠杆职责 | 验证入口（缺一不可） | 人必须亲自拍板的决定 | 详见 |
+|---|---|---|---|---|
+| **1. 选型与立项规格** | 对比引擎底座成本、盘点合规 CC0/商用资产源、输出 1 页量化 Art Bible | 许可清权核查＋目标最低设备预算表 | **定目标玩家、核心乐趣钩子与美术风格边界** | [01](01-engine-integration.md)、[06](06-indie-roadmap.md) |
+| **2. 灰盒玩法与 3C 原型** | 编写确定性模拟、二阶弹簧 3C、Hitstop/震屏/洗牌袋音效与遭遇战状态机 | 真实按键有符号 3C 探针＋60 秒无贴图真人试玩 | **灰盒不好玩绝不进美术量产；决定留哪条核心循环** | [04](04-client-modules.md)、[05](05-gameplay-architecture.md)、[08](08-level-design-and-encounters.md) |
+| **3. 资产生产与离线合法化** | 调 Nano Banana 出概念/贴图母版，调 Blender 4.5 无头建模/减面/烘焙/绑骨 | `game_b_glb_preflight.mjs` 二进制预检（法线/AO/粗糙度跨度/面数） | **淘汰风格割裂资产，锁死角色剪影与地面明度分离** | [03](03-generative-ai-in-games.md)、[Blender 管线](assets/blender-45-headless-pipeline.md) |
+| **4. 单真源渲染集成** | 在单一现代管线（原生引擎或 `WebGPURenderer + TSL`）挂载资产并合批 | `game_repo_anti_involution_audit.py`＋最重交火机位 P95 帧耗 | **严守废弃即删；连续 2 轮无实质提升立即停调 Shader** | [09](09-web-rendering-and-pipelines.md) |
+| **5. 整体验收与发布二改** | 跑跨系统「第二次需求修改」、旧档迁移回归与多帧打乱顺序 A/B 盲评包 | 五层二改门禁＋连续动作录屏＋Steam AI 披露合规扫描 | **以完整可玩体验对标品类商业基准，决定是否发布** | [02](02-verification-and-playtesting.md)、[10](10-commercial-benchmarks-and-7pillar-craft.md) |
 
-## 1. 结合方式全景：游戏开发每个环节里 AI 做什么
+## 2. 和普通软件相比，AI 做游戏的三个致命分水岭
 
-**先找当前的开发环节，再按“怎么接入”和“怎么验证”执行；“人做什么”列是需要人决定的部分。**
+1. **源码与资产严禁混同修补**：代码 bug 改源码，**几何剪影、UV 拉伸、法线接缝与材质分区缺陷必须回 DCC（Blender 4.5）或资产源头重烘**。用运行时 `onBeforeCompile` 正则替换去给劣质网格“美颜”，是三款 Web3D 案例写出 `110–212` 处着色器补丁仍卡在 `6.8–7.8` 的头号病根。
+2. **静帧好看 ≠ 好玩且能动**：单张平视摆拍 `7.5/10` 可能同时隐藏着「转身抬头变低头、换弹手穿护木、28m 俯视混战找不到自己、500 行模拟毫无重玩价值」。必须把**有符号 3C 连续动作、最重交火帧率与核心循环试玩**放在静帧打分之前（见 [02](02-verification-and-playtesting.md)）。
+3. **版权清权与商店披露是前置硬门禁**：Steam 要求准确披露预生成 AI 资产；`TRELLIS.2` 默认烘焙链含非商用依赖、`Hunyuan3D-2.1` 排除欧英韩发行、`MMAudio` 预训练权重为 `CC-BY-NC`，必须在立项首日按 [06 §8.5](06-indie-roadmap.md#frontier-3d-and-audio-pipeline-comparison-2026) 拦截。
 
-| 环节 | AI 做什么 | 怎么接入 | 怎么验证 | 人做什么 | 详见 |
-|---|---|---|---|---|---|
-| **策划 → 规格** | 把玩法描述整理成规格：状态机、数值表、边界情况、验收标准 | 复用现有约束；关键取舍未决才访谈，视觉偏好先看样品 | 人审规格 | **定核心玩法和“好玩”的标准** | [07](../../docs/07-workflows.md#3-大功能访谈式-spec-) |
-| **一次性玩法原型** | 生成可玩小样，用简单形状／程序化声音先验机制 | 整包／托管试玩，与原生 Agent＋最小网页工程对照 | 实际操作核心回路；需分发时验实际包，长期保留才加接管检查 | 判断玩法是否值得继续，允许扔掉原型 | [03入口选择](03-generative-ai-in-games.md#30-秒结论先决定要验证什么再决定是否需要资产管线) |
-| **玩法和系统代码** | 写 C# / C++ 逻辑、补测试、重构 | Claude Code / Codex + 现有编译／测试入口；符号定位不足再补 LSP | 编译与规则测试；涉及场景生命周期时补运行时验证 | 定架构和接口，按切片评审 | [unity/02](unity/02-large-project-guide.md)、[unreal/02](unreal/02-large-project-guide.md) |
-| **编辑器和资产操作** | 搭场景、改 Prefab / 蓝图、批量设置导入参数 | 引擎 Editor API，按需通过 MCP / CLI 调用 | 分验编译、序列化值、保存重开与修改后画面；恢复另核消费者 | 按格式与引用关系选择修改路径 | [01](01-engine-integration.md) |
-| **运行时验证** | 复用测试、读取状态与动作结果，按问题分析输入、视听与帧时间 | 现有测试／调试入口；观察不足时才补窄接口 | 按待证事实选择规则、运行时、输入、视听与目标设备测试 | 从原型开始试玩，决定手感、乐趣与风格取舍 | [**02**](02-verification-and-playtesting.md) |
-| **工具和管线** | 编辑器扩展、导入后处理、配置表解析、构建脚本 | 通用编码工作流 | 脚本测试 | — | [unity/02](unity/02-large-project-guide.md#9-哪些任务适合交给-ai) |
-| **资产生成** | 调 3D / 2D / 音频生成 API，批量导入、规范化、记录来源 | API 或 MCP + 编辑器脚本 | 规格／风格与引用检查；在实际使用点复验替换及第二次修改 | 程序员验收风格与可读性，选择、重生成或程序化调整 | [03](03-generative-ai-in-games.md#1-资产管线agent-负责搬运和规范) |
-| **游戏内 AI** | 规则优先；开放表达或意图确有玩法价值才试生成 | 复用既有规则执行器，按设备与费用选择生成入口 | 规则结果与实际体验分验，保留失败回退 | 确认玩家增加了什么选择 | [03](03-generative-ai-in-games.md#2-游戏运行时的-ai) |
-| **构建和 CI** | 编译、测试、打包、分析失败日志 | 引擎命令行（`unity test`、`UnrealEditor-Cmd`、BuildCookRun） | 退出码 + 报告解析 | 审批发布 | 各引擎子目录 |
+## 3. 按项目形态选起点
 
-## 2. 和普通软件相比，游戏的三个特殊点
+| 你的目标形态 | 首选起点与核心文档 | 何时必须换路 |
+|---|---|---|
+| **免安装链接即玩、全 AI 资产/玩法高频验证底座** | **Three.js `r186+` `WebGPURenderer` + TSL**（[09 Web 渲染](09-web-rendering-and-pipelines.md)）＋引擎无关工业标准 `.glb + 2K PBR + UV2 Lightmap` 离线管线 | **严禁拿“换引擎”掩盖粗糙资产**——网页高频验证期守死单真源 `render/ <= 24` 模块、`<= 3,500` 行并用成熟 WASM（Rapier/Recast）替代手搓物理寻路；仅当转向主机／Steam 大体量离线发行时，将同一套标准 `.glb` 资产零重做迁入 Godot 4.7+ / Unity 6 / UE 5.8 |
+| **单人 2D / 风格化中小型 3D Steam 独立游戏** | **Godot `4.7.2 / 4.8`**（[01 §4.2](01-engine-integration.md#godot-text-uid-contract)）：纯文本场景＋强静态类型 GDScript＋原生 `--headless` 门禁 | 需要主机全平台商业发行中间件或重度写实大世界 GI 时转 Unity 6 / UE 5.8 |
+| **多平台商业独立游戏 / 重度 3C 动作与战术品类** | **Unity `6 LTS`**（[unity/](unity/README.md)）：`Unity CLI 1.0`＋成熟 URP/Cinemachine/动画重定向与商店合规资产 | 团队目标为高写实微多边形建筑群与免烘焙动态全局光照时转 UE 5.8 |
+| **高写实 3A 视觉标尺 / 高密度开放场景** | **Unreal Engine `5.8`**（[unreal/](unreal/README.md)）：Lumen + Nanite + VSM + Mover/GAS，免除手工减面与级联阴影调参内卷 | 硬件门槛高、Web 端不可达；小体量 2D/轻 3D 切勿杀鸡用牛刀 |
 
-1. **源码与资产要分开处理**：C# / C++ 源码可按普通编码流程编辑；资产修改默认交给引擎 Editor API，不要求专用 Agent 接口。Unity 文本资产须维护 GUID / fileID 与 Prefab 关系，直接修改仅作经项目验证的受限例外；Unreal 的 `.uasset` / `.umap` 不做文本补丁。格式与采用边界见 [01](01-engine-integration.md)。
-2. **验证要选对观察对象**：状态正确、输入可用、视听清楚与玩家愿意继续玩是不同的待证事实。先复用已有测试与调试入口，缺少关键观察才补窄接口，不默认改造成 Agent 可试玩。真人反馈从核心玩法原型开始；GUI 反馈停滞先核操作器与观察，再补独立试玩；评分分歧先对齐问项。采用依据与边界见 [02](02-verification-and-playtesting.md)。
-3. **内容侧有外部约束**：
-   - Steam 要求披露 AI 生成内容；
-   - Godot 贡献与 Asset Store 使用不同 AI 规则，见[渠道边界](../../docs/research/2026-10-13-godot-contribution-policy.md)。
+## 4. 核心目录
 
-   约束既涉及**玩家看得见的内容**，也涉及代码贡献、审阅和维护责任。**资产供给和工程接入需要一起判断**，不能以能生成或能编译代替可发布，见 [03](03-generative-ai-in-games.md#3-外部约束披露与玩家态度)。
-
-## 3. 按引擎的起点
-
-**已有项目先沿用；新项目按玩法、目标平台、现成资产与维护能力比较，只有具体阻塞才考虑迁移。**
-
-| 引擎 | 起点 |
+| 文档 / 工具 | 解决什么实际问题 |
 |---|---|
-| **Unity** | [unity/](unity/README.md)：沿用已有编译／测试；场景与资产操作缺入口时再评估版本匹配的 CLI／Editor API／MCP，模板只合并所需部分 |
-| **Unreal** | [unreal/](unreal/README.md)：已有 C++ 构建／测试为基线，需要编辑器操作时才增最小 MCP 工具集或现成脚本 |
-| Roblox | [01 第 2.3 节](01-engine-integration.md#23-roblox把-agent-能力直接做进编辑器)：Studio 内置 MCP，用好 `playtest` 子 Agent |
-| Godot / 自研 / Web | 通用编码工作流 + 现有测试／调试入口；按 [02](02-verification-and-playtesting.md) 的待证事实补观察 |
+| [**01 引擎接入与五大路线选型矩阵**](01-engine-integration.md) | WebGL2 vs WebGPU+TSL vs Godot 4 vs Unity 6 vs UE 5.8 投入产出比；官方 CLI/MCP 接入与无头防假绿门禁 |
+| [**02 验证与动态试玩闭环**](02-verification-and-playtesting.md) | 按待证事实选观察入口、有符号 3C 按键探针、最重交火机位 P95 门禁与预警可读性实测 |
+| [**03 生成式 AI 资产管线总览**](03-generative-ai-in-games.md) | 概念锚定 Art Bible、2D/3D/音频供给选型、商用清权与成套二改防退步契约 |
+| [**04 客户端核心模块**](04-client-modules.md) | 输入绑定、二阶弹簧 3C、主机级 `<12%` 墨水预算 HUD、幽灵掉血条与空间音频总线 |
+| [**05 Gameplay 架构**](05-gameplay-architecture.md) | 固定步长确定性模拟、组件/状态机边界、五轨毫秒战斗帧数据与存档兼容 |
+| [**06 独立游戏反内卷路线图**](06-indie-roadmap.md) | 七阶段关口、「第二次需求修改」五层门禁、2 轮平台期强制升维律与 2026 3D/音频商用准入 |
+| [**07 联网与服务端**](07-networking-and-server.md) | 状态/输入同步、客户端预测回滚与双端权威结算验证 |
+| [**08 关卡设计与遭遇战**](08-level-design-and-encounters.md) | 灰盒真实角色尺度、视线高度净空引导与战斗遭遇节奏 |
+| [**09 Web 渲染方案与单真源解耦**](09-web-rendering-and-pipelines.md) | WebGL2 补丁陷阱 vs `WebGPURenderer + TSL` 4-MRT 基线、单真源「废弃即删」纪律、视角尺度校准与反玩具门禁 |
+| [**10 商业标杆、800 轮复盘与可复用套件**](10-commercial-benchmarks-and-7pillar-craft.md) | Riot/Valve/FH5 标杆拆解、四仓 800 轮挫点全景剖析、四层验收体系与三类证据诚实台账 |
+| [**资产与桥接工具集（`assets/`）**](assets/blender-45-headless-pipeline.md) | [Blender 4.5 无头管线](assets/blender-45-headless-pipeline.md)、[Nano Banana 3A 管线](assets/nano-banana-3a-pipeline.md)、[2D](assets/2d.md)、[3D](assets/3d.md)、[动画](assets/animation.md)、[材质](assets/materials.md)、[音频](assets/audio.md)、[视频](assets/video.md) 及 `assets/tools/`（含 `game_repo_anti_involution_audit.py`、`art_bible_pbr_consistency_gate.py`、`blender45_modular_fort_lod_builder.py`、`blender45_foliage_island_lod_builder.py`、`game_b_glb_preflight.mjs`、`blender45_threejs_bridge.mjs`） |
+| [**Unity / Unreal 专项与项目模板**](unity/README.md) | [unity/](unity/README.md)、[unreal/](unreal/README.md) 与可拷贝 [游戏质量/内容 Skill 模板](templates/.claude/skills/) |
 
-接口版本前提按各引擎入口核对，不为接入 Agent 默认升级引擎；采用与撤回边界见 [01 第 3 节](01-engine-integration.md#3-引擎选择对-ai-coding-的影响)。
+## 5. 历史盘点与演进边界
 
-## 4. 目录
-
-| 文档 | 内容 |
-|---|---|
-| [**06 独立游戏路线图：读者入口**](06-indie-roadmap.md) | 七阶段分流＋[切片二改五层门禁](06-indie-roadmap.md#vertical-slice-second-mod-gate)＋[2026 大团队人机协作 vs 纯 AI 精品去塑料味方法论与三案离线对照轨迹复算](06-indie-roadmap.md#studio-collab-vs-pure-ai-boutique) |
-| [01 引擎接入](01-engine-integration.md) | Unity、Unreal、Roblox、Godot、Blender 的官方 Agent 接入；三种设计思路；引擎选择对 AI coding 的影响 |
-| [**02 验证与试玩**](02-verification-and-playtesting.md) | 按待证事实选测试、复用已有入口、暂停菜单的第二次修改、工具观察与人的体验取舍 |
-| [03 G1资产管线总览](03-generative-ai-in-games.md) | 四用途与十项整页选择图；区分可编辑场景、功能对象、NPC与交互视频，保供给、许可、二改及完整成本 |
-| [**Nano Banana 3A 全链路美术管线**](assets/nano-banana-3a-pipeline.md) | `gemini-nano-banana-3` 四类母版契约（Target Look、无缝 Albedo、`2:1` 全景天空、正交三视图／透明 UI）、零手修 PBR／自适应 RLE `.hdr`／KTX2／GLB 门禁与「反玩具 `≤ 4.0/10`」盲评红线 |
-| [2D资产（含法线贴图动态受光）](assets/2d.md#2d-normal-lit-polish-and-subpixel-camera) | 十组生产选择与领先替代；保源默认，风格按分工参考／适配／训练分流，动作区分换皮／配装／补帧，瓦片保旧连接补过渡；透明动画、重打光与引擎交付各守边界 |
-| [3D资产（含 Blender 5.1 MCP 重拓扑与 IK 重定向）](assets/3d.md#blender-mcp-sandwich-pipeline-and-ik-retarget) | 整页主要选择已比较；保源与合格资源族默认，植被缺结构比较源端恢复，角色按联合生成／衣物拟合分流；保布局、UV、身份、LOD与碰撞门槛 |
-| [动画与绑定](assets/animation.md) | 十二项选择图；固定骨架优先，成套供给、检索与在线生成分层比较，全部路线过权限／相机／二改检查 |
-| [材质与特效（含五步去 AI 塑料味 LookDev）](assets/materials.md#five-step-aaa-anti-plastic-lookdev) | 全页13组选择：保可改材质源；技能／烟花事件与烘焙细节分层，烟雾需深度才比较体积；保可读性、设备及许可门槛 |
-| [音频资产](assets/audio.md) | 整页13组选择：保合格声音，音乐保原录音／主题重演绎、角色连续补句与制作升级 |
-| [视频与过场](assets/video.md) | 源镜头与固定成片选择、生成候选与渠道门槛；原创开门源→静音影片→真实浏览器返回玩法及长武器／字幕二改已实跑，Unity／UE与有声体验待验 |
-| [04 客户端核心模块](04-client-modules.md) | 11模块整页条件选择与可读图，比较原生／现成替代及二改成本；保动作响应、取消／所有权、旧档、输入改键、本地化与最低设备验收 |
-| [05 Gameplay架构](05-gameplay-architecture.md) | 整页比较组件／混合架构、状态兼容、完整技能制作与镜头关卡；保规则结算与原制作链，以二改接收决定扩展 |
-| [07 联网与服务端](07-networking-and-server.md) | 状态／输入同步与预测回滚的条件选择；现成引擎接线、两端真实 MOBA 模拟输入帧消费和共同状态验证 |
-| [08 关卡与遭遇](08-level-design-and-encounters.md) | 从体验概念、可玩布局、真实角色尺度到遭遇节奏与二改；沿现有工程制作，不先造生成器 |
-| [**09 Web 渲染与资产解耦**](09-web-rendering-and-pipelines.md) | 2026 主流 Web 3D 渲染方案横评（Three WebGPU/TSL、Babylon 9、PlayCanvas、Fable 5.2 实作机制）、glTF 资产解耦与防发灰校准 |
-| [游戏制作 Skill](templates/.claude/skills/) | 可放进自己项目的做法：[画面与手感质量单元](templates/.claude/skills/game-quality-pass/SKILL.md)（固定机位、目标效果图、整场景改、非作者判定）、[成套内容制作](templates/.claude/skills/game-content-production/SKILL.md)、[从案例需求做核心模块](templates/.claude/skills/game-module-from-case/SKILL.md)、[AI 做游戏实例](templates/.claude/skills/ai-made-games-scout/SKILL.md) |
-| [unity/](unity/README.md) | Unity：**引擎基础知识**（每节附 AI 要点）、Unity CLI 和官方插件、大型项目的编译和测试闭环、配置模板；[动画运行时](unity/04-animation-runtime.md)、[内容作者工具](unity/05-content-authoring-tools.md)、[物理道具与机关](unity/06-physics-interaction.md)、[场景光照](unity/07-scene-rendering-and-lighting.md) |
-| [unreal/](unreal/README.md) | Unreal：**引擎基础知识**（每节附 AI 要点）、UE 5.8 官方 MCP 和 Epic 插件、Live Coding 与 UBT、自动化测试、配置模板；[角色动画与 Mover](unreal/04-animation-and-locomotion.md)、[内容工具与 PCG 5.8](unreal/05-pcg-and-content-authoring.md)、[Chaos 物理道具与机关](unreal/06-chaos-physics-and-interaction.md)、[Lumen 与 MegaLights 光照](unreal/07-lumen-megalights-and-lighting.md) |
-
-## 5. 历史盘点与当前推进
-
-读者按[独立游戏路线图](06-indie-roadmap.md)选择下一步，不必按历史工作包编号阅读。WP0–13 的历史覆盖与依赖见 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)；其中缺口以实施前的 `f3726c6` 为基线，不代表当前未交付事项。当前成熟度与待办分别见[成熟度表](../../docs/README.md#核心页面成熟度)和 [TASKS](../../docs/collaboration/TASKS.md)，持续推进和实测边界按[长期计划](../../docs/collaboration/LONG-TERM-PLAN.md)。
-
-[G1 实战](06-indie-roadmap.md#g1-旗舰实战给潮汐邮差真的生成资产再改一次规则)已完成内置生图、网页源码与规则二改验证（v1 独立浏览器回路与 v2 桌面回路已复验，真人试玩与目标设备仍须分别接收）。
+读者直接按 [01 选型矩阵](01-engine-integration.md#engine-roi-matrix-2026) 与 [06 路线图](06-indie-roadmap.md) 推进即可，无需按早期 WP0–13 工作包编号阅读（历史覆盖基线归档于 [WP0 盘点](../../docs/research/2026-10-14-game-wp0-inventory.md)）。[G1「潮汐邮差」实战](06-indie-roadmap.md#g1-旗舰实战给潮汐邮差真的生成资产再改一次规则)已完成生图、源码与 v1→v2 规则二改迁移复验；本机四仓 800 轮实证持续反哺本分支方法论与自动化门禁脚本。

@@ -61,6 +61,7 @@
 - **自然终局与整局录制分离**：从开局按真实玩家入口推进到自然终局（超时记未完成，不截断凑数）。帧耗采集与视频录制必须分开跑：同一输入先关截图/录屏采连续帧耗时，再开录制排查遮挡/闪烁（同开截图与录屏曾将最长帧从 33.4 ms 拖至 283.4 ms）。
 - **原始帧时间戳与统一 p95**：采连续前台 rAF 原始帧间隔，不过滤长停顿，按同一最近秩算法（`ceil(0.95 × n)`）算 p95、最长帧与超 50 ms 次数；单用 p95 会掩盖连续慢段与稀疏卡顿的差别（详见[《雪线回波》实测记录](../../docs/collaboration/demo-trial-20261117.md#第六批11-24换生产手段用-blender-重做枪手和雪山)）。
 - **定位与自动画质**：定位局部卡顿按「旧件 → 只开新件 → 旧件」对照并记路标和连续慢段时长；评测自动画质严格区分冷首局与热重开（结算与倒计时渲染会污染降档控制器初态，见 [Star `auto-quality.mjs`](https://github.com/dbvv1/Star-Rush-Reborn/blob/1bfd8fd803de232ca66043b8009d8bef7ee34fec/auto-quality.mjs#L16-L65)）。
+- **最重交战机位性能采样与防锁死双门禁（2026-12 实证）**：严禁仅在静态出生点或空旷待机机位采集 `drawCalls` / `triangles` / `FPS` 作为上线性能背书。在 `MOBA-Like` 实测（[`01b1f8a`](https://github.com/dbvv1/MOBA-Like/commit/01b1f8a)）中，锁出生点机位曾稳定回报 `80 DrawCalls / 100.0 FPS`，完全掩盖全战场负载；当把相机平移至 5v5 中路团战交火点（`x=0`）并接入多视角拍摄后，实测瞬时跃升至 `161 DrawCalls`（突破 `<= 150` 预算）、`3,768,380` 三角面，RTX 5070 掉至 `50.3 FPS`（中位帧耗 `19.9 ms`），同时暴露 Shot1 错过小兵与护盾峰值窗口（`minionCount=0, shieldWardsActive=0`）。验收时必须把性能采样机位显式推进至**最重多单位交战／中路团战视角**，同步断言可见关键实体计数非零，并与跨机位 `pairwise frame-RMSE >= 0.04`（见 [Blender 4.5 无头管线 `verify-screenshots`](assets/blender-45-headless-pipeline.md)）联动防相机锁死。
 
 **短命效果在交付时留快照，不在整局末尾查存活。** 接受指令不等于效果已交付。用只读快照在效果存续窗口内同时记录实际生成的对象、位置、到期 tick 和匹配的表现对象；后续检查界面与重开时复用这份快照，别要求效果一直存活。没生成、没接入表现层、错位置或观察时已经过期都不算通过。
 
@@ -831,6 +832,15 @@ if __name__ == "__main__":
 **完整生产闭环的最高水平仍未知，当前推荐属于可行层。** 主流参照仍是既有引擎测试、脚本回归与真人试玩，不据个案估采用率。Agent 可整理轨迹、写回归与寻找遗漏，人保留根因核验和体验取舍；重训、误报与接口维护的总成本超过收益时，撤回自动探索而保留有效回归。上文的视听、输入、存档与目标设备检查不变。
 
 **本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
+
+### 默认入口同输入同镜位前后实录与打乱顺序双盲对照（游戏 B 线）
+
+针对「静态摆拍、局部高分、面数、帧率、RMSE 或光度分位变化掩盖真实手感退步」（如第十四批静态 `7–8/10` 却 3C 俯仰反向）的问题，三款游戏（`MOBA-Like`、`FPS-LIke`、`Star-Rush-Reborn`）共用可复用校验套件 [`game_b_playable_ab_harness.mjs`](assets/tools/game_b_playable_ab_harness.mjs) 与隔离桌面实录适配器 [`game_b_isolated_ab_recorder.mjs`](assets/tools/game_b_isolated_ab_recorder.mjs)（配套七维方法见 [`10-commercial-benchmarks-and-7pillar-craft.md`](10-commercial-benchmarks-and-7pillar-craft.md)）：
+
+1. **隔离桌面同输入实录**（`assertIsolatedBrowserLaunchConfig` / `createPlaywrightIsolatedDriver` / `runIsolatedABRecording`）：硬校验 `headless: true`、`touchUserDesktop: false`、独立临时配置与 `16:9`（`≥1280×720`、`dpr=1`），内置三品类默认入口真实输入脚本（`DEFAULT_INPUT_SCRIPTS`）及规范化哈希，绝不占用用户桌面、鼠标或个人浏览器配置。
+2. **同变量前后实录门禁**（`validateABRecordingParity`）：保留默认入口上一版构建，在隔离桌面下运行同一段代表性完整玩法（MOBA：对线→多人混战→死亡→重返；FPS：移动→停步转向→上下俯仰→切视角→开火换弹打断恢复；赛车：默认追尾机位真实按键轻点左右→连续入弯→回正→失控恢复），硬拦截非默认入口（展台/俯拍全岛）、同构建自比、分辨率或输入序列不一致。
+3. **最差帧、交互错误与未覆盖项显式清单**（`extractPlayableDiagnostics`）：输出最差帧与全部有符号 3C 错误/HUD 遮挡/穿模及缺失阶段；出现退步即置 `holdAndRetry=true`，连续两轮无提升置 `reauditAssetAndInteractionDesign=true` 回查资产与交互设计。
+4. **打乱顺序双盲打包与核验**（`createShuffledBlindPacket` / `verifyBlindReviewAttestation`）：剥离构建号、分支名与前后标签后将正反样本确定性打乱为 Sample A / Sample B，并核验独立评审确实查看了原图与连续动作并写出具体 A/B 差异后才解盲。
 
 [^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d710a852f42c9f8bcf80968)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
 
