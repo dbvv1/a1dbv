@@ -26,11 +26,14 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 
-def configure_cycles_device(samples: int = 24) -> str:
+def configure_cycles_device(samples: int = 24, *, cpu_only: bool = False) -> str:
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = max(4, int(samples))
     scene.cycles.use_denoising = False
+    if cpu_only:
+        scene.cycles.device = "CPU"
+        return "CPU"
     prefs = bpy.context.preferences.addons["cycles"].preferences
     chosen = "CPU"
     for backend in ("OPTIX", "CUDA", "HIP", "METAL"):
@@ -102,6 +105,46 @@ def ensure_bmesh_smooth_and_weighted_normals(obj: bpy.types.Object, *, sharp_ang
     return sharp_edges
 
 
+def should_skip_micro_bevel(obj: bpy.types.Object, *, min_extent_m: float = 0.35) -> tuple[bool, float]:
+    """Guard against SwiftShader/GLB triangle bloat from micro-bevels on tiny repeated props (Star-Rush R523)."""
+    if obj is None or getattr(obj, "type", None) != "MESH":
+        raise ValueError("should_skip_micro_bevel requires a valid MESH object")
+    if min_extent_m < 0.0:
+        raise ValueError(f"min_extent_m must be >= 0.0 (got {min_extent_m})")
+    dims = getattr(obj, "dimensions", (0.0, 0.0, 0.0))
+    max_extent = float(max(dims[0], dims[1], dims[2]))
+    return (min_extent_m > 0.0 and max_extent < float(min_extent_m)), max_extent
+
+
+def resolve_smart_bevel_segments(
+    dims: tuple[float, float, float],
+    bevel_segments: int,
+    *,
+    slender_min_axis_m: float = 0.22,
+) -> tuple[int, float, bool]:
+    """Smart bevel LOD for slender architectural/prop parts (FPS-LIke R639: -307 kB GLB).
+
+    When `slender_min_axis_m > 0` and `min(sx, sy, sz) < slender_min_axis_m` (e.g. mullions,
+    thin trim bars, rails), clamp bevel segments to `1` (single chamfer) instead of multi-segment
+    arcs that bloat GLB size without adding readable silhouette curvature at gameplay distance.
+    """
+    if dims is None or len(dims) != 3:
+        raise ValueError("resolve_smart_bevel_segments requires a 3-tuple of dimensions")
+    sx, sy, sz = float(dims[0]), float(dims[1]), float(dims[2])
+    if any(not math.isfinite(v) or v < 0.0 for v in (sx, sy, sz)):
+        raise ValueError(f"dimensions must be finite non-negative numbers (got {dims})")
+    if not isinstance(bevel_segments, int) or isinstance(bevel_segments, bool) or bevel_segments < 0:
+        raise ValueError(f"bevel_segments must be a non-negative int (got {bevel_segments!r})")
+    if not math.isfinite(slender_min_axis_m) or slender_min_axis_m < 0.0:
+        raise ValueError(f"slender_min_axis_m must be finite and >= 0.0 (got {slender_min_axis_m})")
+    min_axis = min(sx, sy, sz)
+    if bevel_segments == 0:
+        return 0, min_axis, False
+    if slender_min_axis_m > 0.0 and min_axis < float(slender_min_axis_m) and bevel_segments > 1:
+        return 1, min_axis, True
+    return max(1, int(bevel_segments)), min_axis, False
+
+
 def apply_hard_surface_stack(
     obj: bpy.types.Object,
     *,
@@ -112,6 +155,8 @@ def apply_hard_surface_stack(
     subsurf_levels: int = 0,
     sharp_angle_deg: float = 42.0,
     apply_modifiers: bool = True,
+    min_bevel_extent_m: float = 0.0,
+    smart_bevel_lod_min_axis_m: float = 0.0,
 ) -> None:
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
@@ -125,15 +170,29 @@ def apply_hard_surface_stack(
         sol.use_even_offset = True
         sol.use_rim = True
 
-    if bevel_width > 0.0:
-        bev = obj.modifiers.new(name="AAA_Bevel", type="BEVEL")
-        bev.width = float(bevel_width)
-        bev.segments = max(2, int(bevel_segments))
-        bev.limit_method = "ANGLE"
-        bev.angle_limit = math.radians(angle_deg)
-        bev.miter_outer = "MITER_ARC"
-        bev.profile = 0.55
-        bev.use_clamp_overlap = True
+    skip_bevel = False
+    if bevel_width > 0.0 and min_bevel_extent_m > 0.0:
+        skip_bevel, _ = should_skip_micro_bevel(obj, min_extent_m=min_bevel_extent_m)
+
+    if bevel_width > 0.0 and not skip_bevel:
+        if smart_bevel_lod_min_axis_m > 0.0:
+            dims = getattr(obj, "dimensions", (0.0, 0.0, 0.0))
+            eff_segs, _, _ = resolve_smart_bevel_segments(
+                (float(dims[0]), float(dims[1]), float(dims[2])),
+                int(bevel_segments),
+                slender_min_axis_m=float(smart_bevel_lod_min_axis_m),
+            )
+        else:
+            eff_segs = max(1, int(bevel_segments))
+        if eff_segs > 0:
+            bev = obj.modifiers.new(name="AAA_Bevel", type="BEVEL")
+            bev.width = float(bevel_width)
+            bev.segments = eff_segs
+            bev.limit_method = "ANGLE"
+            bev.angle_limit = math.radians(angle_deg)
+            bev.miter_outer = "MITER_ARC"
+            bev.profile = 0.55
+            bev.use_clamp_overlap = True
 
     if subsurf_levels > 0:
         sub = obj.modifiers.new(name="AAA_Subsurf", type="SUBSURF")
@@ -235,16 +294,17 @@ def bake_cycles_pbr_material(
     nt.links.new(bev_node.outputs["Normal"], vec_math.inputs[0])
     nt.links.new(geom_node.outputs["Normal"], vec_math.inputs[1])
     edge_map = nt.nodes.new("ShaderNodeMapRange")
-    edge_map.inputs["From Min"].default_value = 0.015
-    edge_map.inputs["From Max"].default_value = 0.24
+    edge_map.inputs["From Min"].default_value = 0.03
+    edge_map.inputs["From Max"].default_value = 0.30
     nt.links.new(vec_math.outputs["Value"], edge_map.inputs["Value"])
 
     mix_col = nt.nodes.new("ShaderNodeMix")
     mix_col.data_type = "RGBA"
-    mix_col.inputs["A"].default_value = (*base_tint, 1.0)
-    mix_col.inputs["B"].default_value = (*edge_tint, 1.0)
-    nt.links.new(edge_map.outputs["Result"], mix_col.inputs["Factor"])
-    col_src = mix_col.outputs["Result"]
+    # Blender 4.5 ShaderNodeMix(RGBA): inputs[0]=Factor, inputs[6]=A(RGBA), inputs[7]=B(RGBA), outputs[2]=Result(RGBA)
+    mix_col.inputs[6].default_value = (*base_tint, 1.0)
+    mix_col.inputs[7].default_value = (*edge_tint, 1.0)
+    nt.links.new(edge_map.outputs["Result"], mix_col.inputs[0])
+    col_src = mix_col.outputs[2]
 
     tex_master = cc0_diffuse if (cc0_diffuse is not None and cc0_diffuse.is_file()) else albedo_master
     if tex_master is not None and tex_master.is_file():
@@ -259,33 +319,33 @@ def bake_cycles_pbr_material(
             mix_tex = nt.nodes.new("ShaderNodeMix")
             mix_tex.data_type = "RGBA"
             mix_tex.blend_type = "MIX"
-            mix_tex.inputs["Factor"].default_value = albedo_blend
-            nt.links.new(m_tex.outputs["Color"], mix_tex.inputs["A"])
-            nt.links.new(mix_col.outputs["Result"], mix_tex.inputs["B"])
-            col_src = mix_tex.outputs["Result"]
+            mix_tex.inputs[0].default_value = albedo_blend
+            nt.links.new(m_tex.outputs["Color"], mix_tex.inputs[6])
+            nt.links.new(mix_col.outputs[2], mix_tex.inputs[7])
+            col_src = mix_tex.outputs[2]
         else:
             mix_tex = nt.nodes.new("ShaderNodeMix")
             mix_tex.data_type = "RGBA"
             mix_tex.blend_type = "MIX"
-            mix_tex.inputs["Factor"].default_value = albedo_blend
-            nt.links.new(mix_col.outputs["Result"], mix_tex.inputs["A"])
-            nt.links.new(m_tex.outputs["Color"], mix_tex.inputs["B"])
-            col_src = mix_tex.outputs["Result"]
+            mix_tex.inputs[0].default_value = albedo_blend
+            nt.links.new(mix_col.outputs[2], mix_tex.inputs[6])
+            nt.links.new(m_tex.outputs["Color"], mix_tex.inputs[7])
+            col_src = mix_tex.outputs[2]
 
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 46.0
-    noise.inputs["Detail"].default_value = 10.0
-    noise.inputs["Roughness"].default_value = 0.65
+    noise.inputs["Scale"].default_value = 24.0
+    noise.inputs["Detail"].default_value = 6.0
+    noise.inputs["Roughness"].default_value = 0.55
     nt.links.new(mapping.outputs["Vector"], noise.inputs["Vector"])
 
     # Modulate edge wear & cavity grime with multi-scale noise + raytraced AO so bevels never look like sterile CAD
     grime_mul = nt.nodes.new("ShaderNodeMix")
     grime_mul.data_type = "RGBA"
     grime_mul.blend_type = "MULTIPLY"
-    grime_mul.inputs["Factor"].default_value = max(0.0, min(0.85, float(ao_grime_strength)))
-    nt.links.new(col_src, grime_mul.inputs["A"])
-    nt.links.new(ao_node.outputs["Color"], grime_mul.inputs["B"])
-    col_with_ao = grime_mul.outputs["Result"]
+    grime_mul.inputs[0].default_value = max(0.0, min(0.85, float(ao_grime_strength)))
+    nt.links.new(col_src, grime_mul.inputs[6])
+    nt.links.new(ao_node.outputs["Color"], grime_mul.inputs[7])
+    col_with_ao = grime_mul.outputs[2]
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = bump_strength
@@ -354,7 +414,7 @@ def bake_cycles_pbr_material(
     all_meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     prev_hide = {o: o.hide_render for o in all_meshes}
 
-    margin_px = max(8, resolution // 128)
+    margin_px = max(16, resolution // 64)
 
     # 1. Bake intrinsic un-attenuated BaseColor + full-scene contact AO grime via EMIT (never blacked out by `1 - Metallic`!)
     for o, h_state in prev_hide.items():
@@ -362,7 +422,37 @@ def bake_cycles_pbr_material(
     nt.links.new(col_with_ao, emit_sh.inputs["Color"])
     nt.links.new(emit_sh.outputs["Emission"], out_node.inputs["Surface"])
     bc_img, _ = _create_target(f"{prefix}_basecolor", non_color=False)
-    bpy.ops.object.bake(type="EMIT", margin=margin_px, use_clear=True)
+    bpy.ops.object.bake(type="EMIT", margin=margin_px, margin_type="EXTEND", use_clear=True)
+    # Neutralize any remaining pure-black unbaked UV gutters with base_tint so mipmaps never bleed black seams
+    bc_arr = array("f", bc_img.pixels)
+    bt_r, bt_g, bt_b = float(base_tint[0]), float(base_tint[1]), float(base_tint[2])
+    for i in range(0, len(bc_arr), 4):
+        if bc_arr[i] <= 1e-4 and bc_arr[i + 1] <= 1e-4 and bc_arr[i + 2] <= 1e-4:
+            bc_arr[i] = bt_r
+            bc_arr[i + 1] = bt_g
+            bc_arr[i + 2] = bt_b
+            bc_arr[i + 3] = 1.0
+    # Edge-preserving morphological despike: clamp isolated single-pixel Cycles AO/Bevel fireflies
+    # strictly outside their 4-neighbor min/max range without blurring real UV/material step edges.
+    try:
+        import numpy as np  # type: ignore
+
+        px = np.frombuffer(bc_arr, dtype=np.float32).reshape((resolution, resolution, 4)).copy()
+        rgb = px[:, :, :3]
+        for _ in range(2):
+            pad = np.pad(rgb, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            n_up = pad[:-2, 1:-1, :]
+            n_dn = pad[2:, 1:-1, :]
+            n_lt = pad[1:-1, :-2, :]
+            n_rt = pad[1:-1, 2:, :]
+            n_min = np.minimum(np.minimum(n_up, n_dn), np.minimum(n_lt, n_rt))
+            n_max = np.maximum(np.maximum(n_up, n_dn), np.maximum(n_lt, n_rt))
+            rgb = np.clip(rgb, n_min, n_max)
+        px[:, :, :3] = rgb
+        bc_arr = array("f", px.ravel().tobytes())
+    except Exception:
+        pass
+    bc_img.pixels.foreach_set(bc_arr)
     bc_path = bake_dir / f"{prefix}_basecolor_2k.png"
     bc_img.filepath_raw = str(bc_path)
     bc_img.file_format = "PNG"
@@ -380,6 +470,7 @@ def bake_cycles_pbr_material(
         normal_g="POS_Y",
         normal_b="POS_Z",
         margin=margin_px,
+        margin_type="EXTEND",
         use_clear=True,
     )
     nrm_path = bake_dir / f"{prefix}_normal_2k.png"
@@ -391,7 +482,7 @@ def bake_cycles_pbr_material(
     nt.links.new(rough_map.outputs["Result"], emit_sh.inputs["Color"])
     nt.links.new(emit_sh.outputs["Emission"], out_node.inputs["Surface"])
     rgh_img, _ = _create_target(f"{prefix}_rough", non_color=True)
-    bpy.ops.object.bake(type="EMIT", margin=margin_px, use_clear=True)
+    bpy.ops.object.bake(type="EMIT", margin=margin_px, margin_type="EXTEND", use_clear=True)
 
     # 4. Restore sibling meshes and bake multi-component Contact Ambient Occlusion
     for o, h_state in prev_hide.items():
@@ -399,19 +490,79 @@ def bake_cycles_pbr_material(
     nt.links.new(ao_node.outputs["AO"], emit_sh.inputs["Color"])
     nt.links.new(emit_sh.outputs["Emission"], out_node.inputs["Surface"])
     ao_img, _ = _create_target(f"{prefix}_ao", non_color=True)
-    bpy.ops.object.bake(type="EMIT", margin=margin_px, use_clear=True)
+    bpy.ops.object.bake(type="EMIT", margin=margin_px, margin_type="EXTEND", use_clear=True)
 
     px_cnt = resolution * resolution
     ao_arr = array("f", ao_img.pixels)
     rgh_arr = array("f", rgh_img.pixels)
+    nrm_arr = array("f", nrm_img.pixels)
+
+    # Non-flat pixel variance audit (catches empty/white AO or flat 0.5/0.5/1.0 Normal bakes)
+    stride = max(1, px_cnt // 4096)
+    ao_samples: list[float] = []
+    nrm_xy_dev: list[float] = []
+    for idx in range(0, px_cnt, stride):
+        b4 = idx * 4
+        ao_samples.append(ao_arr[b4])
+        dx = nrm_arr[b4] - 0.5
+        dy = nrm_arr[b4 + 1] - 0.5
+        nrm_xy_dev.append(math.hypot(dx, dy))
+    ao_mean = sum(ao_samples) / max(1, len(ao_samples))
+    ao_var = sum((v - ao_mean) ** 2 for v in ao_samples) / max(1, len(ao_samples))
+    ao_std = math.sqrt(ao_var)
+    ao_min = min(ao_samples) if ao_samples else 1.0
+    ao_max = max(ao_samples) if ao_samples else 1.0
+    nrm_dev_mean = sum(nrm_xy_dev) / max(1, len(nrm_xy_dev))
+    nrm_dev_max = max(nrm_xy_dev) if nrm_xy_dev else 0.0
+    bake_audit = {
+        "prefix": prefix,
+        "resolution": resolution,
+        "aoMin": round(ao_min, 4),
+        "aoMax": round(ao_max, 4),
+        "aoStd": round(ao_std, 4),
+        "normalDevMean": round(nrm_dev_mean, 4),
+        "normalDevMax": round(nrm_dev_max, 4),
+        "aoNonFlat": (ao_max - ao_min) >= 0.02 and ao_std >= 0.004,
+        "normalNonFlat": nrm_dev_max >= 0.015 and nrm_dev_mean >= 0.002,
+    }
+
     orm_arr = array("f", [1.0]) * (px_cnt * 4)
     m_clamped = max(0.0, min(1.0, float(metallic_base)))
+    rgh_floor = max(0.18, min(0.88, float(roughness_base) * 0.65))
+    rgh_gutter = max(0.24, min(0.92, float(roughness_base)))
     for i in range(px_cnt):
         b4 = i * 4
-        orm_arr[b4] = ao_arr[b4]
-        orm_arr[b4 + 1] = rgh_arr[b4]
+        ao_v = ao_arr[b4]
+        rgh_v = rgh_arr[b4]
+        # Unbaked UV gutters default to (0,0,0) under use_clear=True; never leave roughness=0.0 mirror gutters!
+        if ao_v <= 1e-4 and rgh_v <= 1e-4:
+            orm_arr[b4] = 0.88
+            orm_arr[b4 + 1] = rgh_gutter
+        else:
+            orm_arr[b4] = max(0.12, min(1.0, ao_v))
+            orm_arr[b4 + 1] = max(rgh_floor, min(1.0, rgh_v))
         orm_arr[b4 + 2] = m_clamped
         orm_arr[b4 + 3] = 1.0
+
+    # Edge-preserving 4-neighbor despike on ORM R(AO) & G(Roughness) channels to remove isolated 16-sample Cycles fireflies
+    try:
+        import numpy as np  # type: ignore
+
+        opx = np.frombuffer(orm_arr, dtype=np.float32).reshape((resolution, resolution, 4)).copy()
+        rg = opx[:, :, :2]
+        for _ in range(2):
+            opad = np.pad(rg, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            o_up = opad[:-2, 1:-1, :]
+            o_dn = opad[2:, 1:-1, :]
+            o_lt = opad[1:-1, :-2, :]
+            o_rt = opad[1:-1, 2:, :]
+            o_min = np.minimum(np.minimum(o_up, o_dn), np.minimum(o_lt, o_rt))
+            o_max = np.maximum(np.maximum(o_up, o_dn), np.maximum(o_lt, o_rt))
+            rg = np.clip(rg, o_min, o_max)
+        opx[:, :, :2] = rg
+        orm_arr = array("f", opx.ravel().tobytes())
+    except Exception:
+        pass
 
     orm_img = bpy.data.images.new(f"{prefix}_orm", width=resolution, height=resolution, alpha=False, float_buffer=False)
     orm_img.colorspace_settings.name = "Non-Color"
@@ -455,7 +606,7 @@ def bake_cycles_pbr_material(
 
     bpy.data.images.remove(rgh_img)
     bpy.data.images.remove(ao_img)
-    return {"baseColor": str(bc_path), "normal": str(nrm_path), "orm": str(orm_path)}
+    return {"baseColor": str(bc_path), "normal": str(nrm_path), "orm": str(orm_path), "bakeAudit": bake_audit}
 
 
 def _spin_profile_around_axis(
@@ -1233,10 +1384,411 @@ def build_gt_wheel_caliper(
     return root
 
 
+def audit_modular_landmark_budget(
+    root_obj: bpy.types.Object,
+    *,
+    allowed_material_buckets: set[str],
+    max_wall_margin_m: float = 0.35,
+    wall_plane_y: float = 0.0,
+) -> dict:
+    """Pre-export audit for zero-extra-DrawCall modular architectural landmarks.
+
+    Verifies:
+      1. Every child mesh uses only pre-approved shared PBR material buckets (+0 extra Draw Calls).
+      2. Every landmark mesh attaches within `<= max_wall_margin_m` of the backing wall plane (`wall_plane_y`).
+      3. Every mesh has an active UV map and zero `>4`-vertex N-gons so glTF `export_tangents=True`
+         emits 100% MikkTSpace `TANGENT VEC4` coverage.
+    """
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH" and (o == root_obj or o.parent == root_obj)]
+    used_buckets: set[str] = set()
+    violations: list[str] = []
+    missing_uv: list[str] = []
+    ngon_count = 0
+    total_tris = 0
+    max_observed_margin = 0.0
+
+    for obj in meshes:
+        me = obj.data
+        if not me.uv_layers:
+            missing_uv.append(obj.name)
+            violations.append(f"missing_uv:{obj.name}")
+        for poly in me.polygons:
+            if len(poly.vertices) > 4:
+                ngon_count += 1
+            total_tris += max(0, len(poly.vertices) - 2)
+        if not me.materials:
+            violations.append(f"missing_material:{obj.name}")
+        for m in me.materials:
+            if m is None:
+                violations.append(f"empty_material_slot:{obj.name}")
+                continue
+            used_buckets.add(m.name)
+            if m.name not in allowed_material_buckets:
+                violations.append(f"unbucketed_material:{obj.name}:{m.name}")
+        if me.vertices:
+            mat_w = obj.matrix_world
+            ys = [(mat_w @ v.co).y for v in me.vertices]
+            min_y, max_y = min(ys), max(ys)
+            if min_y <= wall_plane_y <= max_y:
+                margin = 0.0
+            else:
+                margin = min(abs(min_y - wall_plane_y), abs(max_y - wall_plane_y))
+            max_observed_margin = max(max_observed_margin, margin)
+            if margin > max_wall_margin_m:
+                violations.append(f"wall_margin_exceeded:{obj.name}:{margin:.4f}m>{max_wall_margin_m}m")
+
+    if ngon_count > 0:
+        violations.append(f"ngons_present:{ngon_count}")
+
+    return {
+        "ok": len(violations) == 0,
+        "meshCount": len(meshes),
+        "totalTriangles": total_tris,
+        "materialBuckets": sorted(used_buckets),
+        "maxWallMarginM": round(max_observed_margin, 4),
+        "ngonCount": ngon_count,
+        "missingUvMeshes": missing_uv,
+        "violations": violations,
+    }
+
+
+def build_modular_landmark_kit(
+    bake_dir: Path,
+    albedo_master: Path | None,
+    bake_res: int = 1024,
+    *,
+    cc0_pbr_dir: Path | None = None,
+    cc0_models_dir: Path | None = None,
+) -> tuple[bpy.types.Object, dict]:
+    """Builds a 3-piece zero-extra-DC modular architectural landmark kit (KeystoneArch, RecessedShutterBay, SunCanopyAwning).
+
+    All pieces share strictly 2 baked PBR material buckets (`Mat_Landmark_Stone`, `Mat_Landmark_TrimMetal`),
+    attach flush to the backing wall plane (`y = 0`, margin <= 0.35m), and triangulate all N-gons for 100% MikkTSpace tangents.
+    """
+    _ = cc0_models_dir
+    root = bpy.data.objects.new("Modular_Landmark_Kit_Root", None)
+    bpy.context.scene.collection.objects.link(root)
+
+    # 1) KeystoneArch (flush against y=0 backing wall, protruding to y=-0.30m)
+    bm_arch = bmesh.new()
+    for side in (-1.0, 1.0):
+        xc = side * 1.15
+        _extrude_2d_polygon(bm_arch, [(-0.24, -0.30), (0.24, -0.30), (0.24, 0.0), (-0.24, 0.0)], thickness=0.22, plane="XY", center_offset=(xc, 0.0, 0.11))
+        _extrude_2d_polygon(bm_arch, [(-0.19, -0.26), (0.19, -0.26), (0.19, 0.0), (-0.19, 0.0)], thickness=1.42, plane="XY", center_offset=(xc, 0.0, 0.93))
+        _extrude_2d_polygon(bm_arch, [(-0.25, -0.31), (0.25, -0.31), (0.25, 0.0), (-0.25, 0.0)], thickness=0.14, plane="XY", center_offset=(xc, 0.0, 1.71))
+    n_vous = 9
+    z_sp = 1.78
+    for k in range(n_vous):
+        is_key = k == (n_vous // 2)
+        a0 = math.pi * (k / float(n_vous)) + 0.004
+        a1 = math.pi * ((k + 1) / float(n_vous)) - 0.004
+        ri = 0.96 - (0.025 if is_key else 0.0)
+        ro = 1.32 if is_key else 1.24
+        dep = 0.30 if is_key else 0.25
+        poly = [
+            (-math.cos(a0) * ri, z_sp + math.sin(a0) * ri),
+            (-math.cos(a1) * ri, z_sp + math.sin(a1) * ri),
+            (-math.cos(a1) * ro, z_sp + math.sin(a1) * ro),
+            (-math.cos(a0) * ro, z_sp + math.sin(a0) * ro),
+        ]
+        _extrude_2d_polygon(bm_arch, poly, thickness=dep, plane="XZ", center_offset=(0.0, -dep * 0.5, 0.0))
+    arch_obj = new_mesh_obj("Landmark_KeystoneArch", bm_arch)
+    arch_obj.parent = root
+    apply_hard_surface_stack(arch_obj, bevel_width=0.014, bevel_segments=3, angle_deg=26.0, subsurf_levels=0, sharp_angle_deg=44.0)
+    smart_uv_unwrap(arch_obj, island_margin=0.015)
+
+    # 2) RecessedShutterBay (placed at x=+3.6m, flush to y=0 wall)
+    bm_bay = bmesh.new()
+    bx = 3.6
+    _extrude_2d_polygon(bm_bay, [(-0.68, -0.26), (0.68, -0.26), (0.68, 0.0), (-0.68, 0.0)], thickness=0.12, plane="XY", center_offset=(bx, 0.0, 1.15))
+    _extrude_2d_polygon(bm_bay, [(-0.64, -0.22), (0.64, -0.22), (0.64, 0.0), (-0.64, 0.0)], thickness=0.14, plane="XY", center_offset=(bx, 0.0, 2.55))
+    for side in (-1.0, 1.0):
+        _extrude_2d_polygon(bm_bay, [(-0.11, -0.20), (0.11, -0.20), (0.11, 0.0), (-0.11, 0.0)], thickness=1.28, plane="XY", center_offset=(bx + side * 0.52, 0.0, 1.85))
+    bay_obj = new_mesh_obj("Landmark_RecessedShutterBay", bm_bay)
+    bay_obj.parent = root
+    apply_hard_surface_stack(bay_obj, bevel_width=0.010, bevel_segments=3, angle_deg=28.0, subsurf_levels=0, sharp_angle_deg=44.0)
+    smart_uv_unwrap(bay_obj, island_margin=0.015)
+
+    # 3) SunCanopyAwning (placed at x=-3.6m, brackets anchored flush at y=0 wall)
+    bm_awn = bmesh.new()
+    ax = -3.6
+    # Sloped canopy roof ribs & fascia bar anchored to wall y=0..y=-0.95
+    canopy_profile = [(0.0, 2.58), (-0.92, 2.26), (-0.92, 2.20), (0.0, 2.50)]
+    _extrude_2d_polygon(bm_awn, canopy_profile, thickness=2.10, plane="YZ", center_offset=(ax, 0.0, 0.0))
+    for side in (-0.92, 0.0, 0.92):
+        _extrude_2d_polygon(bm_awn, [(-0.035, -0.05), (0.035, -0.05), (0.035, 0.0), (-0.035, 0.0)], thickness=0.68, plane="XY", center_offset=(ax + side, 0.0, 2.24))
+        strut = [(0.0, 1.98), (-0.72, 2.28), (-0.72, 2.23), (0.0, 1.92)]
+        _extrude_2d_polygon(bm_awn, strut, thickness=0.045, plane="YZ", center_offset=(ax + side, 0.0, 0.0))
+    awn_obj = new_mesh_obj("Landmark_SunCanopyAwning", bm_awn)
+    awn_obj.parent = root
+    apply_hard_surface_stack(awn_obj, bevel_width=0.006, bevel_segments=3, angle_deg=28.0, subsurf_levels=0, sharp_angle_deg=42.0)
+    smart_uv_unwrap(awn_obj, island_margin=0.015)
+
+    def _find_cc0(stems: tuple[str, ...]) -> tuple[Path | None, Path | None, Path | None]:
+        if cc0_pbr_dir is None or not cc0_pbr_dir.is_dir():
+            return None, None, None
+        for st in stems:
+            d = next(iter(cc0_pbr_dir.glob(f"{st}*diff*.png")), None) or next(iter(cc0_pbr_dir.glob(f"{st}*diff*.jpg")), None)
+            r = next(iter(cc0_pbr_dir.glob(f"{st}*rough*.png")), None) or next(iter(cc0_pbr_dir.glob(f"{st}*rough*.jpg")), None)
+            n = next(iter(cc0_pbr_dir.glob(f"{st}*nor_gl*.png")), None) or next(iter(cc0_pbr_dir.glob(f"{st}*nor_gl*.jpg")), None)
+            if d or r or n:
+                return d, r, n
+        return None, None, None
+
+    cc0_diff, cc0_rough, cc0_nor = _find_cc0(("concrete_layers_02", "medieval_blocks_05", "plastered_stone_wall"))
+    mp_diff, mp_rough, mp_nor = _find_cc0(("metal_plate", "painted_metal_shutter"))
+
+    stone_baked = bake_cycles_pbr_material(
+        arch_obj,
+        bake_dir,
+        "landmark_stone",
+        resolution=bake_res,
+        albedo_master=albedo_master,
+        cc0_diffuse=cc0_diff,
+        cc0_roughness=cc0_rough,
+        cc0_normal=cc0_nor,
+        base_tint=(0.46, 0.42, 0.36),
+        edge_tint=(0.64, 0.59, 0.51),
+        metallic_base=0.0,
+        roughness_base=0.80,
+        bump_strength=0.22,
+        ao_grime_strength=0.52,
+        tile_scale=2.2,
+    )
+    stone_mat = arch_obj.data.materials[0]
+    stone_mat.name = "Mat_Landmark_Stone"
+    bay_obj.data.materials.clear()
+    bay_obj.data.materials.append(stone_mat)
+
+    trim_baked = bake_cycles_pbr_material(
+        awn_obj,
+        bake_dir,
+        "landmark_trim_metal",
+        resolution=bake_res,
+        albedo_master=None,
+        cc0_diffuse=mp_diff,
+        cc0_roughness=mp_rough,
+        cc0_normal=mp_nor,
+        base_tint=(0.14, 0.16, 0.19),
+        edge_tint=(0.34, 0.36, 0.40),
+        metallic_base=0.78,
+        roughness_base=0.44,
+        bump_strength=0.16,
+        ao_grime_strength=0.48,
+        tile_scale=2.5,
+    )
+    trim_mat = awn_obj.data.materials[0]
+    trim_mat.name = "Mat_Landmark_TrimMetal"
+
+    audit = audit_modular_landmark_budget(
+        root,
+        allowed_material_buckets={"Mat_Landmark_Stone", "Mat_Landmark_TrimMetal"},
+        max_wall_margin_m=0.35,
+        wall_plane_y=0.0,
+    )
+    bake_audits = [stone_baked["bakeAudit"], trim_baked["bakeAudit"]]
+    for ba in bake_audits:
+        if not ba["aoNonFlat"]:
+            audit["violations"].append(f"flat_ao_bake:{ba['prefix']}")
+        if not ba["normalNonFlat"]:
+            audit["violations"].append(f"flat_normal_bake:{ba['prefix']}")
+    audit["bakeAudits"] = bake_audits
+    audit["ok"] = len(audit["violations"]) == 0
+    if not audit["ok"]:
+        raise RuntimeError(f"MODULAR_LANDMARK_AUDIT_FAILED: {audit['violations']}")
+    return root, audit
+
+
+def bake_vertex_ao_color0(
+    ao_floor: float = 0.38,
+    samples: int = 16,
+    attr_name: str = "Col",
+    isolate_by_parent: bool = False,
+    ao_distance: float | None = None,
+    ground_contact_ao: bool = False,
+    spin_symmetric_groups: list[str] | set[str] | tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    """Bake Cycles CPU raytraced contact AO into CORNER FLOAT_COLOR (glTF COLOR_0) at 0 extra DC.
+
+    When isolate_by_parent=True (FPS-LIke R539 shared-origin modular kit pattern), meshes are grouped
+    by their immediate parent (or self if unparented) and sibling groups are hidden during each bake
+    pass via hide_render/hide_viewport so co-located kit modules do not falsely occlude each other.
+
+    When ground_contact_ao=True (Star-Rush-Reborn R525 vehicle/prop pattern), a temporary z=0
+    ground occluder plane is created for non-spinning meshes and removed in finally:. Any object or
+    parent matching spin_symmetric_groups (e.g. ['Wheel', 'Rotor']) is automatically isolated and
+    baked WITHOUT the ground plane so spinning wheel/rotor spoke AO stays 100% rotationally symmetric.
+    """
+    if not isinstance(ao_floor, (int, float)) or ao_floor < 0.0 or ao_floor > 0.95:
+        raise ValueError(f"ao_floor must be in [0.0, 0.95], got {ao_floor!r}")
+    if not isinstance(samples, int) or samples < 4:
+        raise ValueError(f"samples must be an int >= 4, got {samples!r}")
+    if ao_distance is not None and (not isinstance(ao_distance, (int, float)) or ao_distance <= 0.0):
+        raise ValueError(f"ao_distance must be > 0, got {ao_distance!r}")
+
+    spin_tokens = [str(s).strip().lower() for s in (spin_symmetric_groups or []) if str(s).strip()]
+
+    def _is_spin_symmetric(o: bpy.types.Object) -> bool:
+        if not spin_tokens:
+            return False
+        oname = o.name.lower()
+        pname = o.parent.name.lower() if o.parent is not None else ""
+        return any(tok in oname or (pname and tok in pname) for tok in spin_tokens)
+
+    scene = bpy.context.scene
+    prev_samples = scene.cycles.samples
+    prev_target = scene.render.bake.target
+    scene.cycles.samples = int(samples)
+    scene.render.bake.target = "VERTEX_COLORS"
+    prev_world = scene.world
+    tmp_ao_world = None
+    world_auto_created = False
+    world_cleaned_up = True
+    if scene.world is None:
+        # Blender 4.5 read_factory_settings(use_empty=True) leaves scene.world=None,
+        # which causes Cycles AO baking to degenerate to flat 1.0 (Star-Rush-Reborn R590/R593).
+        tmp_ao_world = bpy.data.worlds.new("_TmpBakeAoWorld")
+        tmp_ao_world.use_nodes = True
+        scene.world = tmp_ao_world
+        world_auto_created = True
+        world_cleaned_up = False
+    prev_ao_dist = None
+    if ao_distance is not None and scene.world is not None and hasattr(scene.world, "light_settings"):
+        prev_ao_dist = getattr(scene.world.light_settings, "distance", None)
+        try:
+            scene.world.light_settings.distance = max(0.05, float(ao_distance))
+        except Exception:
+            prev_ao_dist = None
+    mesh_objs = [o for o in scene.objects if o.type == "MESH"]
+    prev_vis = {o: (o.hide_render, o.hide_viewport) for o in mesh_objs}
+    mesh_audits: list[dict[str, Any]] = []
+    floor_clamped = float(ao_floor)
+
+    groups: dict[str, list[bpy.types.Object]] = {}
+    if isolate_by_parent or spin_tokens:
+        for obj in mesh_objs:
+            if _is_spin_symmetric(obj):
+                gkey = f"__spin__:{obj.parent.name if obj.parent is not None else obj.name}"
+            elif isolate_by_parent:
+                gkey = obj.parent.name if obj.parent is not None else obj.name
+            else:
+                gkey = "__static_body__"
+            groups.setdefault(gkey, []).append(obj)
+    else:
+        groups["__all__"] = mesh_objs
+
+    ground_plane: bpy.types.Object | None = None
+    try:
+        if ground_contact_ao:
+            bpy.ops.mesh.primitive_plane_add(size=24.0, location=(0.0, 0.0, 0.0))
+            ground_plane = bpy.context.active_object
+            ground_plane.name = "_TmpBakeGroundPlane"
+            ground_plane.hide_render = False
+            ground_plane.hide_viewport = False
+
+        for gkey, group_objs in groups.items():
+            is_spin_group = gkey.startswith("__spin__:")
+            if isolate_by_parent or spin_tokens:
+                gset = set(group_objs)
+                for o in mesh_objs:
+                    hide = o not in gset
+                    o.hide_render = hide
+                    o.hide_viewport = hide
+            if ground_plane is not None:
+                # Rotating wheels/rotors MUST NOT see the z=0 road plane so spoke/barrel AO stays rotationally symmetric
+                ground_plane.hide_render = is_spin_group
+                ground_plane.hide_viewport = is_spin_group
+
+            for obj in group_objs:
+                me = obj.data
+                if attr_name in me.color_attributes:
+                    me.color_attributes.remove(me.color_attributes[attr_name])
+                col_attr = me.color_attributes.new(name=attr_name, type="FLOAT_COLOR", domain="CORNER")
+                me.color_attributes.active_color = col_attr
+                me.color_attributes.render_color_index = me.color_attributes.find(attr_name)
+
+                bpy.ops.object.select_all(action="DESELECT")
+                obj.select_set(True)
+                bpy.context.view_layer.objects.active = obj
+                bpy.ops.object.bake(type="AO")
+
+                vals: list[float] = []
+                for item in col_attr.data:
+                    raw_ao = max(0.0, min(1.0, float(item.color[0])))
+                    remapped = floor_clamped + (1.0 - floor_clamped) * raw_ao
+                    item.color = (remapped, remapped, remapped, 1.0)
+                    vals.append(remapped)
+                v_min = min(vals) if vals else 1.0
+                v_max = max(vals) if vals else 1.0
+                v_mean = sum(vals) / max(1, len(vals))
+                v_std = math.sqrt(sum((v - v_mean) ** 2 for v in vals) / max(1, len(vals)))
+                mesh_audits.append(
+                    {
+                        "object": obj.name,
+                        "group": gkey if (isolate_by_parent or spin_tokens) else None,
+                        "spinSymmetric": is_spin_group,
+                        "groundPlaneApplied": bool(ground_contact_ao and not is_spin_group),
+                        "corners": len(vals),
+                        "min": round(v_min, 4),
+                        "max": round(v_max, 4),
+                        "mean": round(v_mean, 4),
+                        "std": round(v_std, 4),
+                        "nonFlat": (v_max - v_min) >= 0.02 and v_std >= 0.004,
+                    }
+                )
+    finally:
+        if ground_plane is not None:
+            try:
+                gp_mesh = ground_plane.data
+                bpy.data.objects.remove(ground_plane, do_unlink=True)
+                if gp_mesh is not None and gp_mesh.users == 0:
+                    bpy.data.meshes.remove(gp_mesh)
+            except Exception:
+                pass
+        for o, (hr, hv) in prev_vis.items():
+            o.hide_render = hr
+            o.hide_viewport = hv
+        scene.cycles.samples = prev_samples
+        scene.render.bake.target = prev_target
+        if prev_ao_dist is not None and scene.world is not None and hasattr(scene.world, "light_settings"):
+            try:
+                scene.world.light_settings.distance = prev_ao_dist
+            except Exception:
+                pass
+        if tmp_ao_world is not None:
+            scene.world = prev_world
+            try:
+                if tmp_ao_world.users == 0:
+                    bpy.data.worlds.remove(tmp_ao_world)
+                world_cleaned_up = True
+            except Exception:
+                world_cleaned_up = False
+
+    non_flat_all = all(m["nonFlat"] for m in mesh_audits) and len(mesh_audits) > 0
+    return {
+        "ok": non_flat_all,
+        "attribute": attr_name,
+        "aoFloor": floor_clamped,
+        "samples": int(samples),
+        "isolateByParent": bool(isolate_by_parent),
+        "groundContactAo": bool(ground_contact_ao),
+        "spinSymmetricGroups": spin_tokens,
+        "aoDistance": float(ao_distance) if ao_distance is not None else None,
+        "worldAutoCreated": world_auto_created,
+        "worldCleanedUp": world_cleaned_up,
+        "groupCount": len(groups),
+        "meshes": mesh_audits,
+    }
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--template", choices=("tactical_carbine", "arch_buttress", "gt_wheel_caliper"), required=True)
+    ap.add_argument(
+        "--template",
+        choices=("tactical_carbine", "arch_buttress", "gt_wheel_caliper", "modular_landmark_kit"),
+        required=True,
+    )
     ap.add_argument("--out-glb", type=Path, required=True)
     ap.add_argument("--bake-dir", type=Path, required=True)
     ap.add_argument("--albedo-master", type=Path, default=None)
@@ -1244,10 +1796,40 @@ def main() -> int:
     ap.add_argument("--cc0-models-dir", type=Path, default=None)
     ap.add_argument("--bake-res", type=int, default=2048)
     ap.add_argument("--samples", type=int, default=24)
+    ap.add_argument("--cpu-only", action="store_true", help="Force Cycles CPU baking to avoid GPU contention.")
+    ap.add_argument(
+        "--bake-vertex-ao",
+        action="store_true",
+        help="Also bake Cycles raytraced contact AO into CORNER FLOAT_COLOR (glTF COLOR_0) at [0.38, 1.0].",
+    )
+    ap.add_argument("--vertex-ao-floor", type=float, default=0.38)
+    ap.add_argument(
+        "--isolate-vertex-ao-groups",
+        action="store_true",
+        help="Isolate sibling parent groups via hide_render/hide_viewport during COLOR_0 AO bake (prevents cross-occlusion on shared-origin modular kits).",
+    )
+    ap.add_argument(
+        "--vertex-ao-distance",
+        type=float,
+        default=None,
+        help="Optional Cycles AO ray distance in meters (e.g. 0.65).",
+    )
+    ap.add_argument(
+        "--ground-contact-ao",
+        action="store_true",
+        help="Add a temporary z=0 ground occluder plane during COLOR_0 AO bake for non-spinning parts (deleted before export).",
+    )
+    ap.add_argument(
+        "--spin-symmetric-groups",
+        type=str,
+        default="",
+        help="Comma-separated object/parent name tokens (e.g. 'Wheel,Rotor') baked isolated & without ground plane for 100%% rotational symmetry.",
+    )
     args = ap.parse_args(argv)
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    dev = configure_cycles_device(samples=args.samples)
+    dev = configure_cycles_device(samples=args.samples, cpu_only=args.cpu_only)
+    landmark_audit = None
     if args.template == "tactical_carbine":
         obj = build_tactical_carbine(
             args.bake_dir,
@@ -1264,6 +1846,14 @@ def main() -> int:
             cc0_pbr_dir=args.cc0_pbr_dir,
             cc0_models_dir=args.cc0_models_dir,
         )
+    elif args.template == "modular_landmark_kit":
+        obj, landmark_audit = build_modular_landmark_kit(
+            args.bake_dir,
+            args.albedo_master,
+            args.bake_res,
+            cc0_pbr_dir=args.cc0_pbr_dir,
+            cc0_models_dir=args.cc0_models_dir,
+        )
     else:
         obj = build_gt_wheel_caliper(
             args.bake_dir,
@@ -1273,25 +1863,47 @@ def main() -> int:
             cc0_models_dir=args.cc0_models_dir,
         )
 
+    vertex_ao_audit = None
+    if args.bake_vertex_ao:
+        spin_groups = [s.strip() for s in args.spin_symmetric_groups.split(",") if s.strip()]
+        vertex_ao_audit = bake_vertex_ao_color0(
+            ao_floor=args.vertex_ao_floor,
+            samples=min(16, args.samples),
+            isolate_by_parent=args.isolate_vertex_ao_groups,
+            ao_distance=args.vertex_ao_distance,
+            ground_contact_ao=args.ground_contact_ao,
+            spin_symmetric_groups=spin_groups or None,
+        )
+        if not vertex_ao_audit["ok"]:
+            raise RuntimeError(f"VERTEX_AO_COLOR0_AUDIT_FAILED: {vertex_ao_audit}")
+
     args.out_glb.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(args.out_glb),
-        export_format="GLB",
-        export_yup=True,
-        export_apply=True,
-        export_normals=True,
-        export_tangents=True,
-        export_image_format="AUTO",
-    )
+    export_kwargs: dict[str, Any] = {
+        "filepath": str(args.out_glb),
+        "export_format": "GLB",
+        "export_yup": True,
+        "export_apply": True,
+        "export_normals": True,
+        "export_tangents": True,
+        "export_image_format": "AUTO",
+    }
+    if args.bake_vertex_ao:
+        export_kwargs["export_vertex_color"] = "ACTIVE"
+    bpy.ops.export_scene.gltf(**export_kwargs)
     tri_cnt = sum(len(p.vertices) - 2 for o in bpy.context.scene.objects if o.type == "MESH" for p in o.data.polygons)
-    print("BLENDER45_HARD_SURFACE_OK:" + json.dumps({
+    payload = {
         "template": args.template,
         "device": dev,
         "object": obj.name,
         "triangles": tri_cnt,
         "outGlb": args.out_glb.name,
         "glbBytes": args.out_glb.stat().st_size,
-    }))
+    }
+    if landmark_audit is not None:
+        payload["landmarkAudit"] = landmark_audit
+    if vertex_ao_audit is not None:
+        payload["vertexAoAudit"] = vertex_ao_audit
+    print("BLENDER45_HARD_SURFACE_OK:" + json.dumps(payload))
     return 0
 
 

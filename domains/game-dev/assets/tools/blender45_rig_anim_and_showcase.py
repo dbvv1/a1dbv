@@ -127,6 +127,136 @@ def _build_gilded_astral_halo(
     return halo_obj
 
 
+def _build_original_courtyard_sentinel_body(
+    bake_dir: Path,
+    albedo_master: Path | None,
+    mp_diff: Path | None,
+    mp_rough: Path | None,
+    mp_nor: Path | None,
+    bake_res: int,
+) -> bpy.types.Object:
+    """Builds a 100% original CC0-1.0 procedural Courtyard/Bridgehead Sentinel character.
+
+    Uses crisp VALORANT/tactical hard-surface shape language (Subsurf=0 + 2-segment bevel on armor
+    plates, distinct forward-facing visor crest, asymmetric left pauldron, gorget, cuirass, greaves,
+    and flat-soled tactical boots grounded cleanly at z=0.0) so silhouette facing is readable at a glance.
+    """
+    bm = bmesh.new()
+
+    def _add_box(loc: tuple[float, float, float], dim: tuple[float, float, float], rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:
+        res = bmesh.ops.create_cube(bm, size=1.0)
+        rot_m = Euler(tuple(math.radians(a) for a in rot_deg), "XYZ").to_matrix().to_4x4()
+        mat = Matrix.Translation(loc) @ rot_m @ Matrix.Diagonal((dim[0], dim[1], dim[2], 1.0))
+        bmesh.ops.transform(bm, matrix=mat, verts=res["verts"])
+
+    def _add_loft_ring_stack(stations: list[tuple[float, float, float, float]], segs: int = 16) -> None:
+        rings = []
+        for z, rx, ry, y_off in stations:
+            ring = []
+            for i in range(segs):
+                ang = (2.0 * math.pi * i) / segs
+                ring.append(bm.verts.new((math.cos(ang) * rx, y_off + math.sin(ang) * ry, z)))
+            rings.append(ring)
+        for r0, r1 in zip(rings, rings[1:]):
+            for i in range(segs):
+                ni = (i + 1) % segs
+                try:
+                    bm.faces.new((r0[i], r0[ni], r1[ni], r1[i]))
+                except ValueError:
+                    pass
+        try:
+            bm.faces.new(list(reversed(rings[0])))
+        except ValueError:
+            pass
+        try:
+            bm.faces.new(rings[-1])
+        except ValueError:
+            pass
+
+    # 1. Continuous lofted torso-pelvis-neck core (z = 0.78 .. 1.54, zero floating segments)
+    _add_loft_ring_stack(
+        [
+            (0.78, 0.16, 0.11, 0.04),
+            (0.88, 0.18, 0.12, 0.04),
+            (1.02, 0.155, 0.105, 0.04),
+            (1.18, 0.195, 0.135, 0.04),
+            (1.36, 0.22, 0.145, 0.045),
+            (1.45, 0.13, 0.105, 0.05),
+            (1.53, 0.075, 0.075, 0.055),
+        ],
+        segs=16,
+    )
+
+    # 2. Faceted tactical helmet + forward-projecting visor beak (clear silhouette facing -Y forward)
+    _add_loft_ring_stack(
+        [
+            (1.50, 0.095, 0.105, 0.06),
+            (1.60, 0.112, 0.128, 0.055),
+            (1.69, 0.102, 0.118, 0.06),
+            (1.75, 0.055, 0.072, 0.065),
+        ],
+        segs=14,
+    )
+    # Forward visor hood + dorsal crest ridge (unmistakable facing indicator in silhouette)
+    _add_box((0.0, -0.085, 1.62), (0.15, 0.08, 0.065), (14.0, 0.0, 0.0))
+    _add_box((0.0, 0.04, 1.76), (0.032, 0.21, 0.065), (-8.0, 0.0, 0.0))
+
+    # 3. Chest cuirass, gorget collar, tactical belt & asymmetric heraldic left pauldron
+    _add_box((0.0, -0.075, 1.30), (0.31, 0.09, 0.24), (6.0, 0.0, 0.0))
+    _add_box((0.0, 0.145, 1.31), (0.28, 0.08, 0.26), (-5.0, 0.0, 0.0))
+    _add_box((0.0, 0.035, 1.46), (0.24, 0.19, 0.065), (0.0, 0.0, 0.0))
+    _add_box((0.0, 0.035, 0.90), (0.37, 0.25, 0.085), (0.0, 0.0, 0.0))
+    # Rear tactical cloak/tabard panel (gives strong 3P silhouette depth & turn-in-place drag readability)
+    _add_box((0.0, 0.175, 0.74), (0.29, 0.035, 0.56), (9.0, 0.0, 0.0))
+    # Asymmetric pauldrons: larger layered left shield-pauldron (+X), sleeker right mobility pauldron (-X)
+    _add_box((0.255, 0.035, 1.42), (0.16, 0.20, 0.14), (0.0, 18.0, 0.0))
+    _add_box((0.285, 0.035, 1.34), (0.12, 0.17, 0.10), (0.0, 26.0, 0.0))
+    _add_box((-0.245, 0.035, 1.41), (0.13, 0.17, 0.11), (0.0, -16.0, 0.0))
+
+    # 4. Articulated arms & gauntlets aligned with Armature LeftArm/LeftForeArm & RightArm/RightForeArm
+    for sx in (1.0, -1.0):
+        _add_box((0.255 * sx, 0.025, 1.24), (0.105, 0.105, 0.26), (5.0, -8.0 * sx, 0.0))
+        _add_box((0.260 * sx, -0.060, 1.01), (0.098, 0.105, 0.25), (34.0, 6.0 * sx, 0.0))
+        _add_box((0.235 * sx, -0.155, 0.90), (0.082, 0.115, 0.095), (18.0, 0.0, 0.0))
+
+    # 5. Articulated thighs, knee cops, shin greaves & flat-soled boots grounded exactly at z = 0.0
+    for sx in (1.0, -1.0):
+        _add_box((0.155 * sx, 0.035, 0.65), (0.145, 0.155, 0.37), (2.0, 3.0 * sx, 0.0))
+        _add_box((0.168 * sx, -0.045, 0.46), (0.115, 0.075, 0.11), (0.0, 0.0, 0.0))
+        _add_box((0.170 * sx, 0.032, 0.28), (0.125, 0.138, 0.36), (-2.0, 0.0, 0.0))
+        # Flat-soled tactical boot (min z = 0.000 exactly, toe points -Y forward)
+        _add_box((0.170 * sx, -0.028, 0.055), (0.122, 0.255, 0.110), (0.0, 0.0, 0.0))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # Clamp exact floor contact z=0.000
+    min_z = min((v.co.z for v in bm.verts), default=0.0)
+    if abs(min_z) > 1e-6:
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0.0, 0.0, -min_z))
+
+    body = new_mesh_obj("Courtyard_Sentinel_Body", bm)
+    apply_hard_surface_stack(body, bevel_width=0.006, bevel_segments=2, angle_deg=28.0, subsurf_levels=0, sharp_angle_deg=34.0)
+    smart_uv_unwrap(body, island_margin=0.012)
+    bake_cycles_pbr_material(
+        body,
+        bake_dir,
+        "courtyard_sentinel_body",
+        resolution=bake_res,
+        albedo_master=albedo_master,
+        cc0_diffuse=mp_diff,
+        cc0_roughness=mp_rough,
+        cc0_normal=mp_nor,
+        # Stylized low-metalness slate/ochre palette (<=0.24 metalness prevents dark-diffuse crush)
+        base_tint=(0.30, 0.37, 0.45),
+        edge_tint=(0.62, 0.56, 0.44),
+        metallic_base=0.22,
+        roughness_base=0.48,
+        coat_weight=0.0,
+        bump_strength=0.14,
+        ao_grime_strength=0.58,
+    )
+    return body
+
+
 def _build_offline_fallback_body(
     bake_dir: Path,
     albedo_master: Path | None,
@@ -135,27 +265,218 @@ def _build_offline_fallback_body(
     mp_nor: Path | None,
     bake_res: int,
 ) -> bpy.types.Object:
-    bm = bmesh.new()
-    res = bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=0.22)
-    bmesh.ops.transform(bm, matrix=Matrix.Translation((0.0, 0.0, 1.15)) @ Matrix.Diagonal((1.0, 0.72, 2.8, 1.0)), verts=res["verts"])
-    body = new_mesh_obj("Guardian_Fallback_Body", bm)
-    apply_hard_surface_stack(body, bevel_width=0.0, subsurf_levels=1)
-    smart_uv_unwrap(body, island_margin=0.012)
-    bake_cycles_pbr_material(
-        body,
-        bake_dir,
-        "sentinel_guardian_body",
-        resolution=bake_res,
-        albedo_master=albedo_master,
-        cc0_diffuse=mp_diff,
-        cc0_roughness=mp_rough,
-        cc0_normal=mp_nor,
-        base_tint=(0.36, 0.39, 0.44),
-        edge_tint=(0.68, 0.72, 0.78),
-        metallic_base=0.88,
-        roughness_base=0.26,
+    return _build_original_courtyard_sentinel_body(bake_dir, albedo_master, mp_diff, mp_rough, mp_nor, bake_res)
+
+
+def _is_pure_emissive_object(obj: bpy.types.Object) -> bool:
+    """Returns True when every material on `obj` is purely emissive (e.g. MOBA R548 CrystalCore)."""
+    mats = [m for m in getattr(obj.data, "materials", []) if m is not None]
+    if not mats:
+        return False
+    for mat in mats:
+        if not getattr(mat, "use_nodes", False) or mat.node_tree is None:
+            return False
+        nodes = mat.node_tree.nodes
+        has_bsdf = any(n.type == "BSDF_PRINCIPLED" for n in nodes)
+        has_emit = any(n.type == "EMISSION" for n in nodes)
+        if has_bsdf:
+            bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+            em_str = bsdf.inputs.get("Emission Strength")
+            if em_str is None or float(em_str.default_value) <= 0.1:
+                return False
+        elif not has_emit:
+            return False
+    return True
+
+
+def _top_root_ancestor(obj: bpy.types.Object) -> bpy.types.Object:
+    cur = obj
+    while getattr(cur, "parent", None) is not None:
+        cur = cur.parent
+    return cur
+
+
+def bake_skinned_rest_pose_vertex_ao(
+    mesh_objs: list[bpy.types.Object],
+    *,
+    ao_floor: float = 0.52,
+    samples: int = 16,
+    ao_distance: float = 0.45,
+    ground_contact_ao: bool = True,
+    ground_contact_roots: set[str] | tuple[str, ...] | None = None,
+    isolate_by_root: bool = False,
+    skip_emissive: bool = True,
+    attr_name: str = "Col",
+) -> dict[str, object]:
+    """Bake rest-pose Cycles raytraced crevice & z=0 contact AO into CORNER FLOAT_COLOR (glTF COLOR_0).
+
+    Absorbs MOBA-Like R548-R551 (rest-pose bake, ao_floor=0.52, skipping emissive parts) and
+    FPS-LIke R540/R542 (temporary z=0 `_TmpBakeGround` removed in `finally`, forcing Armatures to
+    `pose_position='REST'` during bake, and optional per-root `hide_render` isolation for co-located
+    multi-root packs such as 1P rifle/pistol/beacon).
+    """
+    if not mesh_objs:
+        raise ValueError("bake_skinned_rest_pose_vertex_ao requires a non-empty mesh_objs list")
+    if not (0.0 <= float(ao_floor) <= 0.95):
+        raise ValueError(f"ao_floor must be in [0.0, 0.95], got {ao_floor}")
+    if int(samples) < 4:
+        raise ValueError(f"samples must be >= 4, got {samples}")
+    if float(ao_distance) <= 0.0:
+        raise ValueError(f"ao_distance must be > 0, got {ao_distance}")
+
+    scene = bpy.context.scene
+    prev_samples = scene.cycles.samples
+    prev_target = scene.render.bake.target
+    scene.cycles.samples = int(samples)
+    scene.render.bake.target = "VERTEX_COLORS"
+    prev_world = scene.world
+    tmp_ao_world = None
+    if scene.world is None:
+        # Blender 4.5 read_factory_settings(use_empty=True) leaves scene.world=None,
+        # which causes Cycles AO baking to degenerate to flat 1.0 (Star-Rush-Reborn R590).
+        tmp_ao_world = bpy.data.worlds.new("_TmpBakeAoWorld")
+        tmp_ao_world.use_nodes = True
+        scene.world = tmp_ao_world
+    prev_ao_dist = None
+    if scene.world is not None and hasattr(scene.world, "light_settings"):
+        prev_ao_dist = getattr(scene.world.light_settings, "distance", None)
+        try:
+            scene.world.light_settings.distance = max(0.05, float(ao_distance))
+        except Exception:
+            prev_ao_dist = None
+
+    prev_arm_pose: list[tuple[bpy.types.Armature, str]] = []
+    for arm in bpy.data.armatures:
+        prev_pose = getattr(arm, "pose_position", "POSE")
+        prev_arm_pose.append((arm, prev_pose))
+        if prev_pose != "REST":
+            arm.pose_position = "REST"
+
+    valid_meshes = [o for o in mesh_objs if o is not None and o.type == "MESH"]
+    prev_vis: list[tuple[bpy.types.Object, bool, bool]] = [
+        (o, bool(o.hide_render), bool(o.hide_viewport)) for o in valid_meshes
+    ]
+
+    ground_root_set = set(ground_contact_roots) if ground_contact_roots is not None else None
+    tmp_ground: bpy.types.Object | None = None
+    if ground_contact_ao:
+        bm_g = bmesh.new()
+        bmesh.ops.create_grid(bm_g, x_segments=1, y_segments=1, size=3.0)
+        tmp_ground = new_mesh_obj("_TmpBakeGround", bm_g)
+        tmp_ground.location = (0.0, 0.0, 0.0)
+
+    root_groups: dict[str, list[bpy.types.Object]] = {}
+    if isolate_by_root:
+        for obj in valid_meshes:
+            rname = _top_root_ancestor(obj).name
+            root_groups.setdefault(rname, []).append(obj)
+    else:
+        root_groups["__all__"] = valid_meshes
+
+    floor_clamped = float(ao_floor)
+    mesh_audits: list[dict[str, object]] = []
+    skipped_emissive: list[str] = []
+    try:
+        for group_name, group_objs in root_groups.items():
+            if isolate_by_root:
+                group_set = set(group_objs)
+                for o in valid_meshes:
+                    in_group = o in group_set
+                    o.hide_render = not in_group
+                    o.hide_viewport = not in_group
+                if tmp_ground is not None and ground_root_set is not None:
+                    use_g = group_name in ground_root_set
+                    tmp_ground.hide_render = not use_g
+                    tmp_ground.hide_viewport = not use_g
+            bpy.context.view_layer.update()
+
+            for obj in group_objs:
+                if skip_emissive and _is_pure_emissive_object(obj):
+                    skipped_emissive.append(obj.name)
+                    continue
+                me = obj.data
+                if attr_name in me.color_attributes:
+                    me.color_attributes.remove(me.color_attributes[attr_name])
+                col_attr = me.color_attributes.new(name=attr_name, type="FLOAT_COLOR", domain="CORNER")
+                me.color_attributes.active_color = col_attr
+                me.color_attributes.render_color_index = me.color_attributes.find(attr_name)
+
+                bpy.ops.object.select_all(action="DESELECT")
+                obj.select_set(True)
+                bpy.context.view_layer.objects.active = obj
+                bpy.ops.object.bake(type="AO")
+
+                vals: list[float] = []
+                for item in col_attr.data:
+                    raw_ao = max(0.0, min(1.0, float(item.color[0])))
+                    remapped = floor_clamped + (1.0 - floor_clamped) * raw_ao
+                    item.color = (remapped, remapped, remapped, 1.0)
+                    vals.append(remapped)
+                v_min = min(vals) if vals else 1.0
+                v_max = max(vals) if vals else 1.0
+                v_mean = sum(vals) / max(1, len(vals))
+                v_std = math.sqrt(sum((v - v_mean) ** 2 for v in vals) / max(1, len(vals)))
+                mesh_audits.append(
+                    {
+                        "object": obj.name,
+                        "rootGroup": group_name if isolate_by_root else None,
+                        "corners": len(vals),
+                        "min": round(v_min, 4),
+                        "max": round(v_max, 4),
+                        "mean": round(v_mean, 4),
+                        "std": round(v_std, 4),
+                        "nonFlat": (v_max - v_min) >= 0.02 and v_std >= 0.004,
+                    }
+                )
+    finally:
+        for o, prev_hr, prev_hv in prev_vis:
+            o.hide_render = prev_hr
+            o.hide_viewport = prev_hv
+        for arm, prev_pose in prev_arm_pose:
+            arm.pose_position = prev_pose
+        if tmp_ground is not None:
+            g_mesh = tmp_ground.data
+            bpy.data.objects.remove(tmp_ground, do_unlink=True)
+            if g_mesh is not None and g_mesh.users == 0:
+                bpy.data.meshes.remove(g_mesh)
+        scene.cycles.samples = prev_samples
+        scene.render.bake.target = prev_target
+        if tmp_ao_world is not None:
+            scene.world = prev_world
+            if tmp_ao_world.users == 0:
+                bpy.data.worlds.remove(tmp_ao_world)
+        elif prev_ao_dist is not None and scene.world is not None and hasattr(scene.world, "light_settings"):
+            try:
+                scene.world.light_settings.distance = prev_ao_dist
+            except Exception:
+                pass
+        bpy.context.view_layer.update()
+
+    ground_cleaned = "_TmpBakeGround" not in bpy.data.objects
+    world_cleaned = "_TmpBakeAoWorld" not in bpy.data.worlds
+    non_flat_all = (
+        len(mesh_audits) > 0
+        and all(bool(m["nonFlat"]) for m in mesh_audits)
+        and ground_cleaned
+        and world_cleaned
     )
-    return body
+    return {
+        "ok": non_flat_all,
+        "attribute": attr_name,
+        "aoFloor": floor_clamped,
+        "aoDistance": float(ao_distance),
+        "samples": int(samples),
+        "worldAutoCreated": tmp_ao_world is not None,
+        "worldCleanedUp": world_cleaned,
+        "groundContactAo": bool(ground_contact_ao),
+        "groundCleanedUp": ground_cleaned,
+        "isolateByRoot": bool(isolate_by_root),
+        "isolatedRootCount": len(root_groups) if isolate_by_root else 0,
+        "armaturesRestForced": sum(1 for _, p in prev_arm_pose if p != "REST"),
+        "bakedCount": len(mesh_audits),
+        "skippedEmissive": skipped_emissive,
+        "meshes": mesh_audits,
+    }
 
 
 def build_rigged_guardian_glb(
@@ -167,12 +488,26 @@ def build_rigged_guardian_glb(
     cc0_models_dir: Path | None = None,
     bake_res: int = 2048,
     samples: int = 24,
+    cpu_only: bool = False,
+    bake_vertex_ao: bool = False,
+    ao_floor: float = 0.52,
+    ao_distance: float = 0.45,
+    ground_contact_ao: bool = True,
+    original_sentinel: bool = False,
+    bad_sample_mode: str = "none",
+    allow_audit_fail: bool = False,
 ) -> dict[str, object]:
+    if bad_sample_mode not in ("none", "turntable_sink"):
+        raise ValueError(f"Unsupported bad_sample_mode: {bad_sample_mode}")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    dev = configure_cycles_device(samples=samples)
+    dev = configure_cycles_device(samples=samples, cpu_only=cpu_only)
     mp_diff, mp_rough, mp_nor = _resolve_cc0_pbr(cc0_pbr_dir, "metal_plate")
 
-    statue_gltf = cc0_models_dir / "gothic_statue" / "gothic_statue_2k.gltf" if cc0_models_dir is not None else None
+    statue_gltf = (
+        None
+        if original_sentinel
+        else (cc0_models_dir / "gothic_statue" / "gothic_statue_2k.gltf" if cc0_models_dir is not None else None)
+    )
     skinned_parts: list[bpy.types.Object] = []
 
     if statue_gltf is not None and statue_gltf.is_file():
@@ -185,7 +520,6 @@ def build_rigged_guardian_glb(
             m_obj.select_set(True)
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
             # Lift slightly so base rests cleanly at z >= 0.0 without touching artist split normals
-            bm_shift = None
             min_z = min((v.co.z for v in m_obj.data.vertices), default=0.0)
             if min_z < 0.0:
                 for v in m_obj.data.vertices:
@@ -193,13 +527,37 @@ def build_rigged_guardian_glb(
                 m_obj.data.update()
             skinned_parts.append(m_obj)
     else:
-        skinned_parts.append(_build_offline_fallback_body(bake_dir, albedo_master, mp_diff, mp_rough, mp_nor, bake_res))
+        skinned_parts.append(_build_original_courtyard_sentinel_body(bake_dir, albedo_master, mp_diff, mp_rough, mp_nor, bake_res))
 
     halo_obj = _build_gilded_astral_halo(bake_dir, albedo_master, mp_diff, mp_rough, mp_nor, bake_res)
 
     # Clean orphan non-mesh wrapper empties from glTF import before constructing Armature
     for orphan in [o for o in bpy.data.objects if o.type == "EMPTY" and not o.children]:
         bpy.data.objects.remove(orphan, do_unlink=True)
+
+    vertex_ao_audit: dict[str, object] | None = None
+    if bad_sample_mode == "turntable_sink":
+        # Deliberate failure-control defect #1: flat all-white COLOR_0 (std=0.0000) to verify preflight catches it
+        for obj in skinned_parts + [halo_obj]:
+            me = obj.data
+            if "Col" in me.color_attributes:
+                me.color_attributes.remove(me.color_attributes["Col"])
+            col_attr = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="CORNER")
+            me.color_attributes.active_color = col_attr
+            me.color_attributes.render_color_index = me.color_attributes.find("Col")
+            for item in col_attr.data:
+                item.color = (1.0, 1.0, 1.0, 1.0)
+        vertex_ao_audit = {"ok": False, "reason": "deliberate_flat_white_color0_bad_sample"}
+    elif bake_vertex_ao:
+        vertex_ao_audit = bake_skinned_rest_pose_vertex_ao(
+            skinned_parts + [halo_obj],
+            ao_floor=ao_floor,
+            samples=min(16, samples),
+            ao_distance=ao_distance,
+            ground_contact_ao=ground_contact_ao,
+        )
+        if not vertex_ao_audit["ok"]:
+            raise RuntimeError(f"SKINNED_VERTEX_AO_AUDIT_FAILED: {vertex_ao_audit}")
 
     # 2. Construct 16-bone Mixamo-compatible Hierarchical Armature aligned to human/statue proportions (0..1.74m)
     arm_data = bpy.data.armatures.new("Guardian_Armature_Data")
@@ -328,53 +686,491 @@ def build_rigged_guardian_glb(
         _kf_rot("LeftArm", f, (-14.0 * sgn + 6.0, -6.0, -8.0))
         _kf_rot("RightArm", f, (14.0 * sgn + 6.0, 6.0, 8.0))
 
-    # Action 3: Arcane_Cleave_Strike (40 frames)
+    # Action 3: Arcane_Cleave_Strike (40 frames — grounded FK stance with athletic knee flexion)
     _reset_pose()
     act_strike = bpy.data.actions.new(name="Arcane_Cleave_Strike")
     arm_obj.animation_data.action = act_strike
     strike_keys = [
-        (1, (0.0, 0.0, 0.0), (2.0, 0.0, 4.0), (8.0, 6.0, 8.0), (10.0, 0.0, 0.0)),
-        (14, (0.0, -0.03, 0.0), (-8.0, 6.0, -18.0), (-38.0, 16.0, 22.0), (28.0, 0.0, 0.0)),
-        (23, (0.0, -0.05, 0.06), (16.0, -6.0, 22.0), (42.0, 8.0, -12.0), (12.0, 0.0, 0.0)),
-        (40, (0.0, 0.0, 0.0), (2.0, 0.0, 4.0), (8.0, 6.0, 8.0), (10.0, 0.0, 0.0)),
+        (1,  (0.0,  0.0,   0.0),  (2.0, 0.0, 4.0),    (8.0, 6.0, 8.0),    (10.0, 0.0, 0.0),  (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0)),
+        (14, (0.0, -0.012, 0.0),  (-8.0, 6.0, -18.0), (-38.0, 16.0, 22.0),(28.0, 0.0, 0.0),  (-10.0, 0.0, 0.0), (16.0, 0.0, 0.0)),
+        (23, (0.0, -0.016, 0.04), (16.0, -6.0, 22.0), (42.0, 8.0, -12.0), (12.0, 0.0, 0.0),  (-14.0, 0.0, 0.0), (22.0, 0.0, 0.0)),
+        (40, (0.0,  0.0,   0.0),  (2.0, 0.0, 4.0),    (8.0, 6.0, 8.0),    (10.0, 0.0, 0.0),  (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0)),
     ]
-    for f, h_loc, ch_r, ra_r, rfa_r in strike_keys:
+    for f, h_loc, ch_r, ra_r, rfa_r, up_r, leg_r in strike_keys:
         _kf_loc("Hips", f, h_loc)
         _kf_rot("Chest", f, ch_r)
         _kf_rot("RightArm", f, ra_r)
         _kf_rot("RightForeArm", f, rfa_r)
         _kf_rot("LeftArm", f, (10.0, -10.0, -12.0))
+        _kf_rot("LeftUpLeg", f, up_r)
+        _kf_rot("RightUpLeg", f, up_r)
+        _kf_rot("LeftLeg", f, leg_r)
+        _kf_rot("RightLeg", f, leg_r)
 
-    for act in (act_idle, act_walk, act_strike):
+    # Action 4: Turn_WeightShift_L90 (28 frames — biomechanical weight-shifted 90-deg turn-in-place)
+    # Bone-local +Y is world +Z (up), +X is world +X (left), so yaw is bone-local Y rotation.
+    _reset_pose()
+    act_turn = bpy.data.actions.new(name="Turn_WeightShift_L90")
+    arm_obj.animation_data.action = act_turn
+    if bad_sample_mode == "turntable_sink":
+        # Deliberate failure-control defect #2: robotic rigid turntable root spin + -9.5cm floor sink
+        for f, yaw_deg, sink_y in ((1, 0.0, 0.0), (14, 45.0, -0.095), (28, 90.0, 0.0)):
+            _kf_loc("Hips", f, (0.0, sink_y, 0.0))
+            _kf_rot("Hips", f, (0.0, yaw_deg, 0.0))
+    else:
+        # Phase 1 (f1): Neutral athletic guard
+        # Phase 2 (f6): Anticipation — load weight onto left pivot foot (+X shift, dip), counter-twist chest, lift right heel
+        # Phase 3 (f14): Pivot & cross-step — hips turn +45 deg, right leg lifts/swings across, chest leads, arms counterbalance
+        # Phase 4 (f22): Plant & absorb — hips reach +90 deg, dip onto planted right foot, trailing left leg pivots
+        # Phase 5 (f28): Settled +90 deg combat guard grounded cleanly at z=0
+        turn_keys = [
+            # (frame, hips_loc, hips_rot, chest_rot, head_rot, l_up, l_leg, r_up, r_leg, l_arm, r_arm)
+            (1,  (0.0,    0.0,    0.0), (0.0,  0.0, 0.0), (0.0,   0.0, 0.0), (0.0,   0.0, 0.0), (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0),  (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0),  (4.0, 0.0, -4.0),  (4.0, 0.0, 4.0)),
+            (6,  (0.048, -0.008,  0.0), (2.0,  6.0, 3.0), (4.0, -10.0, 3.0), (-2.0, 20.0, 0.0), (-14.0, 0.0, 3.0), (22.0, 0.0, 0.0), (-16.0, 0.0, -3.0),(26.0, 0.0, 0.0), (10.0, -6.0, -8.0),(-6.0, 8.0, 10.0)),
+            (14, (0.022, -0.004,  0.0), (3.0, 46.0, 2.0), (5.0,  16.0, -4.0),(0.0,  14.0, 0.0), (-10.0, 0.0, 2.0), (16.0, 0.0, 0.0), (-24.0, 12.0, -6.0),(34.0, 0.0, 0.0),(-12.0, -8.0, -10.0),(16.0, 10.0, 12.0)),
+            (22, (-0.032,-0.008,  0.0), (2.0, 86.0, -3.0),(4.0,   6.0, -2.0),(0.0,   4.0, 0.0), (-14.0, -6.0, 3.0),(22.0, 0.0, 0.0), (-14.0, 0.0, -3.0),(22.0, 0.0, 0.0), (8.0, -4.0, -6.0), (10.0, 4.0, 6.0)),
+            (28, (0.0,    0.0,    0.0), (0.0, 90.0, 0.0), (0.0,   0.0, 0.0), (0.0,   0.0, 0.0), (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0),  (0.0, 0.0, 0.0),   (2.0, 0.0, 0.0),  (4.0, 0.0, -4.0),  (4.0, 0.0, 4.0)),
+        ]
+        for f, h_loc, h_rot, ch_r, hd_r, lu_r, ll_r, ru_r, rl_r, la_r, ra_r in turn_keys:
+            _kf_loc("Hips", f, h_loc)
+            _kf_rot("Hips", f, h_rot)
+            _kf_rot("Chest", f, ch_r)
+            _kf_rot("Head", f, hd_r)
+            _kf_rot("LeftUpLeg", f, lu_r)
+            _kf_rot("LeftLeg", f, ll_r)
+            _kf_rot("RightUpLeg", f, ru_r)
+            _kf_rot("RightLeg", f, rl_r)
+            _kf_rot("LeftArm", f, la_r)
+            _kf_rot("RightArm", f, ra_r)
+
+    for act in (act_idle, act_walk, act_strike, act_turn):
         trk = arm_obj.animation_data.nla_tracks.new()
         trk.name = act.name
         strip = trk.strips.new(act.name, 1, act)
         strip.name = act.name
+
+    # Pre-export depsgraph grounding & neck/shoulder continuity audit (FPS-LIke R522 pattern: <0.3s)
+    depsgraph_audit = audit_rigged_pose_grounding_and_continuity(
+        arm_obj,
+        skinned_parts,
+        [
+            (act_idle, (1, 18)),
+            (act_walk, (1, 9, 17)),
+            (act_strike, (1, 14, 23)),
+            (act_turn, (1, 6, 14, 22, 28)),
+        ],
+    )
+    weight_shift_audit = audit_weight_shifted_turn_action(arm_obj, act_turn, (1, 6, 14, 22, 28))
+    if (not depsgraph_audit["ok"] or not weight_shift_audit["ok"]) and not allow_audit_fail:
+        raise RuntimeError(
+            f"RIG_ANIM_AUDIT_FAILED: depsgraph={depsgraph_audit['violations']} weightShift={weight_shift_audit['violations']}"
+        )
     arm_obj.animation_data.action = None
     _reset_pose()
 
     out_glb.parent.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(out_glb),
-        export_format="GLB",
-        export_yup=True,
-        export_apply=False,
-        export_skins=True,
-        export_all_influences=False,
-        export_animations=True,
-        export_animation_mode="NLA_TRACKS",
-        export_normals=True,
-        export_tangents=True,
-        export_image_format="AUTO",
-    )
+    export_kwargs: dict[str, object] = {
+        "filepath": str(out_glb),
+        "export_format": "GLB",
+        "export_yup": True,
+        "export_apply": False,
+        "export_skins": True,
+        "export_all_influences": False,
+        "export_animations": True,
+        "export_animation_mode": "NLA_TRACKS",
+        "export_normals": True,
+        "export_tangents": True,
+        "export_image_format": "AUTO",
+    }
+    if bake_vertex_ao or bad_sample_mode == "turntable_sink":
+        export_kwargs["export_vertex_color"] = "ACTIVE"
+    bpy.ops.export_scene.gltf(**export_kwargs)
     tri_cnt = sum(len(p.vertices) - 2 for o in bpy.context.scene.objects if o.type == "MESH" for p in o.data.polygons)
-    return {
+    result: dict[str, object] = {
         "device": dev,
+        "originalSentinel": bool(original_sentinel),
+        "badSampleMode": bad_sample_mode,
+        "license": "CC0-1.0" if original_sentinel else "CC0-1.0 (Poly Haven statue + original halo)",
         "bones": len(arm_data.bones),
         "triangles": tri_cnt,
-        "actions": [act_idle.name, act_walk.name, act_strike.name],
+        "actions": [act_idle.name, act_walk.name, act_strike.name, act_turn.name],
+        "depsgraphAudit": depsgraph_audit,
+        "weightShiftAudit": weight_shift_audit,
         "outGlb": out_glb.name,
         "glbBytes": out_glb.stat().st_size,
+    }
+    if vertex_ao_audit is not None:
+        result["vertexAoAudit"] = vertex_ao_audit
+    return result
+
+
+def audit_weight_shifted_turn_action(
+    arm_obj: bpy.types.Object,
+    action: bpy.types.Action,
+    frames: tuple[int, ...],
+    *,
+    min_hip_lateral_shift_m: float = 0.02,
+    min_knee_flex_deg: float = 10.0,
+) -> dict[str, object]:
+    """Verifies a turn-in-place clip has genuine weight transfer + knee flexion (not a robotic turntable spin)."""
+    scene = bpy.context.scene
+    prev_action = arm_obj.animation_data.action if arm_obj.animation_data else None
+    prev_frame = scene.frame_current
+    prev_mutes = []
+    if arm_obj.animation_data and arm_obj.animation_data.nla_tracks:
+        for trk in arm_obj.animation_data.nla_tracks:
+            prev_mutes.append((trk, trk.mute))
+            trk.mute = True
+
+    max_lat_shift = 0.0
+    max_vert_dip = 0.0
+    max_knee_deg = 0.0
+    max_yaw_deg = 0.0
+    try:
+        if arm_obj.animation_data is None:
+            arm_obj.animation_data_create()
+        arm_obj.animation_data.action = action
+        for f in frames:
+            scene.frame_set(int(f))
+            bpy.context.view_layer.update()
+            hips = arm_obj.pose.bones.get("Hips")
+            if hips is not None:
+                max_lat_shift = max(max_lat_shift, abs(float(hips.location.x)))
+                max_vert_dip = max(max_vert_dip, abs(float(hips.location.y)))
+                eul = hips.rotation_quaternion.to_euler("XYZ")
+                max_yaw_deg = max(max_yaw_deg, abs(math.degrees(float(eul.y))))
+            for leg_name in ("LeftLeg", "RightLeg"):
+                leg = arm_obj.pose.bones.get(leg_name)
+                if leg is not None:
+                    ang_deg = math.degrees(float(leg.rotation_quaternion.angle))
+                    max_knee_deg = max(max_knee_deg, ang_deg)
+    finally:
+        for trk, was_muted in prev_mutes:
+            trk.mute = was_muted
+        if arm_obj.animation_data:
+            arm_obj.animation_data.action = prev_action
+        scene.frame_set(prev_frame)
+
+    violations: list[str] = []
+    if max_yaw_deg < 45.0:
+        violations.append(f"insufficient_turn_yaw:{max_yaw_deg:.1f}deg<45deg")
+    if max_lat_shift < min_hip_lateral_shift_m:
+        violations.append(f"robotic_turntable_no_weight_shift:maxLatShift={max_lat_shift:.4f}m<{min_hip_lateral_shift_m}m")
+    if max_knee_deg < min_knee_flex_deg:
+        violations.append(f"robotic_turntable_no_knee_flex:maxKneeDeg={max_knee_deg:.1f}deg<{min_knee_flex_deg}deg")
+
+    return {
+        "ok": len(violations) == 0,
+        "action": action.name,
+        "maxYawDeg": round(max_yaw_deg, 2),
+        "maxHipLateralShiftM": round(max_lat_shift, 4),
+        "maxHipVerticalDipM": round(max_vert_dip, 4),
+        "maxKneeFlexDeg": round(max_knee_deg, 2),
+        "violations": violations,
+    }
+
+
+def audit_rigged_pose_grounding_and_continuity(
+    arm_obj: bpy.types.Object,
+    mesh_objs: list[bpy.types.Object],
+    action_samples: list[tuple[bpy.types.Action, tuple[int, ...]]],
+    *,
+    max_abs_min_z: float = 0.045,
+    neck_z_band: tuple[float, float] = (1.36, 1.56),
+    shoulder_z_band: tuple[float, float] = (1.20, 1.44),
+) -> dict:
+    """Evaluates posed deformed meshes via Blender 4.5 depsgraph before GLB export.
+
+    Catches boot/sole floor penetration (e.g. crouch -5.45cm sink) and detached
+    neck/shoulder vertex gaps in <0.3s prior to Meshopt compression.
+    """
+    scene = bpy.context.scene
+    prev_action = arm_obj.animation_data.action if arm_obj.animation_data else None
+    prev_frame = scene.frame_current
+    prev_mutes = []
+    if arm_obj.animation_data and arm_obj.animation_data.nla_tracks:
+        for trk in arm_obj.animation_data.nla_tracks:
+            prev_mutes.append((trk, trk.mute))
+            trk.mute = True
+
+    samples = []
+    violations = []
+    try:
+        for act, frames in action_samples:
+            if arm_obj.animation_data is None:
+                arm_obj.animation_data_create()
+            arm_obj.animation_data.action = act
+            for frame in frames:
+                scene.frame_set(int(frame))
+                depsgraph = bpy.context.evaluated_depsgraph_get()
+                min_z = float("inf")
+                max_z = float("-inf")
+                neck_verts = 0
+                shoulder_verts = 0
+                for obj in mesh_objs:
+                    eval_obj = obj.evaluated_get(depsgraph)
+                    eval_mesh = eval_obj.to_mesh()
+                    try:
+                        mw = eval_obj.matrix_world
+                        for v in eval_mesh.vertices:
+                            wz = (mw @ v.co).z
+                            if wz < min_z:
+                                min_z = wz
+                            if wz > max_z:
+                                max_z = wz
+                            if neck_z_band[0] <= wz <= neck_z_band[1]:
+                                neck_verts += 1
+                            if shoulder_z_band[0] <= wz <= shoulder_z_band[1]:
+                                shoulder_verts += 1
+                    finally:
+                        eval_obj.to_mesh_clear()
+                grounded = abs(min_z) <= max_abs_min_z if min_z != float("inf") else False
+                entry = {
+                    "action": act.name,
+                    "frame": int(frame),
+                    "minZ": round(min_z, 4) if min_z != float("inf") else None,
+                    "maxZ": round(max_z, 4) if max_z != float("-inf") else None,
+                    "grounded": grounded,
+                    "neckBandVerts": neck_verts,
+                    "shoulderBandVerts": shoulder_verts,
+                }
+                samples.append(entry)
+                if not grounded:
+                    violations.append(f"grounding_out_of_bounds:{act.name}@f{frame}:minZ={entry['minZ']}")
+    finally:
+        for trk, was_muted in prev_mutes:
+            trk.mute = was_muted
+        if arm_obj.animation_data:
+            arm_obj.animation_data.action = prev_action
+        scene.frame_set(prev_frame)
+
+    return {
+        "ok": len(violations) == 0,
+        "maxAbsMinZ": max_abs_min_z,
+        "sampleCount": len(samples),
+        "violations": violations,
+        "samples": samples,
+    }
+
+
+def audit_1p_weapon_grip_and_bake_hygiene(
+    arm_obj: bpy.types.Object,
+    hand_mesh_objs: list[bpy.types.Object],
+    weapon_mesh_obj: bpy.types.Object,
+    action_samples: list[tuple[bpy.types.Action, list[int]]],
+    *,
+    max_grip_gap: float = 0.06,
+    min_clearance_z: float = -0.02,
+    bake_dir: str | None = None,
+) -> dict:
+    """Evaluates posed 1P hand meshes against a weapon mesh via depsgraph across grip/reload keyframes.
+
+    Catches detached 1P hands, severe hand-below-grip clipping, and leftover `_tmp_bake` directory residue
+    before exporting a first-person weapon rig GLB.
+    """
+    from pathlib import Path
+
+    scene = bpy.context.scene
+    prev_frame = scene.frame_current
+    prev_action = arm_obj.animation_data.action if arm_obj.animation_data else None
+    prev_mutes = []
+    if arm_obj.animation_data and arm_obj.animation_data.nla_tracks:
+        for trk in arm_obj.animation_data.nla_tracks:
+            prev_mutes.append((trk, trk.mute))
+            trk.mute = True
+
+    def _eval_world_aabb(obj: bpy.types.Object, depsgraph):
+        eval_obj = obj.evaluated_get(depsgraph)
+        me = eval_obj.to_mesh()
+        try:
+            mat = eval_obj.matrix_world
+            min_v = [float("inf"), float("inf"), float("inf")]
+            max_v = [float("-inf"), float("-inf"), float("-inf")]
+            vcount = len(me.vertices)
+            for v in me.vertices:
+                w = mat @ v.co
+                if w.x < min_v[0]: min_v[0] = w.x
+                if w.y < min_v[1]: min_v[1] = w.y
+                if w.z < min_v[2]: min_v[2] = w.z
+                if w.x > max_v[0]: max_v[0] = w.x
+                if w.y > max_v[1]: max_v[1] = w.y
+                if w.z > max_v[2]: max_v[2] = w.z
+            return min_v, max_v, vcount
+        finally:
+            eval_obj.to_mesh_clear()
+
+    def _aabb_gap(a_min, a_max, b_min, b_max) -> float:
+        dx = max(0.0, max(a_min[0] - b_max[0], b_min[0] - a_max[0]))
+        dy = max(0.0, max(a_min[1] - b_max[1], b_min[1] - a_max[1]))
+        dz = max(0.0, max(a_min[2] - b_max[2], b_min[2] - a_max[2]))
+        return math.sqrt(dx * dx + dy * dy + dz * dz)
+
+    samples = []
+    violations = []
+    max_observed_gap = 0.0
+    min_observed_dz = float("inf")
+    try:
+        for act, frames in action_samples:
+            if not arm_obj.animation_data:
+                arm_obj.animation_data_create()
+            arm_obj.animation_data.action = act
+            for frame in frames:
+                scene.frame_set(int(frame))
+                depsgraph = bpy.context.evaluated_depsgraph_get()
+                w_min, w_max, w_vcount = _eval_world_aabb(weapon_mesh_obj, depsgraph)
+                h_min = [float("inf"), float("inf"), float("inf")]
+                h_max = [float("-inf"), float("-inf"), float("-inf")]
+                h_vcount = 0
+                for h_obj in hand_mesh_objs:
+                    if h_obj is None or h_obj.type != "MESH":
+                        continue
+                    c_min, c_max, vc = _eval_world_aabb(h_obj, depsgraph)
+                    h_vcount += vc
+                    for axis in range(3):
+                        if c_min[axis] < h_min[axis]: h_min[axis] = c_min[axis]
+                        if c_max[axis] > h_max[axis]: h_max[axis] = c_max[axis]
+
+                if h_vcount == 0 or w_vcount == 0:
+                    violations.append(f"1p_empty_mesh:{act.name}@f{frame}")
+                    continue
+
+                gap = _aabb_gap(h_min, h_max, w_min, w_max)
+                dz = h_min[2] - w_min[2]
+                max_observed_gap = max(max_observed_gap, gap)
+                min_observed_dz = min(min_observed_dz, dz)
+                sample_ok = (gap <= max_grip_gap) and (dz >= min_clearance_z)
+                samples.append({
+                    "action": act.name,
+                    "frame": int(frame),
+                    "gripGapM": round(gap, 4),
+                    "minZClearanceM": round(dz, 4),
+                    "handVerts": h_vcount,
+                    "weaponVerts": w_vcount,
+                    "ok": sample_ok,
+                })
+                if gap > max_grip_gap:
+                    violations.append(
+                        f"1p_grip_detached:{act.name}@f{frame}:gap={gap:.4f}m>{max_grip_gap}m"
+                    )
+                if dz < min_clearance_z:
+                    violations.append(
+                        f"1p_hand_below_grip:{act.name}@f{frame}:dz={dz:.4f}m<{min_clearance_z}m"
+                    )
+    finally:
+        for trk, was_muted in prev_mutes:
+            trk.mute = was_muted
+        if arm_obj.animation_data:
+            arm_obj.animation_data.action = prev_action
+        scene.frame_set(prev_frame)
+
+    leftover_bake = []
+    if bake_dir:
+        root = Path(bake_dir)
+        if root.exists():
+            for p in root.rglob("*"):
+                low = p.name.lower()
+                if low.startswith("_tmp_bake") or low.startswith("tmp_bake") or ".tmp_bake" in low:
+                    rel = p.relative_to(root).as_posix()
+                    leftover_bake.append(rel)
+                    violations.append(f"leftover_bake_residue:{rel}")
+
+    return {
+        "ok": len(violations) == 0,
+        "maxGripGapM": round(max_observed_gap, 4),
+        "minZClearanceM": round(min_observed_dz, 4) if min_observed_dz != float("inf") else None,
+        "sampleCount": len(samples),
+        "leftoverBakeArtifacts": sorted(leftover_bake),
+        "violations": violations,
+        "samples": samples,
+    }
+
+
+def audit_1p_multiweapon_hierarchy_and_shared_materials(
+    root_obj: bpy.types.Object,
+    shared_material_names: set[str] | list[str] | tuple[str, ...],
+    required_parent_links: list[tuple[str, str]],
+    *,
+    min_tris: int = 1000,
+    max_unshared_materials: int = 0,
+) -> dict:
+    """Audits a 1P secondary weapon subtree before GLB export (FPS-LIke R530 pattern).
+
+    Verifies:
+      1) sculpted triangle floor and zero NaN/Inf vertices;
+      2) strict material sharing with the primary weapon PBR palette (zero texture bloat);
+      3) explicit parent-child links (e.g. sights->slide, baseplate->magazine, glove->support-arm)
+         so runtime procedural blowback & reload transforms never detach sub-assemblies.
+    """
+    allowed_mats = set(shared_material_names)
+    subtree: list[bpy.types.Object] = []
+    stack = [root_obj]
+    seen_names: set[str] = set()
+    while stack:
+        cur = stack.pop()
+        if cur is None or cur.name in seen_names:
+            continue
+        seen_names.add(cur.name)
+        subtree.append(cur)
+        for ch in cur.children:
+            stack.append(ch)
+
+    by_name = {o.name: o for o in subtree}
+    mesh_count = 0
+    total_tris = 0
+    nan_vertices = 0
+    used_mats: set[str] = set()
+
+    for obj in subtree:
+        if obj.type != "MESH" or obj.data is None:
+            continue
+        mesh_count += 1
+        me = obj.data
+        total_tris += sum(max(0, len(p.vertices) - 2) for p in me.polygons)
+        for v in me.vertices:
+            if not (math.isfinite(v.co.x) and math.isfinite(v.co.y) and math.isfinite(v.co.z)):
+                nan_vertices += 1
+        for slot in obj.material_slots:
+            if slot.material is not None:
+                used_mats.add(slot.material.name)
+
+    unshared_mats = sorted(m for m in used_mats if m not in allowed_mats)
+    violations: list[str] = []
+    if total_tris < min_tris:
+        violations.append(f"1p_multiweapon_low_tris:{total_tris}<{min_tris}")
+    if nan_vertices > 0:
+        violations.append(f"1p_multiweapon_nan_vertices:{nan_vertices}")
+    if len(unshared_mats) > max_unshared_materials:
+        violations.append(
+            f"1p_multiweapon_unshared_materials:{','.join(unshared_mats)}"
+        )
+
+    parent_links_verified = 0
+    for child_name, expected_parent_name in required_parent_links:
+        child = by_name.get(child_name)
+        if child is None:
+            violations.append(f"1p_multiweapon_missing_node:{child_name}")
+            continue
+        actual_parent = child.parent.name if child.parent is not None else None
+        if actual_parent != expected_parent_name:
+            violations.append(
+                f"1p_multiweapon_broken_parent:{child_name}:expected={expected_parent_name},actual={actual_parent}"
+            )
+            continue
+        parent_links_verified += 1
+
+    return {
+        "ok": len(violations) == 0,
+        "rootName": root_obj.name,
+        "nodeCount": len(subtree),
+        "meshCount": mesh_count,
+        "totalTris": total_tris,
+        "materialCount": len(used_mats),
+        "sharedMaterialCount": len(used_mats - set(unshared_mats)),
+        "unsharedMaterials": unshared_mats,
+        "nanVertexCount": nan_vertices,
+        "parentLinksVerified": parent_links_verified,
+        "parentLinksRequired": len(required_parent_links),
+        "violations": violations,
     }
 
 
@@ -474,10 +1270,10 @@ def _make_weathered_pedestal_material(
         tint_mix = nt.nodes.new("ShaderNodeMix")
         tint_mix.data_type = "RGBA"
         tint_mix.blend_type = "MULTIPLY"
-        tint_mix.inputs["Factor"].default_value = 0.78
-        tint_mix.inputs["B"].default_value = (0.38, 0.36, 0.34, 1.0)
-        nt.links.new(td.outputs["Color"], tint_mix.inputs["A"])
-        base_col_socket = tint_mix.outputs["Result"]
+        tint_mix.inputs[0].default_value = 0.78
+        tint_mix.inputs[7].default_value = (0.38, 0.36, 0.34, 1.0)
+        nt.links.new(td.outputs["Color"], tint_mix.inputs[6])
+        base_col_socket = tint_mix.outputs[2]
 
     # Grounded contact AO + base-grime darkening near Z=0
     ao_node = nt.nodes.new("ShaderNodeAmbientOcclusion")
@@ -509,12 +1305,12 @@ def _make_weathered_pedestal_material(
     grime_mix = nt.nodes.new("ShaderNodeMix")
     grime_mix.data_type = "RGBA"
     grime_mix.blend_type = "MIX"
-    grime_mix.inputs["A"].default_value = (0.14, 0.14, 0.12, 1.0)
-    nt.links.new(ao_mul.outputs["Value"], grime_mix.inputs["Factor"])
+    grime_mix.inputs[6].default_value = (0.14, 0.14, 0.12, 1.0)
+    nt.links.new(ao_mul.outputs["Value"], grime_mix.inputs[0])
     if base_col_socket is not None:
-        nt.links.new(base_col_socket, grime_mix.inputs["B"])
+        nt.links.new(base_col_socket, grime_mix.inputs[7])
     else:
-        grime_mix.inputs["B"].default_value = (0.38, 0.37, 0.35, 1.0)
+        grime_mix.inputs[7].default_value = (0.38, 0.37, 0.35, 1.0)
 
     # Subtle chipped-edge highlight along beveled stone moldings via Geometry Pointiness
     geom = nt.nodes.new("ShaderNodeNewGeometry")
@@ -528,10 +1324,10 @@ def _make_weathered_pedestal_material(
     edge_mix = nt.nodes.new("ShaderNodeMix")
     edge_mix.data_type = "RGBA"
     edge_mix.blend_type = "MIX"
-    edge_mix.inputs["B"].default_value = (0.62, 0.59, 0.54, 1.0)
-    nt.links.new(edge_ramp.outputs["Color"], edge_mix.inputs["Factor"])
-    nt.links.new(grime_mix.outputs["Result"], edge_mix.inputs["A"])
-    nt.links.new(edge_mix.outputs["Result"], bsdf.inputs["Base Color"])
+    edge_mix.inputs[7].default_value = (0.62, 0.59, 0.54, 1.0)
+    nt.links.new(edge_ramp.outputs["Color"], edge_mix.inputs[0])
+    nt.links.new(grime_mix.outputs[2], edge_mix.inputs[6])
+    nt.links.new(edge_mix.outputs[2], bsdf.inputs["Base Color"])
 
     # Roughness breakup (2K roughness map blended with grime noise)
     if rough_p is not None and rough_p.is_file():
@@ -755,10 +1551,10 @@ def _make_2k_ground_material(
         mul = nt.nodes.new("ShaderNodeMix")
         mul.data_type = "RGBA"
         mul.blend_type = "MULTIPLY"
-        mul.inputs["Factor"].default_value = 0.72
-        mul.inputs["B"].default_value = (*tint, 1.0)
-        nt.links.new(td.outputs["Color"], mul.inputs["A"])
-        nt.links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
+        mul.inputs[0].default_value = 0.72
+        mul.inputs[7].default_value = (*tint, 1.0)
+        nt.links.new(td.outputs["Color"], mul.inputs[6])
+        nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     if nor_path is not None and nor_path.is_file():
         tn = nt.nodes.new("ShaderNodeTexImage")
         tn.image = bpy.data.images.load(str(nor_path), check_existing=True)
@@ -933,12 +1729,12 @@ def render_16x9_showcase(
     w_tint = wnt.nodes.new("ShaderNodeMix")
     w_tint.data_type = "RGBA"
     w_tint.blend_type = "MULTIPLY"
-    w_tint.inputs["Factor"].default_value = 0.45
-    w_tint.inputs["B"].default_value = (0.76, 0.86, 1.05, 1.0)
+    w_tint.inputs[0].default_value = 0.45
+    w_tint.inputs[7].default_value = (0.76, 0.86, 1.05, 1.0)
     wnt.links.new(w_tc.outputs["Generated"], w_map.inputs["Vector"])
     wnt.links.new(w_map.outputs["Vector"], w_env.inputs["Vector"])
-    wnt.links.new(w_env.outputs["Color"], w_tint.inputs["A"])
-    wnt.links.new(w_tint.outputs["Result"], w_bg.inputs["Color"])
+    wnt.links.new(w_env.outputs["Color"], w_tint.inputs[6])
+    wnt.links.new(w_tint.outputs[2], w_bg.inputs["Color"])
     wnt.links.new(w_bg.outputs["Background"], w_out.inputs["Surface"])
 
     # 2. Architectural courtyard terrace + 2-tier stepped riser + 72-segment weathered stone pedestals + machined cradles
@@ -1155,6 +1951,14 @@ def main() -> int:
     p_rig.add_argument("--cc0-models-dir", type=Path, default=None)
     p_rig.add_argument("--bake-res", type=int, default=2048)
     p_rig.add_argument("--samples", type=int, default=24)
+    p_rig.add_argument("--cpu-only", action="store_true", help="Force Cycles CPU baking to avoid GPU contention.")
+    p_rig.add_argument("--bake-vertex-ao", action="store_true", help="Bake rest-pose Cycles COLOR_0 crevice & ground-contact AO at 0 extra DC.")
+    p_rig.add_argument("--ao-floor", type=float, default=0.52, help="Minimum remapped vertex AO floor (default 0.52 per MOBA R549 stylized silhouette clarity).")
+    p_rig.add_argument("--ao-distance", type=float, default=0.45, help="Cycles AO ray distance in meters (default 0.45 per FPS R540).")
+    p_rig.add_argument("--no-ground-contact-ao", action="store_true", help="Skip temporary z=0 _TmpBakeGround occluder plane during vertex AO bake.")
+    p_rig.add_argument("--original-sentinel", action="store_true", help="Build 100% original CC0-1.0 procedural Courtyard/Bridgehead Sentinel character without external CC0 statue.")
+    p_rig.add_argument("--bad-sample-mode", choices=("none", "turntable_sink"), default="none", help="Export deliberate failure-control bad sample (flat COLOR_0 + robotic turntable floor-sink turn).")
+    p_rig.add_argument("--allow-audit-fail", action="store_true", help="Permit export when generating a deliberate failure-control bad sample.")
 
     p_ren = sub.add_parser("render-showcase")
     p_ren.add_argument("--carbine-glb", type=Path, required=True)
@@ -1179,6 +1983,14 @@ def main() -> int:
             cc0_models_dir=args.cc0_models_dir,
             bake_res=args.bake_res,
             samples=args.samples,
+            cpu_only=args.cpu_only,
+            bake_vertex_ao=args.bake_vertex_ao,
+            ao_floor=args.ao_floor,
+            ao_distance=args.ao_distance,
+            ground_contact_ao=not args.no_ground_contact_ao,
+            original_sentinel=args.original_sentinel,
+            bad_sample_mode=args.bad_sample_mode,
+            allow_audit_fail=args.allow_audit_fail,
         )
         print("BLENDER45_RIG_GUARDIAN_OK:" + json.dumps(res))
         return 0

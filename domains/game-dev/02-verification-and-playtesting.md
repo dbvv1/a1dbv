@@ -833,6 +833,15 @@ if __name__ == "__main__":
 
 **本节来源与范围**：Play2Code／RSIGame／Spec2Game、EA RAID／TITAN／Deckhand 为作者报告，Thomas Ricouard 2026-09 为作者实践。详细任务、模型、样本和成本见 [WP13 §7](../../docs/research/2026-10-14-game-wp13-agent-config.md#7-自动反馈何时转真人整页验证选择校准)，二改保留条件见 [二改最高水平卡](../../docs/research/2026-10-14-game-wp13-agent-config.md#当前最高水平卡二改之后旧玩法与资产是否还成立)，完整例子见 [两次需求继承设计](../../docs/research/2026-10-14-game-wp13-agent-config.md#56-从同build证据推进到真实路径与旧需求保留)，生产链条件见 [探索发现与修复验收分账](../../docs/research/2026-10-14-game-wp13-agent-config.md#6-p53探索发现与修复验收分账)（2026-10-22 复核）。
 
+### 默认入口同输入同镜位前后实录与打乱顺序双盲对照（游戏 B 线）
+
+针对「静态摆拍、局部高分、面数、帧率、RMSE 或光度分位变化掩盖真实手感退步」（如第十四批静态 `7–8/10` 却 3C 俯仰反向）的问题，三款游戏（`MOBA-Like`、`FPS-LIke`、`Star-Rush-Reborn`）共用可复用校验套件 [`game_b_playable_ab_harness.mjs`](assets/tools/game_b_playable_ab_harness.mjs) 与隔离桌面实录适配器 [`game_b_isolated_ab_recorder.mjs`](assets/tools/game_b_isolated_ab_recorder.mjs)（配套七维方法见 [`10-commercial-benchmarks-and-7pillar-craft.md`](10-commercial-benchmarks-and-7pillar-craft.md)）：
+
+1. **隔离桌面同输入实录**（`assertIsolatedBrowserLaunchConfig` / `createPlaywrightIsolatedDriver` / `runIsolatedABRecording`）：硬校验 `headless: true`、`touchUserDesktop: false`、独立临时配置与 `16:9`（`≥1280×720`、`dpr=1`），内置三品类默认入口真实输入脚本（`DEFAULT_INPUT_SCRIPTS`）及规范化哈希，绝不占用用户桌面、鼠标或个人浏览器配置。
+2. **同变量前后实录门禁**（`validateABRecordingParity`）：保留默认入口上一版构建，在隔离桌面下运行同一段代表性完整玩法（MOBA：对线→多人混战→死亡→重返；FPS：移动→停步转向→上下俯仰→切视角→开火换弹打断恢复；赛车：默认追尾机位真实按键轻点左右→连续入弯→回正→失控恢复），硬拦截非默认入口（展台/俯拍全岛）、同构建自比、分辨率或输入序列不一致。
+3. **最差帧、交互错误与未覆盖项显式清单**（`extractPlayableDiagnostics`）：输出最差帧与全部有符号 3C 错误/HUD 遮挡/穿模及缺失阶段；出现退步即置 `holdAndRetry=true`，连续两轮无提升置 `reauditAssetAndInteractionDesign=true` 回查资产与交互设计。
+4. **打乱顺序双盲打包与核验**（`createShuffledBlindPacket` / `verifyBlindReviewAttestation`）：剥离构建号、分支名与前后标签后将正反样本确定性打乱为 Sample A / Sample B，并核验独立评审确实查看了原图与连续动作并写出具体 A/B 差异后才解盲。
+
 [^complete-match-evidence]: 已落入原验收入口：[Star 完整圈与连续帧耗](https://github.com/dbvv1/Star-Rush-Reborn/commit/31111d244609c694ecd2a58009b12b0e6248ea30)、[FPS 当前首页／全场材质的六回合](https://github.com/dbvv1/FPS-Like/commit/276c80399e5386606fc226e54e90072a721c885b)、[MOBA 自然终局及实际材料状态](https://github.com/dbvv1/MOBA-Like/commit/b110172bb02e8687e679e810d1c4024057ab2051)。FPS 原完整链已存在，但验收器按原始 query 分类，漏掉首页及旧链接的实际重定向；现共享生产路由并拒绝固定输入带和未知入口。MOBA 用原纹理所有者、已提交帧与 context-loss 状态辨别材料是否实际激活，不只回显 URL。三项的 CPU／构建与非作者代码审查通过。Star 随后修复[隐藏画质控件阻塞赛前配置](https://github.com/dbvv1/Star-Rush-Reborn/commit/38b56bafc2d8bd0524d710a852f42c9f8bcf80968)：真实 HTML／设置事件的 CPU 回归证明原脚本无法通过可操作条件，新版预设会更新内存与保存值；这是配置合同检查，不是浏览器执行。Star 自动试驾、FPS 普通 UI 六回合及 MOBA 闲置玩家场景的真实浏览器运行和帧耗尚未验收。核实：2026-11-11。
 
 [^fresh-served-build]: [Star 候选构建与路由](https://github.com/dbvv1/Star-Rush-Reborn/blob/0405af62c8d1a099fd710a852f42c9f8bcf80968/build.mjs#L70-L76) 有改动，但该提交与父基线保留相同的已跟踪 Worker 和客户端。用固定源隔离重建后，直接调用新旧 Worker 的实际路由：新响应与对应新文件一致，旧 Worker 即使收到候选入口也不匹配新文件。此反例未启动浏览器，不能代替原现场构建记录或实际渲染。
