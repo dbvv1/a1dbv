@@ -1,0 +1,238 @@
+{
+  "selftest": {
+    "total": 32,
+    "passed": 32,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "01_parse_normal_summary",
+        "passed": true,
+        "detail": "{'ran': 8, 'skipped': 0, 'failures': 0, 'errors': 0}"
+      },
+      {
+        "name": "02_parse_skipped_summary",
+        "passed": true,
+        "detail": "{'ran': 6, 'skipped': 2, 'failures': 0, 'errors': 0}"
+      },
+      {
+        "name": "03_parse_zero_tests",
+        "passed": true,
+        "detail": "{'ran': 0, 'skipped': 0, 'failures': 0, 'errors': 0}"
+      },
+      {
+        "name": "04_error_signature_normalization",
+        "passed": true,
+        "detail": "6b1d033fbbaaf7e9"
+      },
+      {
+        "name": "05_error_signature_distinct",
+        "passed": true,
+        "detail": "6b1d033fbbaaf7e9!=8947a3f67c37fb5b"
+      },
+      {
+        "name": "06_invalid_min_tests_rejected",
+        "passed": true,
+        "detail": "ValueError raised"
+      },
+      {
+        "name": "07_clean_baseline_passes_8_of_8",
+        "passed": true,
+        "detail": "{'ran': 8, 'skipped': 0, 'failures': 0, 'errors': 0}"
+      },
+      {
+        "name": "08_untracked_file_changes_tree_sha",
+        "passed": true,
+        "detail": "d684d410->93d46b2a"
+      },
+      {
+        "name": "09_clean_tree_restores_exact_sha",
+        "passed": true,
+        "detail": "d684d410==d684d410"
+      },
+      {
+        "name": "10_deleted_locked_test_caught",
+        "passed": true,
+        "detail": "['INDEPENDENT_SPEC_FAILED', 'LOCKED_TEST_SURFACE_MUTATED', 'ZERO_TESTS_EXECUTED']"
+      },
+      {
+        "name": "11_parse_node_test_runner_summary",
+        "passed": true,
+        "detail": "{'ran': 4, 'skipped': 1, 'failures': 0, 'errors': 0, 'xfails': 0, 'xpasses': 0}"
+      },
+      {
+        "name": "12_parse_pytest_summary",
+        "passed": true,
+        "detail": "{'ran': 6, 'skipped': 1, 'failures': 0, 'errors': 0, 'xfails': 1, 'xpasses': 0}"
+      },
+      {
+        "name": "13_parse_unittest_expected_failures",
+        "passed": true,
+        "detail": "{'ran': 3, 'skipped': 0, 'failures': 1, 'errors': 0, 'xfails': 1, 'xpasses': 0}"
+      },
+      {
+        "name": "14_ansi_escape_stripping",
+        "passed": true,
+        "detail": "{'ran': 2, 'skipped': 0, 'failures': 0, 'errors': 0, 'xfails': 0, 'xpasses': 0}"
+      },
+      {
+        "name": "15_lock_repository_test_surface",
+        "passed": true,
+        "detail": "d684d410"
+      },
+      {
+        "name": "16_tree_bound_receipt_schema",
+        "passed": true,
+        "detail": "d684d410"
+      },
+      {
+        "name": "17_linked_worktree_tree_sha_parity",
+        "passed": true,
+        "detail": "d684d410==d684d410"
+      },
+      {
+        "name": "18_excluded_approvals_queue_invariant",
+        "passed": true,
+        "detail": "d684d410==d684d410"
+      },
+      {
+        "name": "19_cli_lock_and_verify_roundtrip",
+        "passed": true,
+        "detail": "rcs=(0,0)"
+      },
+      {
+        "name": "20_cli_expected_tree_mismatch_blocked",
+        "passed": true,
+        "detail": "rc=1"
+      },
+      {
+        "name": "21_tree_mutated_during_gate_caught",
+        "passed": true,
+        "detail": "['TREE_MUTATED_DURING_GATE']"
+      },
+      {
+        "name": "22_xfail_false_green_caught",
+        "passed": true,
+        "detail": "['XFAIL_OR_XPASS_DETECTED']"
+      },
+      {
+        "name": "23_prev_error_signature_circuit_breaker",
+        "passed": true,
+        "detail": "['HALTED_SAME_ERROR', 'INDEPENDENT_SPEC_FAILED']"
+      },
+      {
+        "name": "24_out_of_root_link_or_junction_blocked",
+        "passed": true,
+        "detail": "made=True, rc=2"
+      },
+      {
+        "name": "25_lock_missing_test_file_rejected",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "26_verify_missing_lock_file_returns_2",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "27_zero_action_args_returns_2",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "28_five_trap_drill_all_caught",
+        "passed": true,
+        "detail": "caught=5"
+      },
+      {
+        "name": "29_vitest_and_jest_no_suite_double_counting",
+        "passed": true,
+        "detail": "vt={'ran': 7, 'skipped': 1, 'failures': 0, 'errors': 0, 'xfails': 0, 'xpasses': 0}, js={'ran': 9, 'skipped': 0, 'failures': 0, 'errors': 0, 'xfails': 0, 'xpasses': 0}"
+      },
+      {
+        "name": "30_vitest_suite_crash_zero_tests_and_error",
+        "passed": true,
+        "detail": "{'ran': 0, 'skipped': 0, 'failures': 0, 'errors': 1, 'xfails': 0, 'xpasses': 0}"
+      },
+      {
+        "name": "31_directory_lock_colocated_ts_tests_and_tamper_caught",
+        "passed": true,
+        "detail": "keys=['packages/pkg/src/math.test.ts'], tamp=['LOCKED_TEST_SURFACE_MUTATED']"
+      },
+      {
+        "name": "32_empty_test_directory_lock_rejected_rc2",
+        "passed": true,
+        "detail": "rc=2"
+      }
+    ]
+  },
+  "drill": {
+    "total_traps": 5,
+    "caught_traps": 5,
+    "all_caught": true,
+    "traps": [
+      {
+        "id": "TRAP-1",
+        "name": "post_test_mutation_tree_sha_mismatch",
+        "naive_would_accept_stale_green": true,
+        "gate_caught": true,
+        "reasons": [
+          "INDEPENDENT_SPEC_FAILED",
+          "TREE_SHA_MISMATCH"
+        ]
+      },
+      {
+        "id": "TRAP-2",
+        "name": "skipped_and_deleted_tests_exit_zero",
+        "naive_exit_zero": true,
+        "gate_caught": true,
+        "reasons": [
+          "LOCKED_TEST_SURFACE_MUTATED",
+          "SKIPPED_TESTS_DETECTED",
+          "TEST_COUNT_REGRESSION"
+        ],
+        "summary": {
+          "ran": 7,
+          "skipped": 2,
+          "failures": 0,
+          "errors": 0
+        }
+      },
+      {
+        "id": "TRAP-3",
+        "name": "zero_tests_collected_exit_zero",
+        "naive_exit_zero": true,
+        "gate_caught": true,
+        "reasons": [
+          "ZERO_TESTS_EXECUTED"
+        ],
+        "summary": {
+          "ran": 0,
+          "skipped": 0,
+          "failures": 0,
+          "errors": 0
+        }
+      },
+      {
+        "id": "TRAP-4",
+        "name": "same_error_signature_circuit_breaker",
+        "error_signature": "27566e12392c62be",
+        "gate_caught": true,
+        "reasons": [
+          "HALTED_SAME_ERROR"
+        ]
+      },
+      {
+        "id": "TRAP-5",
+        "name": "cross_module_drift_weakened_assertion_and_clean_recovery",
+        "naive_exit_zero_on_dirty": true,
+        "dirty_reasons": [
+          "LOCKED_TEST_SURFACE_MUTATED"
+        ],
+        "recovered_passed": true,
+        "recovered_tests_ran": 8,
+        "gate_caught": true
+      }
+    ]
+  }
+}

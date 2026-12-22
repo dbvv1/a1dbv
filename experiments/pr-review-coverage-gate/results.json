@@ -1,0 +1,170 @@
+{
+  "max_packet_bytes": 32768,
+  "selftest": {
+    "total": 32,
+    "passed": 32,
+    "all_passed": true,
+    "cases": [
+      {
+        "name": "01_clean_full_coverage_pass",
+        "passed": true,
+        "detail": "findings=0"
+      },
+      {
+        "name": "02_untracked_test_file_omitted",
+        "passed": true,
+        "detail": "['UNTRACKED_FILES_OMITTED']"
+      },
+      {
+        "name": "03_tracked_file_omitted",
+        "passed": true,
+        "detail": "['UNCOVERED_CHANGED_FILES']"
+      },
+      {
+        "name": "04_truncation_over_32kib_unacknowledged",
+        "passed": true,
+        "detail": "['TRUNCATION_UNACKNOWLEDGED']"
+      },
+      {
+        "name": "05_sharded_large_diff_acknowledged_pass",
+        "passed": true,
+        "detail": "shards=2"
+      },
+      {
+        "name": "06_hollow_lgtm_no_evidence",
+        "passed": true,
+        "detail": "['HOLLOW_LGTM_NO_EVIDENCE']"
+      },
+      {
+        "name": "07_failed_verification_ignored",
+        "passed": true,
+        "detail": "['FAILED_VERIFICATION_IGNORED']"
+      },
+      {
+        "name": "08_caller_impact_unchecked",
+        "passed": true,
+        "detail": "['CALLER_IMPACT_UNCHECKED']"
+      },
+      {
+        "name": "09_agent_pr_missing_human_owner",
+        "passed": true,
+        "detail": "['MISSING_HUMAN_OWNER']"
+      },
+      {
+        "name": "10_explicit_exclusion_reason_guard",
+        "passed": true,
+        "detail": "['EXCLUSION_WITHOUT_REASON', 'UNTRACKED_FILES_OMITTED']"
+      },
+      {
+        "name": "11_malformed_receipt_rejected",
+        "passed": true,
+        "detail": "['MALFORMED_RECEIPT']"
+      },
+      {
+        "name": "12_invalid_max_packet_bytes_rejected",
+        "passed": true,
+        "detail": "ValueError raised"
+      },
+      {
+        "name": "13_non_passing_and_invalid_verdicts_blocked",
+        "passed": true,
+        "detail": "['INVALID_VERDICT', 'MALFORMED_RECEIPT', 'REVIEW_VERDICT_NOT_PASSING']"
+      },
+      {
+        "name": "14_case_insensitive_agent_owner_required",
+        "passed": true,
+        "detail": "['MISSING_HUMAN_OWNER']"
+      },
+      {
+        "name": "15_oversized_single_file_hunk_split_guard",
+        "passed": true,
+        "detail": "['OVERSIZED_FILE_NOT_HUNK_SPLIT']"
+      },
+      {
+        "name": "16_unified_diff_rename_delete_utf8_parse",
+        "passed": true,
+        "detail": "['docs/obsolete.md', 'docs/中文.md', 'src/new.py']"
+      },
+      {
+        "name": "17_malformed_verification_commands_rejected",
+        "passed": true,
+        "detail": "['HOLLOW_LGTM_NO_EVIDENCE', 'MALFORMED_RECEIPT']"
+      },
+      {
+        "name": "18_missing_patch_file_rejected",
+        "passed": true,
+        "detail": "FileNotFoundError raised"
+      },
+      {
+        "name": "19_tree_receipt_cmd_and_tests_ran_accepted",
+        "passed": true,
+        "detail": "[]"
+      },
+      {
+        "name": "20_zero_tests_fake_green_rejected",
+        "passed": true,
+        "detail": "[{'code': 'ZERO_TESTS_EXECUTED', 'severity': 'HIGH', 'message': 'Verification command reported 0 executed tests (fake green rejected).', 'details': {'command': 'pytest'}}]"
+      },
+      {
+        "name": "21_skipped_tests_require_justification",
+        "passed": true,
+        "detail": "[{'code': 'SKIPPED_TESTS_UNJUSTIFIED', 'severity': 'HIGH', 'message': 'Verification command reported skipped tests without allow_skipped_reason.', 'details': {'command': 'pytest', 'tests_skipped': 2}}]"
+      },
+      {
+        "name": "22_bot_or_self_human_owner_rejected",
+        "passed": true,
+        "detail": "[{'code': 'BOT_OR_SELF_HUMAN_OWNER', 'severity': 'HIGH', 'message': \"Agent PR human_owner ('github-actions[bot]') cannot be a bot identity or identical to the automated author.\"}]"
+      },
+      {
+        "name": "23_tree_receipt_match_vs_stale_drift_blocked",
+        "passed": true,
+        "detail": "[{'code': 'STALE_TREE_RECEIPT', 'severity': 'HIGH', 'message': 'Tree receipt tree_sha (aaaaaaaaaaaa) does not match live worktree (bbbbbbbbbbbb).'}]"
+      },
+      {
+        "name": "24_transient_pycache_and_approvals_filtered",
+        "passed": true,
+        "detail": "transient filter mismatch"
+      },
+      {
+        "name": "25_sfc_svelte_vue_mts_caller_impact_enforced",
+        "passed": true,
+        "detail": "[{'code': 'CALLER_IMPACT_UNCHECKED', 'severity': 'MEDIUM', 'message': 'Code files changed but caller_impact_checked is not true.', 'details': {'code_files': ['src/App.vue', 'src/Flow.svelte', 'src/util.mts']}}]"
+      },
+      {
+        "name": "26_monorepo_scope_filter_isolates_subpackage",
+        "passed": true,
+        "detail": "{'mode': 'working-tree', 'scopes': ['packages/system'], 'staged_files': ['packages/system/src/a.ts'], 'unstaged_files': [], 'untracked_files': ['packages/system/src/c.ts'], 'all_changed_files': ['packages/system/src/a.ts', 'packages/system/src/c.ts'], 'file_sizes_bytes': {'packages/system/src/a.ts': 100, 'packages/system/src/c.ts': 50}, 'total_packet_bytes': 150}"
+      },
+      {
+        "name": "27_live_worktree_claude_review_state_and_tree_sha_pass",
+        "passed": true,
+        "detail": "{'mode': 'working-tree', 'staged_files': [], 'unstaged_files': ['packages/core/mod.ts'], 'untracked_files': [], 'all_changed_files': ['packages/core/mod.ts'], 'file_sizes_bytes': {'packages/core/mod.ts': 195}, 'total_packet_bytes': 195}"
+      },
+      {
+        "name": "28_real_untracked_ts_and_stale_tree_caught",
+        "passed": true,
+        "detail": "['STALE_TREE_RECEIPT', 'UNTRACKED_FILES_OMITTED']"
+      },
+      {
+        "name": "29_escaping_scope_raises_path_escape",
+        "passed": true,
+        "detail": "PathEscapeError expected"
+      },
+      {
+        "name": "30_missing_audit_repo_cli_rc2",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "31_missing_patch_cli_rc2",
+        "passed": true,
+        "detail": "rc=2"
+      },
+      {
+        "name": "32_junction_audit_repo_cli_rc2",
+        "passed": true,
+        "detail": "rc=2"
+      }
+    ]
+  }
+}

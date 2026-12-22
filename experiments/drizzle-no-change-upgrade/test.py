@@ -89,6 +89,24 @@ class ProbeTests(unittest.TestCase):
         self.assertIn("invalid drizzle-kit metadata", child.stderr)
         self.assertFalse(output.exists())
 
+  def test_isolated_env_preserves_windows_runtime_vars(self):
+    home = Path("/tmp/isolated-home")
+    win_env = probe.build_isolated_env(
+        "C:/Program Files/nodejs/node.exe",
+        home,
+        platform="win32",
+        host_env={"SYSTEMROOT": r"C:\Windows", "COMSPEC": r"C:\Windows\System32\cmd.exe",
+                  "SECRET_TOKEN": "must-not-leak"},
+    )
+    self.assertEqual(win_env["SYSTEMROOT"], r"C:\Windows")
+    self.assertEqual(win_env["COMSPEC"], r"C:\Windows\System32\cmd.exe")
+    self.assertEqual(win_env["USERPROFILE"], str(home))
+    self.assertEqual(win_env["TEMP"], str(home))
+    self.assertNotIn("SECRET_TOKEN", win_env)
+    posix_env = probe.build_isolated_env("/usr/bin/node", home, platform="linux",
+                                         host_env={"SYSTEMROOT": r"C:\Windows"})
+    self.assertNotIn("SYSTEMROOT", posix_env)
+
 
 if __name__ == "__main__":
   unittest.main()

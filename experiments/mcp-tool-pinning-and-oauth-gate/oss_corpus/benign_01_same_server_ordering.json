@@ -1,0 +1,29 @@
+{
+  "server": "docs-server",
+  "tools": [
+    {
+      "name": "resolve_id",
+      "description": "Resolves a library name to an ID. Call this before calling query_docs so the ID is valid.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "query_docs",
+      "description": "Fetches docs for a resolved library ID.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

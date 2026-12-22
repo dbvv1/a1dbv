@@ -33,7 +33,7 @@ python3.12 -m venv /tmp/pydantic-config-consumer
 
 ## 范围与来源
 
-2026-11-05 在 Linux／Python 3.12.14、Pydantic 2.14.3／core 2.50.4 实跑。Python 3.12 使用 `typing_extensions.TypedDict`，不照抄原报告的 Python 3.13 `typing.TypedDict`。未跑 macOS、Windows、整个上游套件、递归泛型或其他配置组合；未实现上游缓存修补，未测性能。子类型方案仅对本例策略及输入得到验证，不保证所有嵌套配置问题均消失。答案页第二读者条件未补，不升级评级。
+2026-11-05 在 Linux／Python 3.12.14、Pydantic 2.14.3／core 2.50.4 实跑；2026-12-12 在原生 Windows／Python 3.12.15、Pydantic 2.14.3／core 2.50.4 零改动复跑通过（隔离安装 `0.74s`、执行 `0.53s`，退出 `0`，22 项用例与 Linux `results.json` 逐项一致，16 项正常/报错对照全部通过，临时目录清理干净）。Python 3.12 使用 `typing_extensions.TypedDict`，不照抄原报告的 Python 3.13 `typing.TypedDict`。未跑 macOS、整个上游套件、递归泛型或其他配置组合；未实现上游缓存修补，未测性能。子类型方案仅对本例策略及输入得到验证，不保证所有嵌套配置问题均消失。答案页第二读者条件未补，不升级评级。
 
 - [使用者原报告 #14230](https://github.com/pydantic/pydantic/issues/14230)：原报告 2.11.4，2026-11-05 核仍 open。本例补测正式 2.14.3 及 forbid 分支，不把旧版报告直接当当前结果。
 - [2.14.3 官方配置传播契约](https://github.com/pydantic/pydantic/blob/v2.14.3/docs/concepts/config.md#configuration-propagation)：无自身配置的 TypedDict 继承父配置，有自身配置则形成相应边界。

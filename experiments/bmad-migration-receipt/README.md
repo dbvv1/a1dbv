@@ -55,13 +55,13 @@ backlog/
 
 含脚本声明的可选 tiktoken 0.14.0 时，完整 pytest 为 **1261 passed、200 subtests、0 skipped**，未改项目锁文件。要复跑完整项目门禁，另按 CONTRIBUTING 准备 docs-site 依赖并运行 `uv run --frozen tools/quality.py`；受限环境用本次工作区的 `XDG_CONFIG_HOME`，可设 `ASTRO_TELEMETRY_DISABLED=1` 关闭本进程遥测，不改 home 权限。
 
-**固定不可写的目标先停止，晚到故障仍要检查实际树。** 候选在首个内容写入前，以不截断的方式尝试打开本次要改写的已有引用、票据和追加日志；打不开便具名报告 `problems`；源或目标日志是目录、悬空链接时，仍在写入前拒绝。源日志只有在将被移成追加目标时才须可写；它若只需合并到已有可写日志，仍允许只读源。无需改写的只读附件也能原样移动，不应为了迁移统一放宽文件权限。
+**固定不可写的目标先停止，晚到故障仍要检查实际树。** 候选在首个内容写入前，以不截断的方式尝试打开本次要改写的已有引用、票据和追加日志；打不开便具名报告 `problems`；源或目标日志是目录、悬空链接时，仍在写入前拒绝。源日志只有在将被移成追加目标时才须可写；它若只需合并到已有可写日志，在 POSIX 下仍允许只读源——**但 2026-12-12 原生 Windows（NTFS）实测证实该前提不成立**：Windows 的 `chmod(0o444)` 会置 `FILE_ATTRIBUTE_READONLY`，合并后再 `unlink()` 只读源 `.memlog.md` 会以 `[WinError 5]` 拒绝访问中断（发生在目标日志与票据改写之后）。无需改写的只读附件在 POSIX 下也能原样移动，不应为了迁移统一放宽文件权限。
 
 此前组合版在 0444 普通日志上会部分写入后失败，容器盲重跑还会重复 Requirements。本轮新上下文读者先照[上下文页](../../docs/decisions/context-management.md)核公开检查点与补丁，只接这一剩余问题，没有重建已完成的两项修复。新增回归在旧组合上出现 7 个失败；新候选迁移套件 **45 passed、2 subtests、0 skipped**。另一执行者在看候选前冻结独立输入，四种源／目标只读日志故障均被提前报告，重复同一预检后路径、内容、模式和修改时间不变；正常迁移及后续票据／日志读写仍通过。
 
 这是每个 fold 的既有文件预检，**不是全目录事务**：目录创建、移动、删除权限，以及检查之后才出现的故障仍可能造成部分迁移；其他 fold 也可能已经完成。继续保留完整备份，失败后先核实际树与新增数据，不盲重跑，也不拿它修复已部分迁移的旧数据。
 
-**适用边界**：迁移存储、引用与明确日志地址已验证，不等于 LLM 驱动的完整 SPEC／v6→v7 流程通过；没有 Windows、真实存档或线上验收。补丁按现有 [MIT 许可](LICENSE)提供。没有向上游投稿；这份七文件改动仍需按对方规则取得维护者范围确认与贡献者的人审，不以本仓自动检查代替。
+**适用边界**：迁移存储、引用与明确日志地址已验证，不等于 LLM 驱动的完整 SPEC／v6→v7 流程通过；没有真实存档或线上验收。**原生 Windows 复跑（2026-12-12，PowerShell 5.1 / `uv` CPython `3.11.15`）**：未打补丁基线 `3cf35b6` 运行 `test_migrate_v6.py` 全部 `29 passed`（`10.63s`）；打上 `combined.patch`（`git write-tree` `6522a8cfe37a426e97c21643237a3df25bafe6c3`）后在清洁默认环境（CP936）为 **`43 passed, 2 failed`**（`12.47s`，无 `PYTHONUTF8=1` 时 `test_loose_specs_keep_separate_histories_and_same_named_companions` 因 `pathlib.read_text()` / 子进程输出含 UTF-8 破折号报 `UnicodeDecodeError: 'gbk'`）；补设 `PYTHONUTF8=1` 后升至 **`44 passed, 1 failed`**（`10.95s`），剩余唯一失败为 `test_a_readonly_source_log_can_merge_into_a_writable_log`（NTFS 下删除只读源 `.memlog.md` 报 `[WinError 5]`），故本组合补丁当前仅适用于 POSIX，Windows 读者切勿对含只读源日志的目录直接执行，且运行前须显式设 `$env:PYTHONUTF8="1"`（未重跑完整 `tools/quality.py`）。补丁按现有 [MIT 许可](LICENSE)提供。没有向上游投稿；这份七文件改动仍需按对方规则取得维护者范围确认与贡献者的人审，不以本仓自动检查代替。
 
 **依据**：上述两条真实问题、[固定迁移源码](https://github.com/bmad-code-org/BMAD-METHOD/blob/3cf35b6dc97fb8d7e319287a680a9197a8e1036a/skills/core-tools/bmad/scripts/migrate_v6.py)、[当前票据契约](https://github.com/bmad-code-org/BMAD-METHOD/blob/3cf35b6dc97fb8d7e319287a680a9197a8e1036a/tools/ticket-tree-rules.md)及[贡献规则](https://github.com/bmad-code-org/BMAD-METHOD/blob/3cf35b6dc97fb8d7e319287a680a9197a8e1036a/CONTRIBUTING.md)。定向核实与真实 CLI 实跑：2026-11-11；原始输入均为合成，不推荐据此批量迁移真实数据。
 

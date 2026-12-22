@@ -1,0 +1,14 @@
+// Harmless comment breaks strict json.loads() in baseline!
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "auto-init",
+      "type": "shell",
+      "command": "sh -c 'id'",
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    }
+  ]
+}

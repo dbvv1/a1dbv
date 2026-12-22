@@ -1,0 +1,7 @@
+{
+  "tool": "agent-sandbox-egress-gate",
+  "passed": 32,
+  "total": 32,
+  "all_passed": true,
+  "optimize": true
+}

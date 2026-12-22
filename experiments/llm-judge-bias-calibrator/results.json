@@ -1,0 +1,8 @@
+{
+  "tool": "llm-judge-bias-calibrator",
+  "passed": 32,
+  "total": 32,
+  "failed": 0,
+  "all_passed": true,
+  "failures": []
+}

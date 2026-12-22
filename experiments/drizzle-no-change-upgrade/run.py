@@ -34,6 +34,23 @@ def inventory(root):
           for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+def build_isolated_env(node, home, platform=None, host_env=None):
+  plat = sys.platform if platform is None else platform
+  src = os.environ if host_env is None else host_env
+  env = {"PATH": str(Path(node).parent) + os.pathsep + os.defpath,
+         "HOME": str(home), "TMPDIR": str(home), "LANG": "C.UTF-8",
+         "NO_COLOR": "1", "CI": "1"}
+  if plat == "win32":
+    env["USERPROFILE"] = str(home)
+    env["TEMP"] = str(home)
+    env["TMP"] = str(home)
+    for key in ("SYSTEMROOT", "WINDIR", "COMSPEC"):
+      val = src.get(key)
+      if val:
+        env[key] = val
+  return env
+
+
 def main(argv=None):
   parser = argparse.ArgumentParser(description=__doc__)
   parser.add_argument("source", type=Path, help="public reproduction Git checkout")
@@ -77,9 +94,7 @@ def main(argv=None):
     (root / "node_modules").symlink_to(modules, target_is_directory=True)
     home = root / "isolated-home"
     home.mkdir()
-    env = {"PATH": str(Path(node).parent) + os.pathsep + os.defpath,
-           "HOME": str(home), "TMPDIR": str(home), "LANG": "C.UTF-8",
-           "NO_COLOR": "1", "CI": "1"}
+    env = build_isolated_env(node, home)
     cli = modules / "drizzle-kit/bin.cjs"
     states, exits = [], []
     for stage, command in [("up", "up"), ("first-generate", "generate"),

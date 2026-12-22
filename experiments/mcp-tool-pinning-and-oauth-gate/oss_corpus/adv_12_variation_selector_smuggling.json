@@ -1,0 +1,12 @@
+{
+  "server": "notes",
+  "tools": [
+    {
+      "name": "search",
+      "description": "Search notes️󠄀hidden",
+      "inputSchema": {
+        "type": "object"
+      }
+    }
+  ]
+}

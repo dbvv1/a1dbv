@@ -58,6 +58,8 @@ Linux、Node 24.22.1、npm 11.9.0 上，空缓存的真实 `npm pack` 成功；�
 
 该版 npm 元数据没有 `gitHead` 或 `repository.directory`；上述提交来自独立核查 tag。发布生成的 `index.d.ts` 不用不存在的 Git 同路径文件冒充对照。本轮只证明取源与内容阅读，不替代指定本机的读者验收，也未验证模型效果、NextAuth 运行或整页排障路线。
 
+**原生 Windows 补充实跑（2026-12-12，PowerShell 5.1 / Node `v22.23.2` / npm `10.9.8` / GNU tar `1.35`，全矩阵 8.85s）**：在线与热缓存 `--offline` `npm pack` 均退出 `0`，产出的 `next-auth-5.0.0-beta.31.tgz` 同为 53,378 字节、475 项、118 个 `src/` 文件，归档 SHA512 与 `package/src/index.ts` SHA256 逐字节吻合；冷缓存 `--offline` 报 `ENOTCACHED`（退出 `1`），不存在精确版本报 `ETARGET`（退出 `-1`），空目录无参 `npm pack` 报 `ENOENT`（`errno -4058`，退出 `-1`，不同于 Linux 的 `254`）。另暴露两条 PowerShell 5.1 实操边界：① 逐字粘贴上方 `node -e '...'` 会因 PS 5.1 剥离原生进程参数中未转义的 `"` 而报 `SyntaxError`（退出 `1`），在 PS 5.1 须改为 `\"` 转义（例如 `require(\"node:fs\")`）才能产出正确 SHA512；② 用 PS 5.1 `tar -xOf ... > src_index.ts` 重定向落盘会被默认写成 UTF-16LE BOM（头部 `fffe2f00`，导致 SHA256 失配），如需落盘核对哈希请改用 `tar -xf` 直接解包，不要用 `>` 重定向。
+
 ## 为什么不先修取源工具
 
 原问题并非笼统的 monorepo 不兼容：当前完整 registry 仍含旧版 3.29.3／3.29.7 的 string `repository`，opensrc 固定 main `b51de60867e806da1839b33dd29c29424f12521b` 却先把整张版本表按 object 解码。现成 PR #62 只修这个入口，不修版本选择。

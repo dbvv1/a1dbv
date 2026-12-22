@@ -20,7 +20,7 @@ UV_CACHE_DIR="$WORK/uv-cache" uv sync --python 3.12 --locked --no-default-groups
 .venv/bin/python -m pytest -q
 ```
 
-成功判据：原 issue 的缺失值和非法值错误显示 `MYAPP_PORT`；正常输入、显式变量、命令行优先级、禁用开关与嵌套命令保持原行为。当前补丁的独立审查、真实 CLI 对照、Linux/Python 3.12 默认测试、类型、样式与文档构建通过；默认套件不含 stress，条件跳过与预期失败不算已验。其他平台、Python 版本、随机并行、Flask 下游及 hosted CI 未运行。
+成功判据：原 issue 的缺失值和非法值错误显示 `MYAPP_PORT`；正常输入、显式变量、命令行优先级、禁用开关与嵌套命令保持原行为。当前补丁的独立审查、真实 CLI 对照、Linux/Python 3.12 默认测试、类型、样式与文档构建通过；2026-12-12 并在原生 Windows PowerShell 5.1 清洁环境（`uv` CPython `3.12.15` / `pytest 9.0.2`，`$env:UV_CACHE_DIR` 单独赋值、入口改为 `.venv\Scripts\python.exe -m pytest -q`）补验前后对照与默认测试（改前缺失/非法值均无 `MYAPP_PORT`，改后均显示 `(env var: 'MYAPP_PORT')`，默认套件 `2554 passed, 101 skipped, 31000 deselected, 1 xfailed in 5.76s`，退出码 `0`）；默认套件不含 stress，条件跳过与预期失败不算已验。macOS、其他 Python 版本、随机并行、Flask 下游及 hosted CI 未运行。
 
 补丁 SHA256：`c9a3ba5430e05303449df69928b826d5625df89ab465244a57b1dd94a26704a3`。应用到固定原版后，三个文件与独审版本逐字节一致。
 

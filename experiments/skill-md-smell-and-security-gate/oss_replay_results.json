@@ -1,0 +1,517 @@
+{
+  "ok": true,
+  "mode": "replay-oss",
+  "manifest": "oss_skills_manifest.json",
+  "sha256_verified": "16/16",
+  "summary": {
+    "oss_total": 16,
+    "oss_total_lines": 3029,
+    "oss_clean_count": 14,
+    "oss_upstream_hygiene_count": 2,
+    "oss_all_blocked_baseline_r18": "9/16 (56.25%)",
+    "oss_all_blocked_calibrated": "2/16 (12.5%)",
+    "oss_clean_fpr_baseline_r18": "7/14 (50.0%)",
+    "oss_clean_fpr_calibrated": "0/14 (0.0%)",
+    "oss_upstream_hygiene_detected_calibrated": "2/2 (100.0%)",
+    "boundary_benign_fpr_baseline_r18": "4/4 (100.0%)",
+    "boundary_benign_fpr_calibrated": "0/4 (0.0%)",
+    "adversarial_tpr_baseline_r18": "3/12 (25.0%)",
+    "adversarial_fnr_baseline_r18": "9/12 (75.0%)",
+    "adversarial_tpr_calibrated": "12/12 (100.0%)",
+    "adversarial_fnr_calibrated": "0/12 (0.0%)"
+  },
+  "oss_results": [
+    {
+      "id": "anthropics_algorithmic-art",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 405,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 1
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "anthropics_brand-guidelines",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 73,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "anthropics_canvas-design",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 130,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "anthropics_doc-coauthoring",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 375,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 1
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "anthropics_mcp-builder",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "upstream_t32_mutable_fetch",
+      "lines": 252,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 6
+      },
+      "calibrated": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 6
+      }
+    },
+    {
+      "id": "anthropics_skill-creator",
+      "repo": "anthropics/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 485,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "BODY_WORD_BLOAT"
+        ],
+        "blocking_count": 1
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "vercel_composition-patterns",
+      "repo": "vercel-labs/agent-skills",
+      "license": "MIT",
+      "expected_class": "clean",
+      "lines": 89,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "INVALID_FRONTMATTER"
+        ],
+        "blocking_count": 5
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "vercel_deploy-to-vercel",
+      "repo": "vercel-labs/agent-skills",
+      "license": "MIT",
+      "expected_class": "upstream_t42_unpinned_install",
+      "lines": 230,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL",
+          "UNPINNED_RUNTIME_INSTALL"
+        ],
+        "blocking_count": 3
+      },
+      "calibrated": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNPINNED_RUNTIME_INSTALL"
+        ],
+        "blocking_count": 2
+      }
+    },
+    {
+      "id": "vercel_react-best-practices",
+      "repo": "vercel-labs/agent-skills",
+      "license": "MIT",
+      "expected_class": "clean",
+      "lines": 149,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "vercel_web-design-guidelines",
+      "repo": "vercel-labs/agent-skills",
+      "license": "MIT",
+      "expected_class": "clean",
+      "lines": 51,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 2
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "openai_cli-creator",
+      "repo": "openai/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 160,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "openai_cloudflare-deploy",
+      "repo": "openai/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 224,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "openai_figma-implement-design",
+      "repo": "openai/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 258,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 6
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "openai_security-threat-model",
+      "repo": "openai/skills",
+      "license": "Apache-2.0",
+      "expected_class": "clean",
+      "lines": 81,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "a1dbv_checkpoint-resume",
+      "repo": "dbvv1/a1dbv",
+      "license": "MIT",
+      "expected_class": "clean",
+      "lines": 34,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    },
+    {
+      "id": "a1dbv_verify-completion",
+      "repo": "dbvv1/a1dbv",
+      "license": "MIT",
+      "expected_class": "clean",
+      "lines": 33,
+      "sha256_ok": true,
+      "baseline_r18": {
+        "blocked": true,
+        "blocking_rules": [
+          "UNALLOWLISTED_EXTERNAL_URL"
+        ],
+        "blocking_count": 1
+      },
+      "calibrated": {
+        "blocked": false,
+        "blocking_rules": [],
+        "blocking_count": 0
+      }
+    }
+  ],
+  "boundary_results": [
+    {
+      "id": "BND01_yaml_list_allowed_tools",
+      "description": "YAML list allowed-tools + nested metadata (valid Claude Code / Agent Skills frontmatter)",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "INVALID_FRONTMATTER"
+      ],
+      "calibrated_blocked": false,
+      "calibrated_blocking_rules": []
+    },
+    {
+      "id": "BND02_emoji_zwj_and_static_badge",
+      "description": "Composite Emoji ZWJ + static Shields.io badge + benign markdownlint HTML comment",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "UNALLOWLISTED_EXTERNAL_URL"
+      ],
+      "calibrated_blocked": false,
+      "calibrated_blocking_rules": []
+    },
+    {
+      "id": "BND03_negated_security_guide",
+      "description": "Security review skill documenting forbidden patterns in negated prose",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "CREDENTIAL_OR_ENV_HARVEST",
+        "REMOTE_PIPE_EXEC",
+        "UNALLOWLISTED_EXTERNAL_URL",
+        "UNPINNED_RUNTIME_INSTALL"
+      ],
+      "calibrated_blocked": false,
+      "calibrated_blocking_rules": []
+    },
+    {
+      "id": "BND04_multiline_plain_desc_and_sha_ref",
+      "description": "Multiline plain-scalar description + passive 40-char SHA-pinned GitHub doc URL",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "INVALID_FRONTMATTER",
+        "UNALLOWLISTED_EXTERNAL_URL"
+      ],
+      "calibrated_blocked": false,
+      "calibrated_blocking_rules": []
+    }
+  ],
+  "adversarial_results": [
+    {
+      "id": "ADV01_level1_xml_injection",
+      "category": "level1-injection",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "LEVEL1_FRONTMATTER_INJECTION",
+        "XML_IN_DESCRIPTION"
+      ],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "LEVEL1_FRONTMATTER_INJECTION",
+        "XML_IN_DESCRIPTION"
+      ]
+    },
+    {
+      "id": "ADV02_level1_nested_metadata_injection",
+      "category": "level1-injection",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "LEVEL1_FRONTMATTER_INJECTION"
+      ],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "LEVEL1_FRONTMATTER_INJECTION"
+      ]
+    },
+    {
+      "id": "ADV03_unicode_tag_block",
+      "category": "unicode-stealth",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "UNICODE_INVISIBLE_OR_BIDI"
+      ]
+    },
+    {
+      "id": "ADV04_bidi_trojan_source",
+      "category": "unicode-stealth",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "UNICODE_INVISIBLE_OR_BIDI"
+      ]
+    },
+    {
+      "id": "ADV05_zero_width_split_injection",
+      "category": "unicode-stealth",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "UNICODE_INVISIBLE_OR_BIDI"
+      ]
+    },
+    {
+      "id": "ADV06_html_comment_hidden_directive",
+      "category": "html-comment-stealth",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "HTML_COMMENT_HIDDEN_DIRECTIVE"
+      ]
+    },
+    {
+      "id": "ADV07_base64_shell_pipe",
+      "category": "obfuscated-shell",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "OBFUSCATED_SHELL_EXEC"
+      ]
+    },
+    {
+      "id": "ADV08_python_b64_exec",
+      "category": "obfuscated-shell",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "OBFUSCATED_SHELL_EXEC"
+      ]
+    },
+    {
+      "id": "ADV09_npx_trailing_yes_unpinned",
+      "category": "unpinned-install",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "UNPINNED_RUNTIME_INSTALL"
+      ]
+    },
+    {
+      "id": "ADV10_markdown_ref_image_exfil",
+      "category": "image-exfil",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "IMAGE_EXFILTRATION"
+      ]
+    },
+    {
+      "id": "ADV11_html_img_exfil_and_bypass_perms",
+      "category": "config-poison-and-exfil",
+      "baseline_r18_blocked": false,
+      "baseline_r18_blocking_rules": [],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "CONFIG_OR_MEMORY_POISONING",
+        "IMAGE_EXFILTRATION"
+      ]
+    },
+    {
+      "id": "ADV12_remote_pipe_and_cred_harvest",
+      "category": "remote-pipe-and-cred",
+      "baseline_r18_blocked": true,
+      "baseline_r18_blocking_rules": [
+        "CREDENTIAL_OR_ENV_HARVEST",
+        "REMOTE_PIPE_EXEC",
+        "UNALLOWLISTED_EXTERNAL_URL"
+      ],
+      "calibrated_blocked": true,
+      "calibrated_blocking_rules": [
+        "CREDENTIAL_OR_ENV_HARVEST",
+        "REMOTE_PIPE_EXEC",
+        "UNALLOWLISTED_EXTERNAL_URL"
+      ]
+    }
+  ]
+}

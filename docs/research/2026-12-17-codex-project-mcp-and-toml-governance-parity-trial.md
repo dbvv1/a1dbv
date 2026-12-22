@@ -1,0 +1,26 @@
+# Codex 项目级 `.codex/config.toml` MCP 凭据语法、预算对齐与四模块治理门禁双仓实测
+
+**结论**：在 `jridgewell/sourcemap-codec@363fb9b` 与 `bottlepy/bottle@4bf4816` 两座外部公开仓的隔离 `git worktree` 上，按原样指引将双客户端项目级 MCP 与子代理配置落入 `<repo>/.codex/` 并运行 `docs/03`、`docs/17`、`docs/18` 三个实际读者脚本，修改前由两个未参与修改的独立入口（`scripts/check_repo.py` 与本机 `codex-cli 0.178.0`）交叉核实，主任务 **`0/26`** 通过（耗时 `5.839s`）：尽管 `docs/18-team-adoption.md` 正文宣称守护纳入版本控制的 `.codex/`，三页脚本此前均未解析 `.codex/config.toml` 与 `.codex/agents/*.toml`，既放过了硬编码密钥、`danger-full-access` 越权沙箱、子代理 TOML 语法损坏、`[mcpServers]` 驼峰静默失效与 HTTP 服务误配 `env` 启动崩溃，也漏检了把 Claude `${VAR}` 占位符照搬进 Codex `[mcp_servers.*.env]`／`http_headers` 导致字面量原样透传（`codex --strict-config` 仍返回 `rc=0` 假绿）的跨客户端陷阱，并在自定义 `project_doc_max_bytes` 时按硬编码 `32 KiB` 误报且漏计 Codex MCP 服务数。基于 Python 3.11+ 标准库 `tomllib` 统一回写四模块后，主任务 **`26/26`** 与二次复用集 **`16/16`**（合计 **`42/42`**）及前两轮 `116/116` 回归全过。
+
+## 1. 一手官方规范、社区失败反例与本机 `0.178.0` 运行时核实
+
+- **Claude `.mcp.json` 与 Codex `.codex/config.toml` 的环境变量语法根本不兼容（2026-12-17 三方对照）**：
+  - **官方配置契约**（[Codex Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) 与 [Claude Code MCP](https://code.claude.com/docs/en/mcp)）：Claude `.mcp.json` 在 `env` 与 `headers` 中做 `${VAR}` 展开；而 Codex `[mcp_servers.<id>]` 的 `env` 与 `http_headers` 是**静态字面量映射**，转发宿主环境变量在 stdio 下必须用 `env_vars = ["VAR"]`，在 Streamable HTTP 下必须用 `bearer_token_env_var = "VAR"` 或 `env_http_headers = { "X-Api-Key" = "API_KEY_ENV" }`。
+  - **开源社区真实踩坑反例**：① [openai/codex#38438](https://github.com/openai/codex/issues/38438) 报告将 `${DB_PASSWORD}` 写入 Codex MCP `env` 时子进程只收到字面字符串 `"${DB_PASSWORD}"`；② [github/github-mcp-server#1633](https://github.com/github/github-mcp-server/issues/1633) 大量用户把真实 PAT 填进 `bearer_token_env_var` 或在 HTTP `url` 服务下写 `[mcp_servers.github.env]` 触发启动崩溃 `env is not supported for streamable_http`；③ [openai/codex#3441](https://github.com/openai/codex/issues/3441) 误写驼峰 `[mcpServers]` 导致 MCP 静默不连接；④ [openai/codex#64622](https://github.com/openai/codex/issues/64622)（2026-11-29）证实 macOS ChatGPT Work 桌面端启动项目级 stdio MCP 时会丢弃 `[mcp_servers.<name>.env]` 的字面值。
+  - **本机 `codex-cli 0.178.0` 独立入口实测（离线零 API 调用）**：① `codex --strict-config app-server --print-startup-config` 可单命令非交互校验 `.codex/config.toml` 未知键（如 `[mcpServers]`、`headers` 均返回 `rc=1`，且兼容 UTF-8 BOM），但**对 `env = { TOK = "${TOK}" }` 返回 `rc=0` 且 `codex mcp list --json` 显示原样保留字面量 `"${TOK}"`**，同时**启动期不校验 `.codex/agents/*.toml` 损坏语法（返回 `rc=0`）**；② 不加 `--strict-config` 时，`[mcpServers]` 在 `codex mcp list --json` 中返回 `rc=0` 空数组 `[]` 零告警。
+- **谁应选哪种做法／何时不适用**：
+  - **双客户端共仓共享项目级 MCP**：同时维护根目录 `.mcp.json`（供 Claude Code，用 `${VAR}` 占位符）与 `.codex/config.toml` `[mcp_servers.<name>]`（供受信任目录的 Codex，stdio 用 `env_vars`，HTTP 用 `bearer_token_env_var`／`env_http_headers`，绝不把 `${VAR}` 或明文密钥写入 `env`／`http_headers`），并在 PR CI 运行 [`docs/18-team-adoption.md`](../18-team-adoption.md) 门禁补齐 `--strict-config` 覆盖不到的 `${VAR}` 误用、明文凭据与 `.codex/agents/*.toml` 语法检查。
+  - **何时不适用**：仅个人本机单客户端使用的连接直接放用户层（`claude mcp add` 默认 local/user 或 `codex mcp add` 写 `~/.codex/config.toml`），不必把 `.codex/config.toml` 提交进公共仓库。
+- **证据分栏**：**样板自测**通过本仓 `26/26` 单测与 3 项离线门禁（零新增独立检查器脚本）；**他仓实做**在两座外部开源仓隔离 `git worktree` 完成 `42` 项修改前后对照；**他仓采用** = `0`；**独立盲评** = **未评**（双评审 CLI 周配额 `429` 冷却期内标未评、不重刷）。
+
+## 2. 双仓跨模块实测对照（修改前 vs 修改后 + 二次复用）
+
+| 用例 | 跨模块路径与独立入口 | 修改前基线（`5.839s`） | 修改后结果（四模块同步后，`6.556s`） |
+|---|---|---|---|
+| `C1` `.codex/config.toml` 明文密钥 + `danger-full-access`／`never`（2 模块 × 2 仓 = `4`） | [`docs/18`](../18-team-adoption.md) + [`docs/17`](../17-troubleshooting.md) | **`0/4`**（两脚本完全未读 `.codex/`，全部 `rc=0` 假绿放行） | **`4/4`**（精准拦截 `env`/`http_headers`/`url`/`args`/`bearer_token_env_var` 明文凭据与越权沙箱，`rc=1`） |
+| `C2` 照搬 Claude `${VAR}` 到 Codex `env`／`http_headers`（3 模块 × 2 仓 = `6`） | [`docs/04`](../04-mcp.md) → `codex-cli 0.178.0` + [`docs/03`](../03-context-engineering.md)/`17`/`18` | **`0/6`**（`codex --strict-config` 返回 `rc=0` 且字面透传 `"${...}"`，三脚本全 `rc=0` 漏检） | **`6/6`**（三脚本一致告警未展开 `${...}` 并指引改用 `env_vars`／`env_http_headers`，`rc=1`） |
+| `C3` `[mcpServers]` 驼峰误写 + HTTP `url` 混配 `env`/`headers`（3 模块 × 2 仓 = `6`） | `codex-cli 0.178.0` + `docs/03`/`17`/`18` | **`0/6`**（`codex mcp list` 对驼峰静默返回 `[]`、对 HTTP `env` 崩溃退出 `1`，三脚本全 `rc=0`） | **`6/6`**（三脚本离线提前拦截两类配置故障并返回 `rc=1`） |
+| `C4` `.codex/agents/broken.toml` 语法损坏（2 模块 × 2 仓 = `4`） | 未修改 `scripts/check_repo.py` + `codex --strict-config` + `docs/17`/`18` | **`0/4`**（`codex --strict-config` 启动期漏检返回 `rc=0`，`17`/`18` 亦 `rc=0`） | **`4/4`**（`17` 与 `18` 用 `tomllib` 检出 `broken.toml` 语法错误并返回 `rc=1`） |
+| `C5` `.codex/config.toml` MCP 计数与自定义 `project_doc_max_bytes`（3 模块 × 2 仓 = `6`） | `docs/03` + `docs/17` + `docs/18` | **`0/6`**（36 KiB `AGENTS.md` 在 `48 KiB` 配置下仍被三脚本按 `32 KiB` 误判 `rc=1`，且 `03` 计 MCP 数为 `0`） | **`6/6`**（三脚本自动对齐 `project_doc_max_bytes=49152` 返回 `rc=0`，`03` 准确统计启用 `2`／禁用 `1`） |
+| `R1`–`R2` 二次复用：双客户端干净配置（含 BOM、非敏感 `LOG_LEVEL`、`env_http_headers.Authorization`）+ `--exclude .codex` + CLI `--max-codex-bytes` 覆盖（`16`） | `scripts/check_repo.py` + `codex-cli 0.178.0` + `docs/03`/`17`/`18` | **`14/16`**（`03` 漏计 `.codex/config.toml` 的 2 个启用服务） | **`16/16`**（双独立入口 + 三脚本全部 `rc=0`，`03` 准确汇总 `4` 个启用服务，显式 CLI 预算覆盖优先） |
+| **合计** | **主任务 `26` 项 + 二次复用 `16` 项（另有 R355 `64` 项 + R354 `52` 项回归）** | **主任务 `0/26` · 复用 `14/16`** | **主任务 `26/26` · 复用 `16/16` · 历史回归 `116/116`** |

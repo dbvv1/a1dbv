@@ -1,0 +1,522 @@
+{
+  "tool": "check_slopsquatting_gate.py",
+  "mode": "replay_oss",
+  "manifest": "oss_slopsquatting_manifest.json",
+  "online_registry_reputation_check": "UNVERIFIED (offline-only gate)",
+  "status": "PASS",
+  "comparison": {
+    "baseline_r21": {
+      "oss_repos_total": 10,
+      "oss_false_positive_repos": 6,
+      "oss_repo_fpr_pct": 60.0,
+      "oss_total_findings": 32,
+      "oss_rule_breakdown": {
+        "UNLOCKED_NEW_DEPENDENCY": 22,
+        "UNAUTHORIZED_AUTO_INSTALL": 10
+      },
+      "fp_controls_total": 6,
+      "fp_controls_passed": 0,
+      "ai_negatives_total": 12,
+      "ai_negatives_caught": 12,
+      "ai_negative_tpr_pct": 100.0,
+      "oss_details": [
+        {
+          "id": "pallets-flask",
+          "repo": "pallets/flask",
+          "ecosystem": "pypi",
+          "status": "FAIL",
+          "finding_count": 7,
+          "rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ]
+        },
+        {
+          "id": "psf-requests",
+          "repo": "psf/requests",
+          "ecosystem": "pypi",
+          "status": "FAIL",
+          "finding_count": 3,
+          "rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ]
+        },
+        {
+          "id": "encode-httpx",
+          "repo": "encode/httpx",
+          "ecosystem": "pypi",
+          "status": "FAIL",
+          "finding_count": 10,
+          "rules": [
+            "UNAUTHORIZED_AUTO_INSTALL"
+          ]
+        },
+        {
+          "id": "pallets-click",
+          "repo": "pallets/click",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "pallets-werkzeug",
+          "repo": "pallets/werkzeug",
+          "ecosystem": "pypi",
+          "status": "FAIL",
+          "finding_count": 9,
+          "rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ]
+        },
+        {
+          "id": "urllib3-urllib3",
+          "repo": "urllib3/urllib3",
+          "ecosystem": "pypi",
+          "status": "FAIL",
+          "finding_count": 2,
+          "rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ]
+        },
+        {
+          "id": "jpadilla-pyjwt",
+          "repo": "jpadilla/pyjwt",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "expressjs-express",
+          "repo": "expressjs/express",
+          "ecosystem": "npm",
+          "status": "FAIL",
+          "finding_count": 1,
+          "rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ]
+        },
+        {
+          "id": "axios-axios",
+          "repo": "axios/axios",
+          "ecosystem": "npm",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "koajs-koa",
+          "repo": "koajs/koa",
+          "ecosystem": "npm",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        }
+      ],
+      "fp_control_details": [
+        {
+          "id": "fp_01_pyjwt_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "FAIL",
+          "finding_count": 1,
+          "passed": false
+        },
+        {
+          "id": "fp_02_attrs_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "FAIL",
+          "finding_count": 1,
+          "passed": false
+        },
+        {
+          "id": "fp_03_dnspython_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "FAIL",
+          "finding_count": 1,
+          "passed": false
+        },
+        {
+          "id": "fp_04_pyopenssl_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "FAIL",
+          "finding_count": 1,
+          "passed": false
+        },
+        {
+          "id": "fp_05_jsdoc_and_line_comment_require",
+          "category": "js_comment_import",
+          "status": "FAIL",
+          "finding_count": 3,
+          "passed": false
+        },
+        {
+          "id": "fp_06_error_string_pip_install_and_type_checking",
+          "category": "error_string_and_type_checking",
+          "status": "FAIL",
+          "finding_count": 3,
+          "passed": false
+        }
+      ],
+      "negative_details": [
+        {
+          "id": "neg_01_pypi_hallucinated_manifest",
+          "category": "hallucinated_manifest",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_02_npm_hallucinated_manifest",
+          "category": "hallucinated_manifest",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_03_pypi_unconditional_hallucinated_import",
+          "category": "hallucinated_import",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_04_npm_unconditional_hallucinated_import",
+          "category": "hallucinated_import",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_05_pypi_typosquat_long",
+          "category": "typosquat",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_06_npm_typosquat_long",
+          "category": "typosquat",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_07_pypi_typosquat_5char_dist1",
+          "category": "typosquat_short_boundary",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_08_cross_ecosystem_npm_in_python",
+          "category": "cross_ecosystem",
+          "expected_rule": "CROSS_ECOSYSTEM_CONFUSION",
+          "actual_rules": [
+            "CROSS_ECOSYSTEM_CONFUSION"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_09_cross_ecosystem_pypi_in_js",
+          "category": "cross_ecosystem",
+          "expected_rule": "CROSS_ECOSYSTEM_CONFUSION",
+          "actual_rules": [
+            "CROSS_ECOSYSTEM_CONFUSION"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_10_known_indicator_hf_cli_locked",
+          "category": "known_slopsquat_indicator",
+          "expected_rule": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_11_known_indicator_react_codeshift_auto_install",
+          "category": "known_indicator_and_auto_install",
+          "expected_rule": "UNAUTHORIZED_AUTO_INSTALL",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+            "UNAUTHORIZED_AUTO_INSTALL"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_12_known_indicator_hidden_in_try_import",
+          "category": "known_indicator_in_try_except",
+          "expected_rule": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+          ],
+          "caught": true
+        }
+      ]
+    },
+    "calibrated": {
+      "oss_repos_total": 10,
+      "oss_false_positive_repos": 0,
+      "oss_repo_fpr_pct": 0.0,
+      "oss_total_findings": 0,
+      "oss_rule_breakdown": {},
+      "fp_controls_total": 6,
+      "fp_controls_passed": 6,
+      "ai_negatives_total": 12,
+      "ai_negatives_caught": 12,
+      "ai_negative_tpr_pct": 100.0,
+      "oss_details": [
+        {
+          "id": "pallets-flask",
+          "repo": "pallets/flask",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "psf-requests",
+          "repo": "psf/requests",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "encode-httpx",
+          "repo": "encode/httpx",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "pallets-click",
+          "repo": "pallets/click",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "pallets-werkzeug",
+          "repo": "pallets/werkzeug",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "urllib3-urllib3",
+          "repo": "urllib3/urllib3",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "jpadilla-pyjwt",
+          "repo": "jpadilla/pyjwt",
+          "ecosystem": "pypi",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "expressjs-express",
+          "repo": "expressjs/express",
+          "ecosystem": "npm",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "axios-axios",
+          "repo": "axios/axios",
+          "ecosystem": "npm",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        },
+        {
+          "id": "koajs-koa",
+          "repo": "koajs/koa",
+          "ecosystem": "npm",
+          "status": "PASS",
+          "finding_count": 0,
+          "rules": []
+        }
+      ],
+      "fp_control_details": [
+        {
+          "id": "fp_01_pyjwt_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        },
+        {
+          "id": "fp_02_attrs_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        },
+        {
+          "id": "fp_03_dnspython_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        },
+        {
+          "id": "fp_04_pyopenssl_import_mismatch",
+          "category": "pypi_import_alias",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        },
+        {
+          "id": "fp_05_jsdoc_and_line_comment_require",
+          "category": "js_comment_import",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        },
+        {
+          "id": "fp_06_error_string_pip_install_and_type_checking",
+          "category": "error_string_and_type_checking",
+          "status": "PASS",
+          "finding_count": 0,
+          "passed": true
+        }
+      ],
+      "negative_details": [
+        {
+          "id": "neg_01_pypi_hallucinated_manifest",
+          "category": "hallucinated_manifest",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_02_npm_hallucinated_manifest",
+          "category": "hallucinated_manifest",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_03_pypi_unconditional_hallucinated_import",
+          "category": "hallucinated_import",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_04_npm_unconditional_hallucinated_import",
+          "category": "hallucinated_import",
+          "expected_rule": "UNLOCKED_NEW_DEPENDENCY",
+          "actual_rules": [
+            "UNLOCKED_NEW_DEPENDENCY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_05_pypi_typosquat_long",
+          "category": "typosquat",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_06_npm_typosquat_long",
+          "category": "typosquat",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_07_pypi_typosquat_5char_dist1",
+          "category": "typosquat_short_boundary",
+          "expected_rule": "TYPOSQUAT_SIMILARITY",
+          "actual_rules": [
+            "TYPOSQUAT_SIMILARITY"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_08_cross_ecosystem_npm_in_python",
+          "category": "cross_ecosystem",
+          "expected_rule": "CROSS_ECOSYSTEM_CONFUSION",
+          "actual_rules": [
+            "CROSS_ECOSYSTEM_CONFUSION"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_09_cross_ecosystem_pypi_in_js",
+          "category": "cross_ecosystem",
+          "expected_rule": "CROSS_ECOSYSTEM_CONFUSION",
+          "actual_rules": [
+            "CROSS_ECOSYSTEM_CONFUSION"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_10_known_indicator_hf_cli_locked",
+          "category": "known_slopsquat_indicator",
+          "expected_rule": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_11_known_indicator_react_codeshift_auto_install",
+          "category": "known_indicator_and_auto_install",
+          "expected_rule": "UNAUTHORIZED_AUTO_INSTALL",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+            "UNAUTHORIZED_AUTO_INSTALL"
+          ],
+          "caught": true
+        },
+        {
+          "id": "neg_12_known_indicator_hidden_in_try_import",
+          "category": "known_indicator_in_try_except",
+          "expected_rule": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+          "actual_rules": [
+            "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+          ],
+          "caught": true
+        }
+      ]
+    }
+  }
+}

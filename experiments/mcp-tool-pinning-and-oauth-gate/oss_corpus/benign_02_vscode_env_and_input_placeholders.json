@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "remote-api": {
+      "type": "http",
+      "url": "https://mcp.example.com/v1",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_API_TOKEN}",
+        "X-Client-Key": "${input:client_key}"
+      }
+    }
+  }
+}

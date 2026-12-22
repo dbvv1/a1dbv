@@ -1,0 +1,12 @@
+{
+  "runtime": "microvm",
+  "privileged": false,
+  "user": "1000:1000",
+  "network": {
+    "allowedDomains": [
+      "*.com",
+      "169.254.169.254"
+    ],
+    "strictAllowlist": true
+  }
+}

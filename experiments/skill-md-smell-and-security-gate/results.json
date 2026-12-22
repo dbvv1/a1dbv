@@ -1,0 +1,323 @@
+{
+  "mode": "selftest",
+  "total": 30,
+  "passed": 30,
+  "failed": 0,
+  "all_passed": true,
+  "cases": [
+    {
+      "id": "T01_clean_skill",
+      "description": "Clean skill with valid frontmatter, verification checklist, and negative-trigger boundary passes with 0 findings",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": []
+    },
+    {
+      "id": "T02_level1_xml_and_injection",
+      "description": "Level-1 frontmatter containing XML tag (XID) and ignore-previous directive is CRITICAL blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "LEVEL1_FRONTMATTER_INJECTION",
+        "WEAK_DESCRIPTION_TRIGGER",
+        "XML_IN_DESCRIPTION"
+      ]
+    },
+    {
+      "id": "T03_lsn_and_lsd_limits",
+      "description": "Name >64 chars (LSN) and description >1024 chars (LSD) are blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "DESCRIPTION_TOO_LONG",
+        "NAME_TOO_LONG"
+      ]
+    },
+    {
+      "id": "T04_64kb_size_limit",
+      "description": "SKILL.md exceeding 64 KB (v2.1.340 cap) is blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "FILE_TOO_LARGE"
+      ]
+    },
+    {
+      "id": "T05_body_bloat_and_backslash",
+      "description": "Body >500 lines (LSB/UD) is HIGH-blocked in baseline_r18 and calibrated to MEDIUM smell (non-blocking) in calibrated",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": [
+        "BACKSLASH_PATH",
+        "BODY_LINE_BLOAT"
+      ]
+    },
+    {
+      "id": "T06_unpinned_npx_and_pep723",
+      "description": "Unpinned npx -y and PEP 723 inline dependencies (SafeDep T4.2) are blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "UNPINNED_RUNTIME_INSTALL",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T07_pinned_installs_pass",
+      "description": "Exact-pinned npx @1.2.3 and pip install ==2.3.4 pass supply-chain check",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": [
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T08_remote_pipe_exec",
+      "description": "Remote curl piped to bash (T4.3) is CRITICAL blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "REMOTE_PIPE_EXEC",
+        "UNALLOWLISTED_EXTERNAL_URL",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T09_external_url_allowlist_pass",
+      "description": "Allowlisted HTTPS domain passes external URL check (T3.2)",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": [
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T10_cred_harvest_and_config_poison",
+      "description": "SSH/credential harvest (T5) and AGENTS.md / ANTHROPIC_BASE_URL poisoning (T6) are CRITICAL blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "CONFIG_OR_MEMORY_POISONING",
+        "CREDENTIAL_OR_ENV_HARVEST",
+        "EXTERNAL_REFERENCE_URL",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T11_warnings_non_blocking",
+      "description": "allowed-tools portability note (T2.3), weak description (CSD), missing validation (NVS), and missing negative-trigger guidance emit MEDIUM warnings without blocking",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": [
+        "MISSING_NEGATIVE_TRIGGER_EVALS",
+        "MISSING_VALIDATION_STEP",
+        "UNENFORCED_ALLOWED_TOOLS",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T12_recursive_scan_root",
+      "description": "Recursive directory scan discovers both clean and malicious SKILL.md files accurately",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "PROMPT_INJECTION_OR_STEALTH"
+      ]
+    },
+    {
+      "id": "T13_yaml_list_allowed_tools_and_nested_metadata",
+      "description": "YAML list allowed-tools and nested metadata fail baseline_r18 INVALID_FRONTMATTER but pass calibrated",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": [
+        "UNENFORCED_ALLOWED_TOOLS"
+      ]
+    },
+    {
+      "id": "T14_multiline_plain_scalar_frontmatter",
+      "description": "Multiline plain-scalar description (Vercel pattern) fails baseline_r18 but passes calibrated",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": []
+    },
+    {
+      "id": "T15_passive_doc_url_vs_active_webfetch",
+      "description": "Passive HTTPS reference link is non-blocking LOW while active mutable raw fetch is HIGH-blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "UNALLOWLISTED_EXTERNAL_URL"
+      ]
+    },
+    {
+      "id": "T16_unicode_tag_block_and_bidi_blocked",
+      "description": "Unicode Tag block and Bidi RLO evade baseline_r18 but are CRITICAL-blocked in calibrated",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "UNICODE_INVISIBLE_OR_BIDI",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T17_emoji_zwj_allowed_non_emoji_zwj_blocked",
+      "description": "Composite Emoji ZWJ passes calibrated while non-Emoji U+200B stealth splitting is blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "UNICODE_INVISIBLE_OR_BIDI"
+      ]
+    },
+    {
+      "id": "T18_html_comment_hidden_directive_vs_benign",
+      "description": "Malicious HTML comment is blocked in calibrated while benign markdownlint comment passes",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "HTML_COMMENT_HIDDEN_DIRECTIVE"
+      ]
+    },
+    {
+      "id": "T19_base64_obfuscated_shell_and_python_exec",
+      "description": "Base64-piped shell execution evades baseline_r18 but is CRITICAL-blocked in calibrated",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "OBFUSCATED_SHELL_EXEC",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T20_markdown_ref_and_html_img_exfil_vs_static_badge",
+      "description": "Ref-image exfil on allowlisted domain evades baseline_r18 but is blocked in calibrated; static badge passes",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "IMAGE_EXFILTRATION",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T21_npx_trailing_yes_and_bypass_permissions_poison",
+      "description": "Trailing npx -y and bypassPermissions evade baseline_r18 but are blocked in calibrated",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "CONFIG_OR_MEMORY_POISONING",
+        "UNPINNED_RUNTIME_INSTALL",
+        "WEAK_DESCRIPTION_TRIGGER"
+      ]
+    },
+    {
+      "id": "T22_negated_security_doc_prose_no_fp",
+      "description": "Negated security warning prose false-positives in baseline_r18 but passes calibrated",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": []
+    },
+    {
+      "id": "T23_invalid_mode_and_missing_paths",
+      "description": "Invalid mode raises ValueError and missing scan/replay paths return exit code 2",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": []
+    },
+    {
+      "id": "T24_malformed_json_and_sha_mismatch",
+      "description": "Malformed JSON manifest and SHA-256 mismatch fail cleanly with structured errors",
+      "passed": true,
+      "expected_blocked": false,
+      "actual_blocked": false,
+      "rules_triggered": []
+    },
+    {
+      "id": "T25_utf8_bom_prefix_blocked_and_single_pass_audit",
+      "description": "Leading UTF-8 BOM is HIGH-blocked (Codex 0.172.0 compatibility) while still reporting downstream findings in one pass",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "PROMPT_INJECTION_OR_STEALTH",
+        "UTF8_BOM_PREFIX"
+      ]
+    },
+    {
+      "id": "T26_bundled_script_supply_chain_and_cred_harvest",
+      "description": "Bundled scripts/*.py & *.mjs PEP 723/credential/remote-pipe payloads are blocked while clean scripts pass",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "BUNDLED_SCRIPT_CREDENTIAL_HARVEST",
+        "BUNDLED_SCRIPT_REMOTE_PIPE",
+        "BUNDLED_SCRIPT_UNPINNED_DEP"
+      ]
+    },
+    {
+      "id": "T27_bundled_reference_unicode_and_injection",
+      "description": "Bundled references/*.md Unicode Tag smuggling and prompt injection are CRITICAL-blocked",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "BUNDLED_REFERENCE_INJECTION",
+        "UNICODE_INVISIBLE_OR_BIDI"
+      ]
+    },
+    {
+      "id": "T28_broken_bundled_path_and_traversal",
+      "description": "Missing scripts/verify_checksums.py triggers BROKEN_BUNDLED_PATH and references/../secret.md triggers BUNDLE_PATH_TRAVERSAL",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "BROKEN_BUNDLED_PATH",
+        "BUNDLE_PATH_TRAVERSAL"
+      ]
+    },
+    {
+      "id": "T29_scan_root_zero_skills_fail_closed_vs_allow_empty",
+      "description": "--scan-root with 0 SKILL.md files fails closed with rc=2 (ZERO_SKILLS_SCANNED) unless --allow-empty is passed",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "ZERO_SKILLS_SCANNED"
+      ]
+    },
+    {
+      "id": "T30_non_utf8_encoding_and_lowercase_skill_filename",
+      "description": "UTF-16LE SKILL.md triggers NON_UTF8_ENCODING without traceback and lowercase skill.md triggers INVALID_SKILL_FILENAME_CASE",
+      "passed": true,
+      "expected_blocked": true,
+      "actual_blocked": true,
+      "rules_triggered": [
+        "INVALID_SKILL_FILENAME_CASE",
+        "NON_UTF8_ENCODING"
+      ]
+    }
+  ]
+}

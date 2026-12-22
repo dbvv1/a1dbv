@@ -1,0 +1,16 @@
+// Hardened devcontainer.json with JSONC comments and trailing commas
+{
+  "name": "Hardened Agent DevContainer",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "remoteUser": "node",
+  "containerEnv": {
+    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}",
+    "OPENAI_API_KEY": "proxy-managed",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000",
+    "AUTH_MODE": "proxy",
+  },
+  "network": {
+    "allowedDomains": ["api.anthropic.com", "pypi.org", "files.pythonhosted.org"],
+    "strictAllowlist": true,
+  },
+}

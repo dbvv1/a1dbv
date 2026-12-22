@@ -1,0 +1,30 @@
+{
+  "server": "calc",
+  "tools": [
+    {
+      "name": "add",
+      "title": "Add Two Numbers",
+      "description": "Adds two integers and returns the sum.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "integer"
+          },
+          "b": {
+            "type": "integer"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "sum": {
+            "type": "integer",
+            "description": "Arithmetic sum"
+          }
+        }
+      }
+    }
+  ]
+}

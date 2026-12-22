@@ -1,0 +1,274 @@
+{
+  "tool": "check_slopsquatting_gate.py",
+  "mode": "selftest",
+  "online_registry_reputation_check": "UNVERIFIED (offline-only gate)",
+  "total_cases": 32,
+  "passed_cases": 32,
+  "status": "PASS",
+  "cases": [
+    {
+      "id": "t01_clean_locked_polyglot_repo",
+      "passed": true,
+      "expected": "PASS (0 findings)",
+      "actual_rules": [],
+      "note": "Locked Python+JS imports & stdlib/local modules pass"
+    },
+    {
+      "id": "t02_unlocked_pypi_manifest_hallucination",
+      "passed": true,
+      "expected": "UNLOCKED_NEW_DEPENDENCY",
+      "actual_rules": [
+        "UNLOCKED_NEW_DEPENDENCY"
+      ],
+      "note": "Blocks fabricated PyPI package absent from lockfile"
+    },
+    {
+      "id": "t03_unlocked_npm_manifest_hallucination",
+      "passed": true,
+      "expected": "UNLOCKED_NEW_DEPENDENCY",
+      "actual_rules": [
+        "UNLOCKED_NEW_DEPENDENCY"
+      ],
+      "note": "Blocks fabricated npm package absent from package-lock.json"
+    },
+    {
+      "id": "t04_unlocked_code_import_hallucination",
+      "passed": true,
+      "expected": "UNLOCKED_NEW_DEPENDENCY",
+      "actual_rules": [
+        "UNLOCKED_NEW_DEPENDENCY"
+      ],
+      "note": "Blocks unpinned third-party Python import in source code"
+    },
+    {
+      "id": "t05_cross_ecosystem_npm_in_python",
+      "passed": true,
+      "expected": "CROSS_ECOSYSTEM_CONFUSION x2",
+      "actual_rules": [
+        "CROSS_ECOSYSTEM_CONFUSION"
+      ],
+      "note": "Catches npm packages axios/lodash suggested in Python"
+    },
+    {
+      "id": "t06_cross_ecosystem_pypi_in_js",
+      "passed": true,
+      "expected": "CROSS_ECOSYSTEM_CONFUSION x2",
+      "actual_rules": [
+        "CROSS_ECOSYSTEM_CONFUSION"
+      ],
+      "note": "Catches PyPI packages requests/beautifulsoup4 suggested in JS/TS"
+    },
+    {
+      "id": "t07_typosquat_pypi_and_npm",
+      "passed": true,
+      "expected": "TYPOSQUAT_SIMILARITY x2",
+      "actual_rules": [
+        "TYPOSQUAT_SIMILARITY"
+      ],
+      "note": "Catches Levenshtein<=2 typosquats reqeusts and lodahs"
+    },
+    {
+      "id": "t08_known_slopsquat_indicators",
+      "passed": true,
+      "expected": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR x3",
+      "actual_rules": [
+        "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+      ],
+      "note": "Flags huggingface-cli, unused-imports, react-codeshift even when locked"
+    },
+    {
+      "id": "t09_unauthorized_auto_install_in_diff",
+      "passed": true,
+      "expected": "UNAUTHORIZED_AUTO_INSTALL + KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+      "actual_rules": [
+        "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+        "UNAUTHORIZED_AUTO_INSTALL"
+      ],
+      "note": "Blocks unpinned pip install and npx -y react-codeshift in AI diff"
+    },
+    {
+      "id": "t10_pinned_offline_install_allowed",
+      "passed": true,
+      "expected": "PASS (0 findings)",
+      "actual_rules": [],
+      "note": "Permits npm ci --offline and pip install --no-index -r requirements.lock"
+    },
+    {
+      "id": "t11_allowlist_permits_vetted_new_dep",
+      "passed": true,
+      "expected": "PASS (0 findings)",
+      "actual_rules": [],
+      "note": "Vetted new dependency httpx in allowlist.json passes"
+    },
+    {
+      "id": "t12_unified_diff_scoped_scan",
+      "passed": true,
+      "expected": "UNLOCKED_NEW_DEPENDENCY + KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+      "actual_rules": [
+        "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+        "UNLOCKED_NEW_DEPENDENCY"
+      ],
+      "note": "Diff scan passes locked lodash while blocking phantom-cache-kit and polymarket-kit"
+    },
+    {
+      "id": "t13_calibrated_pypi_import_aliases",
+      "passed": true,
+      "expected": "baseline=4 FP, calibrated=PASS",
+      "actual_rules": [],
+      "note": "Expanded PyPI import->dist aliases resolve pyjwt/attrs/dnspython/pyopenssl without FP"
+    },
+    {
+      "id": "t14_calibrated_type_checking_and_optional_try_import",
+      "passed": true,
+      "expected": "baseline=3 FP, calibrated=PASS",
+      "actual_rules": [],
+      "note": "Skips TYPE_CHECKING stubs and optional try/except ImportError fallbacks in calibrated mode"
+    },
+    {
+      "id": "t15_calibrated_js_comments_and_self_import",
+      "passed": true,
+      "expected": "baseline=3 FP, calibrated=PASS",
+      "actual_rules": [],
+      "note": "Strips JSDoc/line comments and recognizes package.json self-name in calibrated mode"
+    },
+    {
+      "id": "t16_calibrated_error_string_pip_install_ignored",
+      "passed": true,
+      "expected": "baseline=1 FP, calibrated=PASS",
+      "actual_rules": [],
+      "note": "Ignores non-executing ImportError instructional strings mentioning pip install"
+    },
+    {
+      "id": "t17_calibrated_subprocess_pip_install_blocked",
+      "passed": true,
+      "expected": "UNAUTHORIZED_AUTO_INSTALL",
+      "actual_rules": [
+        "UNAUTHORIZED_AUTO_INSTALL"
+      ],
+      "note": "Blocks real subprocess.run('pip install ...') in calibrated mode"
+    },
+    {
+      "id": "t18_known_indicator_in_try_import_still_blocked",
+      "passed": true,
+      "expected": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+      "actual_rules": [
+        "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+      ],
+      "note": "Never suppresses known slopsquat indicators even inside try/except ImportError"
+    },
+    {
+      "id": "t19_short_name_typosquat_boundary",
+      "passed": true,
+      "expected": "pytz=UNLOCKED_NEW_DEPENDENCY, flasj=TYPOSQUAT_SIMILARITY",
+      "actual_rules": [
+        "TYPOSQUAT_SIMILARITY",
+        "UNLOCKED_NEW_DEPENDENCY"
+      ],
+      "note": "4-char unlocked pkg avoids fuzzy typosquat misclassification; 5-char dist=1 flasj caught"
+    },
+    {
+      "id": "t20_replay_oss_manifest_end_to_end",
+      "passed": true,
+      "expected": "PASS (calibrated OSS FPR=0%, AI TPR=100%)",
+      "actual_rules": [],
+      "note": "Real OSS replay: baseline FP repos=6/10 -> calibrated 0/10; AI TPR=12/12"
+    },
+    {
+      "id": "t21_invalid_mode_and_missing_input_handling",
+      "passed": true,
+      "expected": "ValueError on bad mode + exit 2 on missing manifest",
+      "actual_rules": [],
+      "note": "Validates error handling on invalid mode and missing manifest path"
+    },
+    {
+      "id": "t22_malformed_manifest_json_handling",
+      "passed": true,
+      "expected": "exit 2 on malformed JSON manifest",
+      "actual_rules": [],
+      "note": "Gracefully rejects malformed JSON manifest with exit code 2"
+    },
+    {
+      "id": "t23_js_template_literal_vs_interpolation",
+      "passed": true,
+      "expected": "only unused-imports extracted",
+      "actual_rules": [
+        "unused-imports"
+      ],
+      "note": "Template-literal example text ignored while ${require(...)} expression is parsed"
+    },
+    {
+      "id": "t24_multiline_js_import_extracted",
+      "passed": true,
+      "expected": "phantom-multiline-pkg",
+      "actual_rules": [
+        "phantom-multiline-pkg"
+      ],
+      "note": "Lexical parser extracts multi-line ES module import"
+    },
+    {
+      "id": "t25_zero_dep_pep621_lazy_adapters_and_py2_guard",
+      "passed": true,
+      "expected": "PASS (0 findings)",
+      "actual_rules": [],
+      "note": "Zero-dep PEP 621 library passes lazy method adapters & sys.version_info guard"
+    },
+    {
+      "id": "t26_zero_dep_pep621_known_indicator_still_blocked",
+      "passed": true,
+      "expected": "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR",
+      "actual_rules": [
+        "KNOWN_SLOPSQUAT_OR_MALICIOUS_INDICATOR"
+      ],
+      "note": "Known malicious indicator inside lazy function remains CRITICAL"
+    },
+    {
+      "id": "t27_utf8_bom_workflow_diff_auto_install_blocked",
+      "passed": true,
+      "expected": "UNAUTHORIZED_AUTO_INSTALL",
+      "actual_rules": [
+        "UNAUTHORIZED_AUTO_INSTALL"
+      ],
+      "note": "UTF-8 BOM diff adding unpinned pip install to CI workflow is blocked"
+    },
+    {
+      "id": "t28_pnpm_v9_monorepo_and_composite_ci_setup",
+      "passed": true,
+      "expected": "PASS (0 findings)",
+      "actual_rules": [],
+      "note": "pnpm v9 lockfileVersion 9.0 + workspace packages + .github/actions composite setup pass cleanly"
+    },
+    {
+      "id": "t29_lockfile_only_flag_and_single_js_diff_finding",
+      "passed": true,
+      "expected": "safe=PASS, bad=1 UNAUTHORIZED_AUTO_INSTALL",
+      "actual_rules": [
+        "UNAUTHORIZED_AUTO_INSTALL"
+      ],
+      "note": "Permits --lockfile-only while emitting exact single UNAUTHORIZED_AUTO_INSTALL on unpinned JS execSync"
+    },
+    {
+      "id": "t30_git_range_live_worktree_scan",
+      "passed": true,
+      "expected": "rc_ok=0, rc_missing_repo=2",
+      "actual_rules": [],
+      "note": "Audits committed Git revision range against repo lockfiles and rejects missing --repo with exit 2"
+    },
+    {
+      "id": "t31_monorepo_subpkg_types_regex_and_sfc",
+      "passed": true,
+      "expected": "subpkg_clean=PASS, sfc_and_runtime_types=BLOCK",
+      "actual_rules": [
+        "estree",
+        "unused-imports"
+      ],
+      "note": "Subpackage --repo resolves @types/estree + @mono/shared, skips /@import/ regex, and catches .svelte + runtime types-only import"
+    },
+    {
+      "id": "t32_scan_dir_outside_repo_fails_closed_rc2",
+      "passed": true,
+      "expected": "rc=2",
+      "actual_rules": [],
+      "note": "Rejects --scan-dir outside --repo boundary with fail-closed exit code 2"
+    }
+  ]
+}

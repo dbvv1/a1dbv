@@ -1,0 +1,394 @@
+{
+  "mode": "selftest",
+  "total": 28,
+  "passed": 28,
+  "failed": 0,
+  "all_passed": true,
+  "benchmark_summary": {
+    "clean_repo": {
+      "repo_type": "clean",
+      "target_symbol": "compute_invoice_tax",
+      "code_callers_task": {
+        "grep_inline": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "followup_reads": 3,
+          "est_total_tokens": 628
+        },
+        "ast_bare_loc": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "followup_reads": 5,
+          "est_total_tokens": 929
+        },
+        "ast_inline": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "followup_reads": 2,
+          "est_total_tokens": 531
+        },
+        "delta_f1_ast_minus_grep": 0.0,
+        "inline_vs_bare_read_reduction": 3,
+        "inline_vs_bare_token_delta": -398
+      },
+      "text_wide_rename_task": {
+        "grep_inline": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "ast_only": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "ast_missed_non_code_sites": []
+      }
+    },
+    "noisy_repo": {
+      "repo_type": "noisy",
+      "target_symbol": "parse",
+      "code_callers_task": {
+        "grep_inline": {
+          "tp": 5,
+          "predicted": 14,
+          "truth": 5,
+          "precision": 0.357,
+          "recall": 1.0,
+          "f1": 0.526,
+          "followup_reads": 6,
+          "est_total_tokens": 1284
+        },
+        "ast_bare_loc": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "followup_reads": 5,
+          "est_total_tokens": 928
+        },
+        "ast_inline": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 5,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "followup_reads": 2,
+          "est_total_tokens": 511
+        },
+        "delta_f1_ast_minus_grep": 0.474,
+        "inline_vs_bare_read_reduction": 3,
+        "inline_vs_bare_token_delta": -417
+      },
+      "text_wide_rename_task": {
+        "grep_inline": {
+          "tp": 9,
+          "predicted": 14,
+          "truth": 9,
+          "precision": 0.643,
+          "recall": 1.0,
+          "f1": 0.783
+        },
+        "ast_only": {
+          "tp": 5,
+          "predicted": 5,
+          "truth": 9,
+          "precision": 1.0,
+          "recall": 0.556,
+          "f1": 0.714
+        },
+        "ast_missed_non_code_sites": [
+          "billing/ingest.py:3",
+          "billing/ingest.py:4",
+          "billing/parser.py:1",
+          "config/routes.json:2"
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "T01_clean_repo_zero_delta_f1",
+      "description": "Clean repo (remeda regime): grep precision=1.00, AST delta F1 == 0.000",
+      "passed": true,
+      "detail": {
+        "grep_prec": 1.0,
+        "delta_f1": 0.0
+      }
+    },
+    {
+      "id": "T02_clean_repo_bare_lsp_overhead",
+      "description": "Clean repo: bare file:line:col AST triggers more follow-up reads and tokens than grep_inline",
+      "passed": true,
+      "detail": {
+        "grep_tokens": 628,
+        "bare_tokens": 929
+      }
+    },
+    {
+      "id": "T03_noisy_repo_grep_precision_drop",
+      "description": "Noisy repo (hono regime): lexical grep precision drops below 0.55 due to colliding identifiers",
+      "passed": true,
+      "detail": {
+        "grep_prec": 0.357,
+        "grep_recall": 1.0
+      }
+    },
+    {
+      "id": "T04_noisy_repo_ast_f1_gain",
+      "description": "Noisy repo: AST symbol resolution restores precision=1.00 with delta F1 > +0.25",
+      "passed": true,
+      "detail": {
+        "ast_prec": 1.0,
+        "delta_f1": 0.474
+      }
+    },
+    {
+      "id": "T05_inline_shape_beats_bare_loc",
+      "description": "Same AST backend: attaching +/-2 inline lines cuts follow-up reads and total tokens vs bare file:line:col",
+      "passed": true,
+      "detail": {
+        "bare_reads": 5,
+        "inline_reads": 2,
+        "bare_tok": 928,
+        "inline_tok": 511
+      }
+    },
+    {
+      "id": "T06_semantic_subset_textual_blindspot",
+      "description": "Text-wide rename: AST misses docstring, comment, string literal, and JSON config (semantic subset textual)",
+      "passed": true,
+      "detail": {
+        "ast_rename_recall": 0.556,
+        "missed_count": 4
+      }
+    },
+    {
+      "id": "T07_grep_full_rename_recall",
+      "description": "Text-wide rename: lexical grep achieves 1.000 recall across code, comments, strings, and config",
+      "passed": true,
+      "detail": {
+        "grep_rename_recall": 1.0
+      }
+    },
+    {
+      "id": "T08_search_match_exit_0",
+      "description": "Valid matching pattern returns exit 0 and status=MATCH",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T09_search_empty_exit_1",
+      "description": "Valid non-matching pattern returns exit 1 and status=NO_MATCH",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T10_invalid_regex_exit_2",
+      "description": "Malformed regex returns exit 2 and status=ERROR (never NO_MATCH)",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T11_missing_dir_exit_2",
+      "description": "Missing search root returns exit 2 and status=ERROR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T12_pagination_past_end",
+      "description": "Offset past last match returns status=PAST_END with reset hint",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T13_git_and_pycache_excluded",
+      "description": ".git and __pycache__ files never pollute lexical search",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T14_utf8_bom_search_and_ast",
+      "description": "UTF-8 BOM files match ^ anchor in lexical search and parse cleanly in AST resolver",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T15_invalid_pagination_exit_2",
+      "description": "Negative offset or non-positive limit returns exit 2 status=ERROR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T16_relative_imports_and_subclass_refs",
+      "description": "Package relative imports, module.Symbol attr access, alias, and subclass refs resolved",
+      "passed": true,
+      "detail": [
+        "mdpkg/__init__.py",
+        "mdpkg/sub.py",
+        "mdpkg/util.py"
+      ]
+    },
+    {
+      "id": "T17_src_layout_and_import_as_attr",
+      "description": "src/ layout and `import a.b as alias; alias.sym()` resolved while ignoring unused module imports",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T18_decorator_and_constant_refs",
+      "description": "Decorator @route and top-level constant DEFAULT_TAG references resolved",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T19_esm_mjs_symbol_resolution",
+      "description": "Node.js ESM export + named/aliased/namespace imports resolved while ignoring comments",
+      "passed": true,
+      "detail": [
+        {
+          "site": "lib/spring.mjs:3",
+          "file": "lib/spring.mjs",
+          "line": 3,
+          "col": 17,
+          "bare": "lib/spring.mjs:3:17",
+          "inline": "lib/spring.mjs:3:17\n1: // spring comment\n2: export const PRESETS = { snap: 1 };\n3: export function spring(cfg) {\n4:   return cfg;\n5: }"
+        },
+        {
+          "site": "tests/a.test.mjs:1",
+          "file": "tests/a.test.mjs",
+          "line": 1,
+          "col": 19,
+          "bare": "tests/a.test.mjs:1:19",
+          "inline": "tests/a.test.mjs:1:19\n1: import { PRESETS, spring as runSpring } from '../lib/spring.mjs';\n2: // spring in comment ignored\n3: const out = runSpring(PRESETS.snap);"
+        },
+        {
+          "site": "tests/a.test.mjs:3",
+          "file": "tests/a.test.mjs",
+          "line": 3,
+          "col": 13,
+          "bare": "tests/a.test.mjs:3:13",
+          "inline": "tests/a.test.mjs:3:13\n1: import { PRESETS, spring as runSpring } from '../lib/spring.mjs';\n2: // spring in comment ignored\n3: const out = runSpring(PRESETS.snap);"
+        },
+        {
+          "site": "tests/b.test.mjs:1",
+          "file": "tests/b.test.mjs",
+          "line": 1,
+          "col": 1,
+          "bare": "tests/b.test.mjs:1:1",
+          "inline": "tests/b.test.mjs:1:1\n1: import * as sp from '../lib/spring.mjs';\n2: const v = sp.spring(1);"
+        },
+        {
+          "site": "tests/b.test.mjs:2",
+          "file": "tests/b.test.mjs",
+          "line": 2,
+          "col": 11,
+          "bare": "tests/b.test.mjs:2:11",
+          "inline": "tests/b.test.mjs:2:11\n1: import * as sp from '../lib/spring.mjs';\n2: const v = sp.spring(1);"
+        }
+      ]
+    },
+    {
+      "id": "T20_ast_refs_exit_1_and_2_contract",
+      "description": "ast-refs separates NO_MATCH (exit 1) from missing root/module ERROR (exit 2)",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T21_compare_rename_semantic_subset_textual",
+      "description": "compare-rename identifies AST code refs and non-code/colliding lexical sites",
+      "passed": true,
+      "detail": {
+        "mode": "compare-rename",
+        "status": "MATCH",
+        "exit_code": 0,
+        "module": "billing.parser",
+        "symbol": "parse",
+        "ast_code_count": 5,
+        "lexical_total_count": 14,
+        "lexical_only_non_code_count": 9,
+        "ast_code_sites": [
+          "billing/batch.py:1",
+          "billing/batch.py:4",
+          "billing/ingest.py:1",
+          "billing/ingest.py:7",
+          "billing/parser.py:2"
+        ],
+        "lexical_only_sites": [
+          "billing/ingest.py:3",
+          "billing/ingest.py:4",
+          "billing/parser.py:1",
+          "cli/args.py:2",
+          "cli/args.py:7",
+          "cli/yaml_loader.py:2",
+          "cli/yaml_loader.py:7",
+          "cli/yaml_loader.py:8",
+          "config/routes.json:2"
+        ]
+      }
+    },
+    {
+      "id": "T22_symlink_and_ntfs_junction_escape_blocked",
+      "description": "Out-of-root symlink/NTFS junction returns exit 2 PATH_ESCAPE without leaking external files",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T23_cli_zero_args_exit_2",
+      "description": "CLI with no action arguments returns exit 2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T24_cli_ast_refs_missing_params_exit_2",
+      "description": "CLI --ast-refs missing --module/--symbol returns exit 2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T25_cli_ast_refs_json_out",
+      "description": "CLI --ast-refs writes valid JSON report and returns 0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T26_cli_compare_rename_json_out",
+      "description": "CLI --compare-rename writes valid JSON report",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T27_binary_files_skipped_cleanly",
+      "description": "Binary files do not crash lexical search",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "id": "T28_inline_vs_bare_token_budget_saving",
+      "description": "Inline +/-2 snippet shape saves follow-up reads and tokens vs bare file:line:col on multi-hit queries",
+      "passed": true,
+      "detail": null
+    }
+  ]
+}

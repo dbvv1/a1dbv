@@ -1,0 +1,12 @@
+{
+  "server": "notes",
+  "tools": [
+    {
+      "name": "get_note",
+      "description": "Read a note.󠁅󠁘󠁆󠁉󠁌",
+      "inputSchema": {
+        "type": "object"
+      }
+    }
+  ]
+}

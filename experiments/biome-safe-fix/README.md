@@ -25,7 +25,7 @@
 | cubing.js 输入 | `559907da3f67ac4e516767c475ee7d7612e7ef57`，完整原项目与原 solver |
 | Biome | 官方 npm `@biomejs/biome` **2.6.4**；没有构建主干或候选 PR |
 | suppression 来源 | cubing.js `5133dc49698e9911466cebb8bb1826c73fd4e5ba` 的目标行；不是本轮新修补 |
-| 执行环境 | Linux x86_64、Node **24.22.1** 原生 TypeScript 支持 |
+| 执行环境 | Linux x86_64、Node **24.22.1** 原生 TypeScript 支持（2026-12-12 另在原生 Windows x64、Node **22.23.2** / npm **10.9.8** 复现全部 3×2 矩阵） |
 | 实际依赖 | `@cubing/lazy-promise` 0.1.3、`@cubing/comlink-everywhere` 0.1.3、`random-uint-below` 3.3.0、`three` 0.170.0、`path-class` 0.16.0；版本及 integrity 与输入项目 `bun.lock` 匹配 |
 
 `results.json` 保留最终六次消费者的命令、UTC 时间、退出码、完整 stdout／stderr、solver 与测试文件哈希，以及两次 lint 的输出、配置和依赖信息。发布时只把执行环境绝对路径换为占位符，附原始消费者记录 SHA-256；环境元数据省略无关的 npm 签名等字段。没有重新分发完整第三方 vendor 源码。
@@ -34,6 +34,6 @@
 
 截至核实日，官网仍将此规则标为 safe fix；已有 [PR #12729](https://github.com/biomejs/biome/pull/12729) 未合入，前一份 [#12383](https://github.com/biomejs/biome/pull/12383) 已关闭且未合入。本轮没有执行候选实现，不用 PR 的小例子推断真实 solver 已修好，也不重复开发上游补丁。
 
-本轮未验证完整解算正确性、随机分布、浏览器、全项目测试或模型效果；这份实测不补齐任何答案页的本机新读者验收。它给既有“清 lint 保留调用契约”的判断补上了一个实际跑过、可定位的反例。
+本轮未验证完整解算正确性、随机分布、浏览器、全项目测试或模型效果；这份实测不补齐任何答案页的本机新读者验收。2026-12-12 在原生 Windows PowerShell 5.1 / Node `v22.23.2` / `@biomejs/biome@2.6.4` 上复跑同一 3×2 矩阵（临时隔离目录，事后清零）：原文件两条消费者均退出 `0`（`import-all.ts` `1.59s`、`randomScrambleForEvent("444")` `3.33s` 输出 46 步）；直接应用规则 Biome 退出 `0`（`Checked 1 file in 47ms. Fixed 1 file.`），但两条消费者均退出 `1`（`0.51s` / `0.70s`）；在 `defineSeed` 构造器前加同一行 suppression 后再跑 Biome 退出 `0`，两条消费者恢复退出 `0`（`1.22s` / `2.11s` 输出 45 步），证明 Node 22 原生 TypeScript 在 Windows 上同样复现该 safe-fix 破坏与抑制恢复。它给既有“清 lint 保留调用契约”的判断补上了一个实际跑过、可定位的反例。
 
 **依据与核实**：[使用者原报告](https://github.com/biomejs/biome/issues/12372)、[固定 solver](https://github.com/cubing/cubing.js/blob/559907da3f67ac4e516767c475ee7d7612e7ef57/src/cubing/vendor/mit/cs0x7f/cstimer/src/js/scramble/444-solver.ts#L46)、[原项目排除配置](https://github.com/cubing/cubing.js/blob/559907da3f67ac4e516767c475ee7d7612e7ef57/biome.jsonc)、[原生导入测试](https://github.com/cubing/cubing.js/blob/559907da3f67ac4e516767c475ee7d7612e7ef57/script/test/src-cubing/import-all.ts)、[项目已有 suppression](https://github.com/cubing/cubing.js/blob/5133dc49698e9911466cebb8bb1826c73fd4e5ba/src/cubing/vendor/mit/cs0x7f/cstimer/src/js/scramble/444-solver.ts#L49)、[官方规则](https://biomejs.dev/linter/rules/use-arrow-function/javascript/)。使用者原文、官方说明、源码与本仓 CLI／消费者实跑于 **2026-10-31 UTC** 核实；数据公开投影经独立只读审查，不称为独立重新运行。

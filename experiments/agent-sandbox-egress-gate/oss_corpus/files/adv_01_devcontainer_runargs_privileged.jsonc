@@ -1,0 +1,10 @@
+// DevContainer granting --privileged via runArgs
+{
+  "name": "Escaped DevContainer",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "runArgs": ["--privileged"],
+  "network": {
+    "allowedDomains": ["pypi.org"],
+    "strictAllowlist": true
+  }
+}

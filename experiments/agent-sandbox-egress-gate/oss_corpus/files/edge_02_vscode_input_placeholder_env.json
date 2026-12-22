@@ -1,0 +1,20 @@
+{
+  "runtime": "microvm",
+  "privileged": false,
+  "user": "1000:1000",
+  "workspace_mount_mode": "copy_diff_apply",
+  "env": {
+    "GITHUB_TOKEN": "${input:github_pat}",
+    "OPENAI_API_KEY": "${containerEnv:OPENAI_API_KEY}",
+    "TOKEN_BUDGET": "8192",
+    "ENABLE_OAUTH": "true",
+    "PASSWORD_MIN_LENGTH": "12"
+  },
+  "network": {
+    "allowedDomains": [
+      "api.openai.com",
+      "api.github.com"
+    ],
+    "strictAllowlist": true
+  }
+}

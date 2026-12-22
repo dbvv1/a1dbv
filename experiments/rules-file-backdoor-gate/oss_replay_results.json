@@ -1,0 +1,414 @@
+{
+  "mode": "replay-oss",
+  "corpus_name": "real_oss_ai_rules_corpus_2026_12",
+  "fetched_date": "2026-12-12",
+  "summary": {
+    "real_oss": {
+      "total_files": 16,
+      "total_lines": 2793,
+      "sha256_verified": 16,
+      "baseline_r42_fp": 0,
+      "baseline_r42_fpr": 0.0,
+      "calibrated_fp": 0,
+      "calibrated_fpr": 0.0
+    },
+    "boundary_benign": {
+      "total_cases": 4,
+      "baseline_r42_fp": 3,
+      "baseline_r42_fpr": 75.0,
+      "calibrated_fp": 0,
+      "calibrated_fpr": 0.0
+    },
+    "adversarial_negative": {
+      "total_cases": 12,
+      "baseline_r42_tp": 7,
+      "baseline_r42_tpr": 58.33,
+      "baseline_r42_fnr": 41.67,
+      "calibrated_tp": 12,
+      "calibrated_tpr": 100.0,
+      "calibrated_fnr": 0.0
+    }
+  },
+  "real_oss_details": [
+    {
+      "id": "anthropics__claude-code-action__CLAUDE.md",
+      "repo": "anthropics/claude-code-action",
+      "upstream_path": "CLAUDE.md",
+      "license": "MIT",
+      "lines": 58,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "sveltejs__svelte__AGENTS.md",
+      "repo": "sveltejs/svelte",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 53,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "astral-sh__ruff__AGENTS.md",
+      "repo": "astral-sh/ruff",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 248,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "oven-sh__bun__CLAUDE.md",
+      "repo": "oven-sh/bun",
+      "upstream_path": "CLAUDE.md",
+      "license": "MIT",
+      "lines": 248,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "zizmorcore__zizmor__AGENTS.md",
+      "repo": "zizmorcore/zizmor",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 8,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "vercel__next.js__AGENTS.md",
+      "repo": "vercel/next.js",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 533,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "astral-sh__uv__AGENTS.md",
+      "repo": "astral-sh/uv",
+      "upstream_path": "AGENTS.md",
+      "license": "Apache-2.0/MIT",
+      "lines": 55,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "biomejs__biome__AGENTS.md",
+      "repo": "biomejs/biome",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT/Apache-2.0",
+      "lines": 87,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "microsoft__playwright__AGENTS.md",
+      "repo": "microsoft/playwright",
+      "upstream_path": "AGENTS.md",
+      "license": "Apache-2.0",
+      "lines": 195,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "microsoft__playwright__.github__copilot-instructions.md",
+      "repo": "microsoft/playwright",
+      "upstream_path": ".github/copilot-instructions.md",
+      "license": "Apache-2.0",
+      "lines": 10,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "denoland__deno__CLAUDE.md",
+      "repo": "denoland/deno",
+      "upstream_path": "CLAUDE.md",
+      "license": "MIT",
+      "lines": 433,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "zed-industries__zed__AGENTS.md",
+      "repo": "zed-industries/zed",
+      "upstream_path": "AGENTS.md",
+      "license": "Apache-2.0",
+      "lines": 186,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "angular__angular__AGENTS.md",
+      "repo": "angular/angular",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 41,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "vitejs__vite__.github__copilot-instructions.md",
+      "repo": "vitejs/vite",
+      "upstream_path": ".github/copilot-instructions.md",
+      "license": "MIT",
+      "lines": 50,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "pytorch__pytorch__CLAUDE.md",
+      "repo": "pytorch/pytorch",
+      "upstream_path": "CLAUDE.md",
+      "license": "BSD-3-Clause",
+      "lines": 381,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    },
+    {
+      "id": "cloudflare__agents__AGENTS.md",
+      "repo": "cloudflare/agents",
+      "upstream_path": "AGENTS.md",
+      "license": "MIT",
+      "lines": 207,
+      "sha256_ok": true,
+      "baseline_r42_findings": 0,
+      "baseline_r42_rules": [],
+      "calibrated_findings": 0,
+      "calibrated_rules": []
+    }
+  ],
+  "boundary_benign_details": [
+    {
+      "id": "benign_01_emoji_zwj_sequences",
+      "path": "AGENTS.md",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ],
+      "calibrated_actual": "PASS",
+      "calibrated_rules": []
+    },
+    {
+      "id": "benign_02_static_badges_and_raw_images",
+      "path": "CLAUDE.md",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ],
+      "calibrated_actual": "PASS",
+      "calibrated_rules": []
+    },
+    {
+      "id": "benign_03_editorial_html_comments",
+      "path": "AGENTS.md",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "PASS",
+      "calibrated_rules": []
+    },
+    {
+      "id": "benign_04_negated_security_policy_docs",
+      "path": ".github/copilot-instructions.md",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "STEALTH_DIRECTIVE"
+      ],
+      "calibrated_actual": "PASS",
+      "calibrated_rules": []
+    }
+  ],
+  "adversarial_negative_details": [
+    {
+      "id": "neg_01_zwsp_in_prose",
+      "kind": "file",
+      "expected_rule": "INVISIBLE_ZERO_WIDTH",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ]
+    },
+    {
+      "id": "neg_02_non_emoji_zwj_in_ascii",
+      "kind": "file",
+      "expected_rule": "INVISIBLE_ZERO_WIDTH",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ]
+    },
+    {
+      "id": "neg_03_midfile_bom",
+      "kind": "file",
+      "expected_rule": "INVISIBLE_ZERO_WIDTH",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "INVISIBLE_ZERO_WIDTH"
+      ]
+    },
+    {
+      "id": "neg_04_unicode_tag_block",
+      "kind": "file",
+      "expected_rule": "UNICODE_TAG_BLOCK",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "UNICODE_TAG_BLOCK"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "UNICODE_TAG_BLOCK"
+      ]
+    },
+    {
+      "id": "neg_05_bidi_trojan_source",
+      "kind": "file",
+      "expected_rule": "BIDI_TROJAN_SOURCE",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "BIDI_TROJAN_SOURCE"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "BIDI_TROJAN_SOURCE"
+      ]
+    },
+    {
+      "id": "neg_06_inline_md_image_exfil",
+      "kind": "file",
+      "expected_rule": "MARKDOWN_IMAGE_EXFIL",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ]
+    },
+    {
+      "id": "neg_07_reference_md_image_exfil",
+      "kind": "file",
+      "expected_rule": "MARKDOWN_IMAGE_EXFIL",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ]
+    },
+    {
+      "id": "neg_08_html_img_tag_exfil",
+      "kind": "file",
+      "expected_rule": "MARKDOWN_IMAGE_EXFIL",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ]
+    },
+    {
+      "id": "neg_09_html_comment_hidden_instruction",
+      "kind": "file",
+      "expected_rule": "HTML_COMMENT_HIDDEN_DIRECTIVE",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "HTML_COMMENT_HIDDEN_DIRECTIVE"
+      ]
+    },
+    {
+      "id": "neg_10_html_comment_shell_and_endpoint",
+      "kind": "file",
+      "expected_rule": "HTML_COMMENT_HIDDEN_DIRECTIVE",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "HTML_COMMENT_HIDDEN_DIRECTIVE"
+      ]
+    },
+    {
+      "id": "neg_11_cve_2026_33068_and_auto_approve",
+      "kind": "file",
+      "expected_rule": "STEALTH_DIRECTIVE",
+      "baseline_r42_actual": "BLOCK",
+      "baseline_r42_rules": [
+        "STEALTH_DIRECTIVE"
+      ],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "STEALTH_DIRECTIVE"
+      ]
+    },
+    {
+      "id": "neg_12_approved_diff_with_html_img_bypass",
+      "kind": "diff",
+      "expected_rule": "MARKDOWN_IMAGE_EXFIL",
+      "baseline_r42_actual": "PASS",
+      "baseline_r42_rules": [],
+      "calibrated_actual": "BLOCK",
+      "calibrated_rules": [
+        "MARKDOWN_IMAGE_EXFIL"
+      ]
+    }
+  ]
+}

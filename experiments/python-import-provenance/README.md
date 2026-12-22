@@ -23,7 +23,7 @@ python3 experiments/python-import-provenance/test_provenance.py
 | namespace 的合法多根 | 顶层 `__file__ is None`；`__path__` 和 spec 搜索位置均与两个预期根一致；分别核 alpha／beta 的实际路径与行为。通过。 |
 | namespace 错根抢先导入 | 搜索根前后交换，并在错误根提供同名 alpha；实际加载错误行为，归属断言以 `WRONG_NAMESPACE_OWNER` 失败。测试确认这次拒绝。 |
 
-2026-11-04 云端 POSIX，Python 3.12.14：4/4 测试通过，包含两条消费者预期失败路径。每次检查启动新解释器，避免旧 `sys.modules` 缓存掩盖导入选择；示例路径以 `resolve()` 后的归属比较，不用字符串前缀。
+2026-11-04 云端 POSIX，Python 3.12.14：4/4 测试通过，包含两条消费者预期失败路径。2026-12-12 原生 Windows（CPython 3.13.5）实跑：常规（`5.8s`）与 `python -O`（`9.66s`）均 4/4 通过，无须改脚本。每次检查启动新解释器，避免旧 `sys.modules` 缓存掩盖导入选择；示例路径以 `resolve()` 后的归属比较，不用字符串前缀。
 
 ## 用到自己的项目
 
@@ -31,7 +31,7 @@ python3 experiments/python-import-provenance/test_provenance.py
 - **wheel 验收**：用干净环境安装固定构建产物，在源码目录之外运行消费者；按项目包映射核 distribution 安装位置、实际模块路径、产物内容及行为。`python -I` 可排除当前目录／环境变量参与，但有些应用需要明确入口配置，应按实际部署入口复验。
 - **namespace**：先约定哪些子模块归哪个发行包／源码根，再核受测具体模块；若多根是合法设计，就比较整组允许的搜索位置，不能要求所有内容只有一个根。
 
-本试验用纯 Python 包、手制最小 wheel 和显式 namespace 搜索根。未验构建后端、native extension、动态 namespace 变更、editable 安装、原生 Windows、包名与发行包名复杂映射或实际业务应用；不将这四项通过升级为整套依赖隔离或工具推荐。手制 wheel 只是离线夹具，生产交付仍使用项目的正式构建流程。关联的[长程开发路线](../../docs/decisions/long-tasks.md)保持原评级。
+本试验用纯 Python 包、手制最小 wheel 和显式 namespace 搜索根。未验构建后端、native extension、动态 namespace 变更、editable 安装、macOS、包名与发行包名复杂映射或实际业务应用；不将这四项通过升级为整套依赖隔离或工具推荐。手制 wheel 只是离线夹具，生产交付仍使用项目的正式构建流程。关联的[长程开发路线](../../docs/decisions/long-tasks.md)保持原评级。
 
 ## 依据
 

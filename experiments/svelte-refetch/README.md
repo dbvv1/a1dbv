@@ -23,7 +23,7 @@ Limit 输入没有禁用。`$effect.pending()` 是所在边界异步工作的计
 bash experiments/svelte-refetch/replay-component.sh
 ```
 
-预期两版生产构建均 exit 0；原版默认验收因等待时 Next 未禁用而 exit 1，`--baseline` 继续核已知失败现场与终态；修正版通过等待期旧行、禁用两按钮、完成后更新及请求失败进入原边界，另验真实 handler 的分页合同与独立 SSR。日志留新临时目录，脚本不接受任意非零佐证，不安装浏览器。2026-11-20 用 Linux／Node 24.22.3 复跑；本次浏览器启动或连接受环境限制，组件用真实编译器与 jsdom、控制查询完成和失败，不替代下文历史 Chrome 实验。
+预期两版生产构建均 exit 0；原版默认验收因等待时 Next 未禁用而 exit 1，`--baseline` 继续核已知失败现场与终态；修正版通过等待期旧行、禁用两按钮、完成后更新及请求失败进入原边界，另验真实 handler 的分页合同与独立 SSR。日志留新临时目录，脚本不接受任意非零佐证，不安装浏览器。2026-11-20 用 Linux／Node 24.22.3 复跑；2026-12-12 另在原生 Windows（Git Bash / Node `v22.23.2`）实跑原脚本并修补三处跨平台缺陷（`worktree add` 缺 `-c core.autocrlf=false` 致 `package-lock.json` 转 CRLF 在 L36 静默退出 `1`、`SVELTE_TEST_TOOLS` 传 MSYS2 `/tmp` 路径须经 `cygpath -m`、`server-check.mjs` 动态 `import()` 裸盘符路径报 `ERR_UNSUPPORTED_ESM_URL_SCHEME` 须改 `pathToFileURL`），修后 `replay-component.sh` 退出 `0`（`69.36s`）完整通过两版生产构建、`preflight`、`base-red`、`base-observe`、`patched-green` 与 `patched-server`。本次浏览器启动或连接受环境限制，组件用真实编译器与 jsdom、控制查询完成和失败，不替代下文历史 Chrome 实验，macOS 仍标未验。
 
 ## 可重放
 

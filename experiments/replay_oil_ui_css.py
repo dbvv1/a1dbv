@@ -9,6 +9,7 @@ import argparse
 import base64
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,17 +19,38 @@ import unittest
 
 PIN = "7002e1a3b3e3bc19d4159e2a37917456dafd5ad4"
 HERE = Path(__file__).resolve().parent
-EXCLUDED = {
+BROWSER_EXCLUDED = {
     "test_rendered_native_viewports_fit_cards_loupe_and_actual_size",
     "test_rendered_interfaces_do_not_mix_languages",
     "test_rendered_inlined_assets_and_completed_head_work_offline",
-    "test_native_windows_resource_paths_accept_slashes_and_reserved_characters",
 }
+WINDOWS_ONLY_TEST = "test_native_windows_resource_paths_accept_slashes_and_reserved_characters"
+
+
+def excluded_tests(os_name=None):
+    target_os = os.name if os_name is None else os_name
+    excluded = set(BROWSER_EXCLUDED)
+    if target_os != "nt":
+        excluded.add(WINDOWS_ONLY_TEST)
+    return excluded
+
+
+EXCLUDED = excluded_tests()
 
 
 def run(args, cwd, log):
-    result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=120)
-    log.write_text(result.stdout + result.stderr, encoding="utf-8")
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    result = subprocess.run(
+        args,
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
+    )
+    log.write_text((result.stdout or "") + (result.stderr or ""), encoding="utf-8")
     return result
 
 
@@ -64,7 +86,7 @@ def main():
     cli = [sys.executable, str(repo / "scripts/build_explorer.py")]
     command = cli + [str(case / "manifest.json"), "--output", str(output), "--force"]
     r = run(command, repo, evidence / "baseline-cli.txt")
-    require(r.returncode == 1 and "找不到本地资源" in r.stderr and output.read_text() == "SENTINEL", "Expected baseline bug was not reproduced")
+    require(r.returncode == 1 and "找不到本地资源" in r.stderr and output.read_text(encoding="utf-8") == "SENTINEL", "Expected baseline bug was not reproduced")
     for patch_name in ("oil-ui-css-continuation-tests.patch", "oil-ui-css-continuation.patch"):
         r = run(["git", "apply", str(HERE / patch_name)], repo, evidence / (patch_name + ".txt"))
         require(r.returncode == 0, "Patch application failed: " + patch_name)
@@ -74,10 +96,12 @@ def main():
     spec = importlib.util.spec_from_file_location("oil_tests", repo / "tests/test_build_explorer.py")
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     names = unittest.defaultTestLoader.getTestCaseNames(module.ExplorerBuildTests)
-    require(EXCLUDED <= set(names), "Upstream test inventory changed")
+    excluded = excluded_tests()
+    expected_count = 59 if os.name == "nt" else 58
+    require(BROWSER_EXCLUDED <= set(names) and WINDOWS_ONLY_TEST in set(names), "Upstream test inventory changed")
     with (evidence / "nonbrowser-tests.txt").open("w", encoding="utf-8") as stream:
-        result = unittest.TextTestRunner(stream=stream, verbosity=2).run(unittest.TestSuite(module.ExplorerBuildTests(n) for n in names if n not in EXCLUDED))
-    require(result.wasSuccessful() and not result.skipped and result.testsRun == 58, "Focused upstream suite failed or skipped tests")
+        result = unittest.TextTestRunner(stream=stream, verbosity=2).run(unittest.TestSuite(module.ExplorerBuildTests(n) for n in names if n not in excluded))
+    require(result.wasSuccessful() and not result.skipped and result.testsRun == expected_count, "Focused upstream suite failed or skipped tests")
     originals = {p: p.read_bytes() for p in case.iterdir() if p != output}
     r = run(command, repo, evidence / "patched-cli.txt")
     require(r.returncode == 0, "Patched CLI failed")
@@ -94,7 +118,7 @@ def main():
     r = run(command, repo, evidence / "missing-asset-cli.txt")
     require(r.returncode == 1 and "找不到本地资源 image.png" in r.stderr and output.read_text(encoding="utf-8") == page, "Missing asset did not preserve existing output")
     (case / "image.png").write_bytes(originals[case / "image.png"])
-    summary = {"upstream": PIN, "baseline_cli": "expected failure; sentinel retained", "negative_regression": "5 regression methods run on baseline: 3 behavior cases and 1 new optional-argument contract fail; bare URL rejection passes", "nonbrowser_tests_passed": result.testsRun, "explicitly_not_run": sorted(EXCLUDED), "cli_acceptance": ["embedded import and PNG", "input preservation", "deterministic rebuild", "missing CLI input rejected", "missing asset preserves old output"], "browser_acceptance": "not run", "upstream_submission": "not submitted"}
+    summary = {"upstream": PIN, "baseline_cli": "expected failure; sentinel retained", "negative_regression": "5 regression methods run on baseline: 3 behavior cases and 1 new optional-argument contract fail; bare URL rejection passes", "nonbrowser_tests_passed": result.testsRun, "explicitly_not_run": sorted(excluded), "cli_acceptance": ["embedded import and PNG", "input preservation", "deterministic rebuild", "missing CLI input rejected", "missing asset preserves old output"], "browser_acceptance": "not run", "upstream_submission": "not submitted"}
     (evidence / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
