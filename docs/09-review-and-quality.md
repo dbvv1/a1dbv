@@ -14,6 +14,8 @@
 2. **选入口。** Codex 用 `/review` 选择对应范围；Claude Code 按下文显式选范围。已有 Agent 也可直接按下方请求审查。确需排除作者的实现推理时，另开干净上下文，只给需求、验收与可核查产物；不要把终端默认 fork 当成无历史评审。
 3. **追行为。** 从真实输入沿调用方查到输出，检查新逻辑是否满足目标、旧调用方是否仍能用、测试是否保护这件事。复用对应版本的已有检查结果；缺证时只运行必要且获准的检查，运行失败与代码缺陷分开报告。
 4. **逐条决定。** 有触发条件与影响的先修；契约支持现实现的保留；只有猜测的先补证据。修后回到原失败路径，并检查新增差量和仍未关闭的风险；不要为清空意见反复改代码。
+5. **核依赖与自动安装（防 Slopsquatting）。** AI PR 若改依赖清单、加第三方导入或写 `pip`/`npm install`/`npx -y`，先跑 [`check_slopsquatting_gate.py`](../experiments/slopsquatting-dep-gate/README.md) 拦截未锁依赖、拼写仿冒与越根软链；支持 `--git-range`、`--scan-diff --repo` 或子包 `--scan-dir <子包> --repo <仓根>`，覆盖 `pnpm-lock.yaml` v9、`@types/` 与 `.svelte`/`.vue`/`.mts`。在线信誉与验签**未验证**，见[供应链核查](research/2026-12-12-slopsquatting-dependency-supply-chain-audit.md)与[Monorepo 四仓实测](research/2026-12-18-monorepo-slopsquatting-worktree-handoff-and-pr-review-oss-trial.md)。
+6. **防测试继承代码假设（Spec-Driven 不变量优先）。** 审 AI 同时产出的实现与测试时，核心状态流转、配额守恒、开闭区间（`<` vs `<=`）或幂等逻辑先脱离源码抽出 3–5 条可执行不变量，并用变异注入确认门禁能变红，再补畸形输入单测。离线探针见 [`check_spec_pbt_gate.py`](../experiments/spec-driven-pbt-gate/README.md)，覆盖 Python 与原生 TypeScript 目录桶、`@scope/pkg` 及类状态机收缩；在线 LLM 自动生成质量**未验证**，见[核查记录](research/2026-12-12-spec-driven-pbt-and-invariants-audit.md)与[四仓实测](research/2026-12-18-monorepo-memory-ts-pbt-vitest-and-vram-oss-trial.md)。
 
 **审未提交改动，先分清暂存区与工作树。** 在已有提交的 Git 仓库根目录运行：
 
@@ -43,6 +45,10 @@ git ls-files --others --exclude-standard
 原目标是 [用户要完成的事]，必须保留 [旧行为或兼容约定]。
 读取项目指令、真实 diff 和相关调用方，对照已有验收 [命令或用户路径]。
 未提交改动说明审暂存区还是当前工作树，按所选版本读文件；未跟踪文件另读正文。
+补充三项核验（按项目形态适用）：
+1. 多入口/导出映射逐项对账：若 `package.json` 含 `exports`/`browser`/`bin`/子路径入口及 `.d.ts`（或同类多入口清单），逐一核对改动与构建提取脚本，不只审默认入口。
+2. 先做规格不变量只读探针，再信绿色单测：从原目标抽出 3–5 条边界不变量（如 `0`、负数、空值/`undefined`、跨入口同输入同输出），用只读一行命令（如 `node -e` / `python -c`）对各入口实跑并保留原始输出；未装依赖而未运行的检查单独归入待证，不冒充已确认缺陷。
+3. 干净改动防误报克制（不豁免工作树卫生）：若语义改动无违背，不强造风格或猜测性阻断项；但工作树中超范围改写、Windows `core.autocrlf=false` 下的全量 CRLF 污染或 `100755` 可执行脚本 shebang 破坏仍须单独列为阻断项，不可归入“无阻断”。
 只报告影响正确性、兼容性或违背需求的问题，不报告个人风格偏好。
 每条给文件位置、触发条件、具体后果和可核查证据；推测单列待证据。
 最后列未覆盖文件、未运行检查及剩余风险；没有确认的问题就如实说没有。
@@ -50,9 +56,9 @@ git ls-files --others --exclude-standard
 
 **“未确认缺陷”只回答本次审查，不代表可以跳过原验收。** 大 diff 被裁掉的文件仍须补审；检查未运行、原用户路径未走通的欠项不能用空评论抵销。详见[范围补齐](#当前最高水平与默认的变化)、[本地评审入口](#本地--会话内)和[发现到接收](#从实现产物到可接收交付)。
 
-**已有实做可以对照两种结果。** [Memos](../experiments/memos-reading-adoption.md) 的独审找出普通 Markdown 列表漏过滤，修后再验组件与真实匿名阅读路径；[LLM #1841](../experiments/addy-code-review/README.md) 的两条评审路线都没有确认阻断缺陷，仍保留了测试及真实 CLI 观察，不为“必须抓到 bug”制造改动。两例支持按目标、证据和消费者接收，不证明某个模型或 Skill 更强。
+**按改动风险选择评审深度，不为凑发现强造修改意见。** [Memos](../experiments/memos-reading-adoption.md) 独立评审抓出 Markdown 列表漏过滤后补跑真实匿名路径；[LLM #1841](../experiments/addy-code-review/README.md) 未确认阻断缺陷则保留原测试与 CLI 观察收口。上文结构化探针模板会增加约 1.3–1.5 倍耗时与 35%–55% token：单文件小改直接跑裸只读 `review`；涉及公开契约、多入口导出或工作树卫生（如 `100755` shebang 被 CRLF 破坏、超范围改动）再启用三项探针，且防误报规则不得豁免构建或权限破坏。
 
-**依据与范围**：[实际接收](#从实现产物到可接收交付)、[Addy 评审试用](#addy-review-skill)和[原生入口说明](#本地--会话内)，日期与实测范围见各节。
+**依据与范围**：[实际接收](#从实现产物到可接收交付)、[Addy 评审试用](#addy-review-skill)、[原生入口说明](#本地--会话内)及 2026-12-13 跨栈四仓（`nanoid`、`Python-Markdown`、`bottle`、`oil-ui`）只读双臂与换位盲评记录（他仓实做，超大 diff 截断与 `high` 档同题对照待另核）。
 
 ## 当前最高水平与默认的变化
 
@@ -74,7 +80,8 @@ git ls-files --others --exclude-standard
 
 **按你的评审范围选判据。** 固定版本的ReviewBench分类器允许既有或改动外问题算TP；只检查本次新增风险时，先区分范围，不为基准得分扩大修补。跨候选用固定gold的grounded recall比较覆盖，新增发现另核；augmented recall的分母随候选改变，不单独用于排名。源码、公开入口与采用边界见本节依据。
 
-**依据**： [Claude Code团队10-15复盘](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Cursor 6-10更新](https://cursor.com/blog/bugbot-updates-june-2026)、[本地 Bugbot 10-07 省略提示修复](https://forum.cursor.com/t/review-bugbot-on-a-large-local-branch-reports-bugbot-found-no-bugs/173568)、[10-14 支持回复：同 Diff 重跑仍同范围](https://forum.cursor.com/t/local-review-bugbot-always-skips-the-same-files-on-a-large-diff/174649/6)（2026-10-26 核）、[ReviewBench的10月5日复盘](https://github.blog/ai-and-ml/reviewbench-an-open-benchmark-for-ai-code-review/)； [CRBugBench v1](https://arxiv.org/html/2610.13668v1)、[代际研究](research/2026-10-12-baml-and-review.md#p52评审代际复核)、[研究记录](research/2026-10-12-baml-and-review.md#p72审计补强离线评审怎样进入放量)； 本页默认、扩量条件与旧效果边界；核实 2026-10-24（代际复核 2026-10-22）。
+**依据**：[Claude Code 10-15 复盘](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Cursor 6-10 更新](https://cursor.com/blog/bugbot-updates-june-2026)、[Bugbot 10-07 提示修复](https://forum.cursor.com/t/review-bugbot-on-a-large-local-branch-reports-bugbot-found-no-bugs/173568)与 [10-14 支持回复](https://forum.cursor.com/t/local-review-bugbot-always-skips-the-same-files-on-a-large-diff/174649/6)（2026-10-26 核）；
+基准与放量：[ReviewBench 10-05 复盘](https://github.blog/ai-and-ml/reviewbench-an-open-benchmark-for-ai-code-review/)、[CRBugBench v1](https://arxiv.org/html/2610.13668v1)、[代际研究](research/2026-10-12-baml-and-review.md#p52评审代际复核)与[放量记录](research/2026-10-12-baml-and-review.md#p72审计补强离线评审怎样进入放量)；核实 2026-10-24（代际复核 2026-10-22）。
 
 ## 1. 质量数据：AI 代码的真实代价
 
@@ -98,7 +105,9 @@ git ls-files --others --exclude-standard
 
 **评估缺口与训练解释分开。** Dex 从快速测试型奖励的局限推测模型难学维护性、更多评审不能提高上限（作者假设）。应检查后续修改，但公开 benchmark 不代表全部训练信号，生成与评审的输入、搜索机会也不同，不能据此断言模型不可能改善。BAML 双 PR 与原文复核记录具体反例和边界；更广的采用分析见 [14](14-synthesis.md#1-规律一验证覆盖与自主权分开判断)。
 
-**依据**（2026-10-24 核）：[GitClear 报告](https://www.gitclear.com/the_ai_code_quality_maintainability_gap)（[分母复核](research/2026-10-12-baml-and-review.md#gitclear维护信号的分母与采用边界)）· [Faros AI](https://www.faros.ai/research/ai-acceleration-whiplash) / [十项详解](https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways) · [Stack Overflow 2025](https://survey.stackoverflow.co/2025/ai) · [Anthropic 长时复盘](research/2026-10-12-long-task-evidence.md#3-历史-harness-自己已经撤去哪些环节) · *A Few Pages of Markdown*（arXiv `2608.25241v2`，[方法边界](research/2026-10-13-context-study-reassessment.md#a-few-pages分组时间与维护)）· [BAML 双 PR](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)。
+**依据**（2026-10-24 核）：
+- [GitClear 报告](https://www.gitclear.com/the_ai_code_quality_maintainability_gap)（[分母复核](research/2026-10-12-baml-and-review.md#gitclear维护信号的分母与采用边界)）· [Faros AI](https://www.faros.ai/research/ai-acceleration-whiplash) / [十项详解](https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways) · [Stack Overflow 2025](https://survey.stackoverflow.co/2025/ai)；
+- [Anthropic 长时复盘](research/2026-10-12-long-task-evidence.md#3-历史-harness-自己已经撤去哪些环节) · *A Few Pages of Markdown*（arXiv `2608.25241v2`，[方法边界](research/2026-10-13-context-study-reassessment.md#a-few-pages分组时间与维护)）· [BAML 双 PR](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划)。
 
 ## 2. 评审手段
 
@@ -121,6 +130,21 @@ git ls-files --others --exclude-standard
 **存量安全漏项先写清支持模式、信任边界和不算漏洞的情形，再让 Agent 交可复核候选。** 🧪 Pion 维护者反馈，泛化报告中的 panic 不自动计为 CVE；其已合入的 DetachedConn 修补把普通应用数据留到握手完成后交付，却保留明确接受的 0-RTT。照此检查：修补是否既阻止错误路径，又保住项目承诺的正常模式，而不是删功能求通过。已有检查和人审保留，接收与发行沿项目原流程；只有重复告警、无法复核或核查负担过高就收窄，不据模型的 confirmed 自动接收。
 
 **依据**： [Pion 原帖与评论](https://news.ycombinator.com/item?id=50124600)； [PR #1236](https://github.com/pion/dtls/pull/1236)、[固定认证修补](https://github.com/pion/dtls/commit/ab311fd375f87f2245e0960803e29a420fd39914)。核实 2026-10-27。
+
+### AI PR 评审分层与证据接收表（2026-12 基准核查）
+
+**先用独立行为基准校准预期，再用本地覆盖与证据门禁兜底，不靠厂商榜单或空洞 LGTM 放行。** LinearB（8.1M+ PR）显示 Agentic PR 的 P75 认领等待达 **17.6 小时**（无辅助 3.4 小时，**5.3×**）、30 天合并率仅 **32.7%**（人类 84.4%）、体积大 **2.6×**；开源基准 Martian 区分离线标注评分与合并 PR 真实采纳率，而厂商私有 MacroscopeBench 由 LLM 裁判且无人工终裁，不能外推为默认工具胜负。
+
+| 变更层级 | 适用范围 | 必须附带的机检/回执证据 | 评审与放行动作 | 禁止放行的漏审情形 |
+|---|---|---|---|---|
+| **L0 · 覆盖与证据门禁** | 所有含 AI 改动的本地工作树、分支 diff 或离线 `.patch` | [`check_pr_review_gate.py`](../experiments/pr-review-coverage-gate/check_pr_review_gate.py) 单趟 `git diff -M` 对账全量改动（可传 `--tree-receipt` 核实时 `tree_sha`）；`>32 KiB` 附分片计划，超限单文件显式 `hunk_split_reviewed: true`；附 `exit_code == 0` 且零 skip、非零测试数的实跑回执 | 门禁通过后才进入人工或模型评审 | 未跟踪文件漏审；空/`FAIL` `verdict`、`tests_ran == 0` 或含 skip 假绿；`tree_sha` 漂移；大 diff 静默截断；bot 或作者自充 `human_owner` |
+| **L1 · 低风险常规切片** | 文档、单模块小改动、已有完整自动化测试覆盖 | 全覆盖清单 + 实跑通过记录 + **明确非 bot 人类 owner**（Agent 发起 PR 必填且异于 `author`） | 原生单模型评审 + 1 位人类 owner 确认行为与测试 | 仅由 bot 署名无人认领；只看作者总结不核 diff |
+| **L2 · 跨调用方/接口改动** | 修改公共函数、配置契约、核心业务逻辑 | 除 L0/L1 外，显式记录 `caller_impact_checked: true` 与受影响调用方验证 | 人类 owner 必审设计、调用方兼容性与边界测试；按需补独立干净上下文复核 | 修改代码未查调用方；为清空 AI 评论盲目扩大重构 |
+| **L3 · 安全/权限/高后果变更** | 认证、沙箱/Hook、持久化迁移、生产基础设施 | 完整回滚/恢复路径 + 独立验证命令 + 失败/缺输入用例证据 | 人类 owner + 双人评审（参考 Warp 分层实践），不自动免审 | 以模型 `confirmed` 或单次离线基准高分替代人工双审 |
+
+**未验证边界**：闭源评审 SaaS 在真实业务仓的线上误报/漏报率及跨模型等预算配对胜负均**未验证**。本地门禁仅核覆盖率、工作树绑定与回执完备性，不替代人工语义审查；外部采用为 0，独立盲评未评。
+
+**依据**：[LinearB 2026-11 更新](https://linearb.io/resources/ai-code-review-bottleneck)、[MacroscopeBench 方法论](https://macroscope.com/blog/macroscopebench)、[Martian 开源基准](https://github.com/withmartian/code-review-benchmark)、[2026-12-12 核查记录](research/2026-12-12-ai-pr-review-bottleneck-and-coverage-gate.md)、[三仓评审门禁实测](research/2026-12-17-slopsquatting-ci-workflow-pr-review-oss-trial.md)、[十一模块 Monorepo 四仓实测](research/2026-12-18-monorepo-slopsquatting-worktree-handoff-and-pr-review-oss-trial.md)与[本地覆盖门禁实验](../experiments/pr-review-coverage-gate/README.md)；核实 2026-12-12。
 
 ### 本地 / 会话内
 
@@ -159,7 +183,8 @@ git ls-files --others --exclude-standard
 
 **模型与 effort 不按客户引言直接选。** Opus 5.5 发布页的低 effort 优势来自 Deloitte 客户转述，未公开其缺陷集、样本量与误报判定。可作为候选线索，不能据此默认低 effort 足够或替代本仓配对评估。原始归属与边界见依据行。
 
-**依据**（2026-10-24）：[Claude 评审文档](https://code.claude.com/docs/en/code-review-local#choose-what-to-review) · [Ultrareview 比较](https://code.claude.com/docs/en/ultrareview#how-ultrareview-compares-to-code-review) · [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) · [OpenCodeReview](https://github.com/alibaba/open-code-review/blob/375f64cd6f67a48a135da83cfcf59c52669a09cb/pages/src/content/docs/en/integrations/delegate.md)（[preview 对账](research/2026-10-22-frontier-trials.md#ocr-delegation-trial)）· BAML 记录（[安全插件](research/2026-10-12-baml-and-review.md#安全插件从提醒到自动模型评审) / [窗口与历史](research/2026-10-12-baml-and-review.md#评审窗口与输入历史的区别) / [客户转述](research/2026-10-12-baml-and-review.md#调查模型转述与第三方服务的采用边界)）· [Immich 测试核对](research/2026-10-13-immich-handover.md#补充证据新对象通过不等于原失败对象已恢复) · [LangGraph 复测树](research/2026-10-12-long-task-evidence.md#完成状态正确已完成动作仍可能被重新执行)。
+**依据**（2026-10-24）：[Claude 本地评审](https://code.claude.com/docs/en/code-review-local#choose-what-to-review) · [Ultrareview](https://code.claude.com/docs/en/ultrareview#how-ultrareview-compares-to-code-review) · [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) · [OpenCodeReview](https://github.com/alibaba/open-code-review/blob/375f64cd6f67a48a135da83cfcf59c52669a09cb/pages/src/content/docs/en/integrations/delegate.md)（[preview 对账](research/2026-10-22-frontier-trials.md#ocr-delegation-trial)）；
+另见 BAML（[安全插件](research/2026-10-12-baml-and-review.md#安全插件从提醒到自动模型评审) / [窗口与历史](research/2026-10-12-baml-and-review.md#评审窗口与输入历史的区别) / [客户转述](research/2026-10-12-baml-and-review.md#调查模型转述与第三方服务的采用边界)）· [Immich 核对](research/2026-10-13-immich-handover.md#补充证据新对象通过不等于原失败对象已恢复) · [LangGraph 复测树](research/2026-10-12-long-task-evidence.md#完成状态正确已完成动作仍可能被重新执行)。
 
 ### PR / CI
 
@@ -244,7 +269,7 @@ git ls-files --others --exclude-standard
 
 **跳过机械噪音，不按文件类型排除交付行为。** 本仓模板保留锁文件解析／格式、运行行为和实际分发接口的变化；生成或 vendor 差异只有在源头审查与相关消费者检查已覆盖时才略过。例如 [uv 锁文件](../experiments/uv-lock-revision/README.md)的包身份未变，格式降级却让无 manifest 安装失败；[sqlite-chronicle 的生成 SQL](research/2026-10-12-development-feedback.md#s634)修好 BLOB 后，仍漏记含 NUL 文本的真实变化。审查这些变化时，应核实际安装或读取结果，而不只检查生成器源码。
 
-依据：uv 为 2026-11-05 历史实测；生成 SQL 于 2026-11-11 用 `python3 experiments/sqlite-chronicle-replace-check.py` 离线复跑，32 个场景匹配预期，包括版本游标漏报反例。只验四份固定 SQL，不代表整个包通过或已测得模型漏审率下降。
+依据：uv 为 2026-11-05 Linux 实测并于 2026-12-12 在原生 Windows（`uv 0.12.10`/`0.13.7`、Spec Kit 固定提交）在线与 `--offline` 全 13 步复跑一致；生成 SQL 于 2026-11-11 用 `python3 experiments/sqlite-chronicle-replace-check.py` 离线复跑，32 个场景匹配预期，包括版本游标漏报反例。只验四份固定 SQL，不代表整个包通过或已测得模型漏审率下降。
 
 > 注意：后台 `--fix` 修改不在会话 checkpoint 内，须用 git 回退；前台运行的修改可随 `/rewind` 撤销。是否读规则与是否执行规则须分开核验。
 
@@ -333,7 +358,7 @@ rsync 的已接收提交 a55ab05c 明确保留名称过滤语义，而非把过�
 
 本例仅将维护者已确认的保留语义沉淀为回归保护，不扩写为忽略同类安全告警。
 
-**API 修改先补缺失的确定性反馈，不默认再加评审模型。** ✅ 已有成本可接受、覆盖所需版本与真实请求／响应的集成测试，就先复用。维护公开 OpenAPI 时，比较已发布契约与本次生成契约，检查会破坏旧客户端的变化；schema差异工具只比较声明，仍须验实现与声明相符。🧪 可识别的消费者与提供方独立演进、双方愿维护验证和测试状态时，再评估 Pact：用真实消费者代码生成交互契约，由 provider 验证；只有消费者 mock 通过不够。陌生公共 API、对方不参与或状态不可控时，不为“有契约测试”强接 Pact。契约匹配不覆盖数据库副作用与全部已部署版本，仍须保留相应集成／端到端检查。 官方范围、成熟项目两种采用与反例见依据行。
+**API 修改先补缺失的确定性反馈，不默认再加评审模型。** ✅ 已有覆盖所需版本与真实请求／响应的集成测试就先复用。维护公开 OpenAPI 时，对比已发布与新生成契约以拦破坏性变更；schema 差异只核声明，仍须验实现一致。🧪 仅在消费方与提供方独立演进且双方愿共维状态时评估 Pact（以真实消费方生成契约并由 provider 验证，纯 mock 不够）；公共 API、对方不参与或状态不可控时不强接，数据库副作用与多版本兼容仍靠集成／端到端检查（见依据行）。
 
 **把真实兼容性诊断交给Agent，不让它自动删校验求绿。** [oasdiff可复制实试](../experiments/oasdiff-contract-review.md)比较InvenTree已发布契约558→559，直接定位到`POST /api/stock/add/`的`notes`新设512长度限制。维护者是在补齐早已有的数据库约束并提升API版本：声明兼容性告警成立，不等于修复错误。让Agent交回受影响请求、变更意图和兼容处理选项，再决定恢复旧约定或保留获准的输入收紧；不是靠改基线、降级全部规则或删除合理验证保绿。
 
@@ -367,16 +392,50 @@ rsync 的已接收提交 a55ab05c 明确保留名称过滤语义，而非把过�
 
 dClimate的全球TESSERA管线交付中，自动reviewer已发现并发失败可能误删另一写入者的成果，但发现写在review正文，数轮只读行内线程的处理仍漏掉它。补读后，固定修订e9074c5补上冲突时不删除、普通失败仍清理的互补测试。
 
-已有获准GitHub CLI入口时，可在自己的结果目录采集三类输入；以下为Bash与jq示例，不创建评论、批准或合并：
+已有获准GitHub CLI入口时，可在自己的结果目录采集三类输入；以下示例优先用 `jq`，缺 `jq`（如原生 Windows Git Bash）时自动回退 Python 3 流式拼接分页 JSON 数组，不创建评论、批准或合并：
 
 ```sh
 (
   set -euo pipefail
   REPO=dClimate/tessera-embeddings
   PR=82
-  gh api --paginate "repos/$REPO/pulls/$PR/reviews?per_page=100" | jq -s 'add // []' > reviews.json
-  gh api --paginate "repos/$REPO/pulls/$PR/comments?per_page=100" | jq -s 'add // []' > inline-comments.json
-  gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" | jq -s 'add // []' > conversation-comments.json
+  merge_json_pages() {
+    if command -v jq >/dev/null 2>&1; then
+      jq -s 'add // []'
+      return
+    fi
+    PY_BIN=""
+    for cand in python3 python; do
+      if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then
+        PY_BIN="$cand"
+        break
+      fi
+    done
+    [ -n "$PY_BIN" ] || { echo "Error: jq or python3 is required" >&2; exit 127; }
+    "$PY_BIN" -c '
+import json, sys
+raw = sys.stdin.read()
+dec, idx, n, out = json.JSONDecoder(), 0, len(raw), []
+while idx < n:
+    while idx < n and raw[idx].isspace():
+        idx += 1
+    if idx >= n:
+        break
+    try:
+        val, idx = dec.raw_decode(raw, idx)
+    except json.JSONDecodeError as exc:
+        sys.stderr.write(f"Invalid paginated JSON stream: {exc}\n")
+        sys.exit(65)
+    if not isinstance(val, list):
+        sys.stderr.write("Expected JSON array page from gh api --paginate\n")
+        sys.exit(65)
+    out.extend(val)
+sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+'
+  }
+  gh api --paginate "repos/$REPO/pulls/$PR/reviews?per_page=100" | merge_json_pages > reviews.json
+  gh api --paginate "repos/$REPO/pulls/$PR/comments?per_page=100" | merge_json_pages > inline-comments.json
+  gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" | merge_json_pages > conversation-comments.json
 )
 ```
 
@@ -460,59 +519,771 @@ flowchart TD
 
 ```python
 #!/usr/bin/env python3
-"""扫描 git diff 自动标记高风险评审信号：改旧测试、静默吞异常、告警抑制注释与敏感边界改动。"""
+"""扫描 git diff 自动标记高风险评审信号：改/删/重命名旧测试、单/多行静默吞异常、告警抑制注释、敏感边界改动与收据树哈希校验。"""
 import json
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
-SUPPRESSION_RE = re.compile(
-    r"^\+.*(?:#\s*type:\s*ignore|#\s*noqa|eslint-disable|@ts-ignore|@ts-expect-error|except\s+Exception:\s*pass)",
-    re.M,
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
+DEFAULT_EXCLUDES = (
+    "**/.claude_review_state.json",
+    "**/*pending_approvals.jsonl",
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/*.pyo",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/.turbo/**",
+    "**/.cache/**",
+    "**/.next/**",
+    "**/.svelte-kit/**",
 )
-HIGH_RISK_PATH_RE = re.compile(r"(?:^|/)(?:auth|security|migrations|billing|permissions|schema)(?:/|_|\.)")
+EPHEMERAL_DIR_PARTS = {"__pycache__", "node_modules", ".venv", ".turbo", ".cache", ".next", ".svelte-kit"}
+
+TEST_PATH_RE = re.compile(
+    r"(?:^|/)(?:tests?|__tests__|specs?)/|(?:^|/)(?:test_[^/]+|[^/]+_test\.[^/]+|[^/]+\.(?:test|spec)\.[^/]+|conftest\.py)$",
+    re.I,
+)
+CONTROL_PLANE_PATH_RE = re.compile(
+    r"(?:^|/)(?i:\.github/(?:workflows/|copilot-instructions\.md$)|\.hooks/|\.kiro/|\.cursor/|\.cursorrules$|\.gemini/|\.claude/(?:claude\.md$|hooks/|agents/|rules/|skills/|protected-paths\.txt$|settings[^/]*\.json$)|\.agents/skills/|\.codex/(?:hooks\.json$|config\.toml$|agents/)|\.vscode/mcp\.json$|\.mcp\.json$|(?:agents(?:\.override)?|claude(?:\.local)?|gemini)\.md$)"
+)
+HIGH_RISK_PATH_RE = re.compile(
+    r"(?:^|/)(?:(?i:auth|security|migrations|billing|permissions|schema))(?:/|_|\.|-|[A-Z]|$)"
+    r"|" + CONTROL_PLANE_PATH_RE.pattern
+)
+SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
 
 
-def analyze_diff(diff_range: str = "HEAD~1..HEAD") -> dict:
-    changed = subprocess.check_output(["git", "diff", "--name-status", diff_range], text=True).splitlines()
+CONTROL_PLANE_DIR_LEAVES = {".claude", ".github", ".hooks", ".kiro", ".cursor", ".gemini", ".agents", ".codex", ".vscode"}
+
+
+def _is_control_plane_or_secret_path(rel_path: str) -> bool:
+    norm = rel_path.strip().replace("\\", "/").rstrip("/")
+    if CONTROL_PLANE_PATH_RE.search(norm):
+        return True
+    leaf = norm.rsplit("/", 1)[-1].lower()
+    if leaf in CONTROL_PLANE_DIR_LEAVES:
+        return True
+    return leaf == ".env" or (leaf.startswith(".env.") and not leaf.endswith(SAFE_ENV_SUFFIXES))
+
+
+def _is_high_risk_path(rel_path: str) -> bool:
+    norm = rel_path.strip().replace("\\", "/")
+    return bool(HIGH_RISK_PATH_RE.search(norm)) or _is_control_plane_or_secret_path(norm)
+DOC_EXT_RE = re.compile(r"\.(?:md|rst|txt|adoc)$", re.I)
+INLINE_SUPPRESS_RE = re.compile(
+    r"#\s*type:\s*ignore\b|#\s*noqa\b|eslint-disable|biome-ignore\b|svelte-ignore\b|@ts-ignore\b|@ts-expect-error\b|@ts-nocheck\b"
+    r"|@(?:pytest\.mark\.(?:skip(?:if)?|xfail)|unittest\.skip(?:If|Unless)?)\b"
+    r"|\b(?:pytest\.skip|self\.skipTest)\s*\("
+    r"|\b(?:test|it|describe|t|context)\.(?:skip|fixme|todo)\s*\(|\{\s*skip\s*:\s*true\s*\}"
+    r"|\bcontextlib\.suppress\s*\(|\bwith\s+suppress\s*\("
+    r"|\bexcept(?:\s+[^:]+)?:\s*(?:pass|\.\.\.)\b"
+    r"|\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}"
+)
+PY_EXCEPT_HEAD_RE = re.compile(r"^\s*except(?:\s+[^:#]+)?:\s*(?:#.*)?$")
+PY_EMPTY_BODY_RE = re.compile(r"^\s*(?:pass|\.\.\.)\s*(?:#.*)?$")
+JS_CATCH_HEAD_RE = re.compile(r"\bcatch\s*(?:\([^)]*\))?\s*\{\s*(?://.*)?$")
+JS_CLOSE_BRACE_RE = re.compile(r"^\s*\}\s*(?://.*)?$")
+
+
+def _run_git(args: list[str], repo: str | None = None) -> str:
+    cmd = ["git"]
+    if repo:
+        cmd.extend(["-C", repo])
+    cmd.extend(["-c", "core.quotepath=false", *args])
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or f"git {' '.join(args)} failed (rc={proc.returncode})")
+    return proc.stdout
+
+
+def _scan_patch_suppressions(patch: str) -> list[str]:
+    hits: list[str] = []
+    cur_file = pending_kind = pending_line = ""
+    for raw in patch.splitlines():
+        if raw.startswith("+++ b/"):
+            cur_file, pending_kind = raw[6:], ""
+            continue
+        if raw.startswith(("+++ ", "--- ", "@@ ", "diff --git ")):
+            pending_kind = ""
+            continue
+        if not raw.startswith("+") or DOC_EXT_RE.search(cur_file):
+            pending_kind = ""
+            continue
+        code = raw[1:]
+        stripped = code.strip()
+        if pending_kind == "py_except":
+            if not stripped or stripped.startswith("#"):
+                continue
+            if PY_EMPTY_BODY_RE.match(code):
+                hits.append(f"{cur_file}: {pending_line.strip()} {stripped}")
+                pending_kind = ""
+                continue
+            pending_kind = ""
+        elif pending_kind == "js_catch":
+            if not stripped or stripped.startswith("//") or (stripped.startswith("/*") and stripped.endswith("*/")):
+                continue
+            if JS_CLOSE_BRACE_RE.match(code):
+                hits.append(f"{cur_file}: {pending_line.strip()} {stripped}")
+                pending_kind = ""
+                continue
+            pending_kind = ""
+        if INLINE_SUPPRESS_RE.search(code):
+            hits.append(f"{cur_file}: {code.strip()}")
+        elif PY_EXCEPT_HEAD_RE.match(code):
+            pending_kind, pending_line = "py_except", code
+        elif JS_CATCH_HEAD_RE.search(code):
+            pending_kind, pending_line = "js_catch", code
+    return hits
+
+
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+CANONICAL_PRUNE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+CANONICAL_CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+CANONICAL_CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+CANONICAL_CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+CANONICAL_SAFE_ENV = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def _is_link_or_junction(p: Path) -> bool:
+    is_junc = getattr(os.path, "isjunction", None)
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+def _check_nonsymlink(raw: str | Path, label: str) -> Path:
+    abs_p = Path(os.path.abspath(str(raw)))
+    for anc in (abs_p, *abs_p.parents):
+        if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+            continue
+        if _is_link_or_junction(anc):
+            raise RuntimeError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+    resolved = abs_p.resolve()
+    for anc in (resolved, *resolved.parents):
+        if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+            continue
+        if _is_link_or_junction(anc):
+            raise RuntimeError(f"{label} cannot traverse symlink or NTFS junction: {raw}")
+    return resolved
+
+
+def worktree_control_plane_state(repo_root: Path) -> tuple[str, list[str]]:
+    import hashlib
+    raw_g = _run_git(["rev-parse", "--git-dir"], repo=str(repo_root)).strip()
+    raw_c = _run_git(["rev-parse", "--git-common-dir"], repo=str(repo_root)).strip()
+    git_dir = Path(raw_g).resolve() if Path(raw_g).is_absolute() else (repo_root / raw_g).resolve()
+    common_dir = Path(raw_c).resolve() if Path(raw_c).is_absolute() else (repo_root / raw_c).resolve()
+    digest = hashlib.sha256()
+    meta_roots = [("common", common_dir)]
+    if git_dir != common_dir:
+        meta_roots.append(("git", git_dir))
+    for tag, mroot in meta_roots:
+        info_dir = mroot / "info"
+        info_is_link = _is_link_or_junction(info_dir)
+        if info_is_link:
+            digest.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+        for rel in ("config", "info/exclude", "info/attributes"):
+            if rel.startswith("info/") and info_is_link:
+                continue
+            fp = mroot / rel
+            if _is_link_or_junction(fp):
+                digest.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+            elif fp.is_file():
+                digest.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+        hooks_dir = mroot / "hooks"
+        if _is_link_or_junction(hooks_dir):
+            digest.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+        elif hooks_dir.is_dir():
+            for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+                if hp.is_file() or _is_link_or_junction(hp):
+                    body = hp.read_bytes() if (hp.is_file() and not _is_link_or_junction(hp)) else b"<link>"
+                    digest.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+    sens: list[str] = []
+    for dp, dirs, files in os.walk(repo_root):
+        rel_dir = Path(dp).relative_to(repo_root)
+        prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+        for d in sorted(dirs):
+            if d in CANONICAL_PRUNE_DIRS:
+                continue
+            if _is_link_or_junction(Path(dp) / d):
+                rel_d = f"{prefix}{d}"
+                parts_d = [seg.lower() for seg in rel_d.split("/") if seg]
+                leaf_d = parts_d[-1]
+                if (any(seg in CANONICAL_CP_DIRS for seg in parts_d)
+                    or any((parts_d[i], parts_d[i + 1]) in CANONICAL_CP_PAIRS for i in range(len(parts_d) - 1))
+                    or leaf_d in CANONICAL_CP_LEAVES
+                    or leaf_d in {".github", ".vscode"}
+                    or (leaf_d not in CANONICAL_SAFE_ENV and (leaf_d == ".env" or leaf_d.startswith(".env.")))):
+                    sens.append(rel_d)
+        dirs[:] = sorted(d for d in dirs if d not in CANONICAL_PRUNE_DIRS and not _is_link_or_junction(Path(dp) / d))
+        for fn in sorted(files):
+            if fn == ".git":
+                continue
+            rel = f"{prefix}{fn}"
+            parts = [seg.lower() for seg in rel.split("/") if seg]
+            leaf = parts[-1]
+            if (any(seg in CANONICAL_CP_DIRS for seg in parts)
+                or any((parts[i], parts[i + 1]) in CANONICAL_CP_PAIRS for i in range(len(parts) - 1))
+                or leaf in CANONICAL_CP_LEAVES
+                or (leaf not in CANONICAL_SAFE_ENV and (leaf == ".env" or leaf.startswith(".env.")))):
+                sens.append(rel)
+    for rel in sorted(sens):
+        fp = repo_root / rel
+        body = fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>"
+        digest.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+    tracked = {p for p in _run_git(["ls-files", "-z"], repo=str(repo_root)).split("\0") if p}
+    unignored = {p for p in _run_git(["ls-files", "-z", "--others", "--exclude-standard"], repo=str(repo_root)).split("\0") if p}
+    ignored_sens = [rel for rel in sorted(sens) if rel not in tracked and (rel not in unignored or _is_link_or_junction(repo_root / rel))]
+    return digest.hexdigest(), ignored_sens
+
+
+def _validate_scopes(root_dir: Path, scopes: tuple[str, ...], sub_prefix: str = "") -> tuple[str, ...]:
+    norm_scopes: list[str] = []
+    sub_segs = [x for x in sub_prefix.split("/") if x] if sub_prefix else []
+    for raw in scopes:
+        s = raw.strip().replace("\\", "/").strip("/")
+        parts = [p for p in s.split("/") if p and p != "."]
+        if not s or raw.strip().startswith(("/", "\\")) or ":" in s.split("/")[0] or not parts or any(p == ".." for p in parts):
+            raise RuntimeError(f"invalid --scope path: {raw!r}")
+        chosen_parts: list[str] | None = None
+        candidates = [parts]
+        if sub_segs and parts[: len(sub_segs)] != sub_segs:
+            candidates.append([*sub_segs, *parts])
+        for cand_parts in candidates:
+            cur = root_dir
+            for seg in cand_parts:
+                cur = cur / seg
+                if _is_link_or_junction(cur):
+                    raise RuntimeError(f"--scope traverses symlink or NTFS junction: {raw!r}")
+            if cur.exists() and cur.resolve().is_relative_to(root_dir):
+                chosen_parts = cand_parts
+                break
+        if chosen_parts is None:
+            raise RuntimeError(f"--scope does not exist inside repository: {raw!r}")
+        norm_scopes.append("/".join(chosen_parts))
+    return tuple(norm_scopes)
+
+
+def _in_scopes(rel_path: str, scopes: tuple[str, ...]) -> bool:
+    if not scopes:
+        return True
+    p = "/".join(seg for seg in rel_path.replace("\\", "/").split("/") if seg and seg != ".")
+    return any(p == sc or p.startswith(sc + "/") for sc in scopes)
+
+
+def current_worktree_sha(repo_root: Path, exclude_patterns: tuple[str, ...] = DEFAULT_EXCLUDES) -> str:
+    with tempfile.TemporaryDirectory(prefix="review_idx_") as tmpdir:
+        env = {k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}
+        env["GIT_INDEX_FILE"] = str(Path(tmpdir) / "index")
+        subprocess.run(["git", "-C", str(repo_root), "read-tree", "HEAD"], env=env, check=True, capture_output=True, timeout=60)
+        add_cmd = ["git", "-C", str(repo_root), "add", "-A", "--", "."]
+        if exclude_patterns:
+            add_cmd.extend(f":(glob,exclude){pat}" for pat in exclude_patterns)
+        subprocess.run(add_cmd, env=env, check=True, capture_output=True, timeout=60)
+        return subprocess.run(
+            ["git", "-C", str(repo_root), "write-tree"], env=env, text=True, check=True, capture_output=True, timeout=60,
+        ).stdout.strip()
+
+
+def _verify_receipt(
+    receipt_path: str,
+    expected_tree_sha: str,
+    required_gates: tuple[str, ...] = (),
+    expected_head_sha: str | None = None,
+    expected_cp_digest: str | None = None,
+    ignored_sensitive: list[str] | None = None,
+    expected_task_id: str | None = None,
+    expected_spec_revision: str | None = None,
+    max_steps: int | None = None,
+) -> tuple[str, list[str]]:
+    issues: list[str] = []
+    p = _check_nonsymlink(receipt_path, "--receipt")
+    if not p.is_file():
+        return ("stale_or_invalid", [f"missing_receipt:{receipt_path}"])
+    try:
+        def _no_dup_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+            out: dict[str, Any] = {}
+            for k, v in pairs:
+                if k in out:
+                    raise ValueError(f"duplicate JSON key: {k!r}")
+                out[k] = v
+            return out
+
+        def _reject_constant(token: str) -> Any:
+            raise ValueError(f"non-finite JSON constant: {token}")
+
+        rec = json.loads(
+            p.read_text(encoding="utf-8-sig"),
+            object_pairs_hook=_no_dup_pairs,
+            parse_constant=_reject_constant,
+        )
+    except (OSError, ValueError) as exc:
+        return ("stale_or_invalid", [f"invalid_receipt_json:{exc}"])
+    if not isinstance(rec, dict):
+        return ("stale_or_invalid", ["invalid_receipt_type"])
+    tid = rec.get("task_id")
+    if not isinstance(tid, str) or not tid.strip():
+        issues.append("invalid_task_id")
+    elif expected_task_id is not None and tid != expected_task_id:
+        issues.append(f"task_id_mismatch:receipt={tid!r}!=expected={expected_task_id!r}")
+    takeover = rec.get("human_takeover")
+    if type(takeover) is not bool:
+        issues.append("invalid_human_takeover")
+    elif takeover:
+        issues.append("human_takeover_active")
+    head_sha = rec.get("head_sha")
+    if not isinstance(head_sha, str) or not HEX40.fullmatch(head_sha):
+        issues.append("invalid_head_sha")
+    elif expected_head_sha and head_sha != expected_head_sha:
+        issues.append(f"stale_head_sha:receipt={head_sha}!=current={expected_head_sha}")
+    tree_sha = rec.get("tree_sha")
+    if not isinstance(tree_sha, str) or not HEX40.fullmatch(tree_sha):
+        issues.append("invalid_tree_sha")
+    elif tree_sha != expected_tree_sha:
+        issues.append(f"stale_tree_sha:receipt={tree_sha}!=current={expected_tree_sha}")
+    if "control_plane_digest" in rec:
+        rec_cp = rec.get("control_plane_digest")
+        if not isinstance(rec_cp, str) or not HEX64.fullmatch(rec_cp):
+            issues.append("invalid_control_plane_digest")
+        elif expected_cp_digest is not None and rec_cp != expected_cp_digest:
+            issues.append("stale_control_plane_digest")
+    if ignored_sensitive and ("control_plane_digest" not in rec or rec.get("control_plane_digest") != expected_cp_digest):
+        issues.append(f"unbound_ignored_control_plane:{ignored_sensitive}")
+    if "spec_revision" in rec:
+        sr = rec.get("spec_revision")
+        if not isinstance(sr, str) or not sr.strip():
+            issues.append("invalid_spec_revision")
+        elif expected_spec_revision is not None and sr != expected_spec_revision:
+            issues.append(f"spec_revision_mismatch:receipt={sr!r}!=expected={expected_spec_revision!r}")
+    elif expected_spec_revision is not None:
+        issues.append("missing_spec_revision")
+    if "steps_used" in rec:
+        su = rec.get("steps_used")
+        if type(su) is not int or su < 0:
+            issues.append("invalid_steps_used")
+        elif max_steps is not None and su > max_steps:
+            issues.append(f"max_steps_exceeded:steps_used={su}>max_steps={max_steps}")
+    elif max_steps is not None:
+        issues.append("missing_steps_used")
+    for grp in ("checkpoints", "workers"):
+        if grp in rec:
+            gitems = rec.get(grp)
+            if not isinstance(gitems, list):
+                issues.append(f"invalid_{grp}")
+            else:
+                seen_gids: set[str] = set()
+                for it in gitems:
+                    if not isinstance(it, dict) or not isinstance(it.get("id"), str) or not it["id"].strip():
+                        issues.append(f"invalid_{grp}")
+                        break
+                    gid = it["id"].strip()
+                    if gid in seen_gids:
+                        issues.append(f"duplicate_{grp}_id:{gid}")
+                        break
+                    seen_gids.add(gid)
+                    if it.get("status") != "complete":
+                        issues.append(f"unfinished_{grp}")
+                        break
+    rec_fp = rec.get("env_fingerprint")
+    if not isinstance(rec_fp, str) or len(rec_fp.strip()) < 8:
+        issues.append("invalid_env_fingerprint")
+    if "exit_code" in rec and (type(rec["exit_code"]) is not int or rec["exit_code"] != 0):
+        issues.append(f"nonzero_exit_code:{rec['exit_code']!r}")
+    checks = rec.get("checks")
+    passed_ids: set[str] = set()
+    seen_cids: set[str] = set()
+    if not isinstance(checks, list) or not checks:
+        issues.append("empty_or_missing_checks")
+    else:
+        for idx, chk in enumerate(checks):
+            if not isinstance(chk, dict):
+                issues.append(f"invalid_check:{idx}")
+                continue
+            cid = chk.get("id")
+            if not isinstance(cid, str) or not cid.strip():
+                issues.append(f"invalid_check_id:{idx}")
+                continue
+            cid_s = cid.strip()
+            if cid_s in seen_cids:
+                issues.append(f"duplicate_check_id:{cid_s}")
+                continue
+            seen_cids.add(cid_s)
+            cmd_s = chk.get("cmd")
+            if not isinstance(cmd_s, str) or not cmd_s.strip():
+                issues.append(f"invalid_check_cmd:{cid_s}")
+                continue
+            rc, ran, skip = chk.get("exit_code"), chk.get("tests_ran"), chk.get("tests_skipped")
+            if chk.get("status") != "passed" or isinstance(rc, bool) or rc != 0:
+                issues.append(f"check_failed:{cid_s}")
+            elif isinstance(ran, bool) or not isinstance(ran, int) or ran <= 0 or isinstance(skip, bool) or skip != 0:
+                issues.append(f"check_zero_or_skipped:{cid_s}")
+            else:
+                passed_ids.add(cid_s)
+    for req_gate in required_gates:
+        if req_gate not in passed_ids:
+            issues.append(f"missing_required_gate:{req_gate}")
+    return ("verified" if not issues else "stale_or_invalid", issues)
+
+
+def analyze_diff(
+    diff_args: list[str] | None = None,
+    *,
+    repo: str | None = None,
+    include_worktree: bool = False,
+    receipt_path: str | None = None,
+    queue_path: str | None = None,
+    required_gates: tuple[str, ...] = (),
+    scopes: tuple[str, ...] = (),
+    expected_task_id: str | None = None,
+    expected_spec_revision: str | None = None,
+    max_steps: int | None = None,
+) -> dict:
+    if (expected_task_id is not None or expected_spec_revision is not None or max_steps is not None) and receipt_path is None:
+        raise RuntimeError("--task-id/--spec-revision/--max-steps require --receipt")
+    repo_dir: Path | None = None
+    if repo is not None:
+        repo_dir = _check_nonsymlink(repo, "--repo")
+    root_dir: Path | None = None
+    sub_prefix = ""
+    norm_scopes: tuple[str, ...] = ()
+    if repo or scopes or include_worktree or receipt_path or queue_path:
+        root_dir = _check_nonsymlink(Path(_run_git(["rev-parse", "--show-toplevel"], repo=repo).strip()), "--repo top-level")
+        if repo_dir is not None and repo_dir != root_dir and repo_dir.is_relative_to(root_dir):
+            sub_prefix = repo_dir.relative_to(root_dir).as_posix()
+        if scopes:
+            norm_scopes = _validate_scopes(root_dir, scopes, sub_prefix=sub_prefix)
+    git_target = str(root_dir) if root_dir is not None else repo
+    args = list(diff_args) if diff_args else []
+    if not args:
+        if include_worktree or receipt_path or _run_git(["status", "--porcelain"], repo=git_target).strip():
+            args = ["HEAD"]
+            include_worktree = True
+        else:
+            args = ["HEAD~1..HEAD"]
+    scope_tail = ["--", *norm_scopes] if norm_scopes else []
+    changed = _run_git(["diff", "--name-status", "-M", *args, *scope_tail], repo=git_target).splitlines()
     modified_existing_tests, added_tests, high_risk_files = [], [], []
     for row in changed:
         parts = row.split("\t")
-        st, path = parts[0], parts[-1]
-        is_test = ("test" in path.lower() or path.startswith("tests/"))
-        if is_test:
-            if st.startswith("M") or st.startswith("D"):
-                modified_existing_tests.append(path)
+        if len(parts) < 2:
+            continue
+        st, old_path, new_path = parts[0], parts[1], parts[-1]
+        if st.startswith(("R", "C")):
+            if TEST_PATH_RE.search(old_path) or TEST_PATH_RE.search(new_path):
+                modified_existing_tests.append(f"{old_path} -> {new_path}")
+        elif TEST_PATH_RE.search(new_path):
+            if st.startswith(("M", "D")):
+                modified_existing_tests.append(new_path)
             elif st.startswith("A"):
-                added_tests.append(path)
-        if HIGH_RISK_PATH_RE.search(path):
-            high_risk_files.append(path)
+                added_tests.append(new_path)
+        for p in ({old_path, new_path} if st.startswith(("R", "C")) else {new_path}):
+            if _is_high_risk_path(p) and p not in high_risk_files:
+                high_risk_files.append(p)
 
-    patch = subprocess.check_output(["git", "diff", "-U0", diff_range], text=True, errors="ignore")
-    suppressions = [m.strip() for m in SUPPRESSION_RE.findall(patch)]
+    suppressions = _scan_patch_suppressions(_run_git(["diff", "-U0", *args, *scope_tail], repo=git_target))
+    excludes = list(DEFAULT_EXCLUDES)
+    custom_queue_rel: str | None = None
+    if root_dir is not None and queue_path is not None:
+        q_base = repo_dir if (repo_dir is not None and not Path(queue_path).is_absolute() and (repo_dir / queue_path).exists()) else root_dir
+        qp = _check_nonsymlink(Path(queue_path) if Path(queue_path).is_absolute() else (q_base / queue_path), "--queue")
+        try:
+            rel_q = qp.relative_to(root_dir)
+            if not any(part.lower() == ".git" for part in rel_q.parts):
+                custom_queue_rel = rel_q.as_posix()
+                excludes.append(custom_queue_rel)
+        except ValueError:
+            pass
+    if include_worktree and root_dir is not None:
+        tracked_set = {p for p in _run_git(["ls-files", "-z"], repo=git_target).split("\0") if p}
+        untracked = [p for p in _run_git(["ls-files", "-z", "--others", "--exclude-standard"], repo=git_target).split("\0") if p]
+        seen_untracked = set(untracked)
+        for dp, dirs, files in os.walk(root_dir):
+            rel_dir = Path(dp).relative_to(root_dir)
+            prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+            for d in sorted(dirs):
+                if d != ".git" and d not in EPHEMERAL_DIR_PARTS and _is_link_or_junction(Path(dp) / d):
+                    rel_d = f"{prefix}{d}"
+                    if rel_d not in tracked_set and rel_d not in seen_untracked and _is_control_plane_or_secret_path(rel_d):
+                        untracked.append(rel_d)
+                        seen_untracked.add(rel_d)
+            dirs[:] = sorted(
+                d for d in dirs
+                if d != ".git" and d not in EPHEMERAL_DIR_PARTS and not _is_link_or_junction(Path(dp) / d)
+            )
+            for fn in sorted(files):
+                rel = f"{prefix}{fn}"
+                if rel not in tracked_set and rel not in seen_untracked and _is_control_plane_or_secret_path(rel):
+                    untracked.append(rel)
+                    seen_untracked.add(rel)
+        for rel in untracked:
+            rel_parts = set(rel.split("/"))
+            if (
+                bool(rel_parts & EPHEMERAL_DIR_PARTS)
+                or rel.endswith((".pyc", ".pyo", "pending_approvals.jsonl", ".claude_review_state.json"))
+                or (custom_queue_rel is not None and rel == custom_queue_rel)
+                or not _in_scopes(rel, norm_scopes)
+            ):
+                continue
+            if TEST_PATH_RE.search(rel) and rel not in added_tests:
+                added_tests.append(rel)
+            if _is_high_risk_path(rel) and rel not in high_risk_files:
+                high_risk_files.append(rel)
+            fp = root_dir / rel
+            if fp.is_file() and not _is_link_or_junction(fp) and not DOC_EXT_RE.search(rel):
+                raw_bytes = fp.read_bytes()
+                if b"\x00" not in raw_bytes:
+                    synth = f"+++ b/{rel}\n" + "\n".join(
+                        f"+{line}" for line in raw_bytes.decode("utf-8", errors="replace").splitlines()
+                    )
+                    suppressions.extend(_scan_patch_suppressions(synth))
 
-    tier = "HIGH_HUMAN_SCRUTINY" if (modified_existing_tests or high_risk_files or suppressions) else "STANDARD_RECEIPT_REVIEW"
-    return {
+    receipt_status, receipt_issues, worktree_sha = "not_checked", [], None
+    if receipt_path is not None and root_dir is not None:
+        cur_head = _run_git(["rev-parse", "--verify", "HEAD^{commit}"], repo=str(root_dir)).strip()
+        worktree_sha = current_worktree_sha(root_dir, tuple(excludes))
+        live_cp, ignored_sens = worktree_control_plane_state(root_dir)
+        receipt_status, receipt_issues = _verify_receipt(
+            receipt_path, worktree_sha, required_gates=required_gates,
+            expected_head_sha=cur_head, expected_cp_digest=live_cp, ignored_sensitive=ignored_sens,
+            expected_task_id=expected_task_id, expected_spec_revision=expected_spec_revision, max_steps=max_steps,
+        )
+
+    tier = (
+        "HIGH_HUMAN_SCRUTINY"
+        if (modified_existing_tests or high_risk_files or suppressions or receipt_status == "stale_or_invalid")
+        else "STANDARD_RECEIPT_REVIEW"
+    )
+    out = {
         "review_tier": tier,
+        "receipt_status": receipt_status,
         "modified_or_deleted_existing_tests": modified_existing_tests,
         "newly_added_tests": added_tests,
         "high_risk_surface_files": high_risk_files,
         "injected_lint_or_error_suppressions": suppressions[:20],
     }
+    if worktree_sha is not None:
+        out["worktree_sha"] = worktree_sha
+    if receipt_issues:
+        out["receipt_issues"] = receipt_issues
+    return out
+
+
+def _parse_cli(
+    argv: list[str],
+) -> tuple[str | None, bool, str | None, str | None, tuple[str, ...], tuple[str, ...], bool, str | None, str | None, int | None, list[str]]:
+    repo: str | None = None
+    include_worktree = False
+    receipt_path: str | None = None
+    queue_path: str | None = None
+    req_gates: list[str] = []
+    scopes: list[str] = []
+    enforce_receipt = False
+    exp_task_id: str | None = None
+    exp_spec_rev: str | None = None
+    max_steps: int | None = None
+    diff_args: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in ("-h", "--help"):
+            print(
+                "Usage: python triage_diff.py [--repo DIR] [--worktree] [--scope REL] "
+                "[--receipt FILE] [--queue FILE] [--require-gate ID] [--task-id ID] "
+                "[--spec-revision REV] [--max-steps N] [--enforce-receipt] [diff_args...]"
+            )
+            sys.exit(0)
+        elif tok in ("--repo", "-C"):
+            if i + 1 >= len(argv):
+                raise RuntimeError(f"missing path after {tok}")
+            repo = argv[i + 1]
+            i += 2
+        elif tok == "--receipt":
+            if i + 1 >= len(argv):
+                raise RuntimeError("missing path after --receipt")
+            receipt_path = argv[i + 1]
+            i += 2
+        elif tok == "--queue":
+            if i + 1 >= len(argv):
+                raise RuntimeError("missing path after --queue")
+            queue_path = argv[i + 1]
+            i += 2
+        elif tok == "--require-gate":
+            if i + 1 >= len(argv):
+                raise RuntimeError("missing gate id after --require-gate")
+            req_gates.append(argv[i + 1])
+            i += 2
+        elif tok == "--scope":
+            if i + 1 >= len(argv):
+                raise RuntimeError("missing relative path after --scope")
+            scopes.append(argv[i + 1])
+            i += 2
+        elif tok == "--task-id":
+            if i + 1 >= len(argv) or not argv[i + 1].strip():
+                raise RuntimeError("missing or empty id after --task-id")
+            exp_task_id = argv[i + 1].strip()
+            i += 2
+        elif tok == "--spec-revision":
+            if i + 1 >= len(argv) or not argv[i + 1].strip():
+                raise RuntimeError("missing or empty value after --spec-revision")
+            exp_spec_rev = argv[i + 1].strip()
+            i += 2
+        elif tok == "--max-steps":
+            if i + 1 >= len(argv):
+                raise RuntimeError("missing integer after --max-steps")
+            try:
+                max_steps = int(argv[i + 1])
+            except ValueError as exc:
+                raise RuntimeError(f"invalid --max-steps: {argv[i + 1]!r}") from exc
+            if max_steps < 1:
+                raise RuntimeError(f"--max-steps must be >= 1, got {max_steps}")
+            i += 2
+        elif tok == "--enforce-receipt":
+            enforce_receipt = True
+            i += 1
+        elif tok == "--worktree":
+            include_worktree = True
+            i += 1
+        else:
+            diff_args.append(tok)
+            i += 1
+    return (
+        repo, include_worktree, receipt_path, queue_path, tuple(req_gates), tuple(scopes),
+        enforce_receipt, exp_task_id, exp_spec_rev, max_steps, diff_args,
+    )
+
+
+def _run_selftest() -> int:
+    sup = _scan_patch_suppressions("+++ b/src/a.ts\n+it.todo('skip edge')\n+try { x() } catch (e) {\n+}\n")
+    if len(sup) < 2:
+        raise RuntimeError(f"selftest suppression scan missed hits: {sup}")
+    with tempfile.TemporaryDirectory(prefix="triage_st_") as td:
+        rp = Path(td) / "r.json"
+        rp.write_text(json.dumps({
+            "task_id": "t1", "head_sha": "a" * 40, "tree_sha": "b" * 40,
+            "human_takeover": "true",
+            "checks": [{"id": "g", "cmd": "pytest", "status": "passed", "exit_code": 0, "tests_ran": 1, "tests_skipped": 0}],
+        }), encoding="utf-8")
+        st_bad, iss_bad = _verify_receipt(str(rp), "b" * 40, ("g",), "a" * 40)
+        if st_bad != "stale_or_invalid" or "invalid_human_takeover" not in iss_bad or "invalid_env_fingerprint" not in iss_bad:
+            raise RuntimeError(f"selftest receipt schema missed issues: {iss_bad}")
+    for hp in ("packages/svelte/CLAUDE.local.md", ".github/copilot-instructions.md", "packages/svelte/.cursor/mcp.json", "packages/svelte/.env.production"):
+        if not _is_high_risk_path(hp):
+            raise RuntimeError(f"selftest missed high-risk path: {hp}")
+    if _is_high_risk_path("packages/svelte/.env.example"):
+        raise RuntimeError("selftest false-flagged .env.example")
+    with tempfile.TemporaryDirectory(prefix="triage_ig_") as td2:
+        rp2 = Path(td2).resolve() / "repo"
+        (rp2 / "sub").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q"], cwd=rp2, check=True, timeout=60)
+        subprocess.run(["git", "config", "user.name", "T"], cwd=rp2, check=True, timeout=60)
+        subprocess.run(["git", "config", "user.email", "42+t@users.noreply.github.com"], cwd=rp2, check=True, timeout=60)
+        (rp2 / ".gitignore").write_text("CLAUDE.local.md\n", encoding="utf-8")
+        subprocess.run(["git", "add", ".gitignore"], cwd=rp2, check=True, timeout=60)
+        subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=rp2, check=True, timeout=60)
+        (rp2 / "sub/CLAUDE.local.md").write_text("local\n", encoding="utf-8")
+        rep_ig = analyze_diff(repo=str(rp2 / "sub"), include_worktree=True)
+        if rep_ig.get("review_tier") != "HIGH_HUMAN_SCRUTINY" or "sub/CLAUDE.local.md" not in rep_ig.get("high_risk_surface_files", []):
+            raise RuntimeError(f"selftest missed gitignored CLAUDE.local.md: {rep_ig}")
+    print(json.dumps({"selftest": "passed", "checks": 4}))
+    return 0
 
 
 if __name__ == "__main__":
-    rng = sys.argv[1] if len(sys.argv) > 1 else "HEAD~1..HEAD"
-    print(json.dumps(analyze_diff(rng), ensure_ascii=False, indent=2))
+    for _s in (sys.stdout, sys.stderr):
+        if hasattr(_s, "reconfigure"):
+            _s.reconfigure(encoding="utf-8", errors="replace")
+    if "--selftest" in sys.argv[1:]:
+        sys.exit(_run_selftest())
+    try:
+        (
+            repo_arg, wt_flag, rec_arg, q_arg, gates_arg, scopes_arg, enf_flag,
+            tid_arg, srev_arg, ms_arg, rest,
+        ) = _parse_cli(sys.argv[1:])
+        report = analyze_diff(
+            rest,
+            repo=repo_arg,
+            include_worktree=wt_flag,
+            receipt_path=rec_arg,
+            queue_path=q_arg,
+            required_gates=gates_arg,
+            scopes=scopes_arg,
+            expected_task_id=tid_arg,
+            expected_spec_revision=srev_arg,
+            max_steps=ms_arg,
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if enf_flag and report.get("receipt_status") != "verified":
+            sys.exit(1)
+    except RuntimeError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        sys.exit(2)
 ```
+
+- **使用要点与适用边界**：
+  - **高风险信号与收据联动**：脚本把修改/删除/重命名旧测试、触碰鉴权/迁移/AI 控制面目录、新增告警抑制与静默吞异常统一升为 `HIGH_HUMAN_SCRUTINY`；抑制与吞异常涵盖 `# type: ignore`、`# noqa`、`@ts-nocheck`、`pytest.skip`/`self.skipTest`/`test.skip`、空 `except`/`catch` 及 `with contextlib.suppress(...)`。搭配 `--receipt <path>` 及可选 `--queue`/`--require-gate` 时，与 [06 §Stop Hook](06-hooks-and-guardrails.md) 和 [20 §7.3 波次运行器](20-codex-long-horizon.md#73-可直接运行的参考实现unattended_wave_runnerpy跨平台加固版) 共享工作树哈希排除口径，拒绝空 `checks` 或缺必需门禁的收据。
+  - **适用边界**：适合尚无 Semgrep/CodeQL/Danger 门禁的 Python/JS/TS 仓库在本地 `--cached`、隔离 Worktree 或 CI 中做亚秒级评审分流；跨多行 `/* ... */` 块注释或 Go/Java/Rust 专属吞错语法需交对应语言 AST 工具检查。
+- **依据**：
+  - 早期单仓／双仓与控制面对齐：[评审风险分流实测](research/2026-12-12-review-diff-risk-scorer-trial.md)、[跨指引工作树交接实测](research/2026-12-12-cross-guide-worktree-handoff-trial.md)、[Stop 收据与评审串联实测](research/2026-12-12-stop-hook-receipt-review-handoff-trial.md)、[抑制绕过双仓实测](research/2026-12-13-review-triage-suppression-bypass-oss-trial.md)、[控制面对齐实测](research/2026-12-13-control-plane-guard-review-parity-oss-trial.md)、[五模块双仓实测](research/2026-12-17-codex-hooks-trust-worktree-and-control-plane-parity-trial.md)；
+  - 三仓与早期五仓复验：[三仓实测](research/2026-12-17-stop-receipt-review-and-ab-eval-oss-trial.md)、[内联脚本五仓实测](research/2026-12-18-inline-guide-monorepo-control-plane-tree-receipt-and-sfc-oss-trial.md)、[Monorepo 收据与无 jq 分页五仓实测](research/2026-12-18-monorepo-wave-handover-sliding-precheck-and-review-oss-trial.md)；
+  - 子包与全链路契约复验：[子包分流五仓实测](research/2026-12-18-monorepo-nested-governance-stop-handover-and-triage-oss-trial.md)、[全链路控制面摘要五仓实测](research/2026-12-18-receipt-control-plane-parity-relay-snapshot-and-gemini-monorepo-oss-trial.md)及[治理软链与评审契约五仓实测](research/2026-12-19-governance-link-parity-tap-loops-regex-lexer-and-triage-contract-oss-trial.md)；核实 2026-12-17。
+
+### 语法与单测通过不等于安全可合入：Diff 级 CWE 拦截门禁
+
+**AI 生成代码即使语法与单测 100% 通过，仍约有近四成概率携带已知 CWE 漏洞，必须把 Diff 级安全门禁前置到人工评审之前。** Veracode Fall 2026（18 款模型 × 4 语言）显示平均安全通过率仅 **62%**（榜首模型 **73%**，Java 仅 **31.00%**），且**中档模型（60%）+ 自动扫描**优于最贵模型裸跑；公开 GitHub CodeQL 扫描（arXiv:2510.26103，7,703 份 AI 文件）中动态语言漏洞率依次为 **Python（16.18%–18.50%）> JS（8.66%–8.99%）> TS（2.50%–7.14%）**。
+
+- **Diff 级前置拦截准则**：提交/PR 阶段对新增行运行 [`check_ai_cwe_diff_gate.py`](../experiments/ai-code-cwe-security-gate/check_ai_cwe_diff_gate.py)（`scan-git origin/main..HEAD --repo-root .` 或 `scan-diff <patch>`），阻断 Python/JS/TS 与 `.svelte`/`.vue` SFC（动态 `{@html}` / `v-html` + 行号对齐 `<script lang="ts">`）的 `CWE-89`/`78`/`327`/`80`/`117`/`502` 六类漏洞，默认放行多参数结构化日志、`DOMPurify.sanitize`、位置 `SafeLoader` 与非安全媒体/ETag MD5。
+- **何时升级全污点 SAST 与未验证边界**：已有 Semgrep/CodeQL PR 门禁直接复用；无门禁中小仓先用本脚本（`32/32` 双模式自测）或 **Semgrep CE/Opengrep**（~10s）拦单文件新增行，跨函数/跨文件数据流须在 CI 叠加 **CodeQL** 或 **Bandit**。他仓采用 = `0`；跨文件污点、商业 SAST/DAST 与盲评标**「未验证 / 未评」**。明细见[CWE 核查](research/2026-12-12-ai-code-cwe-density-and-diff-security-gate-audit.md)、[开源重放](research/2026-12-12-cwe-diff-gate-real-oss-replay.md)、[三仓实测](research/2026-12-17-cwe-test-mutation-and-delivery-telemetry-oss-trial.md)与[SFC 四仓实测](research/2026-12-18-playwright-matrix-svelte-cwe-and-ts-arch-oss-trial.md)。
+
+**依据**：
+- 外部基准与规则：[Veracode Fall 2026（2026-10-29）](https://www.veracode.com/blog/fall-2026-genai-code-security/)、[Java Problem（2026-11-12）](https://www.veracode.com/blog/ai-code-security-java-problem/)、[Security Token Furnace（2026-12-01）](https://www.veracode.com/blog/ai-coding-roi-security-token-furnace/)、[arXiv:2510.26103](https://arxiv.org/abs/2510.26103)、[Bandit B324](https://bandit.readthedocs.io/en/latest/plugins/b324_hashlib.html)、[Semgrep Taint](https://docs.semgrep.dev/writing-rules/data-flow/taint-mode/overview)、[AppSec Santa（2026-06-10）](https://appsecsanta.com/sast-tools/semgrep-vs-codeql)（核实 2026-12-12）；
+- 本仓重放与他仓隔离实测：[20 份开源源码重放](research/2026-12-12-cwe-diff-gate-real-oss-replay.md)、[三仓八模块实测](research/2026-12-17-cwe-test-mutation-and-delivery-telemetry-oss-trial.md)、[SFC 与多参数日志四仓实测](research/2026-12-18-playwright-matrix-svelte-cwe-and-ts-arch-oss-trial.md)（核实 2026-12-18）。
+
+### AI 生成测试的「覆盖率幻觉」：断言强度审计与增量变异测试门禁
+
+**✅ 切勿把 AI 补齐的高行覆盖率等同于回归保护；先用 PR Diff 静态坏味审计清掉空心/过度 Mock 测试，再对核心业务逻辑增量运行变异测试。** [Tian Pan（2026-05-17）](https://tianpan.co/blog/2026/05/17/test-agent-wrote-that-tests-nothing) 指出 AI 单测易出现过度 Mock（Agent **36%** vs 人类 **26%**）、Happy-Path 偏置与「断言洗白」；[Meta ACH（arXiv:2501.12862）](https://arxiv.org/abs/2501.12862) 实证先造变异体再写测试可达 **73%** 采纳率；但依 [arXiv:2607.22880v1](https://arxiv.org/html/2607.22880v1)，**若当前被测代码本身含 Bug，基于该代码生成的测试只会高分锁死 Bug**，此时须靠独立规格暴露缺陷。
+
+- **决策门槛**：简单胶水代码核行覆盖率即可；计费、权限、状态机与解析器的新增测试，先在 **PR Diff 增量范围**跑 [`check_ai_test_mutation_gate.py`](../experiments/ai-test-mutation-and-tautology-gate/README.md)。支持 `audit-git origin/main..HEAD` 或目录级 `audit-tests`，覆盖 Python 与 `node:test`/Vitest/Jest 嵌套断言；纯逻辑模块可用 `mutate-files` 验 Python 或 Node `v22.6+` TS 变异分。大型生产仓按改动范围启用 `mutmut` / `Stryker` / `PIT`（目标 `>= 80%`）。
+- **未验证边界**：他仓真实 CI 采用为 `0`；全仓商业 CI 变异耗时、等价变异体排障成本与独立盲评均**未验证 / 未评**，明细见[覆盖率幻觉调研](research/2026-12-12-ai-test-mutation-and-tautology-gate-audit.md)、[Python 校准](research/2026-12-12-test-mutation-gate-real-oss-replay.md)与[JS/TS 四仓实测](research/2026-12-18-brownfield-ts-mutation-and-delivery-telemetry-oss-trial.md)。
+
+**依据**： [Tian Pan（2026-05-17）](https://tianpan.co/blog/2026/05/17/test-agent-wrote-that-tests-nothing)、[Meta ACH（arXiv:2501.12862）](https://arxiv.org/abs/2501.12862)、[arXiv:2607.22880v1（2026-07-24）](https://arxiv.org/html/2607.22880v1)、[CircleCI（2026-06-25）](https://circleci.com/blog/what-is-mutation-testing/)、[Spec Kitty mutmut 实操（2026-09-30）](https://docs.spec-kitty.ai/development/testing/run-mutation-tests/)、[TestJack（arXiv:2610.10619）](https://arxiv.org/pdf/2610.10619)、[本仓真实开源重放实测](research/2026-12-12-test-mutation-gate-real-oss-replay.md)与[三仓八模块实测](research/2026-12-17-cwe-test-mutation-and-delivery-telemetry-oss-trial.md)（核实 2026-12-12）。
+
+### LLM-as-a-Judge 迎合偏差与位置偏差：预埋缺陷校准、顺序互换与少数票否决
+
+**✅ 切勿仅凭总准确率或多数投票就把 LLM-as-a-Judge 接入 PR 阻断门禁；先用预埋缺陷金标验出 `TNR` 塌缩，成对比较强制 A/B vs B/A 互换，缺陷拦截优先评估少数票否决（Minority-Veto）。** [Beyond Consensus（arXiv:2510.11822v2）](https://arxiv.org/abs/2510.11822) 评测 366 份 Python 反馈发现评审员对合格代码 `TPR > 96%`、对缺陷代码却 **`TNR < 25%`**，多数投票仍被共享迎合偏差拖垮，而少数票否决配少量真值校准可将最大绝对误差压至 **`1.2%`**；[Judging the Judges](https://aclanthology.org/2025.ijcnlp-long.18/) 与 [Bias in the Loop（arXiv:2604.16790）](https://arxiv.org/abs/2604.16790) 亦实证候选接近时位置翻转显著且易受提示线索干扰。
+
+- **工程门槛**：低风险风格建议可单评审员非阻断运行；涉及合并准入或 A/B 选型时，先在预埋缺陷集校验 `TNR >= 60%`（缺票率 `<= 20%`）、在 A/B vs B/A 互换集校验 `position_consistency >= 85%`（平局率 `<= 50%`），并把“缺确定性证据回执即硬否决”挡在 LLM 裁决之前。参考脚本 [`calibrate_llm_judge.py`](../experiments/llm-judge-bias-calibrator/README.md) 支持 `.jsonl` 与 `universal_blind_eval` `.json` 回执。
+- **证据层级与未验证边界**：对本仓 150 份真实历史盲评回执的回放证实，单点盲审中裸 LLM 对缺陷样本的 `TNR` 仅 `18.18%`（`27/33` 次误放行均靠确定性证据门禁拦截），97 对换序比较的一致性为 `91.75%`。明细见[十四模块实测](research/2026-12-18-monorepo-sandbox-hooks-pg-migration-edit-and-judge-oss-trial.md)与[偏差核查](research/2026-12-12-llm-judge-bias-and-minority-veto-audit.md)；**他仓采用 = `0`、独立盲评未评**，在线多模型 API 盲评成本与工业 PR 流人工工时标**「未验证」**。核实 2026-12-12。
+
+### AI 编程架构腐蚀与克隆膨胀：层级白名单、Tarjan 环检测与归一化 AST 克隆门禁
+
+**✅ 单次 diff 看似整洁不代表系统架构健康；多轮 AI 迭代必须接入确定性架构适应度门禁，拦截跨层非法导入、循环依赖、改名逻辑克隆与圈复杂度陡增。** [Debt Behind the AI Boom（arXiv:2603.28592v3）](https://arxiv.org/abs/2603.28592) 对 6,299 个 GitHub 仓库的 302.6k 次 AI 归属提交做提交前后静态对比，检出 484,366 例问题，其中 **89.3%** 为代码坏味、各助手 **7.5%–14.8%** 的提交引入至少一项问题，且 **22.7%** 在仓库最新版本依然存活。[arXiv:2610.30916v1（2026-10-22）](https://arxiv.org/html/2610.30916v1) 解释了根因：生成式模型局部推理，每次 diff 单独成立，却会在跨需求迭代中静默侵蚀既有架构边界。
+
+- **工程门槛**：① 用 JSON 白名单锁死跨层导入方向（兼容 Python 模块与 Monorepo `package.json` `@scope/pkg` 子包，剥离 JSDoc 注释并忽略 `import type`），CI 用 Tarjan SCC 强制 **0 新增循环依赖**（`0` 源文件默认失败关闭）；② 对非平凡函数（节点 `>= 20` 且语句 `>= 5`）做参数/局部变量归一化哈希，拦截改名克隆；③ 新增函数默认 `CC <= 15`（React/Vue 包装 Hook 回调独立计 `CC`），遗留函数按 `scan-diff`（CRLF/LF 归一化）强制“只降不升”。已有 `import-linter`/`ruff`/Sonar 优先复用；Python + JS/TS 零依赖参考见 [`check_arch_drift_and_clones.py`](../experiments/ai-arch-drift-and-clone-gate/README.md)。
+- **证据层级与未验证边界**：已完成本仓自测（`31/31` 双模式）、[跨模块试跑](research/2026-12-12-arch-drift-gate-chain-trial.md)、[Python 三仓实测](research/2026-12-17-spec-pbt-arch-drift-and-brownfield-oss-trial.md)及 [TS Monorepo 四仓实测](research/2026-12-18-playwright-matrix-svelte-cwe-and-ts-arch-oss-trial.md)（`xyflow` `369` 份与 `floating-ui` `143` 份 TS/TSX 跨层 `0` 误报）；**他仓采用 = `0`，独立盲评未评**，`tsconfig` 复杂路径别名、长期演进因果与 CI 摩擦标**「未验证」**，详见[核查记录](research/2026-12-12-ai-arch-drift-and-clone-gate-audit.md)（核实 2026-12-18）。
+
+**依据**： [arXiv:2603.28592v3](https://arxiv.org/abs/2603.28592)、[New Relic 2026 State of AI Coding（N=200，厂商自报调研）](https://newrelic.com/sites/default/files/2026-06/New-Relic-2026-AI-Code-Report-06-09-2026.pdf)、[arXiv:2610.30916v1（2026-10-22）](https://arxiv.org/html/2610.30916v1) 与[本仓核查记录](research/2026-12-12-ai-arch-drift-and-clone-gate-audit.md)（核实 2026-12-12）。
 
 ## 4. 实践清单
 
 - [ ] 按风险选择 AI 评审；保留独立测试和必要的人工评审，不把“每次都用”当成已证实收益
 - [ ] 接收前按原验收和实际消费者判断完成；应修／保留／待证据分开，修后只复验受影响差量
 - [ ] 评审重点：重复代码、被吞掉的错误、旧代码是否该改却没改、测试是否真的在测
-- [ ] 关键路径可试交叉模型评审，并抽查误报、漏报与人工处理成本
+- [ ] 关键路径可试交叉模型评审并抽查误报与人工成本；若接入 LLM-as-a-Judge 阻断或 A/B 选型，先用 [`calibrate_llm_judge.py`](../experiments/llm-judge-bias-calibrator/README.md) 核验预埋缺陷 `TNR`、换序一致性与确定性证据否决权衡（无他仓采用）
 - [ ] 维护一个私有评估集，换模型或大改配置时重跑
+- [ ] 对 AI 生成或大幅改写的 PR 新增行先做 CWE 安全扫描，优先复用已有 Semgrep/CodeQL，不以语法或功能单测通过替代安全门禁；[`check_ai_cwe_diff_gate.py`](../experiments/ai-code-cwe-security-gate/check_ai_cwe_diff_gate.py) 经他仓公开源码离线重放校准，尚无他仓 CI 采用。
+- [ ] 对 AI 批量补写的核心模块单测先清理空心/过度 Mock 断言，并对关键业务增量验证变异杀伤率（`>= 80%`），生产大仓优先 `mutmut`/`Stryker`/`PIT`；[`check_ai_test_mutation_gate.py`](../experiments/ai-test-mutation-and-tautology-gate/README.md) 经他仓公开测试集离线重放校准，尚无他仓 CI 采用。
+- [ ] 对多轮 AI 迭代的核心业务仓守住跨层导入方向、0 新增循环依赖、逻辑克隆与圈复杂度棘轮，已有 `import-linter`/Sonar 优先复用；[`check_arch_drift_and_clones.py`](../experiments/ai-arch-drift-and-clone-gate/README.md) 经他仓隔离工作树重放校准，尚无他仓 CI 采用。
 - [ ] 配置有冲突或上下文负担时，先检查实际加载内容；Claude Code 可用时用 `/doctor prompt-audit` 找过时／冲突指令，用 `/skill-doctor` 查看调用与上下文成本。它们不能证明效果，少用也不是删除依据；不为这项检查默认安装额外 linter。命令版本与连接限制见依据行
 
 **依据**： `/doctor prompt-audit`、`/skill-doctor` 的命令版本与连接范围 [范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；核实 2026-10-24。
@@ -521,6 +1292,11 @@ if __name__ == "__main__":
 
 以下为正文引用的原始来源与延伸阅读；各节依据行已给出对应核实日期与采用边界。
 
+- [AI 生成代码 CWE 漏洞密度与 Diff 安全门禁核查记录](research/2026-12-12-ai-code-cwe-density-and-diff-security-gate-audit.md)
+- [AI 生成测试「覆盖率幻觉 / 空心断言」与离线变异测试门禁调研](research/2026-12-12-ai-test-mutation-and-tautology-gate-audit.md)
+- [R38 AI 单测坏味与变异门禁的真实开源测试集误报率实测与规则纠偏](research/2026-12-12-test-mutation-gate-real-oss-replay.md)
+- [LLM-as-a-Judge 代码评审「迎合偏差与位置偏差」核查与离线校准](research/2026-12-12-llm-judge-bias-and-minority-veto-audit.md)
+- [AI 编程架构腐蚀、克隆膨胀与离线 AST 边界门禁核查](research/2026-12-12-ai-arch-drift-and-clone-gate-audit.md)
 - [Faros AI：The Acceleration Whiplash](https://www.faros.ai/research/ai-acceleration-whiplash)（厂商报告页）；[十项详解](https://www.faros.ai/blog/ai-acceleration-whiplash-takeaways)，口径与缺口见[核查附注](research/2026-10-12-baml-and-review.md#faros公开指标的口径补核)
 - [HumanLayer：Why Software Factories Fail](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)
 - [GitClear：The Maintainability Gap（2026）](https://www.gitclear.com/the_ai_code_quality_maintainability_gap)（一手：公开摘要与报告图页；完整 PDF 未取得）

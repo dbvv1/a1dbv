@@ -54,11 +54,15 @@ flowchart LR
 |---|---|---|
 | **Memos 阅读模式**：[完整补丁与入口](../../experiments/memos-reading-adoption.md)，主入口 `web/src/components/MemoEditor/view/MemoContentView.tsx` | 隐藏完成项先覆盖结构化与 raw Markdown 两条渲染路径；随后继续修“父项仍显示、勾选后焦点却丢失”。按稳定 block id 恢复焦点，保留过滤刷新，不重写编辑器 | 二改的 jsdom 组件模拟键盘激活在旧候选失败、修后通过；7 文件／72 项相关测试通过。匿名浏览器过滤、偏好和完整分享 PNG 已验；owner 写入与写后焦点未验 |
 | **Maka 侧聊模型选择**：[补丁、直接测试与故事](../collaboration/local-jobs/A-STORYBOOK-ADOPTION-001.md#本地执行端最终独立差量复核)，沿现有 Panel／hook 与 `apps/desktop/stories/session-workbar.stories.tsx` | 新选择器遇到无效模型无法恢复，发送也没等设置写入；续改分开选择与发送就绪状态，让发送等待写入结算 | 同组检查旧候选 5 项失败、修后 82 项通过；4 个 Chrome story play 通过。82 项含既有用例，play 使用假服务和真实组件；真实后端／Electron 未验 |
-| **a1dbv 配置导出**：[现有解析器](../../scripts/export_ai_config.py)与[回归](../../tests/test_config_export.py) | 正常配置能导出，继续维护时发现非法数字常量会穿过合法 JSON 契约；只补 `parse_constant` 拒绝，不把合法大指数一并封掉 | 真实 `stage` 对 6 份直接／嵌套非法输入由接收 6/6 变为 0/6；8/8 合法对照仍能 `stage → promote`，21 项模块测试通过 |
+| **a1dbv 配置导出**：[现有解析器](../../scripts/export_ai_config.py)与[回归](../../tests/test_config_export.py) | 正常配置能导出，继续维护时发现非法数字常量会穿过合法 JSON 契约；只补 `parse_constant` 拒绝，不把合法大指数一并封掉 | 真实 `stage` 对 6 份直接／嵌套非法输入由接收 6/6 变为 0/6；8/8 合法对照仍能 `stage → promote`，25 项模块测试通过（含 2026-12-12 原生 Windows 清洁环境普通与 `-O` 复验） |
 
 Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时保住父子过滤与键盘焦点**；a1dbv 则说明收紧一条契约也应保留 `{}`、引号内常量和合法大指数等旧输入。只有清楚减少了当前负担，才保留对应改法。
 
 **依据**： [Memos 组件二改](../collaboration/local-jobs/A-MEMOS-CONTINUATION-001.md#执行与结果)、[匿名页面接收](../collaboration/local-jobs/A-MEMOS-BUILT-SMOKE-001.md#已完成范围)，原运行 2026-10-25、回流 2026-10-26；[Maka 固定消费者](../23-browser-verification.md#先让真实组件接住续改再验完整应用)，原核实 2026-10-25，未调用 Storybook MCP；[a1dbv 固定修复](https://github.com/dbvv1/a1dbv/commit/023c325247b9f50375cea14e72b807d35b3fa316)，实跑 2026-10-26，合成配置、未读取个人配置。
+
+### 连续续改与局部抽取的分界线
+
+工作正常且仅改单一入口时，坚持锚定具体摩擦提交最小差量——宽泛“顺手清理可维护性”极易误删模块级导出属性或破坏基类可选参数签名，给下一步需求埋下兼容回归；**只有当同一业务校验或转换规则已真实落到 3 处以上重复调用点时，才转为有界抽取单个私有辅助函数**，既消除三处漏改风险又不破坏公开接口（两步连续需求与三入口抽取双仓对照见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)，核实 2026-12-13）。
 
 ## 使用反馈怎样决定保留、再改或撤回
 
@@ -72,7 +76,7 @@ Memos 的关键不是“又多一轮测试”，而是**真实续改要求同时
 
 - **尚不知道改善什么**：先给 Agent 原页面、输入或一条使用反馈，做可比较的小样；产品取舍确定后再扩，不把猜测铺到全项目。
 - **需求本身改变数据、公共接口或旧操作语义**：按迁移／重构接收，明确兼容与恢复；“不重做”不是永远不能换架构。
-- **已有实现根本承接不了目标**：让 Agent 用具体限制说明为什么，比较窄适配与替换；局部补丁累积的复杂度超过收益就重新划范围。
+- **已有实现根本承接不了目标，或同一规则已在 3 处以上重复落点**：让 Agent 用具体限制说明为什么，比较有界局部抽取（收拢私有共享校验函数）与替换；局部补丁累积的复杂度超过收益就重新划范围。
 - **没有自然的第二次需求**：当前目标完成即可，不制造续改或为了证明方法故意埋 bug。
 - **缺的是工具能力，而不是改进方向**：再看[Skill 与插件选择](skills-and-plugins.md)；单纯指令／流程膨胀看[Codex 过度工程](codex-overengineering.md)。
 

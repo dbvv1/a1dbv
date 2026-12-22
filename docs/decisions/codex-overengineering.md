@@ -19,7 +19,7 @@
 
 **已有的输入容错也是要保留的行为。** ComfyUI 的 Flux 路径先把图像补到 patch 尺寸，再把输出裁回原尺寸；直接增加“尺寸必须整除，否则拒绝”会收紧它原本支持的输入。先辨明调用方允许的转换、默认值与错误处理，再决定保留、收窄或删除哪段防御。
 
-本仓随后在 [testmon 的真实修复](../../experiments/testmon-outer-coverage/README.md)中采用同一取舍：外层 coverage 共存走原有停采集分支，旧版缺少 core 配置只处理对应 `ConfigError`，其他异常继续抛出。最终组合在三个依赖环境中各有 29 项相关测试通过，保住了执行记录、选测和真实失败退出码。
+本仓随后在 [testmon 的真实修复](../../experiments/testmon-outer-coverage/README.md)中采用同一取舍：外层 coverage 共存走原有停采集分支，旧版缺少 core 配置只处理对应 `ConfigError`，其他异常继续抛出。最终组合在三个依赖环境中各有 29 项相关测试通过，2026-12-12 并在原生 Windows PowerShell（`uv` CPython `3.11.15` + `coverage==7.8.2`）补验 30 项定向回归全过，保住了执行记录、选测和真实失败退出码。
 
 **依据**：[ComfyUI 项目规则](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/AGENTS.md#user-input-tolerance)、[固定 Flux 输入处理与输出裁剪](https://github.com/Comfy-Org/ComfyUI/blob/e7051b03758a1247e3adb84a5b784ffacb9a23bd/comfy/ldm/flux/model.py#L314-L408)（2026-10-27 源码核实）。
 
@@ -42,6 +42,10 @@
 | 换模型或降低推理档 | 先把范围与完成条件说清，再用同一任务比较配置 |
 
 **依据**： [V2EX：感叹 Codex 的过度设计](https://www.v2ex.com/t/1250482)（2026-10 月）、[LINUX DO：如何阻止 Codex 防御性编程](https://linux.do/t/topic/2678531)（2026-07-30）；核读 2026-10-26。
+
+### 为什么粗暴禁令挡不住漏检，契约取舍提示词改了什么
+
+只写“严禁过度设计、尽量少写校验”时，模型往往在单入口照过既有单测，却在 CLI 与库 API 等多入口共享约束处留下重复循环与顶层类型漏检；改用上方 L9–16 契约取舍提示词（要求每条校验对应真实输入或失败路径）能引导模型收拢最小共享校验并保住原有容错边界，代价是约一至三成的额外推理耗时（跨入口配置校验双臂对照数据见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)，核实 2026-12-13）。
 
 ## 一个能照着判断的小例子：配置导出
 
@@ -79,7 +83,7 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 最终补丁保留选项边界，支持完整 SHA 与 `+main`。回归还让非法输入经过已有缓存的 `opensrc path` 入口，确认它在返回路径前失败；只测 clone helper 会漏掉缓存绕过。
 
-**依据**： [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
+**依据**： [实现](../../scripts/export_ai_config.py)、[25 项回归](../../tests/test_config_export.py)（2026-12-12 复验通过，需 Git Bash 与允许符号链接的 Windows 环境）；[opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。原硬编码 `/bin/bash` 与子进程缺少 `encoding="utf-8"` 已修补。
 
 ### 过度防御自检分流：在提交前砍掉无消费方的抽象层
 
@@ -92,7 +96,7 @@ flowchart LR
 
 ## 何时不适用
 
-- **安全加固、公开 API、支付、数据迁移或跨版本兼容本就是目标：** 把威胁、失败恢复和兼容矩阵纳入完成条件，保留对应检查；最少新机制仍须覆盖完整目标。
+- **安全加固、公开 API、支付、数据迁移或跨版本兼容本就是目标：** 把威胁、失败恢复和兼容矩阵纳入完成条件，保留对应检查；最少新机制仍须覆盖完整目标。例如静态文件服务中 `os.path.join(os.path.abspath(root), '')` 的尾分隔符是防止 `../pub_secret` 前缀绕过的安全边界，不能当“多余包装”删去，反例见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)。
 - **改动改变既有行为：** 先确认契约是否允许。rsync 维护者曾用测试保护目录别名下的名称过滤语义；直接阻断写入反而破坏该契约。具体见 [09：把保留决定写进回归](../09-review-and-quality.md#把不修这条告警变成可执行的保护)。
 - **问题其实是反复请示或权限拒绝：** 按 [17：过度请示或提前停下](../17-troubleshooting.md#24-过度请示或提前停下)诊断授权与停止原因；减少代码机制与放宽执行权限是两件事。
 

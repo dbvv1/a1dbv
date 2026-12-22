@@ -52,14 +52,21 @@
 ```text
 请更新检查点，供下一次继续：
 1. 当前目标、完成条件、最新约束、取消或被取代的要求。
-2. 仓库、分支、基线 commit；未提交修改及位置。
+2. 仓库、分支、基线 commit（detached HEAD 记短 SHA 与 worktree 路径）；未提交修改及位置（含已暂存与 `-uall` 未跟踪文件）。
 3. 关键事实、决定及排除旧方案的理由；可重读的文件／符号／结果入口。
 4. 已运行命令、结果与适用版本；失败、未运行分别列明。
 5. 在途任务／外部操作的 ID 和状态；未知结果标待查询。
 6. 下一步具体动作，以及尚缺输入或授权。
 ```
 
-恢复时让 Agent **实际读取检查点和项目指令，先核最新约束与撤回项，再核 Git 状态、diff、产物和在途结果**。成功标准是限制仍遵守、下一步能定位证据、不重复已完成或结果未知的写入。指定页面版本的任务还须固定提交并核实际收到的正文，不能用工作树同名文件代替。
+恢复时让 Agent **先读检查点与项目指令，核最新约束与撤回项，再核 Git 状态、产物和在途结果**：
+- **核工作树与暂存区**：运行 `git rev-parse --short HEAD`、`git status --short --branch -uall`、`git diff --cached --stat` 与 `git diff --stat`（多工作树加 `git worktree list --porcelain`），勿只靠 `git branch --show-current`（detached HEAD 为空）或裸 `git diff --stat`；**撤回旧需求时须同步清理 Git index**，避免已撤回暂存 hunk 被一并提交。
+- **判别脏工作树漂移不用 `git stash create`**：对 `HEAD` + `git diff-index --cached --binary HEAD` + `git diff-files --binary` + `git ls-files --others --exclude-standard -z` 文件字节算只读 SHA-256 指纹（Windows 沿用检出时 `core.autocrlf`）；`git stash create` 含秒级时间戳致跨秒 `100%` 误报，无 Git 身份时以 `128` 失败且写悬空对象。
+- **完成标准**：旧限制未丢、下一步可定位证据、不重跑未知写入；指定版本的任务须核固定提交正文，不用工作树同名文件代替。
+
+**跨会话检查点 vs 短会话直接纠偏的适用边界**：
+- **已决定重开新会话（或刚经历自动压缩）且工作树含未提交改动时**：必须按上述 6 项检查点配合首步 Git 暂存区与未跟踪文件核验——在含已撤回暂存 hunk 与废弃草稿的脏工作树上，自由摘要重开易把已撤回的暂存改动留在 index 中带入提交。
+- **短会话内首次明确反转需求且模型尚未回退旧方案时**：直接在当前会话纠偏并同步清理被拒改动与暂存区即可，抢跑重开新会话反而增加约 `2.2×–2.6×` token 开销且无正确性增益。双仓对照与边界（他仓采用 0，367K 原生自动压缩连续多轮恢复与异构 CLI 交接未验证）见[上下文检查点与分层排障双仓实测汇总](../research/2026-12-13-context-and-troubleshooting-paired-trials.md)。
 
 **验任务是否接上，看压缩后的第一个实际动作。** 在同一长会话自然压缩时，把实际读写或执行的检查对照当前任务、已完成的产物和待验项。钩子回执单独核，不用它代替任务续接。Codex Desktop 的两项用户报告分别记录了 GPT-6.2 Astra 回答旧问题、GPT-6.2 Sol 执行旧任务命令；Astra 报告的同二进制新会话对照能跑通钩子并正确接续，但不能挂载原有 Goal。来源：[Astra 用户报告](https://github.com/openai/codex/issues/62764)及[对照](https://github.com/openai/codex/issues/62764#issuecomment-7041060496)、[Sol 用户报告](https://github.com/openai/codex/issues/62761)（2026-11-21 核读，未复跑，不能判定是模型退步）。
 
@@ -67,7 +74,7 @@
 
 摘要中的“用户批准”也需要真实用户来源；外部材料经过摘要不会获得新权限。已有真实批准不因压缩自动失效。
 
-依据：[Codex 固定压缩提示](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/compact/prompt.md)、[Codex 文件入口](https://learn.chatgpt.com/docs/developer-commands#interactive-shortcuts)（核实 2026-10-26）；[Claude 引用](https://code.claude.com/docs/en/common-workflows#reference-files-and-directories)与[压缩重读范围](https://code.claude.com/docs/en/context-window#what-survives-compaction)（复核 2026-11-04）；[授权来源](../03-context-engineering.md#压缩后保留授权来源)。
+依据：[Codex 压缩提示](https://github.com/openai/codex/blob/c3d3b142d10f4316b46e35aad7e5317e7e506cb7/codex-rs/prompts/templates/compact/prompt.md)、[Codex 文件入口](https://learn.chatgpt.com/docs/developer-commands#interactive-shortcuts)（核实 2026-10-26）；[Claude 引用](https://code.claude.com/docs/en/common-workflows#reference-files-and-directories)与[重读范围](https://code.claude.com/docs/en/context-window#what-survives-compaction)（复核 2026-11-04）；[授权来源](../03-context-engineering.md#压缩后保留授权来源)；[检查点 Git 恢复实测](../research/2026-12-13-context-checkpoint-git-state-oss-trial.md)与[`stash create` 纠偏](../research/2026-12-13-context-checkpoint-stash-create-pitfall-oss-trial.md)（2026-12-13）。
 
 <a id="编码途中想问一句先选侧问改变要求仍回主线"></a>
 
@@ -143,4 +150,4 @@ async for event in result.stream_events():
 
 依据：[OpenAI 前缀与诊断](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged#auditing-your-integration-for-prefix-changes) · [推理项移除条件](https://developers.openai.com/api/docs/guides/reasoning#reasoning-item-removal-across-requests)，2026-11-21 核读。[GPT-6.2 Sol 外部配对实测](https://kingy.ai/blog/gpt-6-2-sol-prompt-history-coding-test/#how-we-tested-the-two-workflows)，2026-11-22 核读：预试的三轮计划都没产出推理项；改后正式跑 15 对，回改移除 15 次、追加 0 次，两组补丁全部通过。该测试为三道无工具小题，仅验证推理项保留。
 
-**采用回执**：起手提示已用于 [Click 真实 CLI 修复](../../experiments/click-auto-envvar-error/README.md)，检查点方法已由新上下文读者用于[接续 BMAD 迁移修复](../../experiments/bmad-migration-receipt/README.md#接收范围)（详见[验证范围与个例](../research/2026-11-10-context-case-evidence.md)）。继续阅读：[常驻指令](instruction-files.md) · [长任务](long-tasks.md)。
+**采用回执**：起手提示已用于 [Click 真实 CLI 修复](../../experiments/click-auto-envvar-error/README.md)，Windows PowerShell 5.1 / `uv` 复验前后对照与默认测试通过。检查点方法已由新上下文读者用于[接续 BMAD 迁移修复](../../experiments/bmad-migration-receipt/README.md#接收范围)：基线全过，候选在 `PYTHONUTF8=1` 下仍有 1 项 NTFS 只读 `.memlog.md` 删除边界，缺 `PYTHONUTF8=1` 时报 CP936 解码失败，明细见[个例记录](../research/2026-11-10-context-case-evidence.md)。继续阅读：[常驻指令](instruction-files.md) · [长任务](long-tasks.md)。

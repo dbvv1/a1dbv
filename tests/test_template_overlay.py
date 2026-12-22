@@ -1,4 +1,5 @@
 """Exercise the README's empty-project recipe, never a user's configuration."""
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -34,6 +35,14 @@ def bash_target(target):
   result = subprocess.run(["bash", "-c", 'cygpath -u -- "$1"', "template-target", target],
                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True)
   return result.stdout.removesuffix("\n")
+
+
+def _run_parallel(fn, items, max_workers=6):
+  items = list(items)
+  if len(items) <= 1:
+    return [fn(item) for item in items]
+  with ThreadPoolExecutor(max_workers=min(max_workers, len(items))) as pool:
+    return list(pool.map(fn, items))
 
 
 class TemplateOverlayTests(unittest.TestCase):
@@ -146,42 +155,62 @@ class TemplateOverlayTests(unittest.TestCase):
         self.assertEqual(before, snapshot(target), "Repeated install must leave files unchanged")
 
   def test_existing_project_is_rejected_without_any_changes(self):
-    for name in DOMAINS:
-      for existing in ("AGENTS.md", "CLAUDE.md", "REVIEW.md", ".claude/settings.json", ".mcp.json", "unrelated.txt"):
-        with self.subTest(domain=name, existing=existing), tempfile.TemporaryDirectory() as directory:
-          target = Path(directory)
-          file = target / existing
-          file.parent.mkdir(parents=True, exist_ok=True)
-          file.write_text("custom settings must survive\n", encoding="utf-8")
-          before = snapshot(target)
-          result = self.install(name, target)
-          self.assertNotEqual(0, result.returncode)
-          self.assertIn("目标非空", result.stderr)
-          self.assertEqual(before, snapshot(target))
+    cases = [(name, existing)
+             for name in DOMAINS
+             for existing in ("AGENTS.md", "CLAUDE.md", "REVIEW.md", ".claude/settings.json", ".mcp.json", "unrelated.txt")]
+
+    def run_case(case):
+      name, existing = case
+      with tempfile.TemporaryDirectory() as directory:
+        target = Path(directory)
+        file = target / existing
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("custom settings must survive\n", encoding="utf-8")
+        before = snapshot(target)
+        result = self.install(name, target)
+        return name, existing, result.returncode, result.stderr, before, snapshot(target)
+
+    for name, existing, rc, stderr, before, after in _run_parallel(run_case, cases):
+      with self.subTest(domain=name, existing=existing):
+        self.assertNotEqual(0, rc)
+        self.assertIn("目标非空", stderr)
+        self.assertEqual(before, after)
 
   def test_symlink_target_is_rejected(self):
-    for name in DOMAINS:
-      for suffix in ("", "/", "//", "/./", "/child", "/child/"):
-        with self.subTest(domain=name, suffix=suffix), tempfile.TemporaryDirectory() as directory:
-          real = Path(directory) / "real"
-          real.mkdir()
-          target = Path(directory) / "link"
-          target.symlink_to(real, target_is_directory=True)
-          # Keep the raw string: Path would discard the trailing separators.
-          result = self.install(name, str(target) + suffix)
-          self.assertNotEqual(0, result.returncode)
-          self.assertIn("拒绝符号链接目标或父目录", result.stderr)
-          self.assertEqual([], list(real.iterdir()), "Do not even create directories through the link")
+    cases = [(name, suffix)
+             for name in DOMAINS
+             for suffix in ("", "/", "//", "/./", "/child", "/child/")]
+
+    def run_case(case):
+      name, suffix = case
+      with tempfile.TemporaryDirectory() as directory:
+        real = Path(directory) / "real"
+        real.mkdir()
+        target = Path(directory) / "link"
+        target.symlink_to(real, target_is_directory=True)
+        # Keep the raw string: Path would discard the trailing separators.
+        result = self.install(name, str(target) + suffix)
+        return name, suffix, result.returncode, result.stderr, list(real.iterdir())
+
+    for name, suffix, rc, stderr, children in _run_parallel(run_case, cases):
+      with self.subTest(domain=name, suffix=suffix):
+        self.assertNotEqual(0, rc)
+        self.assertIn("拒绝符号链接目标或父目录", stderr)
+        self.assertEqual([], children, "Do not even create directories through the link")
 
   def test_failed_directory_check_stops_before_copy(self):
-    for name in DOMAINS:
-      with self.subTest(domain=name), tempfile.TemporaryDirectory() as directory:
+    def run_case(name):
+      with tempfile.TemporaryDirectory() as directory:
         env = dict(os.environ, TARGET=bash_target(directory))
         result = subprocess.run(["bash", "-c", "find() { printf 'FIND_FAILURE\\n' >&2; return 73; };\n" + self.recipe(name)],
                                 cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8")
-        self.assertEqual(73, result.returncode)
-        self.assertIn("FIND_FAILURE", result.stderr)
-        self.assertEqual({}, snapshot(Path(directory)))
+        return name, result.returncode, result.stderr, snapshot(Path(directory))
+
+    for name, rc, stderr, after in _run_parallel(run_case, DOMAINS):
+      with self.subTest(domain=name):
+        self.assertEqual(73, rc)
+        self.assertIn("FIND_FAILURE", stderr)
+        self.assertEqual({}, after)
 
   def test_native_windows_target_is_converted_before_recipe(self):
     # Stub only cygpath's output; run the actual recipe and read its files.
@@ -225,27 +254,36 @@ class TemplateOverlayTests(unittest.TestCase):
   def test_windows_path_syntax_is_rejected_before_any_write(self):
     targets = ("C:/work/new project", r"C:\work\new project", "C:relative",
                r"\\server\share\project", r"new\project")
-    for name in DOMAINS:
-      for target in targets:
-        with self.subTest(domain=name, target=target), tempfile.TemporaryDirectory() as directory:
-          # Spy before the first write: even a native Windows run must not touch
-          # the drive or share named in these synthetic inputs.
-          env = dict(os.environ, TARGET=target)
-          command = "mkdir() { printf 'UNEXPECTED_MKDIR\\n' >&2; return 91; };\n" + self.recipe(name)
-          result = subprocess.run(["bash", "-c", command], cwd=directory,
-                                  env=env, capture_output=True, text=True, encoding="utf-8")
-          self.assertNotEqual(0, result.returncode)
-          self.assertIn("POSIX", result.stderr)
-          self.assertNotIn("UNEXPECTED_MKDIR", result.stderr)
-          self.assertEqual({}, snapshot(Path(directory)))
+    cases = [(name, target) for name in DOMAINS for target in targets]
+
+    def run_case(case):
+      name, target = case
+      with tempfile.TemporaryDirectory() as directory:
+        # Spy before the first write: even a native Windows run must not touch
+        # the drive or share named in these synthetic inputs.
+        env = dict(os.environ, TARGET=target)
+        command = "mkdir() { printf 'UNEXPECTED_MKDIR\\n' >&2; return 91; };\n" + self.recipe(name)
+        result = subprocess.run(["bash", "-c", command], cwd=directory,
+                                env=env, capture_output=True, text=True, encoding="utf-8")
+        return name, target, result.returncode, result.stderr, snapshot(Path(directory))
+
+    for name, target, rc, stderr, after in _run_parallel(run_case, cases):
+      with self.subTest(domain=name, target=target):
+        self.assertNotEqual(0, rc)
+        self.assertIn("POSIX", stderr)
+        self.assertNotIn("UNEXPECTED_MKDIR", stderr)
+        self.assertEqual({}, after)
 
   def test_unset_target_is_rejected(self):
-    for name in DOMAINS:
+    def run_case(name):
+      env = {key: value for key, value in os.environ.items() if key != "TARGET"}
+      result = subprocess.run(["bash", "-c", self.recipe(name)], cwd=ROOT,
+                              env=env, capture_output=True, text=True, encoding="utf-8")
+      return name, result.returncode
+
+    for name, rc in _run_parallel(run_case, DOMAINS):
       with self.subTest(domain=name):
-        env = {key: value for key, value in os.environ.items() if key != "TARGET"}
-        result = subprocess.run(["bash", "-c", self.recipe(name)], cwd=ROOT,
-                                env=env, capture_output=True, text=True, encoding="utf-8")
-        self.assertNotEqual(0, result.returncode)
+        self.assertNotEqual(0, rc)
 
 
 if __name__ == "__main__":

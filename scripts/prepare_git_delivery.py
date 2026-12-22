@@ -13,6 +13,42 @@ class InvalidInput(ValueError):
   pass
 
 
+def _is_link_or_junction(path):
+  is_junc = getattr(os.path, 'isjunction', None)
+  try:
+    return path.is_symlink() or bool(is_junc and is_junc(path))
+  except OSError:
+    return False
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path('/var'), Path('/tmp'), Path('/etc')}
+
+
+def _has_link_ancestor(raw_path):
+  abs_p = Path(os.path.abspath(str(raw_path)))
+  for anc in (abs_p, *abs_p.parents):
+    if os.name != 'nt' and anc in POSIX_OS_SYMLINK_ANCESTORS:
+      continue
+    if _is_link_or_junction(anc):
+      return True
+  return False
+
+
+def _validate_nonsymlink_repo(repo):
+  repo_path = Path(repo)
+  if _has_link_ancestor(repo_path):
+    raise InvalidInput('repository path cannot traverse symlink or NTFS junction')
+  if repo_path.exists() and _has_link_ancestor(repo_path.resolve()):
+    raise InvalidInput('repository path cannot traverse symlink or NTFS junction')
+  top_raw = git(repo_path, 'rev-parse', '--show-toplevel').stdout
+  top = top_raw.decode('utf-8', errors='replace').strip()
+  if top:
+    top_path = Path(top)
+    if _has_link_ancestor(top_path) or (top_path.exists() and _has_link_ancestor(top_path.resolve())):
+      raise InvalidInput('repository top-level cannot traverse symlink or NTFS junction')
+  return repo_path
+
+
 def git(repo, *args, allow_one=False):
   # Inspect only the selected repository. Do not inherit another Git directory,
   # load global credentials/config, replace objects, or lazily fetch missing data.
@@ -60,6 +96,7 @@ def entries(repo, tree):
 
 
 def prepare(repo, base_ref, head_ref, known_refs=(), full=False):
+  repo = _validate_nonsymlink_repo(repo)
   base = snapshot(repo, base_ref)
   head = snapshot(repo, head_ref)
   known = [base]

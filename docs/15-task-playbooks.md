@@ -63,9 +63,11 @@
 
 **例：同名的 `retry` 不一定是同一个函数。** Graphicle 0.1.4 在本仓两文件反例中，把 `shadow()` 内部局部 `retry` 连到外层导入函数；默认和 precise 都有这条错边。替换模块绑定 `app.retry` 后，`direct()` 报错而 `shadow()` 正常返回，说明应核作用域后再定影响范围。读者应交回这条区分依据，而非一张“看起来连通”的图。[已保存的反例与真实输出](research/2026-10-22-frontier-trials.md#graphicle导航有用影响图需要核对)，未复测。
 
+**按改动跨度选接手粒度：摸清跨模块共享契约、多调用方或未知版本基线时用上方 5 行模板；单文件局部查点或单一参数定位直接用 1 句“只读、不改文件、给 `文件:行号`”短提示。** 跨模块场景用 5 行模板能避免漏掉次级调用模块与环境版本差；单文件简单查点强套完整模板会带来 2–3 倍无效耗时与 token 开销。详见[任务剧本与计划/测试选路双仓实测汇总](research/2026-12-13-playbooks-and-planning-paired-trials.md)，他仓采用 0。
+
 定位完成后，已有授权再接[调试](#2-调试)或[新功能](#3-新功能)；仅要求解释时止于走读，词表按需整理（见 [03 §2.2](03-context-engineering.md#22-指令文件到底有没有用研究证据)）。
 
-**依据**：[2026-10-23 工具局部实试](research/2026-10-22-frontier-trials.md#graphicle导航有用影响图需要核对)（DeepWiki / Context7 / Graphicle；未做组合接手端到端模型对照）。
+**依据**：[2026-10-23 工具局部实试](research/2026-10-22-frontier-trials.md#graphicle导航有用影响图需要核对)（DeepWiki / Context7 / Graphicle；工具组合端到端模型对照仍未验证）；2026-12-13 上述 5 行只读接手模板双仓双臂实测，使用 `codex-cli 0.172.0`、`gpt-6.2-sol` `low` 档与独立 `agy` 换位盲评。
 
 ### 1.1 完整示范：修复公开项目的 CSS 资源打包
 
@@ -76,7 +78,7 @@
 3. **用反例收窄补丁。** 先加失败行为回归，再补实现；“先删续行、再解码”会误处理成对反斜杠，最终用单遍解码，并验证非法裸 URL 续行仍被拒绝。
 4. **运行真实入口接收。** `python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout` 新建隔离副本，完成红→绿、58 个非浏览器测试与实际 CLI 产物检查，保留单 HTML、输入和结果；Graphicle 不是重放依赖。
 
-[补丁、命令与返工记录](research/2026-10-23-real-coding-demo.md)可直接复用（58 项通过：原 53 + 新增 5；3 项浏览器、1 项 Windows 及 `data:` scheme 未覆盖）。
+[补丁、命令与返工记录](research/2026-10-23-real-coding-demo.md)可直接复用；原 53 项加新增 5 项共 58 项通过，3 项浏览器、1 项 Windows 及 `data:` scheme 未覆盖。
 
 ### 1.2 接收已有补丁：修文件保存，不重写同题方案
 
@@ -121,11 +123,11 @@
 
 **测试全绿但用户仍失败，就补测用户失败的那一步。** 先核同一输入、状态和实际运行版本，再看现有测试是否真的走过它。日志先取错误附近与对应请求；根因仍有两种解释时，做一个能区分它们的检查。已有定位就直接修，跨提交才出现的回归再用下节的二分定位。
 
-**先让 Agent 拿到能判错的真实反馈，不把所有验证工具都写成必跑步骤。** 只有缺陷由视觉排版或动画决定才要求看图；状态/顺序类 bug 直接读真实事件日志更快。一次 [Sortable 同题对照](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)中，三段短任务与现行完整提示对同一强模型产出一致的 `src/Sortable.js` 修复且均靠事件日志判错。
+**先让 Agent 拿到能判错的真实反馈，不把所有验证工具都写成必跑步骤。** 只有缺陷由视觉排版或动画决定才要求看图；状态/顺序类 bug 直接读真实事件日志更快（见 [Sortable 同题对照](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)）。涉及跨函数隐含兼容契约或需补多层回归时用上方 8 行模板；已明确文件行号与目标单测的单点 bug 直接给 2–3 句短提示并**显式限定测试文件**，避免笼统写“跑项目必跑检查”拉起无关慢速或浏览器套件导致超时（双仓对照详见[任务剧本与计划/测试选路双仓实测汇总](research/2026-12-13-playbooks-and-planning-paired-trials.md)）。
 
 **不能复现时交回已排除项与缺口；兼容修复按输入机制选范围。** 例见 OCRmyPDF [两种故障分流](research/2026-10-12-development-conditions.md#ocrmypdf兼容修复按输入机制分流)；真实 CLI/API/浏览器验收按[验证页](decisions/verification.md)。
 
-**依据**（2026-10-25）：[BAML 双 PR](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划) · OCRmyPDF · [Sortable 接收](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)。
+**依据**（2026-10-25；双仓实测补验 2026-12-13）：[BAML 双 PR](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划) · OCRmyPDF · [Sortable 接收](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24) · [任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)。
 
 ### CI 报红：先找实际失败，再决定让 Agent 重跑什么
 
@@ -310,7 +312,7 @@ Agent复用现有命名helper，生成器直接覆盖连续候选碰撞，并用
 
 **局限**：旧计划不能锁住新反馈，恢复时须核对当前代码与授权，见 [20](20-codex-long-horizon.md#4-恢复包必须包含最新任务而非最长历史)。
 
-**依据**：[经验：2026-10 修正] 本节新功能接收默认；[研究；经验] VS Code GHE 登录修复；[一手：源码与参与者回执] VS Code 1.140 源码与参与者回执；[一手：团队自报] Amp [10-13公开转录](https://ampcode.com/time-capsules/6)；[社区；经验] Willison [10-09博客功能](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)；[一手／研究] 两轮人物标注设计；[一手：Opus 5.5 指南；社区：HumanLayer；经验] 垂直切片；[社区／一手；经验] Clink；[一手：源码与 PR] Discourse；[一手／本仓运行：补丁、纯状态与 2026-10-24 限定浏览器交互] 两轮 Users 界面；[研究] MT-Web2Code／Vision2Web 与 SOTA 卡；[本仓运行] Documenso S1→S2；[研究] P25；[经验] 在途改稿；[一手／研究；经验] listmonk；核实 2026-10-25。
+**依据**：[经验：2026-10] 新功能接收默认；[研究／经验] VS Code GHE 登录；[一手源码／回执] VS Code 1.140；[团队自报] Amp [10-13转录](https://ampcode.com/time-capsules/6)；[社区] Willison [10-09博客](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)；[一手／研究] 人物标注；[Opus 5.5 指南／HumanLayer] 垂直切片；[社区／一手] Clink；[源码／PR] Discourse；[本仓运行：补丁与 2026-10-24 浏览器交互] 两轮 Users 界面；[研究] MT-Web2Code／Vision2Web 与 SOTA 卡；[本仓运行] Documenso S1→S2；[研究] P25；[经验] 在途改稿；[一手／研究] listmonk；核实 2026-10-25。
 
 ### 实例：给现有CLI加能力，别改坏共享消费者
 
@@ -344,26 +346,41 @@ Agent沿同名适配器的真实声明追到hook身份分流，读者需核实�
 
 ## 4. 重构
 
-**✅ 先锁定行为，再做小步等价修改。** 特征测试保护必要行为（含奇怪行为），每步跑相关检查。机械改名先用 IDE／语言重构，重复规则优先现成 codemod；少量异质调用／业务判断交 Agent。评审查复制已有实现。两种实现都能用时，按[下一项确定修改](22-agent-evaluation.md#两种实现都能用用下一项确定修改决定保留谁)选保留路径。
+**✅ 先锁行为再小步等价改写。** 特征测试保必要行为，每步跑检查；机械改名用 IDE，重复规则用 codemod，异质判断交 Agent。两方案都能用按[下一项确定修改](22-agent-evaluation.md#两种实现都能用用下一项确定修改决定保留谁)选。
 
-**清 lint 先核真实调用契约。** 无 `await` 仍可能需要异步上下文／Promise 拒绝处理：有需要则保留、说明并窄豁免，否则改同步并验证，不机械删 `async` 或凑等待。Ruff／ESLint 反例见[契约边界](research/2026-10-12-development-conditions.md#清-lint保留异步调用契约还是删除-async)。豁免不能替代行为验证。
+**清 lint 先核异步契约。** 无 `await` 仍可能需异步上下文／Promise 拒绝处理：需要则留并窄豁免，否则改同步并验证（见[契约边界](research/2026-10-12-development-conditions.md#清-lint保留异步调用契约还是删除-async)）。
 
-**实测反例**：Biome 2.6.4 的 safe-fix 在显式针对 cubing.js vendor 的隔离配置中成功退出，却让原生导入测试与公共 4×4 API 都报构造错误；原项目默认排除该目录。保留项目已有单行 suppression 后，两入口恢复，但其余改写未获全面安全证明。见 [2026-10-31 六场消费者对照](../experiments/biome-safe-fix/README.md)；不改变本节默认做法。
+**实测反例**：Biome 2.6.4 safe-fix 在 cubing.js vendor 隔离配置下虽正常退出，却导致原生导入与 4×4 公共 API 报构造错；保留原单行 suppression 后恢复，其余改写未获安全证明（见 [2026-10-31 六场对照](../experiments/biome-safe-fix/README.md)）。
 
-**局限**：GitClear 重复／移动信号只提示抽查复用／结构，不设配额或推断当前 Agent 复制倾向／维护成本；正确性看本项目行为对照。见 [09](09-review-and-quality.md)。
+**局限**：GitClear 重复信号仅作抽查提示，不作配额；正确性看本项目行为对照（见 [09](09-review-and-quality.md)）。
 
-**依据**：[经验] 本节重构默认；[社区／一手；经验] 清 lint 与异步契约边界；[一手：厂商材料；研究] GitClear 重复／移动信号；核实 2026-10-25。
+**依据**（2026-10-25）：本节重构默认 · 清 lint 与异步契约边界 · GitClear 重复信号。
 
 ### 4.1 整项维护：覆盖范围与补丁大小分开
 
-**✅ 用户要清完整类遗留问题时，让 Agent 交覆盖账和可审查改动，而不只交“最值得改的几项”。** 先固定目录／对象范围与完成条件，复用已有配置、调用图和运行证据；审计结果区分可改、须保留、待人判断与未覆盖，再按依赖和所有者拆补丁。只授权审计时先交证据，不动实现或线上配置。
+**✅ 用户要清完整类遗留问题时，让 Agent 交覆盖账和可审查改动，而不只交“最值得改的几项”。** 先固定范围与完成条件，复用既有调用图和运行证据；审计结果区分可改、须保留、待判与未覆盖，再按依赖拆补丁。只授权审计时先交证据，不动实现或配置。
 
-与小步重构相比，这改变的是**是否查全**，不是一次删更多代码。近期 OpenAI 的完整实验清理与窄修复对照支持按任务定覆盖；永久开关的人工复核反例说明“无当前流量”仍不足以批准删除。
+这改变的是**是否查全**，而非一次删更多代码。OpenAI 的完整实验清理对照支持按任务定覆盖；永久开关反例说明“无当前流量”不足以批准删除。Agent 易漏动态引用、间接消费者与故障保护，须人核业务用途；无证据即留待判，范围有未覆盖项须报部分完成，不把删光候选当作成功。
 
-Agent容易漏动态引用、间接消费者和故障时才启用的保护；人核业务用途与保留理由。没有必要证据就明确留待判，补齐后续做；若用户只要一个问题的修复／试点，不自行扩到全仓。**交付时约定范围必须都有结论或明确缺口；有未覆盖项就报部分完成，不把所有候选删掉才算成功。**
+**依据**（2026-10-25）：OpenAI [完整实验清理与窄修复对照](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family) · 整项维护覆盖规则。
 
-**依据**：[经验：当前可行默认]；[一手：内部团队自报；研究] OpenAI [完整实验清理与窄修复对照](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)；[经验] 整项维护覆盖规则；核实 2026-10-25。
+### 4.2 遗留代码库（Brownfield）AI 改写：爆炸半径分级与表征测试前置门禁
 
+**✅ 遗留模块绝不凭“编译绿 + happy-path 绿”整块改写；先按爆炸半径分级——`REVIEW`/`HUMAN_GATE` 须先锁 Golden-Master 表征测试（含历史怪癖）并分步改写，`AUTO` 级薄函数直接小步重构跑既有单测即可。**
+
+[arXiv:2608.28972v1](https://arxiv.org/abs/2608.28972)（2026-08-29）在 20 年 VB6→C# .NET 10 ERP 迁移中测得平均等价率仅 **70%**：低复杂度 **92%**、1.47M tok / \$1.66，高复杂度骤降至 **47%**、9.09M tok / \$10.28。[Tian Pan](https://tianpan.co/blog/2026/04/19/ai-coding-agents-brownfield-legacy-code) 与 [Addy Osmani](https://addyo.substack.com/p/brownfield-agentic-engineering) 指出，缺文档的隐式契约易诱发全绿单测下的静默语义漂移。
+
+| 爆炸半径分级 | 离线门禁默认阈值（Python / JS / TS 模块） | 准入与前置动作 |
+|---|---|---|
+| **AUTO** | 扇入 `<= 1` 且最高圈复杂度 `< 8` 且副作用 `== 0` | 直接小步改写并跑既有单测/静态检查，跳过表征仪式 |
+| **REVIEW** | 扇入 `2–4` 或圈复杂度 `8–14` 或 `1–2` 类副作用 | 先补含历史怪癖的 Golden-Master 表征测试，再小步改写评审 |
+| **HUMAN_GATE** | 扇入 `>= 5` 或圈复杂度 `>= 15` 或副作用 `>= 3` 类或含 `eval`/`exec`/`subprocess` 或（扇入 `>= 3` 且副作用 `>= 2` 类） | **禁止**单次重写；人工签收边界后走“等价迁移→再重构”两步法 |
+
+- **可复跑离线门禁与启用门槛**：[Brownfield 爆炸半径与表征测试门禁](../experiments/brownfield-characterization-gate/README.md)提供 `blast-radius` 与 `characterize`，支持 Python 与 JS/TS/ESM——含 `@scope/pkg` 工作区、多跳 `index.*` 桶及 Node `v22.6+` 原生 TS 表征比对，拦截返回值、异常与入参变异。仅 `REVIEW`/`HUMAN_GATE` 模块补表征回归，`AUTO` 短函数直接改写；`tsconfig` 自定义别名**「未验证」**（见[调研](research/2026-12-12-brownfield-modernization-and-characterization-gate-audit.md)与[TS 四仓实测](research/2026-12-18-brownfield-ts-mutation-and-delivery-telemetry-oss-trial.md)）。
+
+**依据**（2026-12-12 / 2026-12-13 实测）：[arXiv:2608.28972v1](https://arxiv.org/abs/2608.28972) · Tian Pan · Addy Osmani · [Cyber Management Alliance](https://www.cm-alliance.com/cybersecurity-blog/how-ai-is-changing-legacy-code-modernization-in-2026) · [DesignVerse](https://designverse.ai/blog/brownfield-legacy-software-modernization) · `experiments/brownfield-characterization-gate/` · 2026-12-13 双仓双臂实测。
+
+<a id="5-迁移重构升级与退役"></a>
 ## 5. 大规模迁移与升级
 
 **先核目标版本能否保住必须支持的平台、入口和行为，再选工具。** 从[迁移决策页](decisions/migrations.md)起步；本节保留可复跑案例与执行入口，机制见[维护链与源码](research/2026-10-12-development-conditions.md#重复代码迁移语法规则类型分析与第二次执行)。
@@ -411,7 +428,9 @@ Agent容易漏动态引用、间接消费者和故障时才启用的保护；人
 
 - **职责迁移**：职责改变后向当前负责服务查询，避免仍在旧层扫描或重建状态。见 [Scion 复盘与反例](research/2026-10-12-development-conditions.md#迁移后的事实归属与旧调用方式)。
 
-**依据**：[一手／社区；经验] 重复代码迁移、Airflow 依赖解析、GP2040-CE 取消修复、退役实现与 Grafana 快照恢复；[一手；经验] 批量入口与脚本化；[一手；经验，未运行客户端] `--bare` 契约；[一手：维护补丁；经验] VibeTunnel 跨语言；[一手：非 AI 历史机制；经验] Git MIDX 默认回退；[一手／社区；研究] n8n 配置回退；[一手／研究；未实测] 有数据应用两轮迁移；[一手／本仓 focused production 运行；迁移对照未实测] Next 应用换托管；[本仓运行／研究] build 进程 SIGKILL 观察；[一手／研究] 数据库默认值，未运行测试；[一手：自述，未复测；经验] Scion 职责迁移；[一手／本仓实跑] Memoh `@21b44d1` 的 Pinia Colada 0.21.2→1.4.8 规则零命中、149 个生成定义的类型／构建与含替身单测，后续真实后端迁移／API／SQL核验（Colada 页面与旧缓存未验）；[一手／经验] pnpm 10.27 与 11 的 `pnpm.overrides`／frozen 差异；[本仓实际采用，2026-10-26] [Actual 类型迁移与运行消费者](../experiments/actual-config-type-migration.md)，OMP 空编辑预览不证明工具收益，未完成全量依赖安装，未做完整产品 QA；原核实 2026-10-25，迁移采用条件回流 2026-10-26，未重跑产品。
+- **🧪 AI 编码 Agent 数据库分支与零停机迁移**：分配分支前先核隔离模型——Neon/Lakebase/Aurora 的 CoW 克隆与 Turso/Supabase 均不支持分支数据合回生产，仅 Dolt/Doltgres 支持三路合并，PlanetScale Postgres 新建为空分支且无 Deploy Requests。线上 Postgres 走 **Expand-Contract**：配 `lock_timeout`/`statement_timeout`、`CREATE INDEX CONCURRENTLY` 及 `ADD CONSTRAINT ... NOT VALID` → `VALIDATE CONSTRAINT`。放行前可跑 [`db-migration-agent-gate`](../experiments/db-migration-agent-gate/README.md)，支持 `DO $$` 展开与 `sqlite3` 演练；云计费与大表锁争用**未验证**，详见[实测](research/2026-12-18-monorepo-sandbox-hooks-pg-migration-edit-and-judge-oss-trial.md)。
+
+**依据**（原核实 2026-10-25 / 数据库分支与 Expand-Contract 核实 2026-12-12）：重复代码迁移、Airflow 依赖、GP2040-CE 取消修复、退役实现与 Grafana 恢复、`--bare` 契约（未跑客户端）、VibeTunnel 跨语言、Git MIDX 与 n8n 回退、有数据应用两轮迁移（未实测）、Next `SIGKILL` 观察、数据库默认值（未跑测试）、Scion 职责迁移、Memoh `@21b44d1` 升级、`pnpm.overrides`、[Actual 类型迁移](../experiments/actual-config-type-migration.md)（2026-10-26 本仓采用），以及[数据库分支核查](research/2026-12-12-db-branching-and-migration-gate-audit.md)。
 
 ## 6. 补测试
 
@@ -430,16 +449,17 @@ Agent容易漏动态引用、间接消费者和故障时才启用的保护；人
 - **优先重跑完整的 `lage buildci --no-cache` 到结束。** 先核目标图覆盖验收范围，再核全部成功、0 skipped，且没有失败、未运行或中断项。该版本的一次性 CLI 在调度前已过滤 `shouldRun=false` 等不适用目标，不能用“不适用任务也算 skipped”放宽这条门槛；watch／未优化图另核其状态语义。任务被调用仍不等于内部全量重算，`tsc -b` 等自有增量须按真正的验收要求另验。
 - **只有缓存独占、可丢弃且确认无远端回填时，才考虑清本地后普通重跑。** `lage cache --clear` 仅清 Lage 本地层；远端 provider 存在时，本地 miss 仍可能远端命中并回填，因此 `Cache Cleared` 不证明本轮新执行。不要删共享缓存或替他人关远端；无法确认来源就保留缓存，采用完整旁路。清理后同一输入下失败再重跑，可复用清理后已成功的任务；这属于整个恢复过程的覆盖，不是一轮全部新执行。
 
-**依据**（2026-11-04 核源码与历史记录）：Lage CLI [runAction](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cli/src/commands/run/runAction.ts#L107-L112) · [optimizeTargetGraph](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cli/src/optimizeTargetGraph.ts#L9-L24) · [targetWorker](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/scheduler/src/workers/targetWorker.ts#L61-L112) · [BackfillCacheProvider](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cache/src/providers/BackfillCacheProvider.ts#L94-L128) · [RemoteFallbackCacheProvider](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cache/src/providers/RemoteFallbackCacheProvider.ts#L27-L48) · [FURN 记录](https://github.com/microsoft/fluentui-react-native/blob/41768dacc889222444c538ce6031fe668f06043f/agent-improvements-plan.md#L111-L125)。
+**依据**（2026-11-04 核源码与记录）：Lage [`runAction`](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cli/src/commands/run/runAction.ts#L107-L112) · [`optimizeTargetGraph`](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cli/src/optimizeTargetGraph.ts#L9-L24) · [`targetWorker`](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/scheduler/src/workers/targetWorker.ts#L61-L112)；
+缓存与计划：[`BackfillCache`](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cache/src/providers/BackfillCacheProvider.ts#L94-L128) · [`RemoteFallback`](https://github.com/microsoft/lage/blob/dbbbe63b20790302c1c7022de3011fae7eb4257e/packages/cache/src/providers/RemoteFallbackCacheProvider.ts#L27-L48) · [FURN](https://github.com/microsoft/fluentui-react-native/blob/41768dacc889222444c538ce6031fe668f06043f/agent-improvements-plan.md#L111-L125)。
 
 <a id="vitest-reused-worker-env"></a>
-**🧪 Vitest 升级后单文件过、整套连片失败，先核复用 worker 的入口状态，再让 Agent 改业务。** 已关 `isolate` 的 `forks` 项目，先恢复默认隔离作对照；必须复用时，在每文件 `setupFiles` 顶层恢复项目确认过的环境键（仅开 `unstubEnvs` 仍漏直接写入的 `process.env`，[7 组 CLI 脚本与社区 #11423](../experiments/vitest-worker-env/README.md)，2026-10-31）。
+**🧪 Vitest 升级后单文件过、整套连片失败，先核复用 worker 的入口状态，再让 Agent 改业务。** 已关 `isolate` 的 `forks` 项目，先恢复默认隔离作对照；必须复用时，在每文件 `setupFiles` 顶层恢复项目确认过的环境键。仅开 `unstubEnvs` 仍会漏掉直接写入的 `process.env`，复现与平台明细见 [7 组 CLI 脚本与社区 #11423](../experiments/vitest-worker-env/README.md)；2026-10-31 首测，2026-12-12 原生 Windows Node `v22.23.2` 补齐 `SYSTEMROOT` 后 7/7 一致。
 
-**🧪 测试仍是瓶颈时**，先比修慢夹具和已有安全并行；Python 项目可在隔离副本试 `pytest --testmon`（[历史重放](../experiments/testmon-feedback.md)：18 项选 11 项抓出旧回归；目标文件明确时直接跑该文件），外部协议与写入路径依生产者校准（[WP10 发育条件](research/2026-10-12-development-conditions.md#新增选测能力先比较改动类型与完整运行成本)）。
+**🧪 测试仍是瓶颈时**，先比修慢夹具和已有安全并行。Python 项目可在隔离副本试 `pytest --testmon`；目标文件明确时直接跑该文件，明细见[历史重放](../experiments/testmon-feedback.md)。外部协议与写入路径须依生产者校准，见[WP10 发育条件](research/2026-10-12-development-conditions.md#新增选测能力先比较改动类型与完整运行成本)。
 
-**🧪 输入组合多、契约可表达且执行便宜时，补小范围属性测试。** 从文档／调用找不变量并在已有环境搜反例（须同步核属性合法域，参见 NumPy/dateutil 反例）。
+**🧪 输入组合多、契约可表达且执行便宜时，补小范围属性测试；关键状态机/账本/权限/解析模块先隔绝源码凭规格提 3–5 条可执行不变量（Spec-Driven PBT）并用变异注入确认变红，低分支薄封装直接补常规单测。** 离线门禁见 [`spec-driven-pbt-gate`](../experiments/spec-driven-pbt-gate/README.md)（`--probe-spec --require-mutant-kill`），实测数据见[任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)与[三仓八模块实测](research/2026-12-17-spec-pbt-arch-drift-and-brownfield-oss-trial.md)。
 
-**依据**（2026-10-25）：[公共边界测试](research/2026-10-12-community-source-records.md#3-matt-pocock控制权与领域语言) · [JiTTest 比较](research/2026-10-12-development-conditions.md#生成测试先选保护未来还是查当前差异) · [development-conditions](research/2026-10-12-development-conditions.md)。
+**依据**（2026-10-25 / 2026-12-12 / 2026-12-13 实测）：[公共边界测试](research/2026-10-12-community-source-records.md#3-matt-pocock控制权与领域语言) · [JiTTest 比较](research/2026-10-12-development-conditions.md#生成测试先选保护未来还是查当前差异) · [development-conditions](research/2026-10-12-development-conditions.md) · [Spec-Driven PBT 核查](research/2026-12-12-spec-driven-pbt-and-invariants-audit.md) · [任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)。
 
 ### 测试全绿后，让 Agent 看见改动行，再核消费者
 
@@ -448,6 +468,12 @@ Agent容易漏动态引用、间接消费者和故障时才启用的保护；人
 [Datasette 显式整数参数原型](collaboration/local-jobs/A-DATASETTE-TYPED-PARAMS-001.md#可直接运行的入口)给出可复制补丁与请求：Agent 实现 opt-in 绑定，人用 `typeof(:age)`、400／无写入和返回 SQL/params 的独立重放核结果。最终 90 条改动行全部执行，但重复 JSON 字段与元数据重放问题靠消费者／独审才修好；因此不要把覆盖率换成“功能已验收”。SQL 编辑后保留类型与当前值已由六项真实浏览器回归验证；完整门禁仍有欠项，生产默认保留原行为。
 
 **依据**：[一手／本仓实试，2026-10-25] [选择与三方对照](collaboration/local-jobs/A-FRONTIER-SELECTION-001.md)、[固定补丁与 POSIX 接收](collaboration/local-jobs/A-DATASETTE-TYPED-PARAMS-001.md#dot-a-接收与-posix-补验2026-10-25-1551-utc)；真实开发接入已验，净提效未测。
+
+### 6.0 破除 AI 单测覆盖率幻觉：何时行覆盖率足够，何时必须上断言审计与变异测试
+
+- **何时行覆盖率足够**：无分支胶水代码、配置映射或薄封装层，行覆盖率 + 静态类型/lint 即可，不必上全仓变异测试。
+- **何时必须断言审计 + 增量变异测试**：计费、折扣、权限、边界解析或状态机易落入「高行覆盖 + 低变异分」空心断言陷阱。先对 PR 新增/改写单测跑离线门禁 [`ai-test-mutation-and-tautology-gate`](../experiments/ai-test-mutation-and-tautology-gate/README.md)，再仅对改动文件增量跑 `mutmut` / `Stryker` / `PIT`（目标 `>= 80%`）。
+- **不适用与边界**：① 勿对旧人类测试仓全量套 `NO_ASSERTIONS`，以免误伤合法烟雾测试；② 实现含未知 Bug 时高变异分只会保护错误实现，应先用规格不变量暴露缺陷，见 [arXiv:2607.22880v1](https://arxiv.org/html/2607.22880v1)；③ 并行 Worktree 衔接验收须过滤 `__pycache__`/`.pyc`。全仓 CI 变异耗时与开源重放明细见 [R38 调研](research/2026-12-12-ai-test-mutation-and-tautology-gate-audit.md) 与 [开源重放](research/2026-12-12-test-mutation-gate-real-oss-replay.md)。
 
 ### 6.1 兼容实现：先借现成验收题，再补功能
 
@@ -471,7 +497,7 @@ flowchart TD
 - **把未实现当待办，不当通过。** [初始清单](https://github.com/simonw/pwasm/blob/69e3ba45a63333d3b3229827a12ed6ddea33fa78/tests/test_spec.py)用strict xfail，意外通过会要求清理旧标记；[发布树](https://github.com/simonw/pwasm/blob/3398e812b0fffe4db8dbf1eb2df2d7b60ec7dad7/tests/test_spec.py)清空清单，并用[四种执行模式](https://github.com/simonw/pwasm/blob/3398e812b0fffe4db8dbf1eb2df2d7b60ec7dad7/tests/conftest.py)检查同一语料。人核已过行为是否保持，不接受为变绿而扩大豁免。
 - **接收看消费者和支持范围，不只看清单清零。** 该[runner仍跳过无效／畸形模块](https://github.com/simonw/pwasm/blob/3398e812b0fffe4db8dbf1eb2df2d7b60ec7dad7/tests/spec_runner.py#L408-L484)，所以绿灯不等于完整标准或安全沙箱；作者也明确不信任这个alpha项目。要求Agent把跳过范围带回结果，若消费者必需行为未覆盖，就保留成熟实现或缩小承诺。
 
-**🧪 已把原例送进公开消费者入口，而非只读清单。** 固定pwasm 0.2a0重放原作者两份示例各自首个多行guest程序：QuickJS的host调用、JSON／数组结果，与wasmtime执行同一WASM一致；MicroPython完成聚合、异常和排序，但与CPython的字典显示顺序不同。这里明确选择只比映射内容后通过，原始差异仍保留；若调用者依赖顺序，就不能放宽。同一现代JS程序在MQuickJS报语法错误，不能直接替换。见[实际输出、返工与可运行入口](research/2026-10-22-frontier-trials.md#pwasm把已合入的兼容工作交给真实消费者)。既有guest测试36过、聚焦spec四模式44过；全套进程中止，跳过项仍保留，不据此推荐安全沙箱或生产替代。
+**🧪 已把原例送进公开消费者入口，而非只读清单。** 固定 pwasm 0.2a0 重放两份示例各自首个多行 guest 程序：QuickJS 的 host 调用与 JSON／数组结果同 wasmtime 一致；MicroPython 完成聚合、异常和排序，但字典显示顺序与 CPython 不同（此处仅比映射内容，若调用方依赖顺序则不可放宽），且同一现代 JS 在 MQuickJS 报语法错误。详见[实际输出与可运行入口](research/2026-10-22-frontier-trials.md#pwasm把已合入的兼容工作交给真实消费者)：guest 测试 36 过、聚焦 spec 四模式 44 过，全套仍中止且跳过项保留，不推荐作安全沙箱或生产替代。
 
 这里借用的是“外部语料→显式缺口→真实消费者”的续做方式，非推荐pwasm替换生产运行时；维护投入还包括runner与版本更新。探索覆盖作者／GitHub、官方规范／pytest及V2EX／linux.do检索，未取得同题中文独立复现；模型名称仅据作者标注，未测本仓模型收益，不改变页级差距。
 
@@ -479,7 +505,9 @@ flowchart TD
 
 ## 7. 性能优化
 
-**✅ 让 Agent 优化一个已知慢操作，先固定原命令与必须保留的结果，再让它改热点。** 默认用项目原生 profiler／基准和局部补丁，不先引入优化框架；已有候选就评测它，不重复实现。当前版本复现不了旧热点时先重新定位，旧负载确已撤除才恢复历史版本。下面这份任务可直接替换方括号后交给实现 Agent：
+**✅ 先固定原命令与必须保留的结果，再改热点；按任务复杂度选简短提示或完整模板，不一律套全套模板。** 默认用项目原生 profiler／基准和局部补丁，不先引入优化框架；已有候选就评测它，不重复实现。当前版本复现不了旧热点时先重新定位。
+
+**有清晰单测的局部算法或冗余清理直接用 3–4 行简短提示**，给固定命令、必保行为与现有单测。仅在大型 CLI/构建链、需输出归一化或需强制补永久回归测试时，再用下方 11 行完整模板，并把临时采样写到仓外目录。完整模板在简单任务上会多花 2–3 倍成本并在工作区遗留采样文件，对照数据见[任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)：
 
 ```text
 把 [仓库与固定版本] 的 [完整慢操作命令、输入及规模] 加速。
@@ -490,76 +518,54 @@ flowchart TD
 交回：补丁、能在原版失败的行为/机制回归、相关测试结果；
 原命令不挂 profiler，交替跑两版至少三对，报告每次耗时及中位数；
 另交 profiler 的热点/调用次数，解释改动机制，不把采样耗时当用户收益。
-保存每次原始 stdout、stderr、退出码或产物，再逐项对比。
+临时 stdout/stderr/退出码与采样文件写到仓外临时目录对比后清理，不留在仓库工作区。
 必须归一化的时间/路径等字段先列出，只改指定字段，保留完整原件。
 没有达标、语义变化或环境未覆盖的部分单列，由接收者决定是否采用。
 ```
 
-**接收时先检查“结果相同”是怎么比出来的，再看提速。** 全局删掉时间、排序全部行、去重或只比较行数，都可能把真实变化抹掉。只归一化已约定位置的非语义字段，例如 CLI 最后一行的总耗时，不能顺带替换捕获正文里相同格式的业务数据。退出码和 stderr 也要比较。随后把与改动机制相关的边界作为验收输入：索引优化要含重复键、顺序、缺失项和同一对象再次调用；墙钟阈值不适合做这类正确性回归。
+**接收时先核“结果相同”的比法，再看提速。** 全局删时间、重排、去重或只比行数会抹掉真实变化；只归一化约定位置的非语义字段，并核退出码与 stderr。验收输入须覆盖重复键、顺序、缺失项与重入，不用墙钟阈值当正确性回归。profiler 仅用于归因，无 profiler 交替原命令用于收益；波动大时不宣称达标。已接入 CodSpeed 的团队可沿其工作流并辅 walltime 验证，不为单次优化新接服务（本仓未运行 CodSpeed）。
 
-**分别回答“为什么快”和“用户到底少等多久”。** profiler 用于归因，交替的无 profiler 原命令用于收益；小中大规模能揭示重复扫描，但不能把缩小负载的局部函数速度外推为整套工程收益。缓存或共享机器有明显波动时多跑并保留各轮；结果不稳定就先不宣称达标。已有测试全绿而真实输出不同，也不能接收为等价优化。
+**依据**：[一手] [Python 3.12 profiler](https://docs.python.org/3.12/library/profile.html)、[CodSpeed Skill](https://github.com/CodSpeedHQ/codspeed/blob/229413f0ff5e8c4dfbac6b397ed89971d064dc9f/skills/codspeed-optimize/SKILL.md)；[一手／本仓实做] [pytest #15406](https://github.com/pytest-dev/pytest/issues/15406)（`50234b4e`）与独立读者验 [pytest #15187 候选](https://github.com/pytest-dev/pytest/pull/15230)；[任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)；核实 2026-12-14。
 
-这条路线适合已有可复现命令、能核结果的局部优化。已接入 CodSpeed 的团队可沿其现有 benchmark／flamegraph 工作流，仍需 walltime 验证；不为一次原生命令优化先接账号和服务。这里只对照了其公开优化 Skill，未运行 CodSpeed，也没有同题数据证明它或原生方案速度更优。
+**已有 `.heapsnapshot` 先交持有链再修。** 比初始/操作后/撤销后三阶段，查增长对象的 `nodeId` 与 retaining path 并连回源码生命周期；清局部变量不等于释放模块缓存。可试 [Chrome DevTools MCP 离线查询](../experiments/browserless-heap.md)（仅合成机制实试，未验生产修复）。
 
-**依据**：[一手：官方] [Python 3.12 profiler 的用途与测量开销](https://docs.python.org/3.12/library/profile.html)；[一手：开源实践] [CodSpeed 固定版优化 Skill](https://github.com/CodSpeedHQ/codspeed/blob/229413f0ff5e8c4dfbac6b397ed89971d064dc9f/skills/codspeed-optimize/SKILL.md)；[一手：真实用户问题／源码；本仓实做] [pytest #15406](https://github.com/pytest-dev/pytest/issues/15406)，在 `50234b4e` 的真实 CLI 上实施摘要索引、核输出并纠正过宽的归一化。独立读者按本节另验 [pytest #15187 的现成候选](https://github.com/pytest-dev/pytest/pull/15230)，保留有序收集结果并单列有意改变的诊断计数，通过相关回归后限定在关闭第三方插件自动加载的本地 CLI 入口采用。这里验证的是任务路线，不是模型排名或用户私有测试套件的收益；核实 2026-11-16。
+**🧪 功能已满足时先找实际运行负担。** 从已有测量定位等待、体积或冗余路径，复用现成 profiler/测试做小改，人核维护代价；只减代码/测时却未保行为就留旧方案（[P45](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)）。
 
-**已有`.heapsnapshot`，让Agent先交持有链，再谈修法。** 比较初始、操作后、撤销操作后三阶段，按增长对象查实际`nodeId`与retaining path，连回源码生命周期；清本地变量不保证模块缓存释放，保留对象也不自动等于泄漏。可试[Chrome DevTools MCP离线查询](../experiments/browserless-heap.md)，原生DevTools已够用则不另装；本仓只完成合成ESM机制的工具实试，未验生产修复或模型收益。
+**未达标按新热点与预算续改；探索多实现先比轻量搜索。** 保留各轮补丁与验收，达标或到限即停（[PerfAgent 反例](research/2026-10-13-domain-skill-contract.md#性能续改观测层与候选选择)运行身份未完全对齐）；多候选先廉价筛选再独立重测并计入重试成本（[竞争实现](research/2026-10-13-domain-skill-contract.md#竞争实现先比较轻量搜索并为复评留预算)，仅数学/AIME 数据）。
 
-**🧪 功能已满足却不知道下一步改什么，先找一项实际运行负担。** 让Agent从已有测量定位反复等待、交付物体积或冗余路径，复用现成profiler／测试做小改动；人确认用途与维护代价。OpenAI近期维护案例有同产物前后收益，也有不值得的复杂化建议；此处引用的产物收益不隔离模型贡献。
+**✅ 优化实现、适用入口与恢复义务分开决定。** 窄范围收益保快路径，其他沿旧实现（[Roaring](research/2026-10-13-domain-skill-contract.md#性能候选接管可保方向换内核)）；共享分派退化按实际负载撤回（[libc++](research/2026-10-13-domain-skill-contract.md#搜索赢家接管后保内核还是扩大分派)）。共享状态不能凭旧记录判完成：pnpm v11 保热装快路径但撤回旧锁文件担保，由人定恢复义务（[P66](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)）。
 
-只减少代码或测试时间、却未保实际行为，就保留旧方案；测试改mock还要核相应集成路径。见 [P45 记录](research/2026-10-12-baml-and-review.md#p45功能能跑以后先改善哪种质量)。
+**按 profiler 热点选优化并守语义。** 转换/复制明显先消冗余，再考虑缓存，缓存反复修生命周期时比退役与局部实现（[CPython](research/2026-10-13-domain-skill-contract.md#跨调用缓存反复修补时比较退役与局部实现)）；删复制须保 [pandas](research/2026-10-13-domain-skill-contract.md#性能质量先消除表示转换与重复复制) 掩码/别名与 [SGLang](research/2026-10-13-domain-skill-contract.md#消除复制前核对下游布局契约) 布局契约。批处理先定 NULL/默认值是否随批大小变化（[alchemy-utils](research/2026-10-12-alchemy-utils-evolution.md)、[实验说明](../experiments/alchemy-batch-semantics/README.md)，非本侧复测）。
 
-**正确加速未达目标，按新热点与剩余预算续改。** native 入口不够就补内部耗时；保留各轮补丁／验证，按必要行为和目标负载选候选，不默认末版或单负载最高数。达标、无新依据或预算到限即停。[PerfAgent 评估与反例](research/2026-10-13-domain-skill-contract.md#性能续改观测层与候选选择)运行身份未完全对齐。
+**🧪 React 重复渲染局部比自动 memoization，不批删手工 memo**，分测开发等待与生产收益（[Sanity/Onyx](research/2026-10-13-domain-skill-contract.md#前端自动优化按交互和构建阶段采用)）。画布缩放卡顿先分未算完还是等屏外预绘，后者先呈现可见区再补周边（[Penpot](research/2026-10-13-domain-skill-contract.md#交互画布先呈现可见区域再补屏外预绘)，无独立延迟实测）。
 
-**探索不同实现，先比轻量搜索，再决定是否接完整进化框架。** 计入无候选生成、重试与复评成本；波动评分先廉价筛选，再独立重测，预留预算和未参与选择的验收输入。见[比较与记账边界](research/2026-10-13-domain-skill-contract.md#竞争实现先比较轻量搜索并为复评留预算)；仅数学／AIME 结果，单线与多候选缺同条件净收益比较。
+本仓曾让 `deepseek-flash` 在 [Sphinx #10966 GCC 文档负载](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)采用此路线：重测发现旧热点已消退，改为对候选扫描建有序索引并保原匹配与原序遍历。单机五对构建均值 31.2s→28.9s（约 7%），texinfo 逐字节与 warning 集合一致，相关测试通过；仅在临时区验证，未提交上游，非正式方法 A/B。
 
-**✅ 优化实现、适用入口与恢复义务分开决定。** 窄范围收益成立可保快路径，其他输入沿已有实现；接收者可保方向、换内核（[Roaring](research/2026-10-13-domain-skill-contract.md#性能候选接管可保方向换内核)）。共享分派退化按实际负载撤回，不拿大输入收益抵消小输入损失（[libc++](research/2026-10-13-domain-skill-contract.md#搜索赢家接管后保内核还是扩大分派)，历史RL／人工接管）。
-
-**共享状态不能只凭本项目旧记录判“已完成”。** pnpm v11十月标注Claude Code／Opus5.5的修复保留热装快路径，却撤回旧锁文件担保共享槽完整的判断；有fetch的安装才恢复相关链接，普通no-op仍不全检。Agent沿调用链核触发条件，人定恢复义务；若现入口不覆盖必需恢复，改走已验证恢复路径，无可用路径就暂停接收，不为修复重启整套搜索。[固定采用与修订链](research/2026-10-13-domain-skill-contract.md#p66共享状态优化保快路径还是撤完成证明)。
-
-**按 profiler／调用链热点选优化。** 转换／分配／复制明显先消冗余，再考虑缓存／快路径；算法或 I/O 主导则先处理。缓存反复补生命周期时，比继续补、退役后复用现成调用机制和局部实现，按目标负载判退化（[CPython 历史取舍](research/2026-10-13-domain-skill-contract.md#跨调用缓存反复修补时比较退役与局部实现)，人工优化）。删复制须保 [pandas](research/2026-10-13-domain-skill-contract.md#性能质量先消除表示转换与重复复制) 的缺失掩码与复制／别名语义，并核 [SGLang](research/2026-10-13-domain-skill-contract.md#消除复制前核对下游布局契约) 的下游布局契约；不能满足就保留必要物化或限制路径，`view` 换 `reshape` 不保证复制。
-
-**批处理优化先定：只改批大小，结果是否应相同？** [alchemy-utils](research/2026-10-12-alchemy-utils-evolution.md)有 NULL／默认值随批大小变化的反例；先定缺失与显式 NULL 契约，再验跨批回滚、schema 推断、默认值与旧文档。全局推断和立即流式写入冲突时，由人选预扫、缓冲或接口变化，不必为优化安装完整流程。[程序与输出](../experiments/alchemy-batch-semantics/README.md)已核对，运行仅据对端报告，非本侧 API／性能复测。
-
-**🧪 React 重复渲染是热点时，局部比自动 memoization，不批删手工 memo。** 核实际编译／发布入口、验原交互，不兼容处临时退出并追根因。分开测量开发等待／内存与生产收益，必要时保生产、收窄开发启用并验产物。[Sanity 局部退出与 Onyx 分阶段启用](research/2026-10-13-domain-skill-contract.md#前端自动优化按交互和构建阶段采用)的历史采用不证明当前版本全面更快。
-
-**画布缩放迟迟不清晰，先分未算完还是在等屏外预绘。** 后者在可让出的异步路径先呈现可见结果再补周边，不默认换绘图库。[Penpot 的呈现／预绘拆分](research/2026-10-13-domain-skill-contract.md#交互画布先呈现可见区域再补屏外预绘)有固定实现，无独立延迟收益测量。
-
-本仓已让 Claude Code 中响应标识为 `deepseek-flash` 的 Agent 实际采用这条路线：对 [Sphinx #10966 的历史 GCC 文档负载](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)，重测发现旧报告热点已消退，改为优化当前候选扫描；参照 C domain 建有序索引，保留原匹配逻辑及必要的原序遍历。单机固定负载五对构建均值从 31.2s 降至 28.9s（约7%），texinfo 输出逐字节相同、warning 集合相同，相关 domain 测试通过。方法与补丁已在临时工作区实际采用和验证，未提交上游，也未验证下游完整发布链；这不是正式方法 A/B，不能把提速归因为模型优势。
-
-**依据**：[本仓实试／经验] Chrome DevTools MCP 离线查询；[一手：作者自报；经验：采用] OpenAI 维护案例与 P45；[经验] 性能目标与改动纪律；[一手；研究] PerfAgent 评估；[一手：论文与源码；研究] 竞争实现轻量搜索；[一手／研究] Roaring、libc++ 与共享状态修订链；[一手：作者标注与源码；研究] pnpm v11；[一手／社区；研究] CPython、pandas、SGLang、Sanity／Onyx 与 Penpot；[经验：报告；一手：源码；研究] alchemy-utils 批处理语义；[一手：固定源码与本地复现；经验：采用入口] Sphinx #10966、GCC `bd044da`、Sphinx `1ddf1981` 的有序候选索引试验（[本任务](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)）；核实 2026-10-25。
+**依据**：[本仓实试] Chrome DevTools MCP；[一手／经验] OpenAI 维护、P45、性能纪律、pnpm v11、Sphinx #10966 试验（[本任务](collaboration/local-jobs/A-PERFORMANCE-ROUTE-001.md)）；[一手／研究] PerfAgent、竞争搜索、Roaring、libc++、CPython、pandas、SGLang、Sanity/Onyx、Penpot、alchemy-utils；核实 2026-10-25。
 
 ### 把运行证据交给 Agent，接收时区分优化与行为改动
 
-**✅ 交给 Agent 的不是一张热点图，而是目标操作、对应源码与可核的采样范围；收补丁时逐项区分等价快路径和有意改变的行为。** web-edit 的真实优化任务先消费已有 profile：大部分记录来自 AnyIO worker，若只看主线程就漏掉保存工作；热点随后将改动引向换行保留，而非改前端或盲加缓存。
+**✅ 交给 Agent 目标操作、源码与采样范围；收补丁时区分等价快路径与行为改动。** web-edit 实测先读已有 profile：热点在 AnyIO worker（只看主线程会漏保存），定位到换行保留而非改前端或盲加缓存。
 
-接手者可以直接这样委派：“针对当前保存操作，核 profile 是否覆盖执行该操作的线程和负载；沿热点定位要保留的行为，再优化。交回哪些路径字节等价、哪些输出或冲突语义会变、相关测试及实际交付版本；需要接受新行为的部分单列，不拿总提速替我决定。”
+委派可写：「针对保存操作，核 profile 是否覆盖对应线程与负载；沿热点保行为再优化。交回字节等价路径、输出/冲突语义变化、测试及交付版本；行为改动单列。」
 
-**本例改变了什么判断？** 单种换行可不做 diff；混合换行改用锚点匹配，却可能改变重复行的行尾归属。作者报告同一组130项测试在新旧实现都通过，因此这组绿灯不足以裁决“必须与旧版逐字节一致”的要求。写入哈希改为绑定本次写入内容，也改变了外部修改后的冲突判断，并非单纯少读一次文件。
+**判断变化**：单种换行免 diff；混合换行改锚点匹配会改变重复行行尾归属。130 项旧测在新旧实现均绿，不足以裁决逐字节一致；写入哈希改绑本次写入内容也改变了冲突判断。补丁已入 0.1a1，若需保旧行尾须改稿只取快路径。详见[接收记录](research/2026-10-12-development-maintenance.md#运行证据进入性能改稿web-edit)（本仓仅复算公开记录与核源码，未重跑应用或新增模型实验）。
 
-实际补丁已进入0.1a1；若任务要求旧版混合行尾归属不变，就不能整体接收该候选，可只取独立快路径；这需要改稿，不是发布包自带的开关。原始负载、固定差量、可复用检查与未公开的验证脚本边界见[接收记录](research/2026-10-12-development-maintenance.md#运行证据进入性能改稿web-edit)。本仓只复算公开记录和核源码，没有重跑应用、复现提速或新增模型实验。
-
-**依据**：[一手：作者任务／源码；本仓：公开栈数据复算] web-edit 真实优化任务与 profile；[经验：采用入口] 委派写法；[一手／研究] 换行归属、130 项测试与写入哈希；[研究：2026-10-24] 接收记录；本仓只复算公开记录和核源码，未重跑应用、复现提速或新增模型实验；核实 2026-10-24。
+**依据**：[一手／本仓复算] web-edit profile、130 项测试与写入哈希；[经验] 委派写法；[研究：2026-10-24] 接收记录；核实 2026-10-24。
 
 ## 8. 代码评审
 
-**✅ 先遵守项目既有评审要求，再按09选择原生定向评审；确需排除实现推理时，用独立上下文审 diff。** 只报会阻止合并的具体问题，给评判标准，不灌入实现过程中的推理；每条包括文件、行号、失败条件及证明方式。工具可选 `/code-review`（`--max-findings`）、`/ultrareview`、Codex Security Cloud 或 CodeRabbit，见 [09](09-review-and-quality.md)。
+**✅ 先守项目评审规范，再按 [09](09-review-and-quality.md) 选原生定向评审；需排除实现推理时用独立上下文审 diff。** 只报阻断问题，不灌实现推理，每条含文件、行号、失败条件与证明方式；**无阻断时仍须用 1–2 句写明核对范围（改动/调用点）及是否跑测**，避免只回「无阻断问题」而不可审计。可选 `/code-review`（`--max-findings`）、`/ultrareview`、Codex Security Cloud 或 CodeRabbit。
 
-[BAML 两条 PR 都获自动肯定](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划--4-自动评审和测试记录能证明多少)提醒回到具体行为核评审结论。
+**按 diff 风险选评审深度**：涉及文件写入、事务、外部 I/O 或异常回滚路径的改动，要求评审者用内存替身分阶段核对失败后的残留状态与输入边界；干净局部小改用通用只读评审即可，但必须写明已核对的调用点与是否跑测。[BAML 两条 PR 均获自动肯定](research/2026-10-12-baml-and-review.md#baml实现反馈纠正研究计划--4-自动评审和测试记录能证明多少)提醒回到具体行为核结论；追改挑刺易过度设计，评审通过不替代实测（对照数据见[任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)）。
 
-**局限**：追改每个挑刺会增加过度设计，评审“通过”也不能替代实际验证。
-
-**依据**：[一手：官方用法；经验] `/code-review`（`--max-findings`）、`/ultrareview`、Codex Security Cloud 与 CodeRabbit；BAML 两条 PR 自动评审记录见本节链接；核实 2026-10-25。
+**依据**：[一手] `/code-review`、`--max-findings`、`/ultrareview`、Codex Security Cloud、CodeRabbit；[任务剧本双仓对照](research/2026-12-13-playbooks-and-planning-paired-trials.md)；[研究] BAML 自动评审；核实 2026-12-14。
 
 ### 实例：评审改变失败后的接手指令
 
-**不要只问“错误有没有捕获”，让独立评审核对“报错时，动作究竟做到哪一步”。** Postbag作者在真实1.4.0发布评审中让Claude Code与Codex互审；[作者自述](https://www.reddit.com/r/MCPservers/comments/1wvvooq/i_built_an_mcp_server_that_lets_claude_code_and/)称Codex注入`fsync`失败后，发现程序说“未记录”，但记录已经可以读到。
+**不要只问「错误有没有捕获」，让独立评审核对「报错时，动作做到哪一步」。** [Postbag 1.4.0 作者自述](https://www.reddit.com/r/MCPservers/comments/1wvvooq/i_built_an_mcp_server_that_lets_claude_code_and/)称 Codex 注入 `fsync` 失败后，发现程序仍报「未记录」，但记录已可读。定向提示可写：「审发送及错误处理：分查提交前、写记录前、写入后同步失败；用隔离替身核实际副作用与返回状态，给出下一步检查点，不把报错默认判为可重试。」
 
-给已有Agent的定向任务可写：“审这段发送及错误处理：分别检查提交前、提交后写记录前、写入后同步失败；用隔离替身核实际副作用与返回状态，指出下一步该检查什么，不把报错自动解释为可以重试。”不必换工具或增加评审轮数。
-
-**接收结果不是改成成功，而是保留已提交事实、撤回「未记录」断言。** [已合入的 Postbag #20](https://github.com/parasxos/postbag/pull/20)把提交后记录失败改报「记录无法确认」；在重发前查账本和接收会话。
-
-**复跑：** 在 [Postbag 固定提交 `b21325f6`](https://github.com/parasxos/postbag/commit/b21325f6ec2517238aefc03d7ef5abcc76de92de) 根目录用 POSIX、Python 3.10+ 和 pytest：
+**[已合入 Postbag #20](https://github.com/parasxos/postbag/pull/20)** 保留已提交事实、将提交后记录失败改报「记录无法确认」，重发前先查账本与接收会话。在 [Postbag `b21325f6`](https://github.com/parasxos/postbag/commit/b21325f6ec2517238aefc03d7ef5abcc76de92de) 根目录可复跑（POSIX / Python 3.10+ / pytest）：
 
 ```sh
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q \
@@ -568,9 +574,9 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q \
   test_review_core.py::test_fsync_failure_after_the_record_landed_says_to_inspect_the_bag
 ```
 
-三项覆盖替身调用抛错后无记录、模拟提交后写入失败仍无记录、以及同步失败却已有一条记录。后两项的替身各只调用一次；不要用相同的报错推断账本状态或可重试。Linux／Python 3.12.14／pytest 8.4.2 实跑 3/3 通过；只把提示改回「未记录」时，`fsync` 用例在提示断言处失败，恢复原文后又通过。替身不发真实消息，不验证真实送达或磁盘持久性。
+Linux / Python 3.12.14 / pytest 8.4.2 实跑 3/3 通过（改回「未记录」时 `fsync` 用例断言失败，恢复后通过）；替身不发真实消息，不验证真实送达或磁盘持久性。
 
-**依据**：[社区：本人实践] Postbag 作者 1.4.0 发布评审自述；[一手／复验] [固定实现](https://github.com/parasxos/postbag/blob/b21325f6ec2517238aefc03d7ef5abcc76de92de/postbag.py#L560-L569)与[公开回归](https://github.com/parasxos/postbag/blob/b21325f6ec2517238aefc03d7ef5abcc76de92de/test_review_core.py#L187-L227)（2026-11-20）。Agent 归因来自作者，不证明双模型优于单次定向评审。
+**依据**：[社区：本人实践] Postbag 1.4.0 作者自述；[一手／复验] [固定实现](https://github.com/parasxos/postbag/blob/b21325f6ec2517238aefc03d7ef5abcc76de92de/postbag.py#L560-L569)与[公开回归](https://github.com/parasxos/postbag/blob/b21325f6ec2517238aefc03d7ef5abcc76de92de/test_review_core.py#L187-L227)（2026-11-20；Agent 归因来自作者，不证明双模型优于单次定向评审）。
 
 ## 9. 文档、提交信息、发布说明
 

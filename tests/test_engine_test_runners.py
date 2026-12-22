@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -51,24 +52,59 @@ def unreal_report(states=('Success',), **counts):
 
 
 class EngineTestRunners(unittest.TestCase):
+  @classmethod
+  def setUpClass(cls):
+    cls._bin_tmp = tempfile.TemporaryDirectory(prefix='engine-runner-bin-')
+    cls.addClassCleanup(cls._bin_tmp.cleanup)
+    cls._bin_root = Path(cls._bin_tmp.name)
+    cls._bins = {
+      (True, False): cls._build_bin(cls._bin_root / 'bin-py-editor', include_python=True, cli=False),
+      (True, True): cls._build_bin(cls._bin_root / 'bin-py-cli', include_python=True, cli=True),
+      (False, False): cls._build_bin(cls._bin_root / 'bin-nopy-editor', include_python=False, cli=False),
+      (False, True): cls._build_bin(cls._bin_root / 'bin-nopy-cli', include_python=False, cli=True),
+    }
+
+  @classmethod
+  def _build_bin(cls, binary_dir, include_python, cli):
+    binary_dir.mkdir()
+    # 隔离 PATH，避免测试意外启动已安装的 unity CLI。
+    def expose(name, target):
+      dest = binary_dir / name
+      if os.name == 'nt':
+        # Windows symlink 会脱离原目录导致 MSYS2/Python DLL 无法解析，改用 sh 转发脚本。
+        posix_target = shlex.quote(str(target).replace('\\', '/'))
+        dest.write_text(f'#!/bin/sh\nexec {posix_target} "$@"\n', encoding='utf-8')
+        dest.chmod(0o755)
+      else:
+        dest.symlink_to(target)
+
+    commands = ['mkdir', 'rm', 'grep', 'sort', 'head', 'sed', 'dirname', 'basename', 'awk']
+    for command in commands:
+      source = shutil.which(command)
+      if source is None:
+        raise unittest.SkipTest(f'需要 {command}')
+      expose(command, source)
+    if include_python:
+      expose('python3', sys.executable)
+    engine_py = cls._bin_root / 'mock_engine.py'
+    if not engine_py.exists():
+      engine_py.write_text(MOCK_ENGINE, encoding='utf-8')
+    engine = binary_dir / ('unity' if cli else 'mock-editor')
+    if os.name == 'nt':
+      py_cmd = shlex.quote(sys.executable.replace('\\', '/'))
+      py_file = shlex.quote(str(engine_py).replace('\\', '/'))
+      engine.write_text(f'#!/bin/sh\nexec {py_cmd} {py_file} "$@"\n', encoding='utf-8')
+    else:
+      engine.write_text(f'#!{sys.executable}\n{MOCK_ENGINE}', encoding='utf-8')
+    engine.chmod(0o755)
+    return binary_dir
+
   def run_mock(self, kind, report, code=0, cli=False, stale=False, python=True):
+    binary_dir = self._bins[(python, cli)]
+    engine = binary_dir / ('unity' if cli else 'mock-editor')
     with tempfile.TemporaryDirectory(prefix='engine-runner-test-') as directory:
       project = Path(directory) / 'project with spaces'
       project.mkdir()
-      binary_dir = Path(directory) / 'bin'
-      binary_dir.mkdir()
-      # 隔离 PATH，避免测试意外启动已安装的 unity CLI。
-      commands = ['mkdir', 'rm', 'grep', 'sort', 'head', 'sed', 'dirname', 'basename', 'awk']
-      for command in commands:
-        source = shutil.which(command)
-        if source is None:
-          self.skipTest(f'需要 {command}')
-        (binary_dir / command).symlink_to(source)
-      if python:
-        (binary_dir / 'python3').symlink_to(sys.executable)
-      engine = binary_dir / ('unity' if cli else 'mock-editor')
-      engine.write_text(f'#!{sys.executable}\n{MOCK_ENGINE}', encoding='utf-8')
-      engine.chmod(0o755)
       uproject = project / 'Demo.uproject'
       uproject.write_text('{}', encoding='utf-8')
       if stale:
@@ -81,11 +117,12 @@ class EngineTestRunners(unittest.TestCase):
                  UE_TEST_EXTRA_ARGS='', MOCK_KIND=kind, MOCK_REPORT=report or '',
                  MOCK_WRITE='yes' if report is not None else 'no', MOCK_EXIT=str(code))
       return subprocess.run([shutil.which('bash'), str(SCRIPTS[kind])],
-                            cwd=project, env=env, capture_output=True, text=True, timeout=10)
+                            cwd=project, env=env, capture_output=True, text=True,
+                            encoding='utf-8', errors='replace', timeout=10)
 
   def check(self, expected, *args, **kwargs):
     completed = self.run_mock(*args, **kwargs)
-    self.assertEqual(completed.returncode, expected, completed.stdout + completed.stderr)
+    self.assertEqual(completed.returncode, expected, (completed.stdout or '') + (completed.stderr or ''))
     return completed
 
   def test_unity_reports_editor_and_cli(self):

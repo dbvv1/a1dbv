@@ -33,6 +33,11 @@ python3 scripts/validate_task.py \
 # exit 1: incomplete（这是故意失败的合成用例）
 
 python3 -m unittest discover -s tests -p 'test_validate_task.py' -v
+
+# 若由长程波次运行器产出绑定 Git Tree SHA 的验证收据（见 docs/20 §7.3 与 docs/21 §2），可直接加 --tree-receipt（及可选 --worktree <git-wt> 实时防测后改码）核对；
+# 传统 report 模式另可加 --verify-evidence <dir> 核对 checks[*].evidence.ref 真实落盘文件：
+# python3 scripts/validate_task.py --tree-receipt --worktree <git-wt> <spec.json> <tree_receipt.json>
+# python3 scripts/validate_task.py --verify-evidence <artifacts-dir> <spec.json> <report.json>
 ```
 
 随附 unittest 覆盖通过与失败的 CLI 返回码、错误 JSON、字段类型、重复 ID、漏验收、旧版本证据、未知状态、子任务阻塞和预算停止。先确认这组正反例符合预期，再填真实任务记录。
@@ -134,7 +139,7 @@ CLI 参数用错时由 argparse 输出帮助到 stderr 并返回 2；--help 返�
 
 `verification.checks[].evidence.ref`若提供，必须是输出清单中实际存在、允许读取的文件相对路径，不接受URL或路径附注；检查文件及其hash不等于证明日志真实或检查已执行。失败／未运行项可不附证据，提供时仍核路径。
 
-初始输入及结果必须是不同、互不嵌套的专用目录。先枚举路径／类型，再仅读受审允许集合内的内容；额外输入和越界输出不会因回执自行声明而被读取。绝对路径、`..`、Windows盘符／UNC、非规范分隔、选中根本身及树内符号链接、非普通文件均拒绝。生成文件的实际运行读写权限仍须由启用后的执行环境配置，这个校验器不会实施权限。
+初始输入及结果必须是不同、互不嵌套的专用目录。先枚举路径／类型，再仅读受审允许集合内的内容；额外输入和越界输出不会因回执自行声明而被读取。绝对路径、`..`、Windows盘符／UNC、非规范分隔、选中根本身及树内符号链接／Windows NTFS 目录联接点（junction）、非普通文件均拒绝。Windows 编辑器写入的 UTF-8 BOM JSON 可正常解析，且 `--task-sha256` 仍严格锚定原始字节（见 [2026-12-12 跨模块实测](../../docs/research/2026-12-12-long-task-relay-cross-module-trial.md) 与 [2026-12-17 三仓 Worktree 收据桥接实测](../../docs/research/2026-12-17-repo-fragment-relay-worktree-and-snapshot-oss-trial.md)）。生成文件的实际运行读写权限仍须由启用后的执行环境配置，这个校验器不会实施权限。
 
 ### 仅模拟试跑
 
@@ -156,6 +161,11 @@ python3 scripts/validate_relay.py return-check \
   --task-sha256 d8b7dae2bd22c81e84c86d3bc6f3b19f1949889adc667579113824170da93e2f \
   --input-root "$scratch/input" --output-root "$scratch/output" --arm baseline
 python3 -m unittest discover -s tests -p 'test_validate_relay.py' -v
+
+# 真实 Git 检出／隔离 worktree 交接时，用 freeze-manifest --git-worktree 冻结清单（自动跳过 .git/node_modules/.venv/.turbo/__pycache__ 并仍拒绝祖先或树内符号链接／junction），
+# Monorepo 子包切片可传子包目录或重复传 --scope <相对子路径>（return-check 自动上溯 --show-toplevel 对齐整仓 tree_sha 并拦截兄弟包／根目录越界改动，回传 JSON 亦直通 check_execution_snapshot.py --verify-sources --git-repo；详见 ../../docs/research/2026-12-18-monorepo-relay-snapshot-export-public-and-e2e-oss-trial.md）：
+# python3 scripts/validate_relay.py freeze-manifest --git-worktree --root <git-worktree> --scope packages/svelte --scope packages/system
+# python3 scripts/validate_relay.py return-check --git-worktree --tree-receipt <task.json> <return.json> --task-sha256 <sha256> --input-root <in> --output-root <wt> --arm optimized --scope packages/svelte --scope packages/system
 ```
 
 两个示例的预期退出码均为0；更改输入文本、任务包字节，或在结果中新增写范围外文件，应被拒。完整回归还覆盖缺字段、错误组／版本、只读文件删除、符号链接／特殊文件、目录嵌套及不执行payload。示例hash只对应本例，实际任务必须独立冻结新锚。

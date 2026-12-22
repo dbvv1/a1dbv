@@ -132,14 +132,16 @@ class OfflineChecksTests(unittest.TestCase):
     self.assertEqual(checks[7][1][-1], 'scripts/check_public.py')
 
   def test_process_output_is_inherited_and_timeout_kills_group(self):
+    sigkill = getattr(signal, 'SIGKILL', 9)
     with mock.patch.object(runner.subprocess, 'Popen') as popen, \
-         mock.patch.object(runner.os, 'killpg') as kill:
+         mock.patch.object(runner.os, 'killpg', create=True) as kill, \
+         mock.patch.object(runner.signal, 'SIGKILL', sigkill, create=True):
       process = popen.return_value.__enter__.return_value
       process.pid = 12345
       process.wait.side_effect = [subprocess.TimeoutExpired('cmd', 5), 0]
       with self.assertRaises(subprocess.TimeoutExpired):
         runner.run_process(('cmd',), cwd=runner.ROOT, env={}, timeout=5)
-      kill.assert_called_once_with(12345, signal.SIGKILL)
+      kill.assert_called_once_with(12345, sigkill)
       self.assertEqual(process.wait.call_count, 2)
       self.assertEqual(popen.call_args.kwargs,
                        {'cwd': runner.ROOT, 'env': {}, 'start_new_session': True})
@@ -156,9 +158,15 @@ class OfflineChecksTests(unittest.TestCase):
         runner.run_process((str(Path(directory) / 'missing-executable'),),
                            cwd=directory, env=dict(os.environ), timeout=2)
 
+  @unittest.skipUnless(
+      hasattr(os, 'mkfifo') and hasattr(os, 'killpg') and hasattr(os, 'getpgrp'),
+      'POSIX process-group/FIFO primitives unavailable on Windows')
   def test_real_timeout_closes_same_group_child_descriptor(self):
     self.assert_real_group_descriptor_closes(interrupt=False)
 
+  @unittest.skipUnless(
+      hasattr(os, 'mkfifo') and hasattr(os, 'killpg') and hasattr(os, 'getpgrp'),
+      'POSIX process-group/FIFO primitives unavailable on Windows')
   def test_real_interrupt_closes_same_group_child_descriptor(self):
     self.assert_real_group_descriptor_closes(interrupt=True)
 

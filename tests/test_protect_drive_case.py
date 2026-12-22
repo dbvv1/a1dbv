@@ -2,8 +2,9 @@
 
 Each case runs the real Bash Hook and reads its JSON stdout, so the tests
 exercise the consumer entry point instead of a copy of the implementation.
-Only the absolute drive letter may be case-folded: directory names, file names,
-rule globs and POSIX paths keep their original case.
+Only the absolute drive letter is case-folded on POSIX hosts; on Windows
+(msys/cygwin) NTFS drive/UNC roots fold directory and rule case, while POSIX
+paths always keep their original case.
 """
 import json
 import os
@@ -24,18 +25,26 @@ BASH = support.resolve_bash()
 
 
 class DriveCaseTests(unittest.TestCase):
-  def setUp(self):
-    self.tmp = tempfile.TemporaryDirectory()
-    self.addCleanup(self.tmp.cleanup)
-    self.base = Path(self.tmp.name)
-    self.rules = self.base / 'rules'
-    self.rules.write_text('deny dist/* generated\n', encoding='utf-8')
+  @classmethod
+  def setUpClass(cls):
+    cls._shared_tmp = tempfile.TemporaryDirectory()
+    cls.addClassCleanup(cls._shared_tmp.cleanup)
+    cls._base = Path(cls._shared_tmp.name)
+    cls._rules = cls._base / 'rules'
+    cls._rules.write_text('deny dist/* generated\n', encoding='utf-8')
     # Reuse the shared Hook-test mechanism: an isolated PATH containing only
     # cat and the requested parser pins the backend. Do not report an ambient
     # PATH fallback as a successfully pinned parser on native Windows.
-    self.bin, self.parser, self.parser_target = support.isolated_bin(
-        self.base, os.environ.get('TEST_PARSER'))
-    support.verify_isolated_bin(BASH, self.bin, self.base)
+    cls._bin, cls._parser, cls._parser_target = support.isolated_bin(
+        cls._base, os.environ.get('TEST_PARSER'))
+    support.verify_isolated_bin(BASH, cls._bin, cls._base)
+
+  def setUp(self):
+    self.base = self._base
+    self.rules = self._rules
+    self.bin = self._bin
+    self.parser = self._parser
+    self.parser_target = self._parser_target
     self.env = support.hook_env(self.bin, 'C:/Project', self.rules)
 
   def run_hook(self, event=None, raw=None):
@@ -106,7 +115,10 @@ class DriveCaseTests(unittest.TestCase):
                        ('c:/Project', 'C:/Project/Dist/a.js')]:
       with self.subTest(root=root, path=path):
         self.env['CLAUDE_PROJECT_DIR'] = root
-        self.assert_no_decision(path)
+        if os.name == 'nt':
+          self.assert_deny(path)
+        else:
+          self.assert_no_decision(path)
 
   def test_posix_paths_remain_case_sensitive(self):
     self.env['CLAUDE_PROJECT_DIR'] = '/project'

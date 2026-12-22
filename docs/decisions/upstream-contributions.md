@@ -18,6 +18,8 @@
 
 这段提示只授权调查与准备，不授权外发。符合项目 AI 使用政策、平台允许且没有“必须本人写／提交”的要求时，可由已获授权的 Agent 执行普通沟通；签署协议和项目明确保留给本人的步骤仍交本人。不要把暂未授权外发误读成项目禁止 AI。
 
+**何时必跑起手模板，何时可跳过**：首次向不熟悉的外部仓库投稿（无论对方有显式 PR 模板禁令，还是无 `CONTRIBUTING` 的沉默政策仓）都先跑上方 8 行只读调查——它虽然比裸请求多花近一倍调查开销，却能拦下“禁止请求自动 AI 评审”、重复 issue/PR 与误从维护者自用 AI 标注外推外部投稿许可的高频踩坑；若你本人已读完目标仓当前规则并确认无重复，可直接进入最小复现与实现（双仓双臂实测见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)，核实 2026-12-13）。
+
 ## 按项目的门槛选路
 
 | 现在遇到的情况 | 下一步 | 怎样知道这一步完成 |
@@ -40,7 +42,7 @@
 
 来源：项目维护者的固定贡献规则：[Codex](https://github.com/openai/codex/blob/67f0994b532b8740f14b5b738af7b7b2a915b1d6/docs/contributing.md)（核实 2026-10-31）；[Goose](https://github.com/aaif-goose/goose/blob/6ec4e9a2abc0fdb13f8af2676ceaf848a1df716f/CONTRIBUTING.md)及 [AGENTS 的探索例外](https://github.com/aaif-goose/goose/blob/6ec4e9a2abc0fdb13f8af2676ceaf848a1df716f/AGENTS.md#contribution-workflow)、[Serena](https://github.com/oraios/serena/blob/ede329aaf0c824bea75455a2926f01420d7aa620/CONTRIBUTING.md)（核实 2026-10-30）。这些来源支持操作选择，投稿前仍读目标项目最新规则。
 
-**资格按投稿人核，不按项目名一概判断。** [T3 Code 的变更](https://github.com/pingdotgg/t3code/pull/38456)允许名单内的贡献者为未获邀的小功能直接开 PR，最多同时 3 个此类功能 PR，不能跳过评审；普通贡献者仍先走 Ideas，未开放的改动类型不变。按[当前固定贡献规则](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/CONTRIBUTING.md#vouched-features)和[同版本分流规则](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/.agents/skills/contribution-triage/SKILL.md#L41-L61)，`VOUCHED.td` 与 `TRIAGE_EXEMPTIONS.td` 分开核。别拿仓库权限、PR 标签或历史合入替代名单。2026-11-21 只读比对合入前后与现行规则，未投稿。
+**资格按投稿人核，不按项目名一概判断。** [T3 Code 变更](https://github.com/pingdotgg/t3code/pull/38456)仅允许名单内贡献者为未获邀小功能直开 PR（至多同时 3 个且不免评审）；普通贡献者仍先走 Ideas。按[固定贡献规则](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/CONTRIBUTING.md#vouched-features)与[分流 Skill](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/.agents/skills/contribution-triage/SKILL.md#L41-L61)，`VOUCHED.td` 与 `TRIAGE_EXEMPTIONS.td` 须分开核对，勿拿权限或历史合入替代名单（2026-11-21 只读核对，未投稿）。
 
 ## 实现到投稿：让 Agent 产出可审材料
 
@@ -49,23 +51,135 @@
 3. **按目标模板写可核的说明。** 一个 PR 说明问题、关键取舍、实际运行的命令／版本／结果及影响使用的风险；长日志按需链接。自己应能解释整个 diff，验证方法见[验证页](verification.md)。已有测试若版本与行为未变可复用；受变动影响的路径要补跑。项目要求完整检查时，定向通过和未选测试不能替代；环境无法执行就列出缺项，保持待验证，不把旧通过记录移作新版证据。
 4. **获准后投稿，并持续处理实际反馈。** 先查同题 PR，避免重复；读维护者意见再决定修正或解释，不让 Agent 自动接受每条评论。准入问题靠对应准入步骤解决，代码问题靠修复和测试解决；接收 PR、合并和后续维护是不同结果。
 
-**提交 PR 或跟进久置分支前，先跑一遍无损预检（不污染当前工作树与索引）：**
+**提交 PR 或跟进久置分支前，先跑一遍无损预检（覆盖已提交、已暂存、未暂存与未跟踪新文件四层，不污染工作树、真实索引或 stash 列表）：**
 
 ```bash
-# 1. 拉取上游最新目标分支并检查空白字符 / 改动文件范围
-git fetch upstream main
-git diff --check upstream/main...HEAD
-git diff --stat upstream/main...HEAD
+(
+  # 1. 拉取上游最新目标分支，启用严格退出码并在子壳内隔离临时索引与 EXIT trap
+  set -euo pipefail
+  git fetch upstream main
+  wt_root="$(git rev-parse --show-toplevel)"
+  base="$(git -C "$wt_root" merge-base upstream/main HEAD)" || exit 128
+  real_idx="$(git -C "$wt_root" rev-parse --path-format=absolute --git-path index)"
+  tmp_idx="$(git -C "$wt_root" rev-parse --path-format=absolute --git-path "tmp-preflight-index.$$")"
+  trap 'rm -f "$tmp_idx"' EXIT
+  if [ -f "$real_idx" ]; then
+    cp "$real_idx" "$tmp_idx"
+  else
+    GIT_INDEX_FILE="$tmp_idx" git -C "$wt_root" read-tree HEAD
+  fi
 
-# 2. 不动当前工作树，直接用 git merge-tree 探测与最新上游是否存在文本冲突（退出码 0=无冲突，1=有冲突并列出文件）
-git merge-tree --write-tree --name-only --no-messages upstream/main HEAD
+  check_ws() {
+    local out line rel_f rest ln real_err="" skip_plus=0
+    out="$("$@")" && return 0
+    while IFS= read -r line; do
+      line="${line%$'\r'}"
+      if [ "$skip_plus" -eq 1 ]; then
+        skip_plus=0
+        case "$line" in +*) continue ;; esac
+      fi
+      case "$line" in
+        *.md:*": leftover conflict marker"|*.rst:*": leftover conflict marker")
+          rel_f="${line%%:*}"; rest="${line#*:}"; ln="${rest%%:*}"
+          if sed -n "${ln}p" "$wt_root/$rel_f" 2>/dev/null | tr -d '\r' | grep -Eq '^={7,}$' \
+             && ! grep -Eq '^(<{7}( |$)|\|{7}( |$)|>{7}( |$))' "$wt_root/$rel_f" 2>/dev/null; then
+            skip_plus=1; continue
+          fi ;;
+      esac
+      [ -n "$line" ] && real_err="${real_err}${line}"$'\n'
+    done <<< "$out"
+    [ -z "$real_err" ] || { printf '%s' "$real_err" >&2; return 2; }
+  }
+
+  # 2. 在临时索引暂存全树（排除 11 类本地 Agent/构建缓存，与 TreeBoundVerificationReceipt 的 tree_sha 一致），
+  #    一次拦截四层空白错误与真实冲突标记（豁免 .md/.rst 纯 Setext 一级标题下划线 =======），再做零写入冲突探测
+  GIT_INDEX_FILE="$tmp_idx" git -C "$wt_root" add -A -- . \
+    ':(glob,exclude)**/.claude_review_state.json' \
+    ':(glob,exclude)**/*pending_approvals.jsonl' \
+    ':(glob,exclude)**/__pycache__/**' \
+    ':(glob,exclude)**/*.pyc' \
+    ':(glob,exclude)**/*.pyo' \
+    ':(glob,exclude)**/node_modules/**' \
+    ':(glob,exclude)**/.venv/**' \
+    ':(glob,exclude)**/.turbo/**' \
+    ':(glob,exclude)**/.cache/**' \
+    ':(glob,exclude)**/.next/**' \
+    ':(glob,exclude)**/.svelte-kit/**'
+  GIT_INDEX_FILE="$tmp_idx" check_ws git -C "$wt_root" diff --cached --check "$base"
+  git -C "$wt_root" diff --stat upstream/main...HEAD
+  tree="$(GIT_INDEX_FILE="$tmp_idx" git -C "$wt_root" write-tree)"
+  git -C "$wt_root" -c core.quotepath=false merge-tree --write-tree --name-only --no-messages --merge-base="$base" upstream/main "$tree"
+)
 ```
 
-注意：`git merge-tree` 退出 `0` 仅表示 Git 文本合并无冲突，不代表合并后编译或行为通过；退出 `1` 时首行输出合成树对象，其后列出冲突路径（需查看冲突细节时去掉 `--no-messages`）。
+```powershell
+# Windows PowerShell 5.1 lossless PR preflight (ASCII comment avoids BOM-less ANSI/GBK newline swallowing)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$wtRoot = (git rev-parse --show-toplevel).Trim(); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+$base = (git -C $wtRoot merge-base upstream/main HEAD).Trim(); if ($LASTEXITCODE -ne 0) { exit 128 }
+$realIdx = (git -C $wtRoot rev-parse --path-format=absolute --git-path index).Trim()
+$tmp = (git -C $wtRoot rev-parse --path-format=absolute --git-path "tmp-preflight-index.$PID").Trim()
+$excludes = @(
+  ':(glob,exclude)**/.claude_review_state.json', ':(glob,exclude)**/*pending_approvals.jsonl',
+  ':(glob,exclude)**/__pycache__/**', ':(glob,exclude)**/*.pyc', ':(glob,exclude)**/*.pyo',
+  ':(glob,exclude)**/node_modules/**', ':(glob,exclude)**/.venv/**', ':(glob,exclude)**/.turbo/**',
+  ':(glob,exclude)**/.cache/**', ':(glob,exclude)**/.next/**', ':(glob,exclude)**/.svelte-kit/**'
+)
+$rc = 0; $tree = ''
+try {
+  if (Test-Path -LiteralPath $realIdx) { Copy-Item -LiteralPath $realIdx -Destination $tmp -Force }
+  $env:GIT_INDEX_FILE = $tmp
+  if (-not (Test-Path -LiteralPath $tmp)) { git -C $wtRoot read-tree HEAD; $rc = $LASTEXITCODE }
+  if ($rc -eq 0) { git -C $wtRoot add -A -- . @excludes; $rc = $LASTEXITCODE }
+  if ($rc -eq 0) {
+    $chkOut = @(git -C $wtRoot diff --cached --check $base)
+    if ($LASTEXITCODE -ne 0) {
+      $realErr = New-Object System.Collections.Generic.List[string]
+      $skipPlus = $false
+      foreach ($ln in $chkOut) {
+        if ($skipPlus) {
+          $skipPlus = $false
+          if ($ln.StartsWith('+')) { continue }
+        }
+        if ($ln -match '^(.+\.(?:md|rst)):([0-9]+): leftover conflict marker$') {
+          $relF = $Matches[1]; $lineNo = [int]$Matches[2]
+          $fullP = Join-Path $wtRoot $relF
+          if (Test-Path -LiteralPath $fullP) {
+            $fileLines = @(Get-Content -LiteralPath $fullP)
+            $targetLn = if ($lineNo -ge 1 -and $lineNo -le $fileLines.Count) { $fileLines[$lineNo - 1].TrimEnd("`r") } else { '' }
+            $hasReal = [bool]($fileLines | Where-Object { $_ -match '^(<{7}( |$)|\|{7}( |$)|>{7}( |$))' })
+            if (($targetLn -match '^={7,}$') -and (-not $hasReal)) {
+              $skipPlus = $true; continue
+            }
+          }
+        }
+        if ($ln.Trim().Length -gt 0) { $realErr.Add($ln) }
+      }
+      if ($realErr.Count -gt 0) {
+        foreach ($e in $realErr) { [Console]::Error.WriteLine($e) }
+        $rc = 2
+      }
+    }
+  }
+  if ($rc -eq 0) { $tree = (git -C $wtRoot write-tree).Trim(); $rc = $LASTEXITCODE }
+} finally {
+  Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue
+  Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+}
+if ($rc -ne 0) { exit $rc }
+git -C $wtRoot -c core.quotepath=false merge-tree --write-tree --name-only --no-messages --merge-base=$base upstream/main $tree
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+```
+
+注意：
+- 仅跑工作树／暂存区 `git diff --check` 会漏检**未跟踪新文件**中的冲突标记与行尾空白，而裸跑 `diff --cached --check` 又会把 `.md`／`.rst` 的 7 字 Setext 一级标题 `=======` 误报为冲突并需 `set -euo pipefail` 防止后续 `merge-tree` 覆盖非零退出码；上方子壳与过滤逻辑同时覆盖四层改动并对齐 `TreeBoundVerificationReceipt` 的 `$tree`；
+- **勿用 `ref=$(git stash create); ... "${ref:-HEAD}"` 替代临时索引**：无 Git 身份的容器／CI 中 `git stash create` 退出 `128` 输出空串，使 `"${ref:-HEAD}"` 静默回退 `HEAD` 假绿，且漏检未跟踪新文件的 `add/add` 冲突；
+- 退出 `0` 仅代表格式与文本合并干净，不替代合并后构建与语义验收（见[并行 worktree 语义整合](long-tasks.md#parallel-worktree-semantic-integration)、[临时索引实测](../research/2026-12-13-upstream-pr-preflight-temp-index-oss-trial.md)与[预检与浅仓实测](../research/2026-12-18-pr-preflight-shallow-boundary-setext-and-worktree-redgreen-oss-trial.md)）。
 
 [Memos #6502](https://github.com/usememos/memos/pull/6502) 在旧基线 `0bfa31e8` 上试合并退出 0；换到[固定上游 `f4c95eff`](https://github.com/usememos/memos/commit/f4c95effd686395cb4f6f3230a816ad5a1b40475) 与[同一候选 `00d21706`](https://github.com/dbvv1/memos/commit/00d217067504e2b912bfd418199eef69d23a3c6a) 后，Git 2.56.1 的 `--quiet` 仍退出 0；非静默命令退出 1，列出的 48 个冲突路径与临时树实际合并完全一致。此案不用静默状态代替冲突清单。2026-11-22 云端实跑，参照 [Git 手册](https://git-scm.com/docs/git-merge-tree#_exit_status)；未更新该 PR，也未续跑产品 QA。
 
-**批量试合并不要沿用单对退出码。** 一次只检查一对时用上方命令；需要 `--stdin` 才按每对读取 NUL 分隔的状态字段（`0` 冲突、`1` 干净），进程退出 0 只代表批处理完成。Git 2.56.1 本仓临时夹具一对冲突、一对干净，交换顺序后仍均退出 0，各对状态始终跟着对应输入；单对的简单内容冲突则两种命令都退出 1，不把 Memos 的 `--quiet` 表现外推到所有冲突。依据：[Git 批量输出与退出码](https://git-scm.com/docs/git-merge-tree#OUTPUT)，2026-11-24 Linux 实跑合成仓。
+**批量试合并不要沿用单对退出码。** 单对检查退出 `1` 即有冲突（勿把 Memos `--quiet` 特例泛化）；`--stdin` 批量模式退出 `0` 仅代表批处理跑完，须逐条读 NUL 分隔状态位（`0` 冲突、`1` 干净）。原生 Windows Git + PowerShell 5.1 另守三条边界：① 单对 `--name-only` 加 `-c core.quotepath=false`（或 `-z`）防中文路径转八进制；② `--stdin` 默认隐含 `-z` 且容忍 CRLF 输入，须按 `[char]0` 而非换行切分；③ 发 PR 前跑 `git diff --check`（退出 `2` 即拦 `core.autocrlf` 混入的 CRLF）。
+**依据**：[Git 批量输出与退出码](https://git-scm.com/docs/git-merge-tree#OUTPUT)，2026-11-24 Linux 合成仓与 2026-12-12 Windows Git `2.56.0.windows.1`（`agents-md-lint@9f852cf`）实跑复验。
 
 上述做法中的准入不是形式要求：Goose 的 [#11322](https://github.com/aaif-goose/goose/pull/11322) 曾因缺 `Ready` issue 关闭，作者补充后重开并合并；[Windows 安装器讨论](https://github.com/aaif-goose/goose/issues/11987#issuecomment-6029897376)还明确要求后续维护承诺。这些是维护者实际接收决定，不是“多跑一次测试就会放行”。来源核读 2026-10-30。
 
@@ -75,7 +189,7 @@ git merge-tree --write-tree --name-only --no-messages upstream/main HEAD
 
 **任务含发包时，严格区分“PR 合入”“临时仓演练”与“正式包仓可拉取”：**
 - **无生产凭据演练**：用临时签名与本地文件仓生成构件，让独立消费者仅从该临时仓解析目标坐标；正式发布必须另核公开包仓（如 Maven Central / npm / PyPI）的精确版本可下载，绝不拿关联 Issue 自动关闭充当已发包。
-- **反例核查**：[ui-kotlin PR #282](https://github.com/link-foundation/ui/pull/282) 合入后虽关闭了 Issue 且[临时仓演练 CI](https://github.com/link-foundation/ui/actions/runs/44886109541/job/136791680020)（[workflow 源码](https://github.com/link-foundation/ui/blob/ea2482a3ee5675ce5f6d0a38fb78c7bf054309d4/.github/workflows/kotlin-quality.yml#L256-L284)）全绿，但核查 Maven Central 可见目标 [ui-kotlin 0.1.0 POM](https://repo.maven.apache.org/maven2/io/github/link-foundation/kotlin/ui-kotlin/0.1.0/ui-kotlin-0.1.0.pom) 仍返回 404（同命名空间对照 [links-notation 0.31.8](https://repo.maven.apache.org/maven2/io/github/link-foundation/kotlin/links-notation/0.31.8/links-notation-0.31.8.pom) 为 200），仅能接收打包演练而非正式上架（2026-11-22 核实）。
+- **反例核查**：[ui-kotlin PR #282](https://github.com/link-foundation/ui/pull/282) 合入关单且[演练 CI](https://github.com/link-foundation/ui/actions/runs/44886109541/job/136791680020)（[workflow](https://github.com/link-foundation/ui/blob/ea2482a3ee5675ce5f6d0a38fb78c7bf054309d4/.github/workflows/kotlin-quality.yml#L256-L284)）全绿，但 Maven Central 的 [ui-kotlin 0.1.0 POM](https://repo.maven.apache.org/maven2/io/github/link-foundation/kotlin/ui-kotlin/0.1.0/ui-kotlin-0.1.0.pom) 仍 404（同空间 [links-notation 0.31.8](https://repo.maven.apache.org/maven2/io/github/link-foundation/kotlin/links-notation/0.31.8/links-notation-0.31.8.pom) 为 200），只能计打包演练而非正式上架（2026-11-22 核实）。
 
 ## 何时不走这条路线
 

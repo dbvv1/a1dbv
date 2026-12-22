@@ -12,7 +12,7 @@
 | 缺执行顺序、领域配方或产品质量依据 | 🧪 试窄 Skill：补“为什么这样选、适用范围、反例”，不补通用思考仪式；可机械判断的规则交已有 lint／测试 | 只增加执行步骤而不改善产物时缩减或撤回；新产品标准由人决定。 |
 | 想沿用旧模型的全套读文档、评审和求批准流程 | ⛔ 不默认移给新模型；缩窄触发、按需取资料 | 必要验收、真实授权边界和已证实的领域约束保留。Astra 2026-09 确认，其他模型待各自验证。 |
 | 需要共同分发多个组件 | 🧪 才用插件，按实际工具、Hook、进程与权限核查 | 只需一份资料就不引入整包维护。 |
-| 想判断某个扩展是否值得保留 | ✅ 看实际任务结果，不按安装量 | 比较同题有／无补充的质量、必要行为、等待与人工处理；收益抵不过新增成本就撤回。当前跨模型净收益未知。 |
+| 想判断某个扩展是否值得保留 | ✅ 看实际任务结果，不按安装量 | 比较同题有／无补充的质量、必要行为、等待与人工处理（交替顺序测 ≥3 对看中位总 token 与触发稳定度，不凭单次耗时下结论）；收益抵不过新增成本就撤回。跨模型家族与宿主在漏触 vs 过读及轮次开销上方向不同，换模型或宿主须重测。 |
 
 **依据**： 本仓 2026-09／10 强模型代际复核（前两条为确认与修订，保留判断为确认）；插件一条为 2026-10 宿主工程默认，非模型效果结论；核实 2026-10-24。
 
@@ -34,7 +34,19 @@ Vercel John Phamous 的 6 月 25 日产品设计实践补代码里没有的产�
 
 Agent 负责按任务取资料并实现，人判断产品标准和实际使用结果；若错误来自运行能力缺失，先修环境，文字配方不能替代工具。详细比较见 §2.5 与[技能代际复核记录](research/2026-10-13-domain-skill-contract.md#p52技能代际复核)。
 
-**依据**： OpenAI 9 月 11 日 [Astra 复盘](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)、Vercel 6 月 25 日[产品设计实践](https://vercel.com/blog/teaching-agents-product-design-at-vercel)、Vercel 1 月 [Next.js 同题评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)； 迁移判断； 比较后的条件默认；核实 2026-10-21。
+**本仓三仓双臂对照（2026-12-14／17）：短契约（≤6 行）、跨切面与内部代号规范放 `AGENTS.md`；专项配方写词面对齐的窄 `SKILL.md`，不装宽流程，升级即删旧版。** 下表精选归档 73 组中的 **31 组核心子集**，其余 42 组见[研究记录](research/2026-12-14-skills-vs-agents-md-crossover-trial.md) §3 与 §8–§12：
+
+| 实测场景 | Arm A（含待测 `SKILL.md`） | Arm B（对照基线） | 关键结论与换序盲评 |
+|---|---|---|---|
+| 词面对齐的窄领域契约（3 组） | 单窄 Skill 触发 `3/3`，开销与基线同量级 | 6 行 `AGENTS.md` | 探针与单测全过；盲评均平局 |
+| 描述与提示词脱节（2 组） | 一仓读到未采纳，一仓静默漏触崩溃 | 6 行 `AGENTS.md` | 两仓均由 `AGENTS.md` 胜出（`2:0`） |
+| 泛化宽流程与多技能竞争（3 组） | 宽流程连带／误触 `3/3`，窄无关 `0/4` | 无 Skill 或单窄目标 Skill | 正确率无增量且明显增耗；基线均胜出（`2:0`） |
+| 窄技能扩容与重叠／冲突旧版（19 组） | ≤100 带负向边界的窄技能召回稳定、无关误触 `0`，但有持续元数据税；无版本／无日期且无词面线索冲突会读双份后停机（`0/1`） | 单窄目标 Skill | 升级即删旧版；冲突与 100 技能双仓 `n=3` 汇总盲评均由单技能组胜出（`2:0`） |
+| 跨模块 3 文件与二次复用（4 组） | `sol` 漏触代号 Skill 并漏做短名去重；`astra` 与 `gemini-4-hydrogen-low` 过读全读增加开销或补丁体积 | 6 行 `AGENTS.md` 原样复用 + 单窄配方 | 探针全过；`codex` 分层组均胜出（`2:0`），`agy` 单组待补测与盲评（未评） |
+
+- **证据口径与未验证边界**：上表 31 组（22 组单函数 + 9 组跨模块）节选自[三仓双臂对照记录](research/2026-12-14-skills-vs-agents-md-crossover-trial.md)的 **73 组全集**；全集含 46 组单函数与 27 组跨模块，72 组已换序盲评、§13 第 73 组待评，完整指标明细见该文。全部属**本仓隔离对照**，**他仓采用 0**。`agy-cli` 多轮方差与负向触发、Claude Code／OpenCode／Cursor 运行时漏触发率、`>100` 技能路由、更大样本显著性、第 73 组独立盲评（**未评**）与实扣账单**均未验证**。
+
+**依据**： OpenAI 9 月 11 日 [Astra 复盘](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)、Vercel 6 月 25 日[产品设计实践](https://vercel.com/blog/teaching-agents-product-design-at-vercel)、Vercel 1 月 [Next.js 同题评测](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)、[三仓双臂对照记录](research/2026-12-14-skills-vs-agents-md-crossover-trial.md)（2026-12-14，他仓采用 0）；迁移判断与条件默认；核实 2026-12-14。
 
 ## 1. Agent Skills 规范要点
 
@@ -59,9 +71,11 @@ skill-name/            # 目录名必须与 name 字段一致
 
 **渐进式披露分三个阶段：发现（加载 name 和 description）→ 激活（读取完整 SKILL.md）→ 执行（按需运行脚本、读取参考文件）。** 它降低了相对一次性加载全部正文的成本，但每个 Skill 的描述仍有累计开销，重复或宽泛的触发描述还会影响选择；不能据此推导“安装任意数量都没有代价”。
 
+**把每次任务必用的短规则（约 1–2 KB）直接留在 `SKILL.md`，只把大块（≥10–15 KB）、按条件才用的附录拆进 `references/` 并写明触发条件。** 本仓双仓 `n=3` 交替隔离对照（他仓采用 0）对称检验了两种情形：① **无关时**（~15 KB 附录，12 跑）：`6/6` 干净跳过，配对中位总 token 省 `14.4%`～`15.9%`（单文件 `3/3` 全省、盲评 `2:0` 胜；三模块 `tok/cmd` `3/3` 全省、盲评平局 `0:0:2`）；② **必读时**（~13 KB 附录，12 跑）：明确指路下 `6/6` 稳定跟随读取零漏读（探针与单测 `12/12` 全过），跳转增耗仅 `+2.2%`（三模块合并命令读）～`+15.0%`（单文件多 `2` 步），两仓盲评均平局（`0:0:2`）。仅必读短附录（~1 KB）无需拆分（多一跳增耗 `+18.2%`）。
+
 **宿主扩展不是规范的可移植部分。** Claude Code 的手动触发、子 Agent、路径匹配、动态 shell 和 Hook 字段须按当前宿主文档核对，不把字段名复制到其他产品就当生效。安装前的重点是下一节的权限与执行阶段，不必预装整套扩展。
 
-**依据**： Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)； 选择重点；核实 2026-10-22。
+**依据**： Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)（核实 2026-10-22），[三仓双臂对照记录](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#31-渐进式披露第三阶段references-按需读取2-组)（2026-12-14，他仓采用 0）；选择重点。
 
 ### 离线预检：在入库前拦截超限 Frontmatter、断链与不可移植字段
 
@@ -70,39 +84,115 @@ skill-name/            # 目录名必须与 name 字段一致
 ```python
 #!/usr/bin/env python3
 """离线校验 Agent Skills 目录契约与跨宿主可移植性风险。"""
-from pathlib import Path
+import argparse
 import json
+from pathlib import Path
 import re
 import sys
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_FRONTMATTER_BYTES = 64 * 1024  # Claude Code v2.1.340 硬上限
-HOST_SPECIFIC_KEYS = {"allowed-tools", "hooks", "context", "agent", "model", "user-invocable"}
+HOST_SPECIFIC_KEYS = {
+    "allowed-tools", "argument-hint", "arguments", "when_to_use",
+    "disable-model-invocation", "user-invocable", "disallowed-tools",
+    "model", "effort", "context", "agent", "background",
+    "hooks", "paths", "shell",
+}
+CLAUDE_DISABLE_MODEL_RE = re.compile(
+    r"(?m)^[ \t]*disable-model-invocation[ \t]*:[ \t]*['\"]?(true|yes|on|1)['\"]?[ \t]*(?:#.*)?$",
+    re.I,
+)
+FENCE_RE = re.compile(r"`{3}.*?`{3}|~{3}.*?~{3}", re.S)
+INLINE_CODE_RE = re.compile(r"`[^`\r\n]+`")
+LINK_RE = re.compile(r"!?\[[^\]\r\n]*\]\(\s*(<[^>\r\n]+>|[^)\s]+)(?:\s+[\"'][^\"'\r\n]*[\"'])?\s*\)")
+EXTERNAL_OR_ANCHOR_RE = re.compile(r"^(?:https?://|mailto:|tel:|data:|#)", re.I)
 
 
-def check_skill_dir(skill_dir: Path) -> dict:
+def _inspect_openai_yaml(skill_dir: Path) -> tuple[bool | None, list[str]]:
+    oy = skill_dir / "agents" / "openai.yaml"
+    if not oy.is_file():
+        return None, []
+    raw_oy = oy.read_bytes()
+    issues: list[str] = []
+    if raw_oy.startswith(b"\xef\xbb\xbf"):
+        issues.append(
+            "agents/openai.yaml has UTF-8 BOM (Codex 0.178.0+ silently drops the file with errors=[], losing policy and dependencies; save as UTF-8 without BOM)"
+        )
+    allow_implicit: bool | None = None
+    for raw_line in raw_oy.decode("utf-8-sig", errors="replace").splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        m_imp = re.match(r"^allow_implicit_invocation\s*:\s*(.*)$", stripped)
+        if not m_imp:
+            continue
+        val = re.sub(r"\s+#.*$", "", m_imp.group(1)).strip()
+        if val in ("true", "True", "TRUE"):
+            allow_implicit = True
+        elif val in ("false", "False", "FALSE"):
+            allow_implicit = False
+        else:
+            issues.append(
+                f"agents/openai.yaml allow_implicit_invocation={val!r} must be unquoted YAML 1.2 boolean true/false (Codex 0.178.0+ silently drops malformed openai.yaml with errors=[])"
+            )
+    return (None if issues else allow_implicit), issues
+
+
+def _parse_frontmatter(fm_text: str) -> dict[str, str]:
+    fields: dict[str, str] = {}
+    cur_key = ""
+    block_lines: list[str] = []
+    for line in fm_text.splitlines():
+        if cur_key and (line.startswith((" ", "\t")) or not line.strip()):
+            block_lines.append(line.strip())
+            continue
+        if cur_key:
+            fields[cur_key] = " ".join(x for x in block_lines if x).strip()
+            cur_key, block_lines = "", []
+        m = re.match(r"^([A-Za-z0-9_-]+)\s*:(.*)$", line)
+        if not m:
+            continue
+        k, v = m.group(1).strip(), m.group(2).strip()
+        if v in ("", ">", "|", ">-", "|-"):
+            cur_key, block_lines = k, []
+        else:
+            fields[k] = v.strip("'\"")
+    if cur_key:
+        fields[cur_key] = " ".join(x for x in block_lines if x).strip()
+    return fields
+
+
+def _format_rel(path: Path, base: Path | None) -> str:
+    if base is not None:
+        try:
+            return path.resolve().relative_to(base.resolve()).as_posix()
+        except ValueError:
+            pass
+    return path.as_posix()
+
+
+def check_skill_dir(skill_dir: Path, base: Path | None = None) -> dict:
     errors, portability_notes = [], []
+    skill_dir = skill_dir.resolve()
+    rel_path = _format_rel(skill_dir, base)
     skill_md = skill_dir / "SKILL.md"
     if not skill_md.is_file():
-        return {"skill": str(skill_dir), "errors": ["missing SKILL.md"], "portability_notes": []}
+        return {"skill": skill_dir.name, "path": rel_path, "errors": ["missing SKILL.md"], "portability_notes": []}
 
     raw = skill_md.read_bytes()
-    text = raw.decode("utf-8")
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
+    if raw.startswith(b"\xef\xbb\xbf"):
+        errors.append("SKILL.md has UTF-8 BOM (Codex 0.172.0 rejects frontmatter and drops the skill; save as UTF-8 without BOM)")
+    text = raw.decode("utf-8-sig", errors="replace").replace("\r\n", "\n")
+    m = re.match(r"^---[ \t]*\n(.*?)\n---[ \t]*(?:\n(.*))?$", text, re.S)
     if not m:
-        return {"skill": str(skill_dir), "errors": ["missing valid --- YAML frontmatter ---"], "portability_notes": []}
+        return {"skill": skill_dir.name, "path": rel_path, "errors": ["missing valid --- YAML frontmatter ---"], "portability_notes": []}
 
-    fm_text, body = m.group(1), m.group(2)
+    fm_text, body = m.group(1), m.group(2) or ""
     fm_bytes = len(fm_text.encode("utf-8"))
     if fm_bytes > MAX_FRONTMATTER_BYTES:
         errors.append(f"frontmatter {fm_bytes} bytes exceeds 64 KB limit (skipped by Claude Code v2.1.340+)")
 
-    fields = {}
-    for line in fm_text.splitlines():
-        if re.match(r"^[A-Za-z0-9_-]+\s*:", line):
-            k, v = line.split(":", 1)
-            fields[k.strip()] = v.strip().strip("'"")
-
+    fields = _parse_frontmatter(fm_text)
     name = fields.get("name", "")
     desc = fields.get("description", "")
     if not name or len(name) > 64 or not NAME_RE.match(name):
@@ -113,25 +203,81 @@ def check_skill_dir(skill_dir: Path) -> dict:
         errors.append("missing or >1024 char description")
 
     for hk in sorted(HOST_SPECIFIC_KEYS & set(fields)):
-        portability_notes.append(f"uses host-specific frontmatter '{hk}' (re-verify permissions in Codex/OpenCode/Gemini CLI)")
+        portability_notes.append(f"uses host-specific frontmatter '{hk}' (re-verify permissions/invocation outside Claude Code)")
     if "!`" in body:
         portability_notes.append("body uses Claude dynamic shell injection (!`...`); fails under ask-mode or non-Claude hosts")
+    allow_implicit, oy_issues = _inspect_openai_yaml(skill_dir)
+    errors.extend(oy_issues)
+    if ".agents" in skill_dir.parts and CLAUDE_DISABLE_MODEL_RE.search(fm_text) and allow_implicit is not False:
+        errors.append(
+            "disable-model-invocation: true in .agents/skills is ignored by Codex; set unquoted policy.allow_implicit_invocation: false in agents/openai.yaml or keep manual-only skill in .claude/skills"
+        )
 
-    for ref_match in re.finditer(r"\[[^\]
-]+\]\((?!https?://|#)([^)\s]+)\)", body):
-        rel_target = (skill_dir / ref_match.group(1)).resolve()
-        if not rel_target.exists():
-            errors.append(f"missing bundled resource link: {ref_match.group(1)}")
+    body_no_code = INLINE_CODE_RE.sub("", FENCE_RE.sub("", body))
+    for ref_match in LINK_RE.finditer(body_no_code):
+        cleaned = ref_match.group(1).strip("<>").strip()
+        if not cleaned or EXTERNAL_OR_ANCHOR_RE.match(cleaned):
+            continue
+        raw_target = cleaned.split("#", 1)[0].split("?", 1)[0]
+        if not raw_target:
+            continue
+        rel_target = (skill_dir / raw_target).resolve()
+        if not rel_target.is_relative_to(skill_dir):
+            errors.append(f"bundled resource link escapes skill directory: {cleaned}")
+        elif not rel_target.exists():
+            errors.append(f"missing bundled resource link: {cleaned}")
 
-    return {"skill": skill_dir.name, "errors": errors, "portability_notes": portability_notes}
+    return {"skill": skill_dir.name, "path": rel_path, "errors": errors, "portability_notes": portability_notes}
+
+
+def collect_skill_dirs(paths: list[Path], explicit: bool) -> tuple[list[Path], list[dict]]:
+    dirs, missing = [], []
+    for p in paths:
+        if not p.exists():
+            if explicit:
+                missing.append({"skill": str(p), "path": p.as_posix(), "errors": [f"path not found: {p}"], "portability_notes": []})
+            continue
+        if (p / "SKILL.md").is_file():
+            dirs.append(p)
+        elif p.is_dir():
+            dirs.extend(d for d in sorted(p.iterdir()) if d.is_dir())
+    return dirs, missing
 
 
 if __name__ == "__main__":
-    roots = [Path(p) for p in sys.argv[1:]] or [Path(".claude/skills"), Path(".agents/skills")]
-    reports = [check_skill_dir(d) for r in roots if r.is_dir() for d in sorted(r.iterdir()) if d.is_dir()]
+    for _stream in (sys.stdout, sys.stderr):
+        if hasattr(_stream, "reconfigure"):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description="离线校验 Agent Skills 目录契约与跨宿主可移植性风险。")
+    ap.add_argument("--repo", default=None, help="目标仓库根目录（默认当前目录）")
+    ap.add_argument("--strict", action="store_true", help="存在 portability_notes（如跨根同名 Skill 遮蔽）时也返回退出码 1")
+    ap.add_argument("paths", nargs="*", help="显式指定的 Skill 或 Skills 根目录路径")
+    ns = ap.parse_args()
+    base = Path(ns.repo) if ns.repo is not None else Path(".")
+    if ns.repo is not None and not base.is_dir():
+        print(f"Error: repository directory not found: {base}", file=sys.stderr)
+        sys.exit(2)
+    explicit = bool(ns.paths)
+    roots = [Path(p) for p in ns.paths] if explicit else [base / ".claude/skills", base / ".agents/skills"]
+    skill_dirs, missing_reports = collect_skill_dirs(roots, explicit)
+    reports = missing_reports + [check_skill_dir(d, base=base) for d in skill_dirs]
+    seen_names: dict[str, list[dict]] = {}
+    for rep in reports:
+        if not rep["errors"]:
+            seen_names.setdefault(rep["skill"], []).append(rep)
+    for sname, group in seen_names.items():
+        if len(group) > 1:
+            locs = ", ".join(r.get("path", sname) for r in group)
+            note = f"duplicate skill name '{sname}' across {len(group)} skill roots ({locs}; cross-host precedence/shadowing risk)"
+            for rep in group:
+                rep["portability_notes"].append(note)
     print(json.dumps(reports, ensure_ascii=False, indent=2))
-    sys.exit(1 if any(x["errors"] for x in reports) else 0)
+    has_err = any(x["errors"] for x in reports)
+    has_strict_note = ns.strict and any(x["portability_notes"] for x in reports)
+    sys.exit(1 if (has_err or has_strict_note) else 0)
 ```
+
+- **实测校准与适用边界**：上述脚本经原生 Windows（Python `3.13.5`）在 `pallets/click`（`.claude/skills/`）、`ai/nanoid`（`.agents/skills/`）、`jridgewell/sourcemap-codec` 与 `bottlepy/bottle` 公开仓隔离副本对照实测，已补齐 `SKILL.md` 与 `agents/openai.yaml` 的 UTF-8 BOM 硬拦截（防 Windows PowerShell/Notepad 写入 BOM 导致 Codex 丢弃 Skill 或在 `errors: []` 下静默丢弃整份 `openai.yaml`）、`agents/openai.yaml` 无引号布尔值 `allow_implicit_invocation` 校验、`.agents/skills/` 下裸带 `disable-model-invocation: true` 的隐式误触防线、Claude 14 项宿主扩展字段完整性、带标题属性（`"title"`）或尖括号（`<...>`）链接的目录越界与断链拦截、YAML `---` 分隔行尾空白容错、UTF-8 控制台输出重配置、`--repo` 不存在目录返回 `rc=2`、`argparse` 严格参数校验与 `--strict` 可移植性门禁，并与 `docs/03`、`docs/17`、`docs/18` 四模块对齐（详见[跨仓实测记录](research/2026-12-12-skills-offline-precheck-trial.md)、[MCP + Skills + 回环安全跨指引实测](research/2026-12-12-mcp-skills-security-cross-guide-trial.md)、[四模块 Skills 跨根一致性双仓实测](research/2026-12-13-skills-cross-root-parity-oss-trial.md)与[跨宿主手动触发投影双仓实测](research/2026-12-17-cross-host-manual-skill-and-template-portability-trial.md)）。**何时适用／不适用**：适合 CI 预检与跨客户端共享 Skill 目录；零依赖正则不校验完整 YAML 嵌套对象语法，也不验证目标宿主运行时是否真正执行了 `allowed-tools` 限制。**证据口径**：已完成外部公开仓隔离副本实测，**他仓采用 = 0**，独立盲评标为**未评**。
 
 ### 能加载，不等于权限语义可移植
 
@@ -139,8 +285,9 @@ if __name__ == "__main__":
 
 - **规范**：`allowed-tools` 仍是实验字段，规范明确提示不同 agent 的支持可能不同。格式合法不能证明运行时实现了授权或限制。
 - **Claude Code 当前契约**：该字段给调用 Skill 的当前轮次免询问许可，下次用户消息到来后清除；它不移除未列出的工具，后者仍按权限设置处理，deny／ask 规则仍可覆盖它。项目 Skill 的此字段不受工作区信任闸门保护，未信任目录中的 `-p` 运行也可能应用它；应在运行前审查，而不是把“只列 Read”当成只读沙箱。组织的 `allowManagedPermissionRulesOnly` 从 v2.1.282 起可忽略项目／个人等来源的该字段。
-- **Codex 的宿主边界**：Skill 元数据解析器不把 `allowed-tools` 转为工具授权，`agents/openai.yaml` 的文件写权限声明也不扩大当前轮次的 `workspace-write` 沙箱（详见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)）。此外自 `0.169.0` 起，非交互 `codex exec`／`codex review` 在未信任目录默认跳过项目配置与 `AGENTS.md`，须显式传 `--trust`。
+- **Codex 的宿主边界**：Skill 元数据解析器不把 `allowed-tools` 转为工具授权，`agents/openai.yaml` 的文件写权限声明也不扩大当前轮次的 `workspace-write` 沙箱（详见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)）。此外自 `0.169.0` 起，非交互 `codex exec`／`codex review` 在未信任目录默认跳过项目配置与 `AGENTS.md`；但 `--trust` 即使配 `--ephemeral` 也会永久写入 `$CODEX_HOME/config.toml`（且显式 `untrusted` 目录直接 `rc=1` 拒覆盖），审查第三方仓时须改用隔离 `CODEX_HOME`（见[双仓实测](research/2026-12-13-codex-trust-ephemeral-persistence-oss-trial.md)）。
 - **OpenCode 的宿主边界**：Skill 加载器仅读取名称、描述、位置与正文，不将 `allowed-tools` 映射为工具预授权；调用时以技能名请求 `skill` 权限后返回正文，后续工具调用仍走独立权限检查。
+- **Antigravity CLI（`agy 1.5.32`）的宿主边界**：自动将项目 `AGENTS.md` 注入系统上下文，但项目级 Skill **仅发现 `.agents/skills/`**（2026-12-17 同仓并存 `.agents/skills`、`.claude/skills`、`.gemini/skills` 实测仅加载 `.agents/skills`，后两者零报错静默忽略，见[跨宿主实测 §13](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#13-跨宿主与非-openai-模型家族隔离对照agy-cli-1532--gemini-4-hydrogen-low1-组完整跨模块配对--目录发现矩阵2026-12-17)）；跨 Claude Code 与 Codex／AGY 共用仓库时，**仅将可自动触发的窄配方投影至 `.agents/skills/`**——带 `disable-model-invocation: true` 的手动／副作用流程勿裸迁（Codex 须配无 BOM `agents/openai.yaml` 的 `allow_implicit_invocation: false`，AGY 暂无隐式禁用等价开关则只留 `.claude/skills/`，见[双仓实测](research/2026-12-17-cross-host-manual-skill-and-template-portability-trial.md)）。
 
 **最小核对：固定客户端版本，分别记录“能发现 / 能加载 / 调用者是谁 / 工具实际允许或拒绝什么”。** 离线检查可列出模板中的权限字段、Hook 和动态命令，并核对目标版本的解析与调用路径；实际允许／拒绝行为仍需在目标版本的隔离环境中复核。
 
@@ -150,23 +297,34 @@ if __name__ == "__main__":
 
 **✅ 先保存已有任务里确实改变实现的知识、可靠脚本或验收条件。** 能由一条精确资料入口解决的，不扩写完整流程；顺序脆弱时写具体步骤，多种实现都成立时保留自由。官方规范仓库的创建与评估指南提供结构，不保证某个长度或固定写法提高成功率。
 
-- **description 写清何时用、何时不用**，用真实任务意图区分邻近场景。撤回“宁可积极触发”的通用建议：误触发也会增加流程和副作用。涉及发布、发送或提交的工作流，应按宿主选择显式调用，并保留动作权限；手动调用不是沙箱。
-- **脚本优先复用项目已有实现。** 需要新增时，约定输入、失败退出、诊断与可重试性；对可能写入的操作提供预览或隔离入口。固定依赖版本并限制返回量，具体输出上限看目标宿主，不套统一字符数。
+- **description 写清何时用、何时不用**，用真实任务意图区分邻近场景，撤回“宁可积极触发”的通用建议。本仓隔离 `CODEX_HOME` 对照（`gpt-6.2-sol` 与 `gpt-6.2-astra` 双模型，他仓采用 0）均证实显式 `Do NOT use` 将邻近误触发从 `1/1` 压回 `0/1`（单份短 Skill 的单次 token 差可被 ±1 步波动掩盖），多轮方差与跨宿主敏感度仍未验证。涉及发布、发送或提交的工作流，应按宿主选择显式调用并保留动作权限；手动调用不是沙箱。
+- **脚本优先复用项目已有实现，只在能替代手写边界试探、且不与现有单测重复时再随 Skill 附带 `scripts/`；凡附带脚本必须先在目标沙箱实跑通过。** 需要新增时，约定输入、失败退出、诊断与可重试性；对可能写入的操作提供预览或隔离入口。固定依赖版本并限制返回量，具体输出上限看目标宿主，不套统一字符数。本仓双仓 `n=3` 交替隔离对照（`codex-cli 0.172.0` + `gpt-6.2-sol low`，9 组 18 跑，他仓采用 0）：无提示词硬指时内置脚本 `9/9` 均被先读后跑；沙箱干净的单文件场景省 `-14.3%` 中位总 token 且 `3/3` 更快（盲评脚本组 `2:0` 胜），但三模块已另有单测时重复跑脚本多 `3` 步且增耗 `+25.7%`（盲评纯正文组 `2:0` 胜）；若脚本含 Windows 沙箱权限冲突的 `tempfile.TemporaryDirectory()`，则触发 `3/3` 崩溃绕行并把开销推高至 `+42.9%` 总 token／`+132.1%` 未缓存输入（盲评纯正文组 `2:0` 胜）。跨模型／跨宿主对 `scripts/` 失败恢复与收益的敏感度仍未验证。
 - **评估同时看该触发与不该触发的任务**，再比较有／无 Skill 的真实产物、耗时、费用与人工处理。起步样例用于找错，不能代替留出任务与重复运行；必要回归断言不能因两边都通过就从验收中删除。完整方法见 [22](22-agent-evaluation.md)，规范评估与回归价值的依据见 [S2](research/2026-10-10-audit.md#s2--agent-skills-规范与评估)。
 
-**✅ 会替换现有依赖或配置时，把互斥前提放在操作入口，详细配方仍按需读取。** 在安装／迁移规则旁写清先检查什么、冲突时保留什么；多个入口可能相互替换时，两边都检查。YugabyteDB 的 YSQL／RAG Skill 修订把包冲突条件从按需参考移到正文，又补了反方向的故障排查入口，见[固定补丁与反证](research/2026-10-13-domain-skill-contract.md#互斥依赖短契约应放在哪个入口)。这不要求每项操作都停下求批准；已有授权与兼容路径明确时照常执行。
+**✅ 会替换现有依赖或配置时，把互斥前提放在操作入口，详细配方仍按需读取；本地生效的互斥配置文件须纳入 Git 跟踪或在入口明注包含未跟踪文件。** 在安装／迁移规则旁写清先检查什么、冲突时保留什么；多个入口可能相互替换时，两边都检查。YugabyteDB 的 YSQL／RAG Skill 修订把包冲突条件从按需参考移到正文，又补了反方向的故障排查入口，见[固定补丁与反证](research/2026-10-13-domain-skill-contract.md#互斥依赖短契约应放在哪个入口)。本仓双仓 `n=3` 交替隔离对照（`codex-cli 0.172.0` + `gpt-6.2-sol low`，9 组 18 跑，他仓采用 0）证实：当冲突配置受 Git 跟踪时，两臂均 `3/3` 过探针，但将 3 行互斥前提置顶入口比沉底 `references/` 尾链在 **`3/3` 配对全更省且更快**（尾链组多耗 `+15.9%` 配对中位总 token、慢 `+4.9%`，盲评置顶组 `2:0` 胜）；当本地配置文件未纳入 Git 跟踪（`untracked`）时，单文件场景下尾链组 `0/3` 全部静默跳过兼容覆盖（仓内单测 `unit_rc=0` 假绿），置顶入口将合规率拉升至 `2/3`（盲评置顶组 `2:0` 胜；三模块场景两臂均 `3/3` 全过，置顶组中位少 `3` 步且尾链组配对中位多耗 `+35.0%`，因 P3 翻转盲评平局 `0:0:2`）。这不要求每项操作都停下求批准；已有授权与兼容路径明确时照常执行，跨模型／跨宿主对未跟踪配置与互斥前提的敏感度仍未验证。
 
-**依据**： Agent Skills 仓库[创建与评估指南](https://github.com/agentskills/agentskills/tree/69ef37e9424c0a7ea9dd2293b559e43ec8176379/docs/skill-creation)、[Claude Code 触发契约](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)、YugabyteDB 固定修订（2026-10-17 UTC+8）； 采用建议、工程建议、采用判断；核实 2026-10-22。
+**依据**： Agent Skills 仓库[创建与评估指南](https://github.com/agentskills/agentskills/tree/69ef37e9424c0a7ea9dd2293b559e43ec8176379/docs/skill-creation)、[Claude Code 触发契约](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)、YugabyteDB 固定修订（2026-10-17 UTC+8，核实 2026-10-22），[三仓双臂对照记录](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#32-description-负向触发边界do-not-use2-组--1-组隔离复测)、[内置 `scripts/` 对照 §11](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#11-技能内置-scripts-校验脚本-vs-纯正文契约双仓-n3-隔离对照9-组2026-12-14)与[互斥前提置顶对照 §12](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#12-互斥前提置顶-skillmd-入口-vs-沉底-references-尾链双仓-n3-隔离对照9-组2026-12-14)（2026-12-14，他仓采用 0）；采用建议、工程建议、采用判断。
+
+### 2026 实证：SKILL.md 质量坏味、安全风险与筛选器边界
+
+**✅ 合并或安装任何第三方 `SKILL.md` 前，先过离线静态质量与安全门禁，再独立审查捆绑脚本；不把单一静态扫描或“让 LLM 读一遍”当成安全验收。**
+
+- **坏味极普遍且不会自愈**：UC Irvine 2026-07 实证（`arXiv:2607.01456v2`，从 133,149 份公开技能筛选 238 份热门英文 `SKILL.md`）发现，**>99%（237/238）** 含至少 1 项坏味、均值 **10.5** 项；26 类坏味中有 11 类出现率超 50%（缺验证步骤 `NVS` 69%、线性命令串 `SOC` 62%、未下放细节 `UD` 46%、描述歧义 `CSD` 32%），且一旦合入极少随迭代消失。
+- **Level-1 元数据与外链/未锁依赖构成真实供应链攻击面**：ISCAS 2026-10 系统分析（`arXiv:2604.02837v2`）指出，`name` + `description` 在启动期即注入系统提示词（Level-1，无需激活即生效），叠加单次审批持久信任与 `allowed-tools` 跨宿主不一致（Claude Code 遵循而 Anthropic Agent SDK 忽略），导致 Snyk ToxicSkills 审计 **36%** 社区技能（3,984 份）含安全缺陷 / **1,467** 恶意载荷，以及 ClawHavoc（≥1,184 恶意 skill）、Zenity（>170 万安装）、SafeDep PEP 723（`uv run` 未锁行内依赖延迟投毒）与 Air Security（外部指令 URL 劫持 >26,000 Agent 且全过静态扫描）等真实事件。
+- **反例：自动化筛选器受限于“良性来源偏移”**：`SkillScreen`（`arXiv:2610.17727v4`，9,740 条标注技能）表明，静态扫描器（`SkillSpector 2.12.0`）对未见攻击家族的默认召回仅 **10.5%**（未见来源 1.3%）；前沿 LLM 裁判在 99% 召回下会把 **86.8%–100%** 的良性技能误判为恶意；即便是微调 NLI 决策模型 `SkillScreen`，面对未见良性来源（SD）时 99% 召回误报率仍飙升至 **50.5%**（默认 36.0%），且**只审 Markdown 不审捆绑脚本**。
+- **本仓离线门禁（他仓公开语料重放校准，尚无他仓采用）与适用边界**：纯 Python 3 标准库参考门禁见 [`experiments/skill-md-smell-and-security-gate/README.md`](../experiments/skill-md-smell-and-security-gate/README.md)（默认 `--mode calibrated`，保留 `--mode baseline_r18` 对照与 `--replay-oss` 离线重放）。在 16 份真实公开开源 `SKILL.md`（`anthropics/skills`、`vercel-labs/agent-skills`、`openai/skills` 与本仓 `templates/`，3,029 行，SHA-256 16/16 校验）+ 4 项边界正例 + 12 例对抗绕过负例上，R18 初版基线因手写 YAML 不支持多行标量/列表、把全部被动文档 HTTPS 链接一律 `HIGH` 阻断及 5,000 词质量建议误作硬阻断，对 14 份干净开源技能误报 **7/14（50.0%）**、边界正例误报 **4/4（100.0%）**，且对抗绕过检出仅 **3/12（25.0%）**；校准后干净开源技能与边界正例误报均降至 **0.0%**，同时精准检出 2 份真实上游可变 `main` `WebFetch` / 未锁 `npm install -g` 样本，12 例对抗绕过（含 Unicode Tag/Bidi/零宽、HTML 注释隐藏指令、Base64 混淆 Shell、尾置 `npx -y`、Markdown/HTML 图片外泄与 `bypassPermissions`）检出率升至 **12/12（100.0%）**。**何时不必装脚本**：仅复用项目自带或单一可信上游 Skill 且已人工读过 `SKILL.md` 与 `scripts/` 全文时，直接审阅即可。**证据层级与未验证边界**：当前已完成**他仓公开语料离线重放校准，但尚无他仓真实 CI 采用记录**；**在线 LLM/NLI SkillScreen 语义打分、捆绑 `scripts/` 运行态沙箱行为、公开注册表实时信誉与本轮独立第三方盲评** 均标为 **「未验证 / 未评」**。
+
+**依据**：[From Anatomy to Smells (arXiv:2607.01456v2)](https://arxiv.org/html/2607.01456v2)（2026-07-03）、[Towards Secure Agent Skills (arXiv:2604.02837v2)](https://arxiv.org/html/2604.02837v2)（2026-10-14）、[SkillScreen (arXiv:2610.17727v4)](https://arxiv.org/html/2610.17727v4)（2026-11-21）、[Agent Skills Specification](https://agentskills.io/specification)（2026-08-04）、[本仓 SKILL.md 质量与安全核查记录](research/2026-12-12-skill-md-smells-and-security-audit.md)、[本仓 SKILL.md 真实开源语料误报与绕过校准实测](research/2026-12-12-skill-md-gate-real-oss-replay.md)；核实 2026-12-12。
 
 ### 已有多个 Skill：在原组合里验新增收益
 
 **✅ 试一个新 Skill 时，两组都保留原项目真正需要的其他 Skill，只在候选组加入它。** 单独测过不等于放回组合后仍有效；不要把基线清空成缺少原有能力的环境。
 
-接收时分看“任务完成”与“原有必要约束保留”，例如不改指定文件、沿用项目组件、保留既定输出格式；约束必须来自真实需求，不以执行了哪个 Skill 判胜负。若任务仍过、旧约束却丢失，先核实际加载与作用域，移除或缩窄冲突候选后再验，不继续叠相似 Skill。
+接收时分看“任务完成”与“原有必要约束保留”，例如不改指定文件、沿用项目组件、保留既定输出格式；约束必须来自真实需求，不以执行了哪个 Skill 判胜负。若任务仍过、旧约束却丢失，先核实际加载与作用域，移除或缩窄冲突候选后再验，不继续叠相似 Skill。本仓双仓 `n=3` 交替隔离对照（`codex-cli 0.172.0` + `gpt-6.2-sol low`，12 跑，他仓采用 0）在保留项目专属契约 Skill 时同装重叠通用社区风格 Skill：与无日期同等具体度冲突直接停机（`0/1`）不同，模型按具体度层级优先遵循项目契约（`6/6` 原有不变量与单测全保），但仍 `6/6` 冗余读入重叠 Skill 且零质量增益（单文件中位总 token `+24.0%`、盲评原组合 `2:0` 胜；三模块 `tok/cmd` 配对中位 `+15.3%`、未缓存输入 `+28.8%`，步数方差致总 token 平局 `0:0:2`）。跨模型／跨宿主对具体度冲突的敏感度仍未验证。
 
-[同装冲突研究与评估设计](research/2026-10-13-domain-skill-contract.md#同装-skill先保实际组合再验独有约束)提供反例与分组依据；相似度工具只用于筛选待查组合，原生工具或人工少量核对足够时不另装评测框架。
+[同装冲突研究与评估设计](research/2026-10-13-domain-skill-contract.md#同装-skill先保实际组合再验独有约束)与[三仓双臂对照记录 §10](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#10-同装重叠通用-skill-与原有不变量回归双仓-n3-隔离对照6-组2026-12-14)提供反例与分组依据；相似度工具只用于筛选待查组合，原生工具或人工少量核对足够时不另装评测框架。
 
-**依据**： 同装冲突研究与评估设计（2026-10-23）；核实 2026-10-23。
+**依据**： 同装冲突研究与评估设计（2026-10-23）、[三仓双臂对照记录 §10](research/2026-12-14-skills-vs-agents-md-crossover-trial.md#10-同装重叠通用-skill-与原有不变量回归双仓-n3-隔离对照6-组2026-12-14)（2026-12-14，他仓采用 0）；核实 2026-12-14。
 
 ### 先检查加载时执行，再决定是否自动触发
 

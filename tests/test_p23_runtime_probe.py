@@ -1,6 +1,9 @@
 """Portable probe regressions only; these tests never start Next or a server."""
 import contextlib
-import fcntl
+try:
+  import fcntl
+except ImportError:  # POSIX-only orphan lock test; portable tests still run on Windows.
+  fcntl = None
 import os
 import signal
 import subprocess
@@ -139,6 +142,7 @@ class ProbeTests(unittest.TestCase):
       with self.assertRaises(AssertionError):
         PROBE.verify_body(bad)
 
+  @unittest.skipIf(not hasattr(signal, 'alarm'), 'POSIX signal.alarm required')
   def test_http_requires_actual_rsc_mime_and_clears_deadline(self):
     class Response:
       status = 200
@@ -220,6 +224,7 @@ class ProbeTests(unittest.TestCase):
       with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
         PROBE.main(args)
 
+  @unittest.skipIf(not hasattr(signal, 'alarm'), 'POSIX signal.alarm required')
   def test_capture_xml_and_deleted_html_preserves_unicode_and_attempts(self):
     class Response:
       status = 404
@@ -238,6 +243,8 @@ class ProbeTests(unittest.TestCase):
 
   def exercise_run(self, mode, build_outcome=0, wrong_event=False, source_exits=False, late_source_exit=False, audit_failure=False, **contract):
     """Mock every process/socket/wait: no Next, build, source server or real sleep."""
+    if not hasattr(os, 'killpg') or not hasattr(signal, 'SIGKILL'):
+      self.skipTest('POSIX process groups required')
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
       output = Path(tmp)
       spawned = []
@@ -411,6 +418,7 @@ class ProbeTests(unittest.TestCase):
     self.assertEqual(len(record['results']), 5)
     self.assertIn('fixture_failure', record)
 
+  @unittest.skipIf(not hasattr(os, 'killpg') or not hasattr(signal, 'SIGKILL'), 'POSIX process groups required')
   def test_existing_forced_kill_is_not_normal_fixture_completion(self):
     cleanup = [{'pgid': 1000 + index, 'term_sent': True, 'kill_sent': index == 0,
       'leader_returncode': -PROBE.signal.SIGKILL if index == 0 else -PROBE.signal.SIGTERM,
@@ -643,6 +651,7 @@ class ProbeTests(unittest.TestCase):
         with self.subTest(kind=kind, bad=bad[:100]), self.assertRaises(AssertionError):
           PROBE.xml_items(bad, kind)
 
+  @unittest.skipIf(not hasattr(os, 'killpg') or not hasattr(signal, 'SIGKILL'), 'POSIX process groups required')
   def test_cleanup_kills_surviving_group_after_leader_exit(self):
     leader = Mock(pid=12345)
     leader.poll.return_value = 0
@@ -663,6 +672,7 @@ class ProbeTests(unittest.TestCase):
     self.assertEqual(result[0]['status'], 'group_absent')
     self.assertIn((12345, PROBE.signal.SIGKILL), [call.args for call in signals.call_args_list])
 
+  @unittest.skipIf(not hasattr(os, 'killpg') or not hasattr(signal, 'SIGKILL'), 'POSIX process groups required')
   def test_cleanup_does_not_claim_success_for_remaining_group(self):
     leader = Mock(pid=12345)
     leader.poll.return_value = 0
@@ -674,6 +684,7 @@ class ProbeTests(unittest.TestCase):
     self.assertTrue(result[0]['group_exists_at_end'])
     self.assertEqual(result[0]['status'], 'unconfirmed')
 
+  @unittest.skipIf(fcntl is None or not hasattr(os, 'fork'), 'POSIX fcntl/fork required')
   def test_cleanup_real_orphan_ignores_term_after_leader_exit(self):
     # 仅标准库临时进程，不运行应用；锁释放证明child已死亡（zombie不算运行）。
     script = """import fcntl, os, signal, sys, time
@@ -714,6 +725,7 @@ os._exit(0)
           pass
         leader.wait(timeout=5)
 
+  @unittest.skipIf(not hasattr(os, 'killpg') or not hasattr(signal, 'SIGKILL'), 'POSIX process groups required')
   def test_cleanup_permission_error_is_unknown_not_clean(self):
     leader = Mock(pid=12345)
     leader.poll.return_value = 0

@@ -56,14 +56,14 @@
 
 **🧪 有现成反馈的整合任务，也可比较“轻量模型＋既有反馈”。** 已有可运行接口契约、故障样例和行为检查时，轻量模型不必只做检索与格式化：让 Agent 使用这些反馈，人保持同一业务接收标准，比较漏项、返工、等待和维护投入，节省被抵消就撤回；不为降模型先重建整套 harness。组合选择与反馈范围详见[模型与反馈组合](research/2026-10-22-frontier-trials.md#模型与反馈组合现成契约能帮到哪一层)。
 
-**日常起点的依据（Codex 2026-11-19 补核）**：官方将 6.2 Sol 定位为日常编码起点，并建议先沿用客户端选定的 effort。CLI 需要 0.166.0 或更新版；Work 的 Light／Medium 默认不要当作 Codex 默认。先核 `codex --version` 和本次会话实际型号、effort、速度；新模型不可用时继续用已验证配置。Claude 官方仍建议 Sonnet 5.5 从 `medium` 处理明确工程任务。没有同题质量、总耗时与返工证据前，不默认替换已有配置。[Codex 模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [客户端资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
+**日常起点的依据**：Codex 2026-11-19 补核；2026-12-13 双仓实测。官方以 6.2 Sol 为日常起点并沿用客户端默认 effort——CLI `>= 0.166.0`；Work Light／Medium 非默认；Claude Sonnet 5.5 从 `medium` 起，无同题证据不换已验配置。双仓实测：`Python-Markdown@748c156` 跨文件 I/O 审计中 `high` 补齐 `StringIO` 与 `FalseyStream` 回归（盲评 **2:0** 胜），而 `bottle@4bf4816` `parse_auth` 单点修复上 `high` 仅增耗同质（见[模型分工](decisions/model-roles.md#按任务分配而不是全员一起升档)）。[Codex 指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [客户端资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
 
 **effort 不跨接口照搬**：Claude Code 的 Sonnet 5.5 默认 `medium`，Claude API 默认仍是 `high`；Codex 按[具体型号和客户端](decisions/model-roles.md#按任务分配而不是全员一起升档)核档位。同名 effort 不代表跨型号、跨代等强度。
 
 **保留的是有效配置，不只是旧名称。** 先核客户端与运行后端、实际模型、effort、工具和历史回传契约，再判断质量缺口。DeepSeek 旧 `deepseek-v4-flash`／`deepseek-v4-flash-vision-exp` 已退役但请求仍接受，转由 V4.1-Flash-1017 服务；Gemini 10-08 将旧 3.7／3.5 Flash 请求路由至 3.8／3.6。已知路由变化后重新核代表任务，不能凭配置文件没改或模型自报身份认定未迁移；可得时记录响应模型版本。缺上下文先补输入，检查不足再升 effort，充分尝试仍失败再换更强模型。模型身份与采用资格详见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)。
 
 **Gemini 4 系列换代：Argon 已标记弃用，新接入直接选 Hydrogen／Neon／Carbon：**
-- **下架与路由切换**：[Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)已将 `gemini-4-argon` 标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`（按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承）。
+- **下架与路由切换**：[Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)已将 `gemini-4-argon` 标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`，按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承。
 - **三档分工与迁移注意**：日常高性价比 Agent 选 **`gemini-4-hydrogen`**（`$1.50 / $7.50`，含免费档），速度与前沿质量均衡选 **`gemini-4-neon`**（`$3 / $15`），深度排障与多步推理选 **`gemini-4-carbon`**（`$4 / $20`）；三者均提供 1M 上下文与 95% 隐式缓存折扣，迁移须移除显式 `cachedContents` 调用并计入 thinking 输出 token。
 
 **依据**： 轻量模型与反馈组合（2026-10-22）； 同题契约工具试用； [Codex 官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20）、[Claude API effort 说明](https://platform.claude.com/docs/en/build-with-claude/effort#recommended-effort-levels-for-claude-sonnet-5-5)（2026-10-15 核实）； 模型身份与采用资格（2026-10-20，见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)）； [Gemini 发布记录](https://ai.google.dev/gemini-api/docs/changelog)、[迁移指南](https://ai.google.dev/gemini-api/docs/latest-model)（2026-10-15）；核实 2026-10-22。
@@ -142,7 +142,7 @@ claude --model claude-fable-5-2 --effort medium
 
 ### 同题维护审计：低成本起点不等于相同覆盖
 
-**✅ 只需先找少量可核验维护候选，保留 Sol + medium 起点；明确要求广覆盖时，可直接比较更强配置，不必先失败。** 近期同提示厂商案例中，Sol Ultra 比 Medium 报告更多发现，Astra Ultra 还发现部分 Sol 漏掉的间接依赖；这支持按覆盖目标分档。Agent 追依赖与保留用途，人核有效发现和遗漏类别；额外投入未改善目标覆盖，或核查／等待抵消收益，就撤回。数据见[同题维护审计配置比较](research/2026-10-12-baml-and-review.md#p38同题维护审计的配置比较)（注意厂商报告中的“92% 发现数”并非全量召回率，且未测 `Sol high` 等中间档）。
+**✅ 只需先找少量可核验维护候选，保留 Sol + medium 起点；明确要求广覆盖时，可直接比较更强配置，不必先失败。** 近期同提示厂商案例中，Sol Ultra 比 Medium 报告更多发现，Astra Ultra 还发现部分 Sol 漏掉的间接依赖；这支持按覆盖目标分档。Agent 追依赖与保留用途，人核有效发现和遗漏类别；额外投入未改善目标覆盖，或核查／等待抵消收益，就撤回。数据见[同题维护审计配置比较](research/2026-10-12-baml-and-review.md#p38同题维护审计的配置比较)；注意厂商报告中的“92% 发现数”并非全量召回率，且未测 `Sol high` 等中间档。
 
 ### 任务没做完：先续做还是另开候选
 
@@ -175,7 +175,7 @@ claude --model claude-fable-5-2 --effort medium
 
 ### 表中未展开的计费维度
 
-- **自建 GPT-6.2 API**：`gpt-6.2-sol` 和 `gpt-6.2-astra` 已独立上线。升级多轮工具循环不要只换 ID；按[迁移指南](https://developers.openai.com/api/docs/guides/latest-model)保留工具调用、结果与 reasoning items 的顺序，回放原任务并[核推理项有没有被丢弃](decisions/context-management.md#responses-reasoning-continuity)。[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing) 和 [Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra#pricing) 的单次 API 输入超过 272K 时，**整次请求**的输入／缓存单价 ×2、输出 ×1.5，并非只对超出部分加价。例如 Sol Standard 的 300K 未缓存输入＋10K 输出，按普通输入费率且不含额外费用计 $1.35，不是短档的 $0.70。再按同上下文 Standard 计速度：Fast ×2；Ultrafast 至 2027-02-28（PT）×3、之后 ×6。2026-11-22 核读 API 价表；不套用下方订阅消耗倍率。有欧盟驻留要求时，先看[速度档与地区怎么配](18-team-adoption.md#3-准入与数据政策)，不要直接沿用 6.1 Sol 的 Ultrafast 配置。
+- **自建 GPT-6.2 API**：`gpt-6.2-sol`／`astra` 升级多轮循环勿只换 ID；按[迁移指南](https://developers.openai.com/api/docs/guides/latest-model)保工具与 reasoning 顺序并[核推理项未丢](decisions/context-management.md#responses-reasoning-continuity)。[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing)／[Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra#pricing) 单次输入 >272K 时**整次请求**输入／缓存 ×2、输出 ×1.5——Sol Standard 300K 未缓存＋10K 输出计 $1.35 而非 $0.70；Fast ×2，Ultrafast 至 2027-02-28（PT）×3、后 ×6（2026-11-22 价表，不套订阅）。欧盟驻留核[速度与地区](18-team-adoption.md#3-准入与数据政策)，勿套 6.1 Sol Ultrafast。
 - **Fable 5.2**：标准 5 分钟／1 小时缓存写入分别为 $10／$16，读取 $0.20／百万 token；Fast 输入／输出为 $16／$80，不等于提高 effort。Anthropic 路线的交互 Code 要在 5.2 上明确启用 `/fast`，旧 `fastMode: true` 不能当作已启用凭据；Google Agent Platform 的 Fast 需 v2.1.322+，按其独立入口配置。按实际供应商价表核账，不把“最多 2.5 倍输出速度”当整项任务提速。依据：[官方模型价表](https://platform.claude.com/docs/en/models/fable-5-2/overview)、[Fast 入口与价格](https://code.claude.com/docs/en/fast-mode)；核实 2026-11-12。
 - **Terra**：Standard 的 30m／12h 缓存写入分别为 $1.25／$2.50；总输入 >272K 时，整次请求的输入／缓存费率乘 2，输出乘 1.5。Fast 为 Standard 的 2 倍，Batch／Flex 为一半；不能把 Sol 的 Ultrafast 可用性套给 Terra。
 - **长上下文与速度**：`gpt-6-sol` / `gpt-6.1-sol` 的 Standard 基础档 **30m** 缓存写入均为 $2.50/百万 token。总输入 >272K 时，整次请求的输入/缓存费率为基础档 2 倍，输出为 1.5 倍。API Fast 为适用 Standard 费率的 2 倍；`gpt-6.1-sol` Ultrafast 为 6 倍；Batch/Flex 为一半。不要把 6.1 的缓存价或 Ultrafast 可用性套给 6 Sol。精确模型页见本节末。
@@ -198,9 +198,18 @@ claude --model claude-fable-5-2 --effort medium
 - **确因等待导致缓存反复重建，再单独试 TTL。** 某社区帖报告改用长 TTL 后缓存重写占比从约 8% 降至低于 2%（[原帖与讨论](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)）；[官方环境变量](https://code.claude.com/docs/en/env-vars)自 2.1.242 起支持 `5m` 或 `1h`，但 `1h` 写入单价更高，对照时须比总耗时与实际扣费。
 - **Harness 开销看完整任务**：[Systima 历史实验](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)与[本仓旧实验](19-experiments.md#3-e1固定开销)记录的是含缓存的原始输入量，不能当普通输入账单、订阅消耗或当前客户端成本排名。先定位实际负担，再比较质量、返工与含缓存总成本，配置范围和当前诊断见 [S1c](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
 
-**依据**（2026-12-05 复核官方价表）：
+#### 长会话缓存保前缀与成本排障决策表
+
+| 场景／症状 | 核心判断与量化门槛 | 首选动作 | 离线核验／边界 |
+| :--- | :--- | :--- | :--- |
+| **每轮前缀都记入写入、读取始终为 0** | 系统提示混入动态时间戳、中途增删/重排工具或改写 `description`/schema，含 Gemini `tools[*].functionDeclarations`、MCP `properties` 键序抖动、GPT-6.2 Responses 顶层 `instructions` 未迁至 `input[0]` `developer`、或前缀低于最小门槛：Claude 5.5 `512` / OpenAI `1,024` / Gemini 4 `4,096` tokens | 剥离静态前缀时间戳；锁定工具顺序、描述与 MCP schema 键序；核对真实 `usage` 缓存读字段 | 运行 [`audit_prompt_cache.py --audit-trace`](../experiments/prompt-cache-cost-audit/README.md) 扫描 API 请求流、Claude `stream-json`/会话日志、Codex `exec --json`、OTel `{spans:[...]}` 或 [22 · A/B 导出臂](22-agent-evaluation.md)（见[五仓与真实轨迹实测](research/2026-12-18-monorepo-readiness-harness-cache-and-trace-oss-trial.md)） |
+| **短对话／单次调用要不要开显式缓存** | Anthropic 5m（`1.25×` 写 / `0.05×` 读）第 **2** 轮回本；1h（`2.0×` 写）100% 命中需第 **3** 轮回本，命中率降至 `45.21%` 时需第 **4** 轮；单轮必亏 `+25%` / `+100%` | 单轮与 ≤2 轮短请求不加显式写断点；>5 分钟停顿高频复现且会话 ≥4 轮再切 1h TTL | 若前缀每轮失效，50 轮 Sonnet 5.5（20K 前缀+1K/轮）反由 \$2.10 涨至 **\$2.60**（正常命中可降至 **\$0.248**） |
+| **多厂商隐式命中率与子 Agent 冷前缀落差** | Requesty 2026-11 遥测：Anthropic `80.41%`、OpenAI `76.06%`、Vertex Gemini `45.21%`；本仓真实 Claude Code 轨迹中单会话缓存读占比约 `88%–94%`，派生冷子 Agent 首轮回落至 `~60%`；改 `thinkingConfig` / `reasoning_effort` / `output_config.effort` 会令缓存失效 | 按实测命中率做预算，40M token Hydrogen @45.21% 为 \$34.23 而非 \$3.00；会话内固定推理档，避免短任务滥开冷子 Agent | 详算与 32 项自测见 [缓存核查](research/2026-12-12-prompt-caching-prefix-stability-and-cost-math.md) 与 [真实轨迹实测](research/2026-12-18-monorepo-readiness-harness-cache-and-trace-oss-trial.md)；**云端实扣、跨机驱逐与订阅折算标「未验证」** |
+
+**依据**｜2026-12-05 复核官方价表；2026-12-12 增补 Prompt Caching 实证核查：
 - **Anthropic**：[Claude 价格](https://platform.claude.com/docs/en/about-claude/pricing) · [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [系统卡 §8.9.3](https://www-cdn.anthropic.com/e1080d6bf5ae2018ea3c2f414064be03232f5be5/Claude%20Haiku%205.5%20System%20Card.pdf#page=128) · [Claude 缓存指南](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) · [Claude Code 成本](https://code.claude.com/docs/en/costs)
 - **OpenAI 与其他**：[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) / [Sol](https://developers.openai.com/api/docs/models/gpt-6-sol) / [6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) / [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) / [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra) · [OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching) / [价表](https://developers.openai.com/api/docs/pricing) · [Mistral Large 4](https://docs.mistral.ai/models/mistral-large-4) · [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7) · [Gemini](https://ai.google.dev/gemini-api/docs/pricing)
+- **2026-11/12 缓存算术与命中率实证**：[Straitly 2026-12-01](https://straitly.ai/prompt-caching-savings) · [Requesty 2026-12-04](https://www.requesty.ai/blog/gemini-context-caching) · [TrueFoundry 2026-11-30](https://www.truefoundry.com/blog/claude-prompt-caching-cost-math) · [本仓离线审计与核查](research/2026-12-12-prompt-caching-prefix-stability-and-cost-math.md)（核实 2026-12-12）
 
 <a id="gpt-62-responses-cache-compare"></a>
 
@@ -244,11 +253,34 @@ OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：AP
 
 **依据**： [Clef 模型卡](https://huggingface.co/Cloudflare/clef#model)、[Jev Choice confidence](https://docs.typesafe.ai/confidence)、[OpenAI 决策指南](https://developers.openai.com/api/docs/guides/decisions#interpret-the-answers)、[OpenAI 决策 API](https://developers.openai.com/api/reference/resources/decisions/methods/create)； 采用边界与执行条件（见 [S1d](research/2026-10-10-audit.md#s1d--2026-10-16-决策接口的评分与执行边界)）；核实 2026-10-16（UTC+8）。
 
+<a id="22-多模型分级路由与级联门槛"></a>
+
+### 2.2 编码 Agent 多模型分级路由 vs 级联：缓存、静默错改与实测门槛 🧪
+
+**单会话长上下文优先保留热缓存主力模型；多模型降本靠“按角色隔离前缀”而非中途切模型；廉价→前沿级联须同时具备强本地测试预言机与足够实付单题价差。** 推导与配对实测见[配对级联实测](research/2026-12-12-model-cascade-real-paired-replay.md)、[路由 vs 级联核查](research/2026-12-12-model-routing-vs-cascading-audit.md)及[多客户端轨迹与 Monorepo 实测](research/2026-12-18-multi-client-budget-routing-and-monorepo-rules-mcp-oss-trial.md)，可用[路由/级联仿真与配对回放器](../experiments/model-routing-cascade-sim/README.md)直接回放 Claude Code `stream-json`、Codex `exec --json` 或成对轨迹目录。
+
+| 策略 | 适用门槛 | 反直觉陷阱与硬撤回条件 |
+|---|---|---|
+| **统一热缓存前沿／主力模型** | 长会话共享前缀大（≥60K–100K token）、轮间间隔在缓存 TTL 内（常见 5 分钟）、缺少自动化本地测试预言机、或前沿/廉价实付单任务价差 `< 3×` | Claude Code 官方文档将 `/model` 切模型与 `opusplan` 模式切换列为 Prompt Cache 失效动作；中途切便宜模型导致冷写＋切回二次冷写，总账单反超热前沿 |
+| **按角色分级路由（隔离前缀）** | 规划/架构留前沿、边界清晰的实现用中档、纯只读文件导航/日志检索拆给**独立短前缀轻量子 Agent**；Augment Code / Splunk 实践报告相对全前沿省 30%–60%，属厂商案例 | ⛔ **禁止把 `plan` 降级到弱模型**：规划单轮只省几美分，一旦方向错位引发下游返工，放大成本远超差价；不把“相对全前沿省 50%”外推为相对固定中档也有同等降幅 |
+| **廉价 → 前沿级联（Cascading）** | 必须具备**强本地确定性验收（单测/复现脚本/类型检查）**，且**按前沿费用加权的升级占比 $w_{\text{esc}}$** 明显低于均值盈亏点 $p^*_{\text{avg}} = 1 - \sum C_{\text{cheap}} / \sum C_{\text{frontier}}$ | ⛔ **两类实测失灵**：① **无预言机静默错改**——仅靠 `exit_status != Submitted` 升级触发率为 `0%`，廉价模型静默提交错补丁率达 `30%–45%`；② **难易度选择偏差**——廉价答错的难题在前沿上单题贵 `1.75×–2.75×`，即便 $p_{\text{real}} < p^*_{\text{avg}}$，只要 $w_{\text{esc}} > p^*_{\text{avg}}$ 仍会反亏 |
+
+**40 题 MIT 公开 SWE-bench Verified 真实跨模型配对回放**：`tarsur385/swebench-verified-trajectories`，均匀步长 40 题、4 模型 160 条轨迹。
+
+| 模型对（实付单题价差） | Always-Frontier | 有预言机级联（Oracle） | 无预言机级联（仅退出码） | 关键纠偏结论 |
+|---|---|---|---|---|
+| `haiku-4.5-high` → `opus-4.6`，**1.77×**、Haiku 均 67.8 步 vs Opus 29.9 步 | 32/40（80.0%） / `$25.01` | 34/40（85.0%） / **`$27.66`（-10.6% 反贵）** | 28/40（70.0%） / `$14.12`（升级 0/40，静默错改 30.0%） | $p_{\text{real}}=30.0\% < p^*_{\text{avg}}=43.5\%$ 仍反亏，因升级题在 Opus 上贵 `2.75×` 推高 $w_{\text{esc}}=54.1\%$（`+24.1pp` 偏差税） |
+| `gpt-5-mini` → `gpt-5.2-codex`，**11.72×**、Mini 均 19.6 步 vs Codex 35.5 步 | 29/40（72.5%） / `$21.58` | 31/40（77.5%） / **`$14.55`（+32.5% 真省）** | 22/40（55.0%） / `$1.84`（升级 0/40，静默错改 45.0%） | 虽有 `+13.9pp` 偏差税，$p_{\text{real}}=45.0\% \to w_{\text{esc}}=58.9\%$，但 11.72× 价差守住 $p^*_{\text{avg}}=91.5\%$，省钱且通过率 `+5.0pp` |
+
+**未验证边界**：本仓配对回放复用上游公开轨迹或 [22 · A/B 评测](22-agent-evaluation.md) `--export-jsonl-dir` 两臂实测结果；`simulate` 亦直接兼容 SWE-bench / `.traj.json` / OTel 轨迹，见[十模块跨三仓实测](research/2026-12-17-budget-breaker-cache-and-routing-oss-trial.md)；**在线实时路由延迟、串行级联墙钟等待、跨供应商实时缓存命中率及自建分类器训练均标「未验证」**（独立盲评**「未评」**）。
+
+**依据**：[tarsur385/swebench-verified-trajectories](https://huggingface.co/datasets/tarsur385/swebench-verified-trajectories)（MIT）、[Claude Code Prompt Caching 文档](https://code.claude.com/docs/en/prompt-caching)、[LiteLLM #50482](https://github.com/BerriAI/litellm/issues/50482)（2026-11-06）、[AI Engineer Model Routing](https://ai.engineer/topics/model-routing-and-llm-gateways)、[Augment Code Routing Guide](https://www.augmentcode.com/guides/ai-model-routing-guide)（2026-04-12 / 06-18）、[Khimananda Oli](https://khimananda.com/blog/llm-model-routing-and-cascading-cut-cost-without-cutting-quality)（2026-10-30）、[OpenChamber](https://openchamber.dev/blog/model-routing-coding-agents/)（2026-11-11）及本仓离线回归自测（22/22 通过）；核实 2026-12-12。
+
 ## 3. 订阅、额度与成本控制
 
 **先按使用方式选计费：个人交互开发可用订阅，CI、批处理、团队计费与自建工具用 API 按量。**
 
-| | 订阅（Claude Pro/Max/Ultra、ChatGPT Plus/Pro…） | API 按量 |
+| | 订阅：Claude Pro/Max/Ultra、ChatGPT Plus/Pro… | API 按量 |
 |---|---|---|
 | 成本 | 固定订阅费覆盖一定用量；额外 credits 另计，是否划算取决于实际任务 | 按适用 token 类别、速度及工具等用量计费 |
 | 限制 | 按产品和计划区分；当前 Codex/Work Pro 无 5 小时限制，Plus 等有时间窗口额度，周限制也可能适用 | 速率限制及适用的账户/项目开销控制 |
@@ -275,7 +307,7 @@ API-key 计费另按 API 价表；不要由美元或 credit 单价估算订阅�
 
 **ChatGPT 订阅内用量与赠送的 API credits 走两条独立账本：**
 - **API 赠额抵扣边界**：符合资格的 Pro／Business 在关联 API 组织激活权益后，赠额可抵扣该组织的 Responses、Decisions 等 API 调用，但**不抵扣 API-key 登录的 Codex**，也不增加登录态 Codex 额度；赠额耗尽后自动扣减已购 API credits。
-- **SIWC 订阅直连边界**：Sign in with ChatGPT（SIWC）消耗的是用户自身订阅额度，当前推理入口仅限 Responses API，不可将 Decisions API 混入 SIWC 路径（依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)，2026-11-19 核实）。
+- **SIWC 订阅直连边界**：Sign in with ChatGPT（SIWC）消耗的是用户自身订阅额度，当前推理入口仅限 Responses API，不可将 Decisions API 混入 SIWC 路径。依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)，2026-11-19 核实。
 
 **Claude：先分清 5 小时与周额度，再判断是否要升级。** 旧 Max 20x 已自动改名 Ultra，月费不变；不能把旧名称里的“20x”和当前“每周 10x”直接相除，得出额度减半。
 
@@ -327,7 +359,7 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 **CC Switch：👀 评估显式账号与供应商切换。** 官方登录及独立配置已够用就不加；需要统一管理时，比较独立账号卡与切换后重启。4.0 已有 Routing 与 Aggregation，不能仅按直连切换器比较；官方 ChatGPT 卡排除自动 failover。切换卡片不会让已运行旧进程自动换身份，登录包写入与 OAuth 代理的账户/条款风险须单独审查，不让两个管理器同时改配置。
 
-**依据**： [Magpie 账户选择](https://github.com/yetone/magpie/blob/main/docs/reference.md#how-magpie-picks-an-account)、 [Magpie #1295](https://github.com/yetone/magpie/issues/1295)（2026-10-12）； [CC Switch 3.20.0 说明](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v3.20.0-en.md)、[CC Switch 4.0.0 说明](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v4.0.0-en.md)、[供应商配置风险](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/2-providers/2.1-add.md)（2026-10-12）、[Codex 命令文档](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[ccusage Codex 指南](https://github.com/ccusage/ccusage/blob/main/docs/guide/codex/index.md)（2026-10-13）； 采用判断、消耗诊断判断（2026-10-13）；核实 2026-10-12。
+**依据**：[Magpie 账户选择](https://github.com/yetone/magpie/blob/main/docs/reference.md#how-magpie-picks-an-account)、[#1295](https://github.com/yetone/magpie/issues/1295)；[CC Switch 3.20.0](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v3.20.0-en.md)／[4.0.0](https://github.com/farion1231/cc-switch/blob/main/docs/release-notes/v4.0.0-en.md)／[供应商风险](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/2-providers/2.1-add.md)、[Codex 命令](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[ccusage 指南](https://github.com/ccusage/ccusage/blob/main/docs/guide/codex/index.md)；核实 2026-10-12。
 
 ## 4. 国内 Coding Plan
 
@@ -355,9 +387,15 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 | 场景 | 条件候选与边界 |
 |---|---|
-| 已有 32GB 以上内存笔记本 | 评估 Qwen3.8-27B、Qwen3.6-35B-A3B 或 Gemma4-26B-A4B-it 的兼容量化产物；内存容量不是可用上下文或速度保证 |
-| 已有单张 RTX 3090／4090 | 评估量化权重与实际 VRAM 余量；不能把“可加载”或 CPU 卸载后的运行当成全 GPU 性能。Qwen3.6 的 A3B 是激活参数，总量仍为 35B |
-| 为更大模型购置工作站 | 👀 暂只做容量、功耗与任务预算；没有绑定量化、上下文和并发的吞吐数字，不足以证明投资回报 |
+| 已有 16GB 显存／统一内存 | `GPT-OSS 20B`：21B 总 / 3.6B 激活，Apache 2.0，官方称 MXFP4 可在 16GB 内运行；或 `Gemma 4 12B`（11.95B 多模态）；高并发或长上下文仍会超限 |
+| 已有 24GB 独显或 32GB+ 统一内存 | 优先试 `Qwen3.8-27B`（27B 稠密 + 视觉，Apache 2.0）或 `Muse Glimmer-30B`：29.6B 稠密，Apache 2.0，独立于 Llama 4 欧盟限制；**`Qwen4-35B-A3B` 仅 3B 激活但总存储权重 56.8B——BF16 113.6 GB，NVFP4+FP8 混合量化仍需 46.9 GB——24GB 单卡无法全 GPU 驻留** |
+| 为满上下文或多卡集群购置硬件 | 👀 先用[离线容量与许可校验器](../experiments/local-llm-vram-audit/README.md)算清权重＋KV-Cache＋并发＋系统预留：`Qwen3.6/3.8-27B` 标称 262K 原生上下文但官方满上下文示例用 **8 卡张量并行**；`DeepSeek V4.1 Flash`（763B，MIT）、`GLM-5.3`（753B）、`Hy4`（770B）、`Kimi K3.1 Pro`（2.8T）均属多卡集群级 |
+
+**2026-12 两大高频陷阱（核查前勿直接采购或上线）**：
+1. **激活参数 ≠ 总存储权重，裸权重 ≠ 运行内存**：4-bit 粗算的 `13.5 GB`（27B）漏算了非量化层、视觉编码器、运行时缓冲、KV-Cache（随上下文与并发线性放大）及 Apple Silicon 统一内存系统预留；`ollama ps` 可核实是否发生 CPU offload，切勿把 offload 吞吐当全 GPU 性能。
+2. **Checkpoint 级许可断崖与跨分词器最高 43.3% 膨胀税**：`Hy4` 仅 Preview 为 Apache 2.0，正式版改用 **Tencent Hy License 1.0**：MaaS 年营收 > \$50M 或产品 MAU > 1 亿须另签书面许可，纯内部豁免；`GLM-5.3` 用定制许可（不再是 MIT）；`Llama 4` 含欧盟开发者多模态限制（不波及 `Muse Glimmer-30B`）。Wavect 2026-12-05 离线实测 7 个官方分词器显示：英／中／Python／JSON 差异极小，但同一德文文本在 Kimi K3.1 Pro 上需 `235` tokens、Muse 仅 `164` tokens（**+43.3%**），直接放大 API 费用与自托管 KV-Cache 占用。
+
+**未验证边界**：[`audit_local_llm_vram.py`](../experiments/local-llm-vram-audit/README.md) 离线核算显存／KV-Cache／许可／分词容量，支持 HuggingFace `config.json`、JSONC/TOML 配置及仓库／Monorepo `--scope` 扫描（自动剥离锁文件与 `CHANGELOG`，按模型卡手算时免跑），**本机量化吞吐（tok/s）与真实编码质量标「未验证」**；实验明细见[本地模型核查](research/2026-12-12-local-open-weight-coding-models-vram-license-audit.md)、[三仓实测](research/2026-12-17-eval-calibrator-judge-bias-and-local-vram-oss-trial.md)与[Monorepo 四仓实测](research/2026-12-18-monorepo-memory-ts-pbt-vitest-and-vram-oss-trial.md)。
 
 **不要把文件大小当运行内存**：Qwen3.8 官方原始仓库显示约 55.6GB 文件，“17GB”必须指明具体量化产物。Ollama 另说明并发与上下文会增加内存需求；其 `ollama ps` 可区分 CPU／GPU 加载。上述模型卡标注 Apache-2.0，选定量化或衍生包时仍核其来源与许可证。
 
@@ -367,7 +405,9 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 **选型用[本项目任务集](09-review-and-quality.md#3-给自己的-ai-配置做评估)。** “家用模型相当于 Haiku／Sonnet”“质量落后前沿若干月”和 HN“共识”都没有同任务、同 harness、同预算证据，不作普适推荐；厂商自报分数也不当质量等价。
 
-**依据**： [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B)、[原始仓库](https://huggingface.co/Qwen/Qwen3.8-27B/tree/main)、[API usage](https://huggingface.co/Qwen/Qwen3.8-27B#api-usage)、[Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B)、[Gemma4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it)、[Ollama FAQ](https://docs.ollama.com/faq#how-does-ollama-handle-concurrent-requests)、[local-only 设置](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)； 候选与条件（2026-10-15）；核实 2026-10-15。
+**依据**：
+- 模型卡与本地离线设置：[Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B)、[原始仓库](https://huggingface.co/Qwen/Qwen3.8-27B/tree/main)、[API usage](https://huggingface.co/Qwen/Qwen3.8-27B#api-usage)、[Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B)、[Gemma4-26B-A4B-it](https://huggingface.co/google/gemma-4-26B-A4B-it)、[Ollama FAQ](https://docs.ollama.com/faq#how-does-ollama-handle-concurrent-requests)、[local-only 设置](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)；
+- 2026-12 增补：[Wavect 2026-12-05](https://wavect.io/blog/open-weight-llm-comparison-2026/) · [BenchLM 2026-12-11](https://benchlm.ai/best/local-llm) · [Qwen4-35B-A3B NVFP4 实测](https://huggingface.co/Jackrong/Qwen4-35B-A3B-NVFP4) · [本仓核查与离线校验器](research/2026-12-12-local-open-weight-coding-models-vram-license-audit.md)（核实 2026-12-12）。
 
 ### 工具调用只打印成正文时
 
@@ -434,7 +474,8 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 - **升到 max 未必有额外 TB4 收益。** Astra、Opus、Fable 在上述 xhigh → max 快照中没有更高通过率，费用却上升；Sonnet 的 medium → high → max 则有明显分数与费用变化。它们支持逐模型、逐任务看收益，不支持“max 总是最好”或“永远不用 max”。
 - **低价小模型也要单独验质量。** Luna 与 Haiku 的短上下文 token 基础单价相同，但表中的 TB4 通过率与每题费用差异很大；不能由单价或这一项终端基准推断日常实现、审查或视觉任务等效。
 
-**依据**（2026-10-27 核）：[Terra 发布](https://developers.openai.com/api/docs/changelog) · [OpenAI 推理计费](https://developers.openai.com/api/docs/guides/reasoning#how-reasoning-works) · [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) / [thinking 计费](https://platform.claude.com/docs/en/build-with-claude/thinking) / [fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)；AA 分档页 [Terra](https://artificialanalysis.ai/models/releases/gpt-6-1-terra) / [Sol](https://artificialanalysis.ai/models/releases/gpt-6-1-sol) / [Astra](https://artificialanalysis.ai/models/releases/gpt-6-astra) / [Fable](https://artificialanalysis.ai/models/releases/claude-fable-5-1) / [Opus](https://artificialanalysis.ai/models/releases/claude-opus-5-5) / [Sonnet](https://artificialanalysis.ai/models/releases/claude-sonnet-5-5) / [Haiku](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) / [Luna](https://artificialanalysis.ai/models/releases/gpt-6-luna)（[方法与成本口径](https://artificialanalysis.ai/methodology)）。
+**依据**（2026-10-27 核）：[Terra 发布](https://developers.openai.com/api/docs/changelog) · [OpenAI 推理计费](https://developers.openai.com/api/docs/guides/reasoning#how-reasoning-works) · Claude [effort](https://platform.claude.com/docs/en/build-with-claude/effort) / [thinking](https://platform.claude.com/docs/en/build-with-claude/thinking) / [fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)；
+AA 分档（[口径](https://artificialanalysis.ai/methodology)）：[Terra](https://artificialanalysis.ai/models/releases/gpt-6-1-terra) / [Sol](https://artificialanalysis.ai/models/releases/gpt-6-1-sol) / [Astra](https://artificialanalysis.ai/models/releases/gpt-6-astra) / [Fable](https://artificialanalysis.ai/models/releases/claude-fable-5-1) / [Opus](https://artificialanalysis.ai/models/releases/claude-opus-5-5) / [Sonnet](https://artificialanalysis.ai/models/releases/claude-sonnet-5-5) / [Haiku](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) / [Luna](https://artificialanalysis.ai/models/releases/gpt-6-luna)。
 
 ### 6.2 诊断缓存前缀击穿点与核算「单次通过真实总成本」脚本
 
@@ -452,33 +493,63 @@ flowchart TD
 ```python
 #!/usr/bin/env python3
 """对比相邻两轮 LLM 请求 JSON 载荷，精确定位导致 Prompt Cache 前缀失效的首个突变节点。"""
-import hashlib
-import json
+from __future__ import annotations
+import argparse, hashlib, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
-import sys
+from typing import Any
+
+PREFIX_META_KEYS = (
+    "model", "prompt_cache_key", "thinking", "reasoning",
+    "reasoning_effort", "output_config", "generationConfig", "anthropic_beta",
+)
 
 
 def canonical_chunks(payload: dict) -> list[tuple[str, str]]:
-    chunks = []
-    # 1. System / instructions 层（必须在会话全周期保持逐字节静态，严禁混入动态秒级时间戳）
-    for sys_key in ("instructions", "system"):
+    chunks: list[tuple[str, str]] = []
+    # 0. 模型与推理档位层（切换 model / thinking / reasoning / effort / generationConfig 会整体失效前缀缓存）
+    for meta_key in PREFIX_META_KEYS:
+        if meta_key in payload:
+            chunks.append((meta_key, json.dumps(payload[meta_key], ensure_ascii=False, sort_keys=False)))
+    # 1. System / instructions / Gemini systemInstruction 层（必须在会话全周期保持逐字节静态）
+    for sys_key in ("instructions", "system", "systemInstruction"):
         if sys_key in payload:
             chunks.append((sys_key, json.dumps(payload[sys_key], ensure_ascii=False, sort_keys=False)))
-    # 2. Tools 声明层（字典无序迭代或动态增删 MCP 工具会整段击穿后续所有消息缓存）
-    for tool_key in ("tools", "tool_choice"):
+    # 2. Tools 声明层（含 OpenAI/Anthropic tool_choice 与 Gemini toolConfig）
+    for tool_key in ("tools", "tool_choice", "toolConfig"):
         if tool_key in payload:
             chunks.append((tool_key, json.dumps(payload[tool_key], ensure_ascii=False, sort_keys=False)))
-    # 3. 历史消息序列层
-    msgs = payload.get("input") or payload.get("messages") or []
-    for idx, m in enumerate(msgs):
-        chunks.append((f"msg[{idx}]", json.dumps(m, ensure_ascii=False, sort_keys=False)))
+    # 3. 历史消息序列层（兼容 OpenAI Responses input、Gemini contents 与标准 messages）
+    if "input" in payload and isinstance(payload["input"], (str, list)):
+        raw_in = payload["input"]
+        msgs = [raw_in] if isinstance(raw_in, str) else raw_in
+        prefix = "input"
+    elif "contents" in payload and isinstance(payload["contents"], list):
+        msgs = payload["contents"]
+        prefix = "contents"
+    else:
+        raw_m = payload.get("messages")
+        msgs = raw_m if isinstance(raw_m, list) else []
+        prefix = "msg"
+    for idx, item in enumerate(msgs):
+        chunks.append((f"{prefix}[{idx}]", json.dumps(item, ensure_ascii=False, sort_keys=False)))
     return chunks
 
 
-def diff_cache_prefix(req_a: dict, req_b: dict) -> dict:
+def _first_diff_context(a: str, b: str, radius: int = 32) -> dict[str, object]:
+    limit = min(len(a), len(b))
+    pos = next((i for i in range(limit) if a[i] != b[i]), limit)
+    lo = max(0, pos - radius)
+    return {
+        "first_diff_char": pos,
+        "before_snippet": a[lo : pos + radius],
+        "after_snippet": b[lo : pos + radius],
+    }
+
+
+def diff_cache_prefix(req_a: dict, req_b: dict) -> dict[str, object]:
     ca, cb = canonical_chunks(req_a), canonical_chunks(req_b)
     shared_bytes = 0
-    first_break = None
+    first_break: dict[str, object] | None = None
     for idx in range(min(len(ca), len(cb))):
         label_a, raw_a = ca[idx]
         label_b, raw_b = cb[idx]
@@ -490,28 +561,705 @@ def diff_cache_prefix(req_a: dict, req_b: dict) -> dict:
                 "stage": f"{label_a} vs {label_b}",
                 "sha_before": hashlib.sha256(raw_a.encode("utf-8")).hexdigest()[:12],
                 "sha_after": hashlib.sha256(raw_b.encode("utf-8")).hexdigest()[:12],
+                **_first_diff_context(raw_a, raw_b),
             }
             break
     total_b = sum(len(x[1].encode("utf-8")) for x in cb)
     return {
+        "turn_a_chunks": len(ca),
+        "turn_b_chunks": len(cb),
         "shared_prefix_bytes": shared_bytes,
         "turn_b_total_bytes": total_b,
-        "theoretical_prefix_reuse": round(shared_bytes / total_b, 4) if total_b else 0.0,
+        "theoretical_prefix_reuse": round(shared_bytes / total_b, 4) if total_b else None,
+        "history_truncated": len(cb) < len(ca),
         "first_cache_break": first_break,
     }
 
 
+def _is_link_or_junction(p: Path) -> bool:
+    is_junc = getattr(os.path, "isjunction", None)
+    return p.is_symlink() or bool(is_junc and is_junc(p))
+
+
+POSIX_OS_SYMLINK_ANCESTORS = {Path("/var"), Path("/tmp"), Path("/etc")}
+
+
+def _check_nonsymlink(path_str: str) -> Path:
+    abs_p = Path(os.path.abspath(path_str))
+    for cand in (abs_p, abs_p.resolve(strict=False)):
+        for anc in (cand, *cand.parents):
+            if os.name != "nt" and anc in POSIX_OS_SYMLINK_ANCESTORS:
+                continue
+            if _is_link_or_junction(anc):
+                raise ValueError(f"path cannot traverse symlink or NTFS junction: {path_str}")
+    return abs_p
+
+
+def _strict_json_loads(raw: str):
+    def _no_dup_pairs(pairs):
+        out = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def _reject_constant(token: str):
+        raise ValueError(f"non-finite JSON constant: {token}")
+
+    return json.loads(raw, object_pairs_hook=_no_dup_pairs, parse_constant=_reject_constant)
+
+
+def _load_json_object(path_str: str) -> dict:
+    p = _check_nonsymlink(path_str)
+    if not p.is_file():
+        raise ValueError(f"file not found: {path_str}")
+    try:
+        data = _strict_json_loads(p.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"invalid JSON in {path_str}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"root JSON in {path_str} must be an object")
+    return data
+
+
+def _load_jsonl_objects(path_str: str) -> list[dict]:
+    p = _check_nonsymlink(path_str)
+    if not p.is_file():
+        raise ValueError(f"file not found: {path_str}")
+    items: list[dict] = []
+    for lineno, raw in enumerate(p.read_text(encoding="utf-8-sig").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        try:
+            obj = _strict_json_loads(line)
+        except ValueError as exc:
+            raise ValueError(f"invalid JSON at {path_str}:{lineno}: {exc}") from exc
+        if not isinstance(obj, dict):
+            raise ValueError(f"line {lineno} in {path_str} must be a JSON object")
+        items.append(obj)
+    if not items:
+        raise ValueError(f"{path_str} contains 0 JSON objects")
+    return items
+
+
+def _is_valid_api_request_payload(r: dict) -> bool:
+    return (
+        isinstance(r.get("messages"), list)
+        or isinstance(r.get("contents"), list)
+        or isinstance(r.get("input"), (str, list))
+        or r.get("system") is not None
+        or r.get("instructions") is not None
+        or r.get("systemInstruction") is not None
+        or isinstance(r.get("tools"), list)
+    )
+
+
+def _normalize_jsonl_trace(path_str: str, records: list[dict]) -> tuple[str, list[dict], list[dict]]:
+    """Normalize CLI transcripts (Claude stream-json / session, Codex exec --json, flat step traces) vs raw API payloads."""
+    if any(r.get("type") in ("thread.started", "turn.completed", "turn.failed") for r in records):
+        cur_model = "gpt-6.2-sol"
+        cur_thread = "codex_thread_0"
+        hist_items: list[Any] = []
+        snaps: list[dict] = []
+        cost_rows: list[dict] = []
+        saw_failure = False
+        for r in records:
+            rtype = r.get("type")
+            if rtype == "thread.started":
+                if r.get("thread_id"):
+                    cur_thread = str(r["thread_id"])
+                if r.get("model"):
+                    new_m = str(r["model"])
+                    if new_m != cur_model and hist_items:
+                        snaps.append({"model": new_m, "messages": list(hist_items)})
+                    cur_model = new_m
+            elif rtype == "item.completed":
+                hist_items.append(r.get("item"))
+                snaps.append({"model": cur_model, "messages": list(hist_items)})
+            elif rtype == "turn.completed":
+                if r.get("model"):
+                    cur_model = str(r["model"])
+                row_copy = dict(r)
+                row_copy.setdefault("session_id", cur_thread)
+                if "resolved" not in row_copy:
+                    row_copy["resolved"] = not saw_failure
+                cost_rows.append(row_copy)
+            elif rtype in ("turn.failed", "error"):
+                saw_failure = True
+                row_copy = dict(r)
+                row_copy.setdefault("session_id", cur_thread)
+                row_copy.setdefault("resolved", False)
+                cost_rows.append(row_copy)
+                for prev in cost_rows:
+                    if prev.get("session_id") == cur_thread and "resolved" not in r:
+                        prev["resolved"] = False
+        return "codex_exec_json", snaps, (cost_rows or records)
+
+    has_cc_init = any(
+        r.get("type") == "init" and ("claude_code_version" in r or "permissionMode" in r or isinstance(r.get("tools"), list))
+        for r in records
+    )
+    has_cc_result = any(r.get("type") == "result" and ("num_turns" in r or "modelUsage" in r) for r in records)
+    if has_cc_init or has_cc_result:
+        cur_model = "claude-sonnet-5-5"
+        cur_tools: list[Any] = []
+        hist: list[dict] = []
+        snaps = []
+        cost_rows = []
+        for r in records:
+            if r.get("type") == "init":
+                cur_model = str(r.get("model") or cur_model)
+                cur_tools = list(r.get("tools") or [])
+                if hist:
+                    snaps.append({"model": cur_model, "tools": cur_tools, "messages": list(hist)})
+            elif r.get("role") in ("assistant", "user"):
+                if r.get("role") == "assistant" and hist:
+                    snaps.append({"model": cur_model, "tools": cur_tools, "messages": list(hist)})
+                hist.append({"role": r.get("role"), "content": r.get("content")})
+                if isinstance(r.get("usage"), dict):
+                    cost_rows.append(r)
+            elif r.get("type") == "result":
+                cost_rows.append(r)
+        if hist:
+            snaps.append({"model": cur_model, "tools": cur_tools, "messages": list(hist)})
+        res_only = [r for r in cost_rows if r.get("type") == "result"]
+        return "claude_stream_json", snaps, (res_only or cost_rows or records)
+
+    has_gem_stream = any(
+        r.get("role") == "model"
+        or isinstance(r.get("stats"), dict)
+        or (r.get("type") == "result" and ("status" in r or "stats" in r))
+        or (r.get("type") == "init" and "session_id" in r and "claude_code_version" not in r)
+        for r in records
+    )
+    if has_gem_stream and not all(_is_valid_api_request_payload(r) for r in records):
+        cur_model = "gemini-4-neon"
+        cur_sess = "gemini_session_0"
+        hist = []
+        snaps = []
+        cost_rows = []
+        saw_err = False
+        for r in records:
+            rt = r.get("type")
+            if rt == "init":
+                if r.get("model"):
+                    cur_model = str(r["model"])
+                if r.get("session_id"):
+                    cur_sess = str(r["session_id"])
+            elif rt == "error" or r.get("error") is not None:
+                saw_err = True
+            elif r.get("role") in ("user", "model", "assistant"):
+                if r.get("role") in ("model", "assistant") and hist:
+                    snaps.append({"model": cur_model, "messages": list(hist)})
+                hist.append({"role": r.get("role"), "content": r.get("content")})
+            elif rt == "result":
+                is_err = saw_err or (r.get("is_error") is True) or (r.get("status") in ("error", "failed"))
+                rcopy = dict(r)
+                rcopy.setdefault("session_id", cur_sess)
+                rcopy.setdefault("resolved", not is_err)
+                cost_rows.append(rcopy)
+        if hist:
+            snaps.append({"model": cur_model, "messages": list(hist)})
+        if not cost_rows and saw_err:
+            cost_rows.append({"session_id": cur_sess, "resolved": False})
+        return "gemini_stream_json", snaps, (cost_rows or records)
+
+    if any(r.get("type") == "assistant" and isinstance(r.get("message"), dict) for r in records):
+        cur_model = "claude-sonnet-5-5"
+        hist = []
+        snaps = []
+        cost_rows = []
+        for r in records:
+            msg = r.get("message") if isinstance(r.get("message"), dict) else {}
+            role = str(msg.get("role") or r.get("type") or "")
+            if msg.get("model"):
+                cur_model = str(msg["model"])
+            if role == "assistant" and hist:
+                snaps.append({"model": cur_model, "messages": list(hist)})
+            if role in ("user", "assistant"):
+                hist.append({"role": role, "content": msg.get("content")})
+            if r.get("type") == "assistant":
+                cost_rows.append(r)
+        if hist:
+            snaps.append({"model": cur_model, "messages": list(hist)})
+        return "claude_project_session", snaps, (cost_rows or records)
+
+    if all(
+        ("step" in r or "tool_name" in r or "action_hash" in r)
+        and "messages" not in r and "input" not in r and "contents" not in r
+        and "system" not in r and "systemInstruction" not in r
+        for r in records
+    ):
+        return "flat_step_telemetry", [], records
+
+    if not all(_is_valid_api_request_payload(r) for r in records):
+        raise ValueError(f"{path_str} is not a recognized LLM request or CLI session trace")
+    if len(records) < 2:
+        raise ValueError(f"{path_str} must contain at least 2 turn objects, got {len(records)}")
+    return "api_request_trace", records, records
+
+
+def _flatten_gemini_stats(st: object) -> dict[str, int]:
+    if not isinstance(st, dict):
+        return {}
+    models_map = st.get("models")
+    if isinstance(models_map, dict) and models_map:
+        p_sum = c_sum = o_sum = 0
+        for m_info in models_map.values():
+            toks = m_info.get("tokens") if isinstance(m_info, dict) and isinstance(m_info.get("tokens"), dict) else {}
+            p_sum += int(toks.get("prompt", toks.get("input", 0)) or 0)
+            c_sum += int(toks.get("cached", 0) or 0)
+            o_sum += int(toks.get("candidates", toks.get("output", 0)) or 0)
+        return {"promptTokenCount": p_sum, "cachedContentTokenCount": c_sum, "candidatesTokenCount": o_sum}
+    out: dict[str, int] = {}
+    if any(k in st for k in ("prompt_tokens", "input_tokens", "prompt", "input", "promptTokenCount")):
+        out["promptTokenCount"] = int(
+            st.get("promptTokenCount", st.get("prompt_tokens", st.get("input_tokens", st.get("prompt", st.get("input", 0))))) or 0
+        )
+    if any(k in st for k in ("cached", "cached_input_tokens", "cachedContentTokenCount")):
+        out["cachedContentTokenCount"] = int(
+            st.get("cachedContentTokenCount", st.get("cached_input_tokens", st.get("cached", 0))) or 0
+        )
+    if any(k in st for k in ("output_tokens", "candidates", "candidatesTokenCount", "output")):
+        out["candidatesTokenCount"] = int(
+            st.get("candidatesTokenCount", st.get("output_tokens", st.get("candidates", st.get("output", 0)))) or 0
+        )
+    return out
+
+
+def summarize_trace_cost(
+    turns: list[dict],
+    in_rate: float = 3.0,
+    cw_rate: float = 3.75,
+    cr_rate: float = 0.30,
+    out_rate: float = 15.0,
+) -> dict[str, object]:
+    total_usd = 0.0
+    reported_usd = 0.0
+    has_reported = False
+    in_sum = cw_sum = cr_sum = out_sum = 0
+    task_status: dict[str, bool] = {}
+    for idx, t in enumerate(turns):
+        msg = t.get("message") if isinstance(t.get("message"), dict) else {}
+        if isinstance(t.get("usage"), dict):
+            u = t["usage"]
+        elif isinstance(msg.get("usage"), dict):
+            u = msg["usage"]
+        elif isinstance(t.get("usageMetadata"), dict):
+            u = t["usageMetadata"]
+        elif isinstance(t.get("stats"), dict):
+            u = _flatten_gemini_stats(t["stats"])
+        else:
+            u = {}
+        raw_in = int(
+            u.get("input_tokens", u.get("prompt_tokens", u.get("promptTokenCount", t.get("input_tokens", 0)))) or 0
+        )
+        cw = int(
+            u.get(
+                "cache_write_tokens",
+                u.get(
+                    "cache_creation_input_tokens",
+                    u.get("cache_write_input_tokens", t.get("cache_write_tokens", t.get("cache_creation_input_tokens", 0))),
+                ),
+            )
+            or 0
+        )
+        pt_det = u.get("prompt_tokens_details") if isinstance(u.get("prompt_tokens_details"), dict) else {}
+        in_det = u.get("input_tokens_details") if isinstance(u.get("input_tokens_details"), dict) else {}
+        nested_cr = pt_det.get("cached_tokens", in_det.get("cached_tokens", 0))
+        top_cr = t.get("cache_read_tokens", t.get("cache_read_input_tokens", t.get("cached_input_tokens", nested_cr)))
+        cr = int(
+            u.get(
+                "cache_read_tokens",
+                u.get(
+                    "cache_read_input_tokens",
+                    u.get(
+                        "cached_input_tokens",
+                        u.get("cached_tokens", u.get("cachedContentTokenCount", top_cr)),
+                    ),
+                ),
+            )
+            or 0
+        )
+        is_inclusive = any(
+            k in u or k in t
+            for k in (
+                "cached_input_tokens", "cachedContentTokenCount",
+                "prompt_tokens", "promptTokenCount",
+                "prompt_tokens_details", "input_tokens_details",
+            )
+        )
+        it = max(0, raw_in - cr) if is_inclusive else raw_in
+        ot = int(
+            u.get(
+                "output_tokens",
+                u.get("candidatesTokenCount", u.get("completion_tokens", t.get("output_tokens", t.get("completion_tokens", 0)))),
+            )
+            or 0
+        )
+        in_sum += it
+        cw_sum += cw
+        cr_sum += cr
+        out_sum += ot
+        total_usd += (it * in_rate + cw * cw_rate + cr * cr_rate + ot * out_rate) / 1_000_000.0
+        if isinstance(t.get("total_cost_usd"), (int, float)) and not isinstance(t.get("total_cost_usd"), bool):
+            reported_usd += float(t["total_cost_usd"])
+            has_reported = True
+        tid = str(t.get("task_id") or t.get("session_id") or f"session_task_{idx}")
+        if "resolved" in t:
+            task_status[tid] = bool(t["resolved"])
+        elif t.get("type") == "result" and "is_error" in t:
+            task_status[tid] = not bool(t["is_error"])
+    resolved_n = sum(1 for v in task_status.values() if v)
+    failed_n = sum(1 for v in task_status.values() if not v)
+    total_prompt = in_sum + cw_sum + cr_sum
+    return {
+        "input_tokens": in_sum,
+        "total_prompt_tokens": total_prompt,
+        "cache_write_tokens": cw_sum,
+        "cache_read_tokens": cr_sum,
+        "cache_hit_ratio": round(cr_sum / total_prompt, 4) if total_prompt > 0 else 0.0,
+        "output_tokens": out_sum,
+        "total_cost_usd": round(total_usd, 6),
+        "reported_cost_usd": round(reported_usd, 6) if has_reported else None,
+        "resolved_tasks": resolved_n,
+        "failed_tasks": failed_n,
+        "true_cost_per_resolved_usd": round(total_usd / resolved_n, 6) if resolved_n > 0 else None,
+    }
+
+
+RECEIPT_DEFAULT_EXCLUDES = (
+    "**/.claude_review_state.json", "**/*pending_approvals.jsonl",
+    "**/__pycache__/**", "**/*.pyc", "**/*.pyo", "**/node_modules/**",
+    "**/.venv/**", "**/.turbo/**", "**/.cache/**", "**/.next/**", "**/.svelte-kit/**",
+)
+RECEIPT_PRUNE_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".turbo", ".cache", ".next", ".svelte-kit"}
+RECEIPT_CP_DIRS = {".claude", ".codex", ".agents", ".hooks", ".cursor", ".gemini", ".kiro"}
+RECEIPT_CP_PAIRS = {(".github", "workflows"), (".vscode", "mcp.json"), (".github", "copilot-instructions.md")}
+RECEIPT_CP_LEAVES = {"agents.md", "agents.override.md", "claude.md", "claude.local.md", "gemini.md", ".mcp.json", ".cursorrules"}
+RECEIPT_SAFE_ENV = {".env.example", ".env.sample", ".env.template", ".env.dist"}
+
+
+def _verify_receipt_against_worktree(rec: dict, worktree_str: str) -> None:
+    wt_dir = _check_nonsymlink(worktree_str)
+    if not wt_dir.is_dir():
+        raise ValueError(f"--worktree directory not found: {worktree_str}")
+    try:
+        top_raw = subprocess.check_output(
+            ["git", "-C", str(wt_dir), "-c", "core.quotepath=false", "rev-parse", "--show-toplevel"],
+            text=True, encoding="utf-8", errors="replace", stderr=subprocess.PIPE, timeout=60,
+        ).strip()
+        repo_root = _check_nonsymlink(top_raw)
+        gdir_raw = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "--git-dir"], text=True, encoding="utf-8", timeout=60).strip()
+        cdir_raw = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "--git-common-dir"], text=True, encoding="utf-8", timeout=60).strip()
+        head_sha = subprocess.check_output(["git", "-C", str(repo_root), "rev-parse", "--verify", "HEAD^{commit}"], text=True, encoding="utf-8", timeout=60).strip()
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f"invalid Git worktree {worktree_str}: {exc}") from exc
+    git_dir = Path(gdir_raw).resolve() if Path(gdir_raw).is_absolute() else (repo_root / gdir_raw).resolve()
+    common_dir = Path(cdir_raw).resolve() if Path(cdir_raw).is_absolute() else (repo_root / cdir_raw).resolve()
+    with tempfile.TemporaryDirectory(prefix="doc02_idx_") as td:
+        env = {**{k: v for k, v in os.environ.items() if k not in ("BASH_ENV", "ENV")}, "GIT_INDEX_FILE": str(Path(td) / "index")}
+        subprocess.run(["git", "-C", str(repo_root), "read-tree", "HEAD"], env=env, check=True, capture_output=True, timeout=60)
+        subprocess.run(["git", "-C", str(repo_root), "add", "-A", "--", ".", *(f":(glob,exclude){p}" for p in RECEIPT_DEFAULT_EXCLUDES)], env=env, check=True, capture_output=True, timeout=60)
+        tree_sha = subprocess.check_output(["git", "-C", str(repo_root), "write-tree"], env=env, text=True, encoding="utf-8", timeout=60).strip()
+    h = hashlib.sha256()
+    meta_roots = [("common", common_dir)]
+    if git_dir != common_dir:
+        meta_roots.append(("git", git_dir))
+    for tag, mroot in meta_roots:
+        info_dir = mroot / "info"
+        info_link = _is_link_or_junction(info_dir)
+        if info_link:
+            h.update(f"{tag}:info\0<link>\0".encode("utf-8"))
+        for rel in ("config", "info/exclude", "info/attributes"):
+            if rel.startswith("info/") and info_link:
+                continue
+            fp = mroot / rel
+            if _is_link_or_junction(fp):
+                h.update(f"{tag}:{rel}\0<link>\0".encode("utf-8"))
+            elif fp.is_file():
+                h.update(f"{tag}:{rel}\0".encode("utf-8") + fp.read_bytes() + b"\0")
+        hooks_dir = mroot / "hooks"
+        if _is_link_or_junction(hooks_dir):
+            h.update(f"{tag}:hooks\0<link>\0".encode("utf-8"))
+        elif hooks_dir.is_dir():
+            for hp in sorted(hooks_dir.iterdir(), key=lambda p: p.name):
+                if hp.is_file() or _is_link_or_junction(hp):
+                    body = hp.read_bytes() if (hp.is_file() and not _is_link_or_junction(hp)) else b"<link>"
+                    h.update(f"{tag}:hooks/{hp.name}\0".encode("utf-8") + body + b"\0")
+    sens: list[str] = []
+    for dp, dirs, files in os.walk(repo_root):
+        rel_dir = Path(dp).relative_to(repo_root)
+        prefix = "" if str(rel_dir) == "." else rel_dir.as_posix() + "/"
+        for d in sorted(dirs):
+            if d in RECEIPT_PRUNE_DIRS:
+                continue
+            if _is_link_or_junction(Path(dp) / d):
+                rel_d = f"{prefix}{d}"
+                parts_d = [s.lower() for s in rel_d.split("/") if s]
+                ld = parts_d[-1]
+                if (any(s in RECEIPT_CP_DIRS for s in parts_d)
+                    or any((parts_d[i], parts_d[i + 1]) in RECEIPT_CP_PAIRS for i in range(len(parts_d) - 1))
+                    or ld in RECEIPT_CP_LEAVES or ld in {".github", ".vscode"}
+                    or (ld not in RECEIPT_SAFE_ENV and (ld == ".env" or ld.startswith(".env.")))):
+                    sens.append(rel_d)
+        dirs[:] = sorted(d for d in dirs if d not in RECEIPT_PRUNE_DIRS and not _is_link_or_junction(Path(dp) / d))
+        for fn in sorted(files):
+            if fn == ".git":
+                continue
+            rel = f"{prefix}{fn}"
+            parts = [s.lower() for s in rel.split("/") if s]
+            lf = parts[-1]
+            if (any(s in RECEIPT_CP_DIRS for s in parts)
+                or any((parts[i], parts[i + 1]) in RECEIPT_CP_PAIRS for i in range(len(parts) - 1))
+                or lf in RECEIPT_CP_LEAVES
+                or (lf not in RECEIPT_SAFE_ENV and (lf == ".env" or lf.startswith(".env.")))):
+                sens.append(rel)
+    for rel in sorted(sens):
+        fp = repo_root / rel
+        body = fp.read_bytes() if (fp.is_file() and not _is_link_or_junction(fp)) else b"<link>"
+        h.update(f"wt:{rel}\0".encode("utf-8") + body + b"\0")
+    live_cp = h.hexdigest()
+    tracked = {p for p in subprocess.check_output(["git", "-C", str(repo_root), "-c", "core.quotepath=false", "ls-files", "-z"], text=True, encoding="utf-8", timeout=60).split("\0") if p}
+    unignored = {p for p in subprocess.check_output(["git", "-C", str(repo_root), "-c", "core.quotepath=false", "ls-files", "-z", "--others", "--exclude-standard"], text=True, encoding="utf-8", timeout=60).split("\0") if p}
+    ignored_sens = [rel for rel in sorted(sens) if rel not in tracked and (rel not in unignored or _is_link_or_junction(repo_root / rel))]
+    if rec.get("head_sha") != head_sha:
+        raise ValueError(f"receipt head_sha ({rec.get('head_sha')}) != live worktree HEAD ({head_sha})")
+    if rec.get("tree_sha") != tree_sha:
+        raise ValueError(f"receipt tree_sha ({rec.get('tree_sha')}) != live worktree tree_sha ({tree_sha})")
+    if "control_plane_digest" in rec and rec.get("control_plane_digest") != live_cp:
+        raise ValueError("receipt control_plane_digest mismatch against live worktree")
+    if ignored_sens and ("control_plane_digest" not in rec or rec.get("control_plane_digest") != live_cp):
+        raise ValueError(f"unbound gitignored control-plane/secret path(s) in live worktree: {ignored_sens}")
+
+
+def _extract_receipt_outcome(receipt_path: str, worktree_str: str = "") -> tuple[str, bool, int, int]:
+    rec = _load_json_object(receipt_path)
+    if worktree_str:
+        _verify_receipt_against_worktree(rec, worktree_str)
+    tid = str(rec.get("task_id") or "").strip()
+    checks = rec.get("checks") if isinstance(rec.get("checks"), list) else []
+    takeover = rec.get("human_takeover") is not False
+    t_ran = sum(c["tests_ran"] for c in checks if isinstance(c, dict) and type(c.get("tests_ran")) is int and c["tests_ran"] > 0)
+    t_skip = sum(c["tests_skipped"] for c in checks if isinstance(c, dict) and type(c.get("tests_skipped")) is int and c["tests_skipped"] > 0)
+    ver_pass = (
+        (not takeover)
+        and bool(checks)
+        and all(
+            isinstance(c, dict)
+            and c.get("status") == "passed"
+            and type(c.get("exit_code")) is int
+            and c["exit_code"] == 0
+            and type(c.get("tests_ran")) is int
+            and c["tests_ran"] > 0
+            and type(c.get("tests_skipped")) is int
+            and c["tests_skipped"] == 0
+            for c in checks
+        )
+    )
+    return tid, ver_pass, t_ran, t_skip
+
+
+def _run_selftest() -> int:
+    cx_cost = summarize_trace_cost([
+        {"type": "turn.completed", "resolved": True, "task_id": "t1", "usage": {"input_tokens": 220000, "cached_input_tokens": 200000, "output_tokens": 2000}}
+    ])
+    if cx_cost["input_tokens"] != 20000 or cx_cost["cache_read_tokens"] != 200000 or cx_cost["total_cost_usd"] != 0.15:
+        return 1
+    flat_cost = summarize_trace_cost([{"step": 1, "tool_name": "bash", "input_tokens": 1000, "output_tokens": 200}])
+    if flat_cost["output_tokens"] != 200:
+        return 1
+    cx_raw = [
+        {"type": "thread.started", "thread_id": "th_1", "model": "gpt-6.2-sol"},
+        {"type": "item.completed", "item": {"id": "1"}},
+        {"type": "turn.completed", "usage": {"input_tokens": 10000, "cached_input_tokens": 9000, "output_tokens": 100}},
+    ]
+    fmt_cx, _, crows_cx = _normalize_jsonl_trace("<cx>", cx_raw)
+    if fmt_cx != "codex_exec_json" or summarize_trace_cost(crows_cx)["resolved_tasks"] != 1:
+        return 1
+    cc_clean = [
+        {"type": "init", "claude_code_version": "2.1.294", "model": "claude-haiku-5-5", "tools": ["Bash", "Read"]},
+        {"role": "assistant", "content": [{"tool_use": "Read"}]},
+        {"role": "user", "content": [{"tool_result": "x" * 200}]},
+        {"role": "assistant", "content": [{"text": "done"}]},
+        {"type": "result", "is_error": False, "num_turns": 2, "usage": {"input_tokens": 10, "cache_creation_input_tokens": 1000, "cache_read_input_tokens": 9000, "output_tokens": 50}},
+    ]
+    fmt, snaps, crows = _normalize_jsonl_trace("<mem>", cc_clean)
+    if fmt != "claude_stream_json" or len(snaps) < 2:
+        return 1
+    if diff_cache_prefix(snaps[0], snaps[1])["first_cache_break"] is not None:
+        return 1
+    if summarize_trace_cost(crows)["resolved_tasks"] != 1:
+        return 1
+    gm_ev = [
+        {"type": "init", "session_id": "g1", "model": "gemini-4-neon"},
+        {"type": "message", "role": "user", "content": "hi"},
+        {"type": "message", "role": "model", "content": "ok"},
+        {"type": "result", "status": "success", "stats": {"input_tokens": 10000, "cached": 8000, "output_tokens": 200}},
+    ]
+    fmt_g, _, crows_g = _normalize_jsonl_trace("<gm>", gm_ev)
+    cs_g = summarize_trace_cost(crows_g)
+    if fmt_g != "gemini_stream_json" or cs_g["input_tokens"] != 2000 or cs_g["cache_read_tokens"] != 8000 or cs_g["resolved_tasks"] != 1:
+        return 1
+    print(json.dumps({"selftest": "passed", "cases": 7}))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description="Locate the first prompt-cache prefix break between LLM request payloads or across a JSONL trace.")
+    ap.add_argument("turn1", nargs="?", help="Path to turn 1 JSON payload")
+    ap.add_argument("turn2", nargs="?", help="Path to turn 2 JSON payload")
+    ap.add_argument("--jsonl", default="", help="Path to multi-turn JSONL session trace (raw requests, Claude stream-json/session, Codex exec --json, or step trace)")
+    ap.add_argument("--min-reuse", type=float, default=None, help="Fail with exit 1 if prefix/cache reuse < threshold (0..1)")
+    ap.add_argument("--cost-summary", action="store_true", help="Compute total & true cost-per-resolved USD from usage blocks in --jsonl")
+    ap.add_argument("--task-id", default="", help="Optional task_id when exporting a docs/19 paired experiment JSONL row")
+    ap.add_argument("--receipt", default="", help="Optional TreeBoundVerificationReceipt JSON to populate verified_pass/tests_ran/tests_skipped")
+    ap.add_argument("--worktree", default="", help="Optional Git worktree directory to verify --receipt live head_sha, tree_sha, and control_plane_digest")
+    ap.add_argument("--verified-pass", action="store_true", help="Mark exported experiment JSONL row as verified_pass=true")
+    ap.add_argument("--known-bad-rejected", action="store_true", help="Mark exported experiment JSONL row as known_bad_rejected=true")
+    ap.add_argument("--tests-ran", type=int, default=None, help="Optional tests_ran override for exported experiment JSONL row")
+    ap.add_argument("--tests-skipped", type=int, default=None, help="Optional tests_skipped override for exported experiment JSONL row")
+    ap.add_argument("--append-experiment-jsonl", default="", help="Optional output JSONL path to append a docs/19 audit_runs-compatible row")
+    ap.add_argument("--selftest", action="store_true", help="Run built-in deterministic prefix & inclusive-cache self-tests")
+    ap.add_argument("--input-usd-per-mtok", type=float, default=3.0)
+    ap.add_argument("--cache-write-usd-per-mtok", type=float, default=3.75)
+    ap.add_argument("--cache-read-usd-per-mtok", type=float, default=0.30)
+    ap.add_argument("--output-usd-per-mtok", type=float, default=15.0)
+    args = ap.parse_args(argv)
+    if args.selftest:
+        return _run_selftest()
+    if args.min_reuse is not None and not (0.0 <= args.min_reuse <= 1.0):
+        print("Error: --min-reuse must be between 0.0 and 1.0", file=sys.stderr)
+        return 2
+    if args.jsonl:
+        try:
+            raw_records = _load_jsonl_objects(args.jsonl)
+            trace_format, turns, cost_rows = _normalize_jsonl_trace(args.jsonl, raw_records)
+            rec_info = _extract_receipt_outcome(args.receipt, args.worktree) if args.receipt else ("", False, 0, 0)
+            exp_target = _check_nonsymlink(args.append_experiment_jsonl) if args.append_experiment_jsonl else None
+            if exp_target is not None and not (args.task_id.strip() or rec_info[0]):
+                raise ValueError("--append-experiment-jsonl requires --task-id or --receipt with task_id")
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        cost_obj = summarize_trace_cost(
+            cost_rows,
+            in_rate=args.input_usd_per_mtok,
+            cw_rate=args.cache_write_usd_per_mtok,
+            cr_rate=args.cache_read_usd_per_mtok,
+            out_rate=args.output_usd_per_mtok,
+        )
+        raw_prefix_logged = trace_format not in ("codex_exec_json", "flat_step_telemetry")
+        details, broken = [], 0
+        reuses: list[float] = []
+        for idx in range(max(0, len(turns) - 1)):
+            d = diff_cache_prefix(turns[idx], turns[idx + 1])
+            reuse = d["theoretical_prefix_reuse"]
+            if isinstance(reuse, float):
+                reuses.append(reuse)
+            is_broken = (
+                bool(d["first_cache_break"])
+                or bool(d["history_truncated"])
+                or d["turn_b_total_bytes"] == 0
+                or (raw_prefix_logged and args.min_reuse is not None and (reuse is None or reuse < args.min_reuse))
+            )
+            if is_broken:
+                broken += 1
+            details.append({
+                "transition": f"{idx + 1}->{idx + 2}",
+                "reuse": reuse,
+                "history_truncated": d["history_truncated"],
+                "first_cache_break": d["first_cache_break"],
+            })
+        if not raw_prefix_logged and args.min_reuse is not None:
+            emp_ratio = float(cost_obj["cache_hit_ratio"]) if int(cost_obj["total_prompt_tokens"]) > 0 else None
+            if emp_ratio is None or emp_ratio < args.min_reuse:
+                broken += 1
+        out: dict[str, object] = {
+            "trace_format": trace_format,
+            "turns": len(turns) if turns else len(raw_records),
+            "transitions": max(0, len(turns) - 1),
+            "broken_transitions": broken,
+            "min_prefix_reuse": min(reuses) if (reuses and raw_prefix_logged) else None,
+            "empirical_cache_hit_ratio": cost_obj["cache_hit_ratio"],
+            "details": details,
+        }
+        if args.cost_summary:
+            out["cost_summary"] = cost_obj
+        if exp_target is not None:
+            eff_tid = args.task_id.strip() or rec_info[0]
+            if args.verified_pass:
+                ver_ok = True
+            elif args.receipt:
+                ver_ok = rec_info[1]
+            else:
+                ver_ok = int(cost_obj["resolved_tasks"]) > 0 and int(cost_obj["failed_tasks"]) == 0
+            t_ran = args.tests_ran if args.tests_ran is not None else (rec_info[2] if args.receipt else None)
+            t_skip = args.tests_skipped if args.tests_skipped is not None else (rec_info[3] if args.receipt else 0)
+            usd_val = cost_obj["reported_cost_usd"] if cost_obj["reported_cost_usd"] is not None else cost_obj["total_cost_usd"]
+            exp_row: dict[str, object] = {
+                "task_id": eff_tid,
+                "verified_pass": ver_ok,
+                "known_bad_rejected": bool(args.known_bad_rejected),
+                "cost_usd": round(float(usd_val), 6),
+                "input_tokens": int(cost_obj["input_tokens"]),
+                "cache_write_tokens": int(cost_obj["cache_write_tokens"]),
+                "cache_read_tokens": int(cost_obj["cache_read_tokens"]),
+                "output_tokens": int(cost_obj["output_tokens"]),
+            }
+            if t_ran is not None or ver_ok:
+                exp_row["tests_ran"] = int(t_ran) if t_ran is not None else 0
+                exp_row["tests_skipped"] = int(t_skip or 0)
+            exp_target.parent.mkdir(parents=True, exist_ok=True)
+            with exp_target.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(json.dumps(exp_row, ensure_ascii=False) + "\n")
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 1 if broken > 0 else 0
+    if not args.turn1 or not args.turn2:
+        print("Error: provide both turn1 and turn2, or use --jsonl <trace.jsonl>", file=sys.stderr)
+        return 2
+    try:
+        req_a = _load_json_object(args.turn1)
+        req_b = _load_json_object(args.turn2)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+    res = diff_cache_prefix(req_a, req_b)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    reuse = res["theoretical_prefix_reuse"]
+    if res["turn_b_total_bytes"] == 0 or (args.min_reuse is not None and (reuse is None or reuse < args.min_reuse)):
+        return 1
+    return 0
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("Usage: python3 diagnose_prompt_cache_prefix.py <turn1.json> <turn2.json>", file=sys.stderr)
-        sys.exit(2)
-    a = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    b = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    print(json.dumps(diff_cache_prefix(a, b), ensure_ascii=False, indent=2))
+    raise SystemExit(main())
 ```
+
+> 适用边界：该脚本对比离线请求体或 CLI 轨迹前缀，兼容原始 API 请求、Claude `stream-json`／项目会话、Codex `exec --json`、Gemini CLI `stream-json`／`usageMetadata` 与平铺步骤轨迹。`--cost-summary` 区分包含／排他式缓存核算单次解决总成本，`--append-experiment-jsonl` 配合 `--receipt` 可导出 [19 · 配对实验审计](19-experiments.md) 行；不替代云端实扣账单。实测见[前缀诊断](research/2026-12-12-prompt-cache-prefix-diag-trial.md)、[多端越界与轨迹对账](research/2026-12-18-multiclient-hook-containment-trace-cost-and-ab-eval-oss-trial.md)与[跨端轨迹与收据实测](research/2026-12-18-receipt-tamper-arch-ast-trace-ab-and-exploration-oss-trial.md)。
+
+### 编码 Agent 失控循环（Tokenmaxxing）与三层机械预算熔断
+
+无人值守任务下，**账单告警与单会话事后上限无法替代三层机械熔断**。邮件告警在跨夜空转时无人介入，如 Zylos 264 小时失控案例；`--max-turns` 与 `--max-budget-usd` 既不识别同错死循环，也在单次调用返回后才检查，[`claude-code#100111`](https://github.com/anthropics/claude-code/issues/100111) 与 `mini-swe-agent` `cost_limit=$3.00` 轨迹均实测存在 `cap + 单次最贵调用` 超支。部分模型跨过 **272K input tokens** 后还会触发整单阶梯加价。
+
+落地的**三层机械熔断防线**兼容 Claude Code `stream-json`／会话日志、Codex `exec --json`、OTel 与 `.traj.json`；详见 [R39 审计](research/2026-12-12-agent-budget-circuit-breaker-audit.md)、[公开轨迹校准](research/2026-12-12-budget-breaker-real-trace-replay.md)、[多客户端轨迹实测](research/2026-12-18-multi-client-budget-routing-and-monorepo-rules-mcp-oss-trial.md) 与门禁 [`check_agent_budget_circuit_breaker.py`](../experiments/agent-budget-circuit-breaker/README.md)：
+
+| 防线层级 | 机械判据（经真实轨迹校准的默认基线） | 拦截目标与适用边界 |
+|---|---|---|
+| **Layer 1 · 单会话硬顶 + 余量预警** | 单会话按预期成本的 2–5× 设上限（如 `$10` / `1.5M tokens`），并在 **85% 余量**处触发发射前预警（`L1_PREFLIGHT_HEADROOM_WARN`） | 兜底单次会话上下文膨胀、吸收单次大调用超支，并弥补卡死检测漏网场景（如 OpenHands `#6104` 压缩循环） |
+| **Layer 2 · 单 Agent 日配额** | 按 `(agent_id, day)` 聚合跨会话累计费用（如 `$25/日`） | 拦截外层守护脚本反复重启、持续重置 Layer 1 的失控 Agent |
+| **Layer 3 · 探索感知与提醒后断路** | 相同 `(tool, action_hash, obs_hash)` 连续 `>= 4` 次（`L3_ACTION_OBS_LOOP`）；连续同错第 3 次先提醒、第 **4** 次才断路（`L3_REPEAT_ERROR_LOOP`）；高消耗零进展窗口仅统计**非新颖只读步骤**（合法只读排查豁免） | 真实 16 条 SWE-bench Verified 轨迹重放中，校准后 Resolved 误报率由原版 11.1%（无缓存敏感度 33.3%）降至 **0/9（0.0%）**，仍以 **2/2（100%）** 拦截真实 `LimitsExceeded` 死循环、估算止损 **93.3%**（`$4.858/$5.205`） |
+
+**适用边界与防误杀红线**：真实 Resolved 轨迹普遍含 **14–31 步连续只读排查**，禁按 `files_changed == 0` 强杀；断路时禁 `kill -9` 丢弃工作区，须落盘保留 `preserved_last_good_step` 与 `in_flight_revocation_required`。离线门禁直接消费 OTel `{spans:[...]}`、`.traj.json` 与 [22 · A/B 导出臂](22-agent-evaluation.md)，并对空轨迹及 `cost_usd: null` 闭锁拒绝假绿；人工盯盘短交互无需叠此层。**未验证**：API 网关实时拦截延迟、多子 Agent 并发共享预算与生产账单对账；独立盲评为**「未评」**。
 
 ## 来源
 
+- 失控循环与预算熔断：[审计记录](research/2026-12-12-agent-budget-circuit-breaker-audit.md)、[16 条公开轨迹校准](research/2026-12-12-budget-breaker-real-trace-replay.md)、[Zylos（05-02）](https://zylos.ai/research/2026-05-02-ai-agent-cost-engineering-token-economics/)、[Guild AI（05-01）](https://www.guild.ai/blog/product/what-is-an-ai-agent-control-plane)、[Claude Code `#100111`](https://github.com/anthropics/claude-code/issues/100111)、[OpenHands `stuck_detector.py`](https://github.com/OpenHands/software-agent-sdk/blob/main/openhands-sdk/openhands/sdk/conversation/stuck_detector.py)、[OCP 白皮书（2026-10）](https://www.opencompute.org/wp-content/uploads/2026/10/AI-Fabric-for-Agentic-AI-Whitepaper-2026-v1.0-Final.pdf)
 - 价格与选型核查记录：[历史日期](research/2026-10-10-audit.md#页面日期与历史覆盖)、[发布与迁移](research/2026-10-10-audit.md#s1b--2026-10-15-主干时效补核)、[套餐与本地模型](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)
 
 - [Claude Code CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)、[Claude Opus 5.5](https://www.anthropic.com/claude-opus-5-5)、[Maximizing the value of your Claude Code sessions](https://claude.com/blog/maximizing-the-value-of-your-claude-code-sessions)、[Getting the most out of Opus 5.5](https://claude.dev/blog/getting-the-most-out-of-opus-5-5/)

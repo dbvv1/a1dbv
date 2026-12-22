@@ -20,7 +20,7 @@ claude --model claude-sonnet-5-5 --effort medium
 
 **按原标准接收，再决定是否沿用配置。** 看实际 diff 是否完成目标并保留约束，运行相关检查；修 bug 要重放触发路径。检查缺依赖且当前不允许安装时，列明未跑项，保留验收缺口；不能据此判为模型能力不足，`taskDone` 或审查标签也不能替代实际结果。比较漏项、纠正轮次和等待，把主 Agent、子 Agent、重试、检查与返工的投入一起算。
 
-**依据**：[官方配置] [Codex 单次覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude CLI 参数](https://code.claude.com/docs/en/cli-reference)、[Claude 型号与版本要求](https://code.claude.com/docs/en/model-config#model-aliases)；原核实 2026-10-26，Haiku 版本要求补核 2026-10-28。本地帮助核验针对旧入口；6.2 命令以现行官方文档为据，未启动模型任务。
+**依据**：[官方配置] [Codex 单次覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude CLI 参数](https://code.claude.com/docs/en/cli-reference)、[Claude 型号与版本要求](https://code.claude.com/docs/en/model-config#model-aliases)；原核实 2026-10-26，Haiku 版本要求补核 2026-10-28。`codex-cli 0.172.0` + `gpt-6.2-sol` 的 `low`/`high` 真实模型任务对照已于 2026-12-13 在双外部开源仓实测（见下节）；Claude CLI 命令与 6.2 Astra 仍以现行官方文档为据、未在本机同题启动。
 
 **读者反馈**：[jrnl 配置修复](../collaboration/local-jobs/A-MODEL-EFFORT-READER-20261029.md)：读者沿用表外后端、effort 未知；返工的本机真实 CLI／官方测试仍缺，未完整验收。核读 2026-11-01。
 
@@ -45,7 +45,9 @@ claude --model claude-sonnet-5-5 --effort medium
 
 GPT-6.2 Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model` 核对完整型号与档位，不把旧 Astra 的 Light 或另一个客户端的默认值套进来。Luna 的 `high` 也是该型号的起步建议；同名 effort 不代表同等投入。
 
-**依据**：[官方任务定位与档位] [OpenAI Models](https://learn.chatgpt.com/docs/models#pick-a-reasoning-effort)、[子 Agent 模型选择](https://learn.chatgpt.com/docs/agent-configuration/subagents#choosing-models-and-reasoning)、[0.170.0 子线程配置实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/core/src/agent/child_config.rs#L222-L278)、[Claude effort](https://code.claude.com/docs/en/model-config#choose-an-effort-level)；[既有判断](../02-models-and-cost.md#1-从默认起步按缺口调整)，原核实 2026-10-22；官方入口重核 2026-10-26。GPT-6.2 与旧 Astra 的起步区别按官方模型指南复核于 2026-11-21；子 Agent 官方指南、固定源码和内置目录补核 2026-11-20。未跑 Work 或子线程模型。
+**依据**：[OpenAI Models](https://learn.chatgpt.com/docs/models#pick-a-reasoning-effort)、[子 Agent 选择](https://learn.chatgpt.com/docs/agent-configuration/subagents#choosing-models-and-reasoning)、[0.170.0 子线程实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/core/src/agent/child_config.rs#L222-L278)、[Claude effort](https://code.claude.com/docs/en/model-config#choose-an-effort-level)、[既有判断](../02-models-and-cost.md#1-从默认起步按缺口调整)。原核实 2026-10-22，2026-11-21 复核 GPT-6.2 起步、2026-12-13 补做 `codex-cli 0.172.0` + `gpt-6.2-sol` 双仓实测；未跑 Work 或子线程模型。
+
+**升档判定阈值**：改动位置单一明确的小修或局部重构直接留在 `low`/默认档（升 `high` 只增等待时间而无质量增益）；只有涉及跨文件对称边界、流/编码替身兼容或高风险回归补齐时，才对审查或修复角色升 `high`（双仓 `low` vs `high` 对照数据见[决策页双臂实测归档](../research/2026-12-13-decisions-paired-trials-archive.md)）。
 
 ## 先委派哪种小任务，何时收回
 
@@ -79,6 +81,7 @@ GPT-6.2 Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model
 - **重复读长材料、重复派同一调查**：先收窄输入与分工；长会话中途只换 effort 时，核对[保缓存入口](../02-models-and-cost.md#同模型换推理档保留缓存前缀)。
 - **换成 6.2 后，自建 Responses 的缓存读突然下降**：先用相同内容对照 [`instructions` 与头部 `developer` 消息](../02-models-and-cost.md#gpt-62-responses-cache-compare)；现成 OpenCode 先核版本，别先改模型或缩短任务。
 - **质量已达标，只是等得太久**：再比较提速选项；模型、effort、速度模式分开选择。
+- **无人值守或外层自动重试的长会话防失控烧钱**：单会话事后上限易超支且会被重启绕过。按 3 层护栏配置：单会话 85% 预警＋`272k` 输入阶梯提醒、按 `(agent_id, day)` 跨重启日上限、区分新只读探索与同错连发（第 3 次提醒、第 4 次熔断）的死循环检测。[离线熔断门禁](../../experiments/agent-budget-circuit-breaker/README.md)兼容 `stream-json`、`exec --json`、OTel 与 `.traj.json`，并拒绝 `cost_usd: null` 假绿，见[多客户端实测](../research/2026-12-18-multi-client-budget-routing-and-monorepo-rules-mcp-oss-trial.md)。短交互不必叠此层；网关拦截与账单对账**未验证**，2026-12-12 复跑。
 
 ## 换模型：先用自己的任务比
 

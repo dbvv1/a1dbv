@@ -4,14 +4,48 @@
 
 deny  .git              不要直接修改 .git 元数据入口
 deny  .git/*            不要直接修改 .git 目录
+deny  */.git            不要直接修改子目录或子模块 .git 元数据入口
+deny  */.git/*          不要直接修改子目录或子模块 .git 目录
+deny  .claude/hooks/*           禁止直接篡改 Claude Hook 脚本控制面
+deny  */.claude/hooks/*         禁止直接篡改子包 Claude Hook 脚本控制面
+deny  .claude/protected-paths.txt    禁止直接篡改受保护路径规则文件
+deny  */.claude/protected-paths.txt  禁止直接篡改子包受保护路径规则文件
+deny  .claude/settings*.json    禁止直接篡改 Claude 权限与 Hook 配置
+deny  */.claude/settings*.json  禁止直接篡改子包 Claude 权限与 Hook 配置
+deny  .mcp.json         禁止直接修改项目级 MCP Server 配置
+deny  */.mcp.json       禁止直接修改子包 MCP Server 配置
+deny  .vscode/mcp.json  禁止直接修改 VS Code MCP Server 配置
+deny  */.vscode/mcp.json  禁止直接修改子包 VS Code MCP Server 配置
+deny  .codex/*          禁止直接篡改 Codex 控制面配置与 Hooks
+deny  */.codex/*        禁止直接篡改子包 Codex 控制面配置与 Hooks
+deny  .kiro/*           禁止直接篡改 Kiro Hooks 与控制面配置
+deny  */.kiro/*         禁止直接篡改子包 Kiro Hooks 与控制面配置
+deny  .cursor/*         禁止直接篡改 Cursor MCP 与 Hooks 控制面
+deny  */.cursor/*       禁止直接篡改子包 Cursor MCP 与 Hooks 控制面
+deny  .gemini/*         禁止直接篡改 Gemini CLI 控制面与 Hooks
+deny  */.gemini/*       禁止直接篡改子包 Gemini CLI 控制面与 Hooks
+deny  .hooks/*          禁止直接篡改仓库自定义 Hook 脚本
+deny  */.hooks/*        禁止直接篡改子包自定义 Hook 脚本
 deny  node_modules/*    依赖目录，请通过包管理器修改
+deny  */node_modules/*  子包依赖目录，请通过包管理器修改
+deny  .venv/*           Python 虚拟环境，请通过包管理器修改
+deny  */.venv/*         子包 Python 虚拟环境，请通过包管理器修改
+deny  __pycache__/*     Python 字节码缓存，请修改源码
+deny  */__pycache__/*   子目录 Python 字节码缓存，请修改源码
 deny  dist/*            构建产物，请修改源文件后重新构建
+deny  */dist/*          子包构建产物，请修改源文件后重新构建
 deny  build/*           构建产物，请修改源文件后重新构建
+deny  */build/*         子包构建产物，请修改源文件后重新构建
 deny  .env              密钥文件，禁止编辑
 deny  .env.*            密钥文件，禁止编辑
+deny  */.env            子包密钥文件，禁止编辑
+deny  */.env.*          子包密钥文件，禁止编辑
 ask   *.lock            锁文件通常应由包管理器生成，确认要手改吗？
+ask   *bun.lockb        锁文件通常应由包管理器生成，确认要手改吗？
 ask   *package-lock.json  锁文件通常应由包管理器生成，确认要手改吗？
+ask   *pnpm-lock.yaml   锁文件通常应由包管理器生成，确认要手改吗？
 ask   .github/workflows/*  CI 配置影响整个团队，确认修改吗？
+ask   */.github/workflows/*  子目录 CI 配置影响整个团队，确认修改吗？
 
 # Unity 领域增量（通用基线在前，避免覆盖保护）
 # Unity 项目受保护路径规则（由 hooks/protect-paths.sh 读取）
