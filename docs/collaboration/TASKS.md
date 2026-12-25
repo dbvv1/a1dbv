@@ -25,7 +25,7 @@
 
 | 编号 | 项目 | 负责 | 当前状态／下一步 |
 |---|---|---|---|
-| P90 | **AI Coding 知识整理** | dot-A | 本轮收窄到[前沿证据](../13-frontier-radar.md)、[型号选择](../decisions/model-roles.md)与[怎样验收](../../templates/codex/.agents/skills/verify-completion/SKILL.md)。外部结果与本仓采用分列，不派本机任务。 |
+| P90 | **AI Coding 知识整理** | dot-A | [前沿证据](../13-frontier-radar.md)与[型号选择](../decisions/model-roles.md)已整理；[长任务](../decisions/long-tasks.md)撤下空产物也通过的回执校验，[上下文恢复](../decisions/context-management.md#clean-handoff)与检查点模板区分旧会话和从文件接手。新恢复分支待真实使用，不派本机任务。 |
 | P81 | **旧试用与上游追踪** | dot-A | 12-22 重启后已停止，不恢复历史 PR 跟进。旧卡为证据，不是工作队列。 |
 | MOBA | **MOBA-Like 战斗与内容** | 本机 | main [`fa3076f`](https://github.com/dbvv1/MOBA-Like/commit/fa3076f) 已合入森林走道与 quiet 材质（`?scene=baseline` 可回退），GPU 整局 300s 通过；线上待从 v22 升至已批准部署。 |
 | B-模块 | **核心模块**（[G2](game-taskbook.md#2-g2-游戏核心模块)） | dot-B | FPS 终态退出与 Star 赛道 AI 均已过组装客户端 CPU 接收，仍缺完整浏览器实测；继续沉淀可复用模块规范。 |

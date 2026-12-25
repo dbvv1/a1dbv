@@ -6,13 +6,23 @@
 
 ## 1. 用当前需求起步
 
-**先准备目标、项目入口和最终验收，再交给主 Agent。** 没有原生委派工具时，按同样验收串行做。要关闭本机，开跑前选可用的远端；本机任务需要电脑与客户端保持运行。
+**先准备目标、项目入口和最终验收，再交给主 Agent。** 没有原生委派工具时，按同样验收串行做。
 
 ```text
 目标：完成 <需求或 issue>，让 <用户> 能 <可观察结果>。
 已知：保留 <必要行为与边界>；项目入口 <源码／规则／已有结果>；验收 <真实命令或用户路径>。
 交回：先核当前版本与已有成果，只做剩余工作。你负责最终验收，交最终版本、证据和未验项；卡住就留下可接回的产物和下一步。
 ```
+
+### 离开键盘之前：下一步究竟在哪里执行？
+
+| 你的需要 | 怎么选 | 开跑前核什么 |
+|---|---|---|
+| 换到手机指导，编译、设备或未提交改动仍在原电脑 | Claude Code 的 Remote Control 接回本机会话；Codex 也可连接原执行主机。换屏不等于任务已搬走 | 原主机保持在线且不休眠；确认打开的是原任务、同一工作区，不再启动第二个写者 |
+| 本机要关机，任务只依赖可在云端取得的仓库和工具 | 直接把任务交给 Claude Code 云会话或 Codex Cloud 的执行环境 | 在目标环境核具体版本及必需输入，并实际走一次所需工具入口；缺本机专用设备就拆出该项待验 |
+| 宿主已选好，但同一多步难题需要更长的一次请求 | 当前 Codex 入口提供时，可试 GPT-6.3 Astra Persistent；不因为要离开就换模式 | 给最终验收和成果位置。长回合不是定时器，也不证明主机断电后旧进程会恢复 |
+
+一手（2026-12-25 核）：[Claude 本机遥控与云会话的区别](https://code.claude.com/docs/en/remote-control#remote-control-vs-cloud-sessions) · [Codex Cloud 工作环境](https://developers.openai.com/codex/cloud) · [Codex 留原主机或转移](../01-agents/codex.md#codex-remote-keep-or-transfer-host) · [Persistent 延长的是单次请求](https://openai.com/index/introducing-gpt-6-3-astra/)。这里区分能力，不是同题成本或质量排名；上述跨端组合本仓未试。
 
 **方案依赖某个工具才成立，就用 Agent 将要使用的入口做一次最小真实操作。** 例如在实际执行环境导出一件临时资产，再用目标应用读回；只看版本、配置或“已授权”不算跑通。失败时先补工具，或明确改走哪条路线、哪些验收仍未覆盖；不让 Agent 悄悄换回旧办法，再把结果算给新路线。现有验证已经覆盖该入口就直接复用，不给每项普通任务加预检。
 
@@ -111,51 +121,9 @@
 
 **不值得继续拆时就合回主线。** 共享状态多、交接反复或主线已接不完时，用一位 Agent 连续完成。看遗漏、返工和最终结果，不用代理数、调用数或运行时长算收益。
 
-### 子代理分派决策树与落盘回执完整性校验
+<a id="子代理分派决策树与落盘回执完整性校验"></a>
 
-```mermaid
-flowchart TD
-    A["长程复杂任务启动"] --> B{"支线是否只读探索或写入完全无重叠文件集?"}
-    B -- "否: 强共享状态 / 频繁交叉依赖" --> C["保持单主线 Agent 分波次顺序推进 + 每波次 Git 提交"]
-    B -- "是: 可解耦并行" --> D["并行派发子代理: 强制将完整产物落盘到固定路径"]
-    D --> E["主线读取落盘文件 + 核对当前 Git Tree SHA"]
-    E --> F["在真实消费者与全量门禁上实跑通过后才算接回成功"]
-```
-
-主线接收子代理或后台批次产物前，用一条短脚本核对「产物非空 + 绑定基线 Tree 一致 + 显式列出未跑项」，杜绝后台异常退出被误收为完成：
-
-```python
-#!/usr/bin/env python3
-"""校验长任务子代理落盘回执契约：拒绝空文件、过期基线树或漏报未验证项。"""
-import json
-from pathlib import Path
-import subprocess
-import sys
-
-REQUIRED_KEYS = {"task_id", "base_tree", "deliverables", "checks_passed", "unverified_items"}
-
-
-def verify_handover_receipt(receipt_path: Path) -> int:
-    data = json.loads(receipt_path.read_text(encoding="utf-8"))
-    missing = sorted(REQUIRED_KEYS - set(data))
-    if missing:
-        print(f"[REJECT] Receipt missing required keys: {missing}", file=sys.stderr)
-        return 1
-    head_tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
-    if data["base_tree"] != head_tree:
-        print(f"[WARN] Receipt base_tree={data['base_tree'][:8]} differs from HEAD tree={head_tree[:8]}; check merge drift!", file=sys.stderr)
-    for rel in data["deliverables"]:
-        p = Path(rel)
-        if not p.is_file() or p.stat().st_size == 0:
-            print(f"[REJECT] Deliverable missing or empty: {rel}", file=sys.stderr)
-            return 2
-    print(json.dumps({"accepted": True, "deliverable_count": len(data["deliverables"]), "unverified": data["unverified_items"]}))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(verify_handover_receipt(Path(sys.argv[1])))
-```
+**反例：回执字段齐全，也可能什么都没交。** 本仓实测（2026-12-25）：给[旧页的 Python 验收器](https://github.com/dbvv1/a1dbv/blob/0043240048adfc4687f396b9080f522f343ca434/docs/decisions/long-tasks.md#子代理分派决策树与落盘回执完整性校验)传入空产物、空检查、错误基线且列明验收未跑，它仍输出 `accepted: true`、退出 0。因此不再把它当验收入口。收到“完成”后先打开固定版本的实际改动，再让一个真正使用该改动的入口走通；没有预期产物，就记“未交付”，不验摘要或 JSON 格式来代替它。检查哪些差量见[第 4 节](#4-接回产物跑到真正的消费者)。
 
 ## 接回故障的工具证据
 
