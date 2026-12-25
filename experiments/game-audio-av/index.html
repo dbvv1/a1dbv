@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>游戏混音 A/V 接线窄实验</title>
+<style>
+body{font:16px system-ui;max-width:760px;margin:2rem auto;padding:0 1rem;background:#12212a;color:#e8efe9}
+canvas{width:100%;border:1px solid #5b9a96;border-radius:8px}button{padding:.7rem;margin:.5rem 0}pre{white-space:pre-wrap}
+</style>
+<h1>双路游戏混音录制实验</h1>
+<p>合成诊断音，非艺术音效。点击开始，5 秒时间轴中环境声、事件声、取消、静音、恢复依次出现。录制的是包含状态提示的画布及同一混音总线；不访问麦克风。</p>
+<button id="run">录制合成样本</button> <a id="save" hidden>下载 WebM</a>
+<canvas id="scene" width="640" height="360"></canvas>
+<video id="preview" controls hidden style="max-width:100%;margin-top:1rem"></video>
+<pre id="receipt">未运行</pre>
+<script type="module">
+import {createGameMix} from './mix.mjs';
+const $ = id => document.getElementById(id);
+const canvas=$('scene'), draw=canvas.getContext('2d');
+const phases=['环境声','环境 + 事件','取消事件','静音','恢复环境，不重播旧事件'];
+function frame(phase=-1) {
+  draw.fillStyle='#142832'; draw.fillRect(0,0,640,360);
+  draw.fillStyle='#67b9a4'; draw.fillRect(40,245,(phase+1)*112,12);
+  draw.fillStyle='#e0eae8'; draw.font='25px system-ui';
+  draw.fillText('RELAY LAB',40,52);
+  draw.fillText(phases[phase]||'准备',40,128);
+  draw.font='16px system-ui'; draw.fillText('233Hz environment / 997Hz event',40,165);
+}
+frame();
+let currentURL=null;
+$('run').onclick=async()=>{
+  $('run').disabled=true; $('save').hidden=true; $('preview').hidden=true;
+  if(currentURL) { URL.revokeObjectURL(currentURL); currentURL=null; }
+  let context,mix,stream,raf=0;
+  const notes=[];
+  try {
+    context=new AudioContext(); await context.resume();
+    if(context.state!=='running') throw Error('AudioContext 尚未运行');
+    mix=createGameMix(context);
+    const video=canvas.captureStream(20);
+    stream=new MediaStream([...video.getVideoTracks(),...mix.audioStream.getAudioTracks()]);
+    if(stream.getAudioTracks().length!==1) throw Error('missing audio track');
+    const mime=['video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+    if(!mime) throw Error('此浏览器 WebM 录制能力不可用');
+    const recorder=new MediaRecorder(stream,{mimeType:mime});
+    const chunks=[];
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error)});
+    const started=new Promise(resolve=>{recorder.onstart=resolve});
+    recorder.start(); await started;
+    const t=context.currentTime+0.15;
+    function tone(hz,amp,start,end) {
+      const osc=context.createOscillator(), gain=context.createGain();
+      osc.frequency.value=hz; gain.gain.value=amp;
+      osc.connect(gain).connect(mix.input);
+      osc.start(start); osc.stop(end);
+      osc.onended=()=>{osc.disconnect();gain.disconnect()};
+      return osc;
+    }
+    tone(233,0.06,t,t+5);
+    tone(997,0.11,t+1,t+2); // scheduled stop models cancel; no replay on unmute
+    mix.setMuted(true,t+3);
+    mix.setMuted(false,t+4);
+    function animate() {
+      const phase=Math.min(4,Math.floor(context.currentTime-t));
+      frame(phase);
+      if(context.currentTime<t+5.15) raf=requestAnimationFrame(animate);
+    }
+    animate();
+    // Background/throttled tab is not a valid timing sample; keep this tab visible.
+    await new Promise(resolve=>setTimeout(resolve,5350));
+    if(context.currentTime<t+5) throw Error('Audio clock did not advance through sample');
+    recorder.stop(); await stopped;
+    const blob=new Blob(chunks,{type:'video/webm'});
+    if(!blob.size) throw Error('empty recording');
+    currentURL=URL.createObjectURL(blob);
+    $('save').href=currentURL; $('save').download='relay-mix.webm'; $('save').hidden=false;
+    $('preview').src=currentURL; $('preview').hidden=false;
+    notes.push('recording bytes: '+blob.size, 'input stream: video '+stream.getVideoTracks().length+', audio '+stream.getAudioTracks().length,
+      '尚未证明编码音轨存在或内容正确，请运行 verify_audio.py；实际试听需人工/独立评审。');
+    $('receipt').textContent=notes.join('\n');
+  } catch(e) { $('receipt').textContent='FAIL: '+e.message; }
+  finally {
+    cancelAnimationFrame(raf); stream?.getTracks().forEach(track=>track.stop());
+    mix?.dispose(); if(context && context.state!=='closed') await context.close();
+    $('run').disabled=false;
+  }
+};
+</script>
+</html>
