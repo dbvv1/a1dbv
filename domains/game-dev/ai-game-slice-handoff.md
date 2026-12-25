@@ -50,6 +50,14 @@
 
 **来源与范围（2026-12-25）：** [实际三件套、再生命令与许可证](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/assets/environment/relay-panels-v3/README.md)、[二改 GLB 回读](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/assets/environment/relay-panels-v3/verified-glb.json)、[真实加载器](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/relay-panel-assets.ts)、[运行入口与未验边界](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/docs/quality/relay-service-pilot.md)，以及本轮非作者产品图和实际构建产物核查。可确认的是制作源→GLB→旁置运行代码的连接与资产二改；正常游戏浏览器真实画面、整局、听辨及真机帧耗尚无本候选验收证据，保持旁置，不换默认。
 
+### 先算玩家视点的字高，再决定把工时花在哪一层
+
+同一件资产可有三个阅读距离：远处认装置轮廓，中距认状态形状，贴近再读维修铭牌。先问哪条信息必须在当前机位读出，再按实际输出尺寸分配几何和贴图。MUSTER 制作组将 48×48 的状态图标以 24×24 显示，既看放大原稿也在最终界面成组比较；迁移到 3D 时，多一步把部件从世界坐标投到目标相机，不能直接把图集像素当成屏幕像素。
+
+**检修站实算（FPS `7b7065b`，CPU，非游戏截图）：** 取成品 GLB 内嵌 PNG；中央铭牌 984×434 图素对应 0.724×0.3193 m。按实际朝向和挂点，将 [`courtyard-gap` 相机](https://github.com/dbvv1/FPS-LIke/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/capture/cameras.ts)（1280×720、垂直视角 80°）前方的铭牌及字形墨迹边界作透视除法。沿各矩形中心轴量：整牌约 46.4×22.1 px，数字 `07` 墨迹高 10.9 px，`PORT` 字样仅宽 8.2、高 2.9 px。视图左上为原点，预期铭牌区域约 x=551–599、y=414–439。这个范围可帮助定位同机位 A/B，不能代替全图：未计算遮挡、抗锯齿、照明与运动，也不是人眼可读的阈值。
+
+**取舍：** 若玩家在这个距离必须做选择，就改状态轮廓、实际标识尺寸或交互反馈；仅将 1K 图集升为 2K，视点和牌面不变，屏幕字高仍是 2.9 px。若微字只为近看，则保留可改源和近景复核，不按远景小字不可读否决整件资产。源码：[铭牌尺寸与图集映射](https://github.com/dbvv1/FPS-LIke/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/assets/environment/relay-panels-v3/build_panels.py#L132-L140)、[两面安装](https://github.com/dbvv1/FPS-LIke/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/relay-panel-assets.ts#L93-L100)。外部对照：[MUSTER 作者制作复盘](https://store.steampowered.com/news/posts/?enddate=1789575507&feed=steam_community_announcements)、[UE 静态网格按屏幕尺寸设 LOD](https://dev.epicgames.com/documentation/unreal-engine/optimizing-lod-screen-size-perplatform-in-unreal-engine)；后者解释度量方式，不提供文字可读性标准。2026-12-25 核实。
+
 **挑一件工具交给真实消费者，不整分支合并。** [固定版 Blender 候选](https://github.com/dbvv1/a1dbv/blob/3a365fd1dc6c69e964f2bbe5468de146776714ef/domains/game-dev/assets/blender-45-headless-pipeline.md)有无头制作与运行时接线入口；[Game B 可玩 A/B 模块](https://github.com/dbvv1/a1dbv/blob/3a365fd1dc6c69e964f2bbe5468de146776714ef/domains/game-dev/assets/tools/game_b_playable_ab_harness.mjs)已有同输入记录、匿名包与最差帧检查，Node 24.24 云端自测 **24/24**。这是夹具合同，不是浏览器/音轨/整局实测。制作缺口先回到[材质](assets/materials.md)、[动画](assets/animation.md)、[音效](assets/audio.md)的既有正反例，不另造检查平台。
 
 **为什么要跑到玩家端？** [3AGameFactory-GameBench 研究](https://arxiv.org/abs/2612.01413)分别评估白盒、独立资产和试玩精修，发现好资产并不保证成功整合。[CmdBench 同题八份体素游戏](https://cmdbench.com/one-prompt/voxel-sandbox/)中有一份能显示标题却在进入场景前报错；这是每个模型各做一次的探索，不是通用排名。以上源码与公开实验于 2026-12-25 核对；本页是 🧪 采用试验；上述案例的资产二改已有实际回执，检修站游戏表现、互动听感与真人反馈仍须另验。
