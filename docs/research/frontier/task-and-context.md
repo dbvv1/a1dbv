@@ -39,6 +39,14 @@ Anthropic 在 44 个客服任务中对照了重复查询、每工具调用 Revie
 
 **一手依据：** [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)，[OpenAI 维护文章的单规则对照建议](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。对照建议并无实跑分数；本仓现行[流程包与原生对照证据](../../13-frontier-radar.md#流程包还是原生)保留正反结果。
 
+<a id="process-witness"></a>
+
+### 想知道一句规则有没有用，先分清保产物还是保执行顺序
+
+如果目的是留下能抓住旧错误的测试，旧版因目标缺陷失败、新版通过，就可验证产物；如果要判断“先复现再改”是否减少返工，才需要知道失败发生在首次改动之前。最终 diff 不能回答第二问。对“出现 X 时做 Y”，分开记**已触发且执行、已触发但遗漏、未触发、证据不足**。最后两项不算成功。遇到删了规则仍执行的情况，先看运行环境是否已强制该行为，再决定提示里是否要保留。
+
+**一手研究（2026-12-25 核）：** [AdhereBench，§5 与附录 G/H](https://arxiv.org/html/2612.12229v1#S5)（[为何两张表不能直接相减](readings/adherebench-process-evidence.md)）。研究未发现补丁通过组有显著更高的规则遵循率；其宿主、四款执行模型和评分口径都有限定。上面的四类记录是本仓待试方法，不将论文数字推作 Codex/Claude Code 的通用成功率。
+
 ## 4. 保存决定的来源，不把历史塞进常驻文件
 
 Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与批准边界；其中一份一度积累 57 KB 变更历史，后来收回 4 KB，历史回 Git。其决策日志分开记录项目、Agent 对决定的解释和用户原话；后续只按相关决定检索。其一个月 250 条决定等数量不是效率证据，重要的是能区分转述与授权。

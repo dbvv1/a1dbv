@@ -24,6 +24,16 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **一手依据：** [Uber 原表](https://www.uber.com/us/en/blog/uber-swe-benchmark/)，[OpenAI 维护对照](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Anthropic 去冗余对照](https://claude.dev/blog/unhobbling-agent-harnesses/)。相关：[模型与 effort 分工](../../decisions/model-roles.md)。
 
+<a id="routing-crossover"></a>
+
+### 同一工程师轮流开关路由，和同一任务重跑，各能回答什么？
+
+Databricks 把真实会话连同用到的工具与 MCP 调用变成可回放题，另让近 800 名工程师参加两周随机交叉试验：每人开一周、关一周。团队报告最长会话开路由时费用接近减半，典型交互省逾三分之一，主动关闭路由的会话不足 2%。同一个人的前后比较比“重度使用者 vs 偶尔用者”少一层人群差异；但两周里接到的不是同一批工单。反馈与工作流指标未测到下降，不等于每项输出经独立评审达到等效，更不是所有调用一律省一半。
+
+可试的最小切口不是把整项交给便宜模型。文中实际个案把指标与日志两条查证线分给不同模型，由一个主模型读两边证据、决定下一步。**适用前提**是子问题能分别交回可直接核对的材料。如果任务耗时主要在等待同一条构建结果，增加调查者并不能并行化它。比较时可先用获准公开的固定任务与工具状态查质量差异，再用一段实际使用期看退出、返工、到接收成本；前一种回答会不会漏，后一种回答在团队工作组合里值不值。
+
+**一手依据（2026-12-25 核）：** [Databricks 产品与工程团队，12-09，实单回放、随机交叉与会话个案](https://www.databricks.com/blog/how-we-cut-our-coding-agent-costs-50-production-unity-gateway-smart-router)。厂商自报，正文没有给出交付质量的等效界限或逐任务配对原始数据；不据此替换默认模型或推荐网关。
+
 ## 3. 把会话账单、验证计算与人力放在不同栏
 
 Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录本地 token 中约 97.5% 为 cache read、审查折算约 11.3% 成本。Afterlight 场景长时间烘焙则主要是 CPU/GPU 工作。两者提醒读者：消耗时间，不一定是模型在推理；API 等价成本不是订阅扣款；增加复核的费用只有验收结果才可解释其值不值。
