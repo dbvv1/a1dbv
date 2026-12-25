@@ -61,6 +61,12 @@ flowchart LR
 
 依据与核实（2026-10-26）：[白盒作者与试玩反馈原帖](https://www.reddit.com/r/UnrealEngine5/comments/1sfpici/ive_been_learning_level_design_for_3_months/)、[Level Design Book：可玩白盒与尺度](https://book.leveldesignbook.com/process/blockout)。表中尺寸推导是项目起点，不提供通用最佳米数。
 
+### 地标能从两面辨认，不等于两面都能操作
+
+灰盒阶段画出两个不同的量：**从哪里能认出装置，站在哪里满足操作的位置条件**。标识可以对称，操作区不一定对称。若两者不重合，保留两面的状态灯作远处地标，让地面导向指向真正的操作区；不要把每个灯窗都做成“站在这里按键”的暗示。UE 的 [Smart Object 槽](https://dev.epicgames.com/documentation/en-us/unreal-engine/smart-objects-in-unreal-engine---overview)将交互位置与朝向相对于物体锚点定义，而非从外观猜测。
+
+**实测范围（2026-12-26）：** 固定 FPS 检修站 [场景数据](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/content/map.ts#L8-L21)、[双面贴装](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/relay-service.ts#L59-L68)与[初次交互距离判断](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/sim/game.ts#L387-L393)：在模拟坐标中心线，离两侧墙面各 0.80 m 的两点距圈心分别为 1.25 m 与 3.95 m，只有前者在 2 m 半径内。这个几何反例只证距离条件不同，不证玩家会误会；玩家是否被导到正确位置，要让其在普通入口分别从两面接近再判。
+
 ## 4. 编排遭遇：改变问题，不只增加敌人数
 
 **先单独介绍一种威胁，再让两种互补威胁与空间相互作用。** 示例先让玩家处理会明确预告的高台射手；组合遭遇加入迫使离开掩体的近战单位。射手控制一条路线，但侧路仍提供可读的对策。不要同时换新敌人、缩小场地、减少补给再增加波次，否则失败无法归因。
