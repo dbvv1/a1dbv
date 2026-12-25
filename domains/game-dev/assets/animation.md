@@ -267,6 +267,10 @@ Rokoko Vision 3.0 已转离线录制后上传，不含手指；旧双机位／�
 
 **依据**：[一手／研究] [程序生产参照](../../../docs/research/2026-10-14-game-wp4-animation.md#程序步态补研姿态来源与运动结构)、[Cascadeur 层限制](https://cascadeur.com/help/category/318)、[WP4 动态事实](../../../docs/research/2026-10-14-game-wp4-animation.md#8-动态事实表2026-10-14-补核)；原核实 2026-10-14—23，未试用。
 
+**原创角色要拿放道具，分开交身体与物轨。** Ajian Motion 6.3.1 可用事件编排或稀疏姿势补间，保留 JSON 作为可二改母版；导入身体 BVH 时，另按同一时钟接入道具轨，再验手接触。其 [18 项目录](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/examples/index.json)是 3 条程序步态、15 条预制轨；[小模型](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/model/MODEL.md)只补稀疏上身轨迹，腿约束另解，不把播放预制片段当作模型生成。
+
+[本端 CPU 实测] [举杯样本](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/examples/raise-cup.json)有 193 帧、51 关节、6.417 秒，另含杯和两个台面的独立轨；杯从起点到最高点升了 14.4 cm。等距抽 5 帧，保留／删去全部物轨，两次运行[官方 BVH 导出核心](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/movement/export.py)得到完全相同的 156 通道人体数据；手脚有曲线不能证明杯子随手或稳落。[许可表](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/NOTICE.md)将代码、合成权重、项目动作及随附输入生成的独立动作数据列为 MIT；商用用有权角色，勿打包另限非商用的 AC02 或嵌入它的播放器。本次未跑模型、重定向或验证真人观感。
+
 ## Root motion、循环、接触是三份承诺
 
 **✅ 位移只设一个权威，循环另验相位，接触再看实际角色与道具。** motor 驱动配 in-place；root motion 的位移交给碰撞／控制器消费，跳跃／冲刺／攀爬按动作分 XZ／Y／yaw，不统一 Bake Into Pose。清零水平 root 不等于无缝循环，首尾姿态相同不等于脚不滑；Unity Loop Pose 分摊姿态差，不制造缺失的落脚阶段。
