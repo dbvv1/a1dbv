@@ -738,6 +738,40 @@ if __name__ == "__main__":
 
 <a id="five-step-aaa-anti-plastic-lookdev"></a>
 
+<a id="local-pmrem-probe-decision"></a>
+## 局部环境反射：先证明全局 HDRI 是瓶颈，再选择单点或盒投影
+
+**默认保留全局 HDRI/PMREM，不为反射改引擎。** 开阔露天检修站不存在明显室内外辐射差时，先完成成套模型、材质和可读性；不另加探针。本节针对真实狭窄室内、带屋顶的半封闭区域中，金属件映出室外天空/亮斑、近距离视差失真的问题。Blender EEVEE 的球形反射探针与低频辐照体积分别解决反射与漫反射，见[开发者实现说明](https://developer.blender.org/docs/features/eevee/modules/lightprobe_sphere/)；**不是说导出 glTF 就自动拥有引擎探针**。
+
+### 当前可执行的低风险试验（Three.js 0.186.1 / WebGL2）
+
+固定 FPS-Like [Gemini 素材候选 722ebef](https://github.com/dbvv1/FPS-Like/tree/722ebef3835730ab872707b4e3253341e1e92174)：[scene.ts L114–150](https://github.com/dbvv1/FPS-Like/blob/722ebef3835730ab872707b4e3253341e1e92174/src/candidates/offline-training-v1/render/scene.ts#L114-L150) 是 WebGLRenderer、统一天空 PMREM、软件档有明确的环境光回退；[pbr-courtyard.ts L255–278](https://github.com/dbvv1/FPS-Like/blob/722ebef3835730ab872707b4e3253341e1e92174/src/candidates/offline-training-v1/render/pbr-courtyard.ts#L255-L278) 是普通 PBR 建筑材质消费者。检修站当前露天，因此**不实施**；以后真有遮蔽区域且基线反射缺陷已被实图确认时才做以下小试验：
+
+1. 固定同一作品 SHA、机位、曝光、光照、布局及四件标准件（如机柜、托架、外壳、导视牌），原始参数源留米制尺寸、倒角、UV/LOD、同族 BaseColor/Normal/ORM、源与许可及导出摘要。只改局部环境辐射，不同时换模型或拉高光泽。透明、镜面及动态近景先不纳入。
+2. 静态采集场景保留有遮挡意义的建筑、原天空、既有灯光和原材质，排除正在接受局部贴图的反射面、人物、动画发光体，避免把瞬态或旧局部贴图再烘入。用同一已有 PMREMGenerator 在资源与静态光照就绪后只捕获一次并缓存，例如（12m 是示意，远近平面按实际空间检查）：
+
+```js
+const target = pmrem.fromScene(staticScene, 0, 0.1, 12, {
+  size: 256, position: probeWorldPosition,
+});
+const local = originalMaterial.clone();
+local.envMap = target.texture;
+local.envMapIntensity = originalMaterial.envMap === null
+  ? scene.environmentIntensity : originalMaterial.envMapIntensity;
+local.needsUpdate = true;
+// 仅替换指定静态标准件的材质；保留原材质用于关开关和失败回退。
+```
+
+核[固定 r186 PMREMGenerator: fromScene 与分配逻辑](https://github.com/mrdoob/three.js/blob/r186/src/extras/PMREMGenerator.js#L100-L129)。注意不是镜面专用独立加成，普通材质环境项亦参与漫反射；若有烘焙 GI，不叠加额外强度来遮盖问题。**强度假赢陷阱**：r186 [WebGLRenderer L2576–2578](https://github.com/mrdoob/three.js/blob/r186/src/renderers/WebGLRenderer.js#L2576-L2578) 对未显式赋 envMap 的材质使用全局 environmentIntensity，显式贴图走[材质自己的 envMapIntensity](https://github.com/mrdoob/three.js/blob/r186/src/renderers/webgl/WebGLMaterials.js#L384-L389)。若 A=.52、B 默认 1，将看见约 1.92 倍的**参数倍率**而非同口径改进。先锁强度，以原全局环境贴图赋给 B 的独立材质确认无变化，再只切换局部贴图；记录环境旋转（世界坐标采集不要再次套用旧天空旋转），不要改曝光。格式或加载不支持即还原原材质。
+
+3. [r186 _allocateTargets](https://github.com/mrdoob/three.js/blob/r186/src/extras/PMREMGenerator.js#L266-L299) 256 级探针输出 768×1024 RGBA16F ≈6 MiB，过滤 ping-pong 另约 6 MiB，另有深度缓冲与驱动开销；这是**纹理分配公式推算，不是实测显存**。勿每帧或每次重开采集。只用同 renderer 已有 generator，恢复材质引用后释放候选 target；全局环境的所有权不变。另测开始采集峰值、静态负载 P95、预算、连续十次重开是否泄漏，软件/低端档沿原路径且明确记回退。
+
+### 单点 PMREM 不等于视差正确的反射探针
+
+上述办法只是从某点捕获附近入射辐射：可减轻室内反射错误，但低粗糙度近距横移仍会滑移。若实图表明滑动是主要扣分，才在**独立已采用的 WebGPU/TSL 路径**上对照[r186 官方盒投影示例](https://github.com/mrdoob/three.js/blob/r186/examples/webgpu_materials_envmaps_bpcem.html)，用反射射线与房间盒相交后，从捕获中心查找方向。r186 已修复[非零世界坐标盒中心的错误](https://github.com/mrdoob/three.js/pull/34007)，固定[函数源码](https://github.com/mrdoob/three.js/blob/r186/src/nodes/functions/material/getParallaxCorrectNormal.js) 使用 center ± halfSize；2026-12-25 独立 CPU 算术夹具 4 正例、1 盒外拒绝通过（center=(8,2,-5)、size=(6,4,8)，位置 x=7/9 的同方向 +Z 分别得 (-1,0,4)/(1,0,4)）。**不等于 TSL GPU 实测，也不等于任意形状正确。** 盒外、跨房间与重叠探针不能靠这个函数直接解决；2026-10-16 发起的 [#35046 局部多探针混合](https://github.com/mrdoob/three.js/pull/35046) 截至 12-25 仍为 Draft，不能当作 r186 已发布能力。不要为使用它迁移现有 WebGL 渲染。
+
+最终同一游戏入口对比相同四件标准件的近远、横移、走出遮蔽区的连续画面：反射是否对应环境/遮挡、是否有滑移/过曝/接缝、目标装置及 HUD 是否同样可读。两个版本均记真实 GPU 帧耗与第一次探针捕获开销，非作者匿名比较；若无可感改善、P95 显著变差或只得到更亮更油的表面，弃候选并留反例。**证据等级：API/固定源核实 + CPU 数学夹具；FPS 实装、浏览器/GPU 对照、性能和品质均未验证。**
+
 ## 彻底消灭「AI 塑料味（AI Slop）」：五步 3A LookDev 物理调校、去光（Delighting）与微粗糙度分层
 
 **✅ 95% 的 AI 辅助游戏之所以一眼散发「廉价拼凑塑料感」，根源不在多边形数量，而在于违背了基于物理渲染（PBR）的五条硬规律：反照率自带假高光与死黑阴影、全场粗糙度卡死在 `0.5`、高饱和度贴图互相抢戏、几何交界 `90°` 硬插穿、以及未锁曝光就乱套色调映射。** 按以下五步建立材质与场景灯光流水线，单人项目也能稳定跑出干净克制的 3A 画面质感：
