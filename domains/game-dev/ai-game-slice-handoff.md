@@ -37,6 +37,19 @@
 3. **验真实动作，不验摆拍。** 用真实输入走入场→靠近→按住 E→状态响应→结果／复位，再检查提前松手、中断后重新交互、暂停恢复、整场六回合结算与重开。对同一时间轴保留输入是否被消费、人物/装置/灯/HUD 的画面和实际混音轨；裸 canvas 录像可能漏掉 DOM 上的 HUD，接收音频事件也不等于音源启动。录整页带 HUD 的画面；需要捕获游戏混音时可接 [Web Audio 的录制输出](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/createMediaStreamDestination)，回读文件确有音轨并实际听辨，验证静音/取消不会残留。
 4. **决定采用或退回。** 独立评审匿名 A/B 回答三个观察问题并指出时点；两版同样清楚且没有其他可感优势，就保留原版。帧耗另跑，保留实际 renderer、P95 与最差片段；跳过 HDR 的软件图不能判断硬件光照。候选先过功能门槛：A/B 普通浏览器入口无未捕获错误且跑满规定 tick；关闭候选时回放 hash 与默认一致；纯表现层改动过单测和构建，涉及模拟规则的改动（含二改）还须过无画面整局与同输入前后曲线。满足这些才可合入开关，合入不等于升默认；依[案例细则 §6](../../docs/collaboration/game-taskbook.md)验拟发布入口、真 GPU 整局、独立帧耗和非作者对照，部署另行处理。在案例品质页留 `SHA/入口｜A/B 选择和反例｜设备/未验项｜二改复现｜返工与复核时间｜保留/回退/待验`。
 
+### 已发生的制作交接：从“贴在墙上的图案”改到有构造的三件套
+
+**先决定是材质问题还是结构问题；前者可以保 UV 二改，后者应整组改模型，不能靠加暗线伪装深度。** FPS 检修站 V2 的同机位产品图里，通风区域像贴黑条、边缘过薄，非作者评审给 **3/5**。保留原有三件套轮廓、铭牌与挂点，V3 把进气件改成真实凹腔、后挡板与折弯百叶；铭牌基色沿用原纹理，外壳／缎面金属／烟蓝窗口分材质。1600×610 的同机位 Blender Cycles CPU 棚拍复评为 **4/5**，缩到 400px 仍可读；顶边黑缝和尖角仍需游戏近景检查。这个分值只描述本轮同条件产品图，不是商业游戏评分、正式双序盲测或 GPU 游戏表现。
+
+| 交接关 | 实际做成的事 | 再用时先防什么 |
+|---|---|---|
+| 资产族与不变量 | 进气、身份、状态三件套共一份 1024² 图集和 7 种材质；三个独立挂点、总包络 ≤ 1.93×0.59×0.047 m，两个面正反安装 | 写出演示灯、棚拍墙等只为审核的对象；动态标识、碰撞与真实状态继续由原客户端负责。不要把棚拍的示意状态灯导进游戏。 |
+| 二改保留 | 单独将 V3 旧 CHECK 改成 PORT，不重建其他区域；实际两份 GLB 比较 6,662 像素改变、621,520 非目标像素保持，几何/UV/挂点/材质绑定一致 | V2→V3 的构造重做不是标签二改，不能把前者也写成 UV 逐像素保持。窄夹具 [UV 岛二改](assets/materials.md#图案二改用真实-uv-岛限定修改范围) 的方法已接进该产品的导出验收，但不能外推到任意重拓扑。 |
+| 交给真实加载器 | Blender 源脚本、许可、GLB 校验回执随资产；非作者独立核查了 `web-dist` 构建输出中的 `relay-panels-v3-BPu0qWVs.glb`，638,008 字节、SHA-256 `34e317b81b6dec77ad2d7a28db370c3ab0a39ecbbea8bf8dbbca4db3d14413f8` 与源码 GLB 完全一致 | 构建文件存在是可部署输入，不是网站已发布；源和构建 hash 不符时先追真实包，不评另一个版本。原静态面板保留到候选解码/校验/两面挂接成功；失败、超时、离场回退。 |
+| 首帧与玩家端 | 在固定 [FPS `63172eb`](https://github.com/dbvv1/FPS-LIke/commit/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb) 旁置入口，同构建只切 `relayPanels=relay-panels-v3`；HUD、地面指引、模拟不变 | `ready` 仅证明 attach，`settled` 可能包括失败回退；记录各生产资源成功状态、真实首帧、着色器编译完成回执及同机位图，再进真实普通入口重复互动和重开。不能拿棚拍、接口替身或建包成功填写互动可读性、P95 或听感。 |
+
+**来源与范围（2026-12-25）：** [实际三件套、再生命令与许可证](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/assets/environment/relay-panels-v3/README.md)、[二改 GLB 回读](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/assets/environment/relay-panels-v3/verified-glb.json)、[真实加载器](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/relay-panel-assets.ts)、[运行入口与未验边界](https://github.com/dbvv1/FPS-LIke/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/docs/quality/relay-service-pilot.md)，以及本轮非作者产品图和实际构建产物核查。可确认的是制作源→GLB→旁置运行代码的连接与资产二改；正常游戏浏览器真实画面、整局、听辨及真机帧耗尚无本候选验收证据，保持旁置，不换默认。
+
 **挑一件工具交给真实消费者，不整分支合并。** [固定版 Blender 候选](https://github.com/dbvv1/a1dbv/blob/3a365fd1dc6c69e964f2bbe5468de146776714ef/domains/game-dev/assets/blender-45-headless-pipeline.md)有无头制作与运行时接线入口；[Game B 可玩 A/B 模块](https://github.com/dbvv1/a1dbv/blob/3a365fd1dc6c69e964f2bbe5468de146776714ef/domains/game-dev/assets/tools/game_b_playable_ab_harness.mjs)已有同输入记录、匿名包与最差帧检查，Node 24.24 云端自测 **24/24**。这是夹具合同，不是浏览器/音轨/整局实测。制作缺口先回到[材质](assets/materials.md)、[动画](assets/animation.md)、[音效](assets/audio.md)的既有正反例，不另造检查平台。
 
-**为什么要跑到玩家端？** [3AGameFactory-GameBench 研究](https://arxiv.org/abs/2612.01413)分别评估白盒、独立资产和试玩精修，发现好资产并不保证成功整合。[CmdBench 同题八份体素游戏](https://cmdbench.com/one-prompt/voxel-sandbox/)中有一份能显示标题却在进入场景前报错；这是每个模型各做一次的探索，不是通用排名。以上源码与公开实验于 2026-12-25 核对；本页是 🧪 采用试验，检修站的作品表现、真人反馈及二改结果尚未据此验证。
+**为什么要跑到玩家端？** [3AGameFactory-GameBench 研究](https://arxiv.org/abs/2612.01413)分别评估白盒、独立资产和试玩精修，发现好资产并不保证成功整合。[CmdBench 同题八份体素游戏](https://cmdbench.com/one-prompt/voxel-sandbox/)中有一份能显示标题却在进入场景前报错；这是每个模型各做一次的探索，不是通用排名。以上源码与公开实验于 2026-12-25 核对；本页是 🧪 采用试验；上述案例的资产二改已有实际回执，检修站游戏表现、互动听感与真人反馈仍须另验。
