@@ -736,7 +736,6 @@ if __name__ == "__main__":
 | **接触遮蔽与大气** | `N8AOPass`（`halfRes: true`、`aoSamples: 16`、`denoiseSamples: 6`、`gammaCorrection: false`）；大气散射复用 `n8aopass.beautyRenderTarget.depthTexture` | **`OutputPass` 配 `N8AO` 必须设 `gammaCorrection: false`**，否则双重 sRGB 导致全屏泛白过曝 |
 | **⛔ 色调映射发灰反例** | 原基线冷暖反差清楚；第 9 批改用 `AgXToneMapping`（`exposure = 1.05`）＋过高 `hemi`/`env`＋半分辨率 `N8AO` 柔化缝隙后，同机位 1P 进场由 `visual_pregate.py` 实测 **`P5` 黑电平 `18.31 → 49.92`、`Y < 40` 深暗像素占比 `19.85% → 2.62%`、`RMS` 对比度 `50.7 → 34.31`（`-32.33%`）、饱和度 `0.2984 → 0.1641`（`-45.01%`）** | **换用 `AgX` / `ACES` / [`Khronos PBR Neutral`](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products) 任一色调映射时，必须同步重校环境填光并过同机位黑电平与对比度预筛门禁**（[第 9 批复盘](../../../docs/collaboration/demo-trial-20261117.md#ninth-batch-snowline-aaa) · [Web 渲染方案与资产解耦](../09-web-rendering-and-pipelines.md#tone-mapping-calibration)） |
 
-<a id="five-step-aaa-anti-plastic-lookdev"></a>
 
 <a id="local-pmrem-probe-decision"></a>
 ## 局部环境反射：先证明全局 HDRI 是瓶颈，再选择单点或盒投影
@@ -772,6 +771,7 @@ local.needsUpdate = true;
 
 最终同一游戏入口对比相同四件标准件的近远、横移、走出遮蔽区的连续画面：反射是否对应环境/遮挡、是否有滑移/过曝/接缝、目标装置及 HUD 是否同样可读。两个版本均记真实 GPU 帧耗与第一次探针捕获开销，非作者匿名比较；若无可感改善、P95 显著变差或只得到更亮更油的表面，弃候选并留反例。**证据等级：API/固定源核实 + CPU 数学夹具；FPS 实装、浏览器/GPU 对照、性能和品质均未验证。**
 
+<a id="five-step-aaa-anti-plastic-lookdev"></a>
 ## 彻底消灭「AI 塑料味（AI Slop）」：五步 3A LookDev 物理调校、去光（Delighting）与微粗糙度分层
 
 **✅ 95% 的 AI 辅助游戏之所以一眼散发「廉价拼凑塑料感」，根源不在多边形数量，而在于违背了基于物理渲染（PBR）的五条硬规律：反照率自带假高光与死黑阴影、全场粗糙度卡死在 `0.5`、高饱和度贴图互相抢戏、几何交界 `90°` 硬插穿、以及未锁曝光就乱套色调映射。** 按以下五步建立材质与场景灯光流水线，单人项目也能稳定跑出干净克制的 3A 画面质感：
