@@ -288,6 +288,8 @@ Blender 4.3.2 CPU 实跑：整图修改污染邻岛 **36/36** 像素；受控合
 
 **✅ 导出预设绑定具体 shader 和管线。** glTF 的 roughness 在 G、metallic 在 B，属于线性数据；Unity 6 URP Lit 配套图通常 R=metallic、G=AO、A=smoothness，关闭 sRGB，并把同一打包图同时赋给 Metallic 和 Occlusion 槽；只把 AO 放进 G 通道不会自动启用遮蔽。按材质设置选择 smoothness 来源。粗糙度与光滑度按目标约定转换，不靠改文件名；normal 按法线贴图导入。
 
+**跨 Blender 与 Three 对色，先核材质输入，不从棚拍截图反推底色。** glTF 的 `baseColorFactor` 是线性乘数，`baseColorTexture` 的 RGB 按 sRGB 解码后再乘；没有 factor 时乘白色。实读检修站 V3 原始 GLB：`satin_aluminium` 的线性 `(0.26, 0.29, 0.29)` 对应 sRGB 色票 `#8b9393`。若把三个线性数直接乘 255 拼成 `#424a4a` 再交给 Three 的十六进制颜色接口，默认色彩管理会将其解码成约 `(0.0545, 0.0685, 0.0685)`。保留导入器的线性值，或只在写 sRGB 色票时编码一次。同件的 `printed_atlas` 只导出了基色图；不要把已连图的 Blender 插槽原默认灰 `0.2` 再乘回去。以上是 CPU 读包与色票换算，不是 AgX 棚拍或游戏受光后的像素值。 [作者源与 GLB](https://github.com/dbvv1/FPS-Like/tree/7b7065bb935f9261a41e3b0d45f7988eb50d362d/assets/environment/relay-panels-v3) · [glTF 材质约定](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material) · [Three r186 实际导入](https://github.com/mrdoob/three.js/blob/r186/examples/jsm/loaders/GLTFLoader.js#L3435-L3451)。2026-12-26。
+
 同一材质换灯向、视角和明暗环境，检查固定阴影、凸凹方向、涂层边界和高光。2026 Substance 推进 OpenPBR 改善材质语义交换，也不保证导入 Unity／Unreal 后同像素；复杂层降到简单 Lit 模型时仍须检查表达能力。
 
 **Material Maker 图编辑可采用，1.8 无人值守 CLI 仍先🧪验证再批产。** 1.8 已发布并修正旧 `--size` 参数接线，不能继续把 1.7 的缺陷当当前版本事实；目标环境还须实际核输出尺寸、失败退出和缺目录。旧 #1506 是另一组崩溃报告，不由参数修复推定关闭。本仓 Linux 容器此次未得到 CLI 纹理，免费可运行作者起点先用上面的 Blender CPU 例；[版本、固定源码与试运行范围](../../../docs/research/2026-10-14-game-wp5-material-effects.md#material-maker-18与本仓作者源试运行)集中见 WP5。
