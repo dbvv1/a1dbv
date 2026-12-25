@@ -804,7 +804,12 @@ local.needsUpdate = true;
 
 ### 可直接接入资产入库流水线的线性空间保色度去光与 PBR 明度合法化脚本
 
-> **全链路自动派生入口**：若输入源来自 `gemini-nano-banana-3` 直出的 `1:1` 俯视 Albedo 或 `2:1` 全景天空母版（需同步完成环面余弦消缝、同源 `OpenGL +Y` 法线＋线性 `ORM` 派生、`toktx` UASTC 清单与 Radiance 自适应 RLE `.hdr` 扩动态），直接采用 [Gemini Nano Banana 3A 全链路美术管线](nano-banana-3a-pipeline.md) 的零依赖一体脚本 `nano_banana_aaa_pipeline.py`。
+<a id="ink-is-not-relief"></a>
+**先分印色与起伏，再决定哪些纹理要派生。** 地面砂粒等已知有起伏的均质表面，可用 [Nano Banana 后处理](nano-banana-3a-pipeline.md) 的 `pbr-derive` 试制法线与 ORM；它从亮度推测高度，不是从单张 RGB 恢复物理表面。平面丝印、编号和涂装应保留独立颜色遮罩，只改 base color；不让字边写进高度、法线或 AO。若设计本就要压印或漆面光泽不同，应由独立高度／粗糙度参数控制。天空全景走该文的 `hdri-prepare`，不走材质推导。
+
+**可复查的反例：** 从检修站正式 GLB 的内嵌 PNG 取编号「07」区域（左上原点，半开矩形 `[48,184,432,440)`，384×256）。该编号在作者源中是平面印色，原材质无 normalTexture。将同一片输入默认 `derive_pbr_pack`（强度 2.2），98,304 个像素中 **10,201 个**输出法线偏离平面法向超过 10°、峰值 **52.46°**；伪 AO 最低为 64/255。用同尺寸底色 RGB(39,51,54) 对照为 **0 个**超过 10°，AO 恒为 255。倾角按解码后切线空间向量与 +Z 的夹角计算，10° 是本次比较口径，不是通用阈值。这是 CPU 数据对照，不是现场光照或玩家评价。二改编号后，若未指定浮雕或涂层变化，未变的 normal／ORM 就应逐字节保持。
+
+2026-12-25 核实：[原创铭牌源与 GLB](https://github.com/dbvv1/FPS-Like/tree/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/assets/environment/relay-panels-v3) · [固定派生算法](https://github.com/dbvv1/a1dbv/blob/e940344227321a670eb149968d46403abfe0791d/domains/game-dev/assets/nano-banana-3a-pipeline.md) · [glTF 2.0 材质与法线纹理](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials)。
 
 **适用范围与红线边界**：下方 `delight_and_legalize_albedo.py` **仅接收并输出每通道 8 位不透明真彩色（`RGB`，无透明通道）`.png` 格式的单一均质材质无缝平铺漫反射贴图**（直接扫描 PNG 全部二进制块与 CRC，强制校验唯一 `IHDR` 块 `bit_depth=8, color_type=2`，无条件拒绝非 PNG 容器、含 Alpha／`tRNS` 透明贴图、重复 `IHDR` 以及携带 `iCCP`、`cICP`、`cHRM`、`eXIf`、`sBIT` 或 `gAMA∉[0.44,0.47]`（即整型 `gAMA∉[44000,47000]`）的非标准色彩／有效位深元数据；对携带 `sRGB` 块或无色彩块裸 8 位 `RGB` PNG（须由调用方保证按标准 `sRGB` 导出）按 IEC 61966-2-1 分段 `sRGB` 解码至线性光，对仅含合规 `gAMA∈[44000,47000]` 而无 `sRGB` 块的 PNG 严格按其声明幂律 $(c/255)^{100000/\text{gAMA}}$ 解码至线性光，并统一输出标准 `sRGB` 编码的 8 位无损 `RGB` PNG）；**严禁直接用于**多材质拼合 UV 图集（Atlas／Trim Sheet）、原本就包含大面积深浅色块涂装的角色／载具贴图或手绘风格化贴图，否则大核低频包络会把真实固有色明暗分区误判为阴影抹平。同时，合法化必须在**线性光空间按 Rec.709 亮度 $Y \in [0.016, 0.687]$（对应严格满足下界的 8 位中性灰 `sRGB 35..216`）等比缩放色度向量**，禁止对 R/G/B 逐通道独立硬钳制（否则高饱和纯红 `RGB(255,0,0)` 会被错误染灰成 `RGB(216,34,34)`）。「未验证」：入库后的贴图仍须在目标引擎标准中性灰棚 HDRI 下旋转主光源 `0° / 90° / 180°` 做同机位复照验收。
 
