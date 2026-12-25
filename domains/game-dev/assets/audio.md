@@ -65,6 +65,24 @@ Windows PowerShell 可先用 `$env:STAR_RUSH_RAIL_SOURCE='synth-v1'` 再构建�
 
 **失败反例：** [Star 已记录的旧录音失败](https://github.com/dbvv1/Star-Rush-Reborn/blob/2f10cf9b0b8b5a83fcc28968113fdd4b0702af18/assets/coast-ambience/README.md#verification-status)用 HUD 比赛时间 19–34 秒裁软件 WebGL 的实时 WebM，实际仍未到入淡的 380 m。固定[脚本](https://github.com/dbvv1/Star-Rush-Reborn/blob/2f10cf9b0b8b5a83fcc28968113fdd4b0702af18/tests/coast-ambience-browser.mjs#L128-L168)在两路分别记录 380／420／620／660 m 的录音时间；旧 WebM 只取压缩后的 SFX 总线，不含音乐，也不是同输入回放。实物无标记时可用同期画面的实到位置核对，无法对齐应保留未验；只有资产、控制量、脚本或截图不能补成真实混音。此处核固定文档和实现，未取到原录音、未实听。
 
+<a id="cue-onset-mask"></a>
+
+### 短提示音要分别检查起音与主体
+
+整段频谱的最大峰不一定属于起音。先固定同一次事件，导出提示和竞争背景的原幅分轨，分别看前几十毫秒和动作完成段，再决定要不要让背景的某个频带短时退让。忽略起音、只按整段峰值切一个频带，可能给尾部腾了空间，最早的提示仍被盖住。没有实际遮蔽或删一层装饰声就能解决时，不加动态均衡。
+
+**可复算的反例：** [FPS 检修站原始合成器](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/synth.ts)的确认音是 48 kHz、190 ms 的单声道干声。对前 25 ms 和整段分别加 Hann 窗、取实 FFT 平方和：起音有 99.8% 落在 250–500 Hz，整段却有 89.7% 落在 1–2 kHz。两窗最强频点分别为 400、约 1079 Hz；这些数值指加窗样本，不是听觉阈值。
+
+在同一份合成背景上做三路 CPU 对照：48 kHz，NumPy `default_rng(20261225).normal(0,.12,48000)`，从第 24000 个零基样本起对齐提示；背景单独处理，提示原样。以两个已预热的 RBJ peaking EQ（Q=1.1、中心衰减 8 dB）试窄带让位。下表为相对未经处理背景的**带内能量变化**；各窗口内单独加 Hann 窗，按上述 FFT 方法求比值后取 `10 log10`。
+
+| 背景处理 | 0–25 ms，250–500 Hz | 60–140 ms，1–2 kHz | 同一后窗，3–5 kHz |
+|---|---:|---:|---:|
+| 全带统一压低 8 dB | −8.00 dB | −8.00 dB | −8.00 dB |
+| 固定 1080 Hz 均衡 | −0.86 dB | −5.14 dB | −0.64 dB |
+| 起音用 400 Hz，25–30 ms 线性交叉淡入 1080 Hz 均衡输出 | −6.33 dB | −5.14 dB | −0.64 dB |
+
+这是诊断办法，不是游戏预设。实际候选先试旁路、减装饰层、全带和分段窄带四个选项，用相同输入、不调大提示，盲听「开始／取消／确认／无事件」；记录错认和误报，也听背景是否抽动。UE 5.8 [多带动态处理与外部键控](https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Plugins/Synthesis/FSubmixEffectMultibandCompressor-?application_version=5.8)可分别控制频带；[GameSoundCon 2025 动态混音工作坊](https://info.audiokinetic.com/gamesoundcon-2025)区分游戏状态驱动和信号侧链。上表为事件定时均衡实验，未运行 UE／Wwise、未取实战背景、未做玩家听辨，不据此改默认。（2026-12-25）
+
 ### 重叠提示各自持有混音焦点
 
 **目标：** 交战提示、语音和暂停同时发生时，背景只退到当前需要的程度；一个提示结束不能提前盖回另一个。将语音／关键动作对背景的压低与暂停、玩家音量分别接在不同的增益节点，不共用一个会互相覆盖的目标值。
