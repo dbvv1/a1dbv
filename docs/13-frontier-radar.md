@@ -14,6 +14,8 @@
 | 界面项目所有测试都绿，能交付吗？ | **一手研究 · 12-21**：[ProgramBench Pro 附录 C](https://arxiv.org/html/2612.33947v1#A3.SS2)。777 次运行中，60 次显式报告自测数量；这组的自测平均通过率为 97.2%，独立场景得分 46.0，**不同指标、非全样本**。Joplin 例：在指定笔记本新建笔记，重命名后再检查正文而非只看列表标题。拿一条关键用户操作，在交付物上走完并查状态。[验收模板](../templates/codex/.agents/skills/verify-completion/SKILL.md) |
 | 工具已经写入，随后轮询断线，该不该重发？ | **一手 · 12-23**：[Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[重试实现与测试](https://github.com/openai/codex/pull/68372)。在双方支持任务协议且已有任务 ID 时，继续查该任务；未取得 ID 或副作用不明时，到目标系统读回状态。轮询恢复不是回滚，也不是重新执行写操作的许可。 |
 
+**深入阅读（不是安装清单）：** [2026 年末 16 篇一手工程复盘](research/2026-12-25-frontier-practice.md)把 Claire Vo、Quixote、Afterlight、Shopify、Uber、Claude Code 团队等实践按真实反馈、迁移、评测和长期工作组织，保留失败、结果与适用边界。
+
 ## 流程包还是原生
 
 **一手研究 · 12-17：[RELAI 原表](https://relai.ai/blog/1-2m-github-stars-6-skills-most-made-claude-code-codex-and-antigravity-worse)。** 15 个来自真实合入 PR 的修复题，每题每配置三跑。Codex / GPT-6.3 Astra medium 不装包有 20/45 次被判可合入，加 Superpowers 后为 18/45；Claude Code / Opus 5.5 对应 20/45、22/45。这里是评审判定，不是上游合入；同一流程在两个配置上方向相反，不能顺推到 OpenSpec、界面设计或下一代模型。

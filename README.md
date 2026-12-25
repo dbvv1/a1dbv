@@ -114,6 +114,8 @@ python3 scripts/check_repo.py && python3 scripts/check_public.py
 - **会过时**：来源和核实日期放在对应依据处，过时内容就地修订。
 - 本仓库是 **public**：禁止提交密钥、内部地址、公司代码。
 
+[2026 年末 16 篇 AI Coding 一手工程复盘精读](docs/research/2026-12-25-frontier-practice.md)：拆解真实实践、结果、反例与采用条件。
+
 研究与维护入口：[研究路线](docs/research/README.md)、[决策速查](docs/decisions/README.md)、[实验记录](docs/19-experiments.md)、[历史来源核查](docs/research/2026-10-10-audit.md)。
 
 ## 许可证

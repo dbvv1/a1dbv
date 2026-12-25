@@ -62,6 +62,8 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 **依据**： [Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) 与 [SWE-Bench Pro V2 审计说明（2026-09-22）](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) 与 [4.1](https://www.tbench.ai/)、[LiveCodeBench 仓库](https://github.com/LiveCodeBench/LiveCodeBench)、[RepoBench 论文](https://arxiv.org/html/2306.03091v2)、[Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；核实 2026-12-08。
 
+**🧪 公司内部真题同样能判模型是否值钱。** 从已合入 PR 的父版本取得真实基线，只把失败行为描述给 Agent，保留最终补丁及独立行为断言供组织者使用；不要求复刻原修复。固定环境、模型、权限与验收，只变待比较方法或 effort，计到可接收为止的总投入。小样本并列时不要按小数分差选贵档；Uber Go 样本中 GPT-6.3 Astra max/high 分数为 0.764/0.751、前者成本为后者的 2.1 倍，报告区间 ±0.035。另见 [Uber 的真题准入](research/2026-12-25-frontier-practice.md#uber)和 [OpenAI 单规则对照建议](research/2026-12-25-frontier-practice.md#maintenance)（一手，2026-12-25 核）；无本仓复现。
+
 ## 2. 分开记录四层结果
 
 **按四层分别记录结果。** 每层单独判成败，才能区分环境、完成度、合规与代价：

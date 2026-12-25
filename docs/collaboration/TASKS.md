@@ -25,7 +25,7 @@
 
 | 编号 | 项目 | 负责 | 当前状态／下一步 |
 |---|---|---|---|
-| P90 | **AI Coding 知识整理** | dot-A | [长任务与交接](../decisions/long-tasks.md)已整理；[手动 Skill 跨客户端迁移](../decisions/skills-and-plugins.md#manual-skill-port)补双端配置，[格式检查](../05-skills-and-plugins.md#skill-portability-check)撤下不能运行的校验器。格式／断链反例已实测；双端模型采用待验，不派本机任务。 |
+| P90 | **AI Coding 知识整理** | dot-A | [年底 16 篇一手实战精读](../research/2026-12-25-frontier-practice.md)已纳入；[真实验收](../decisions/verification.md)、[长回合](../decisions/long-tasks.md)、[评测](../22-agent-evaluation.md)、[扩展取舍](../decisions/skills-and-plugins.md)补采用候选，未改默认，待真实任务采用。 |
 | P81 | **旧试用与上游追踪** | dot-A | 12-22 重启后已停止，不恢复历史 PR 跟进。旧卡为证据，不是工作队列。 |
 | MOBA | **MOBA-Like 战斗与内容** | 本机 | main [`fa3076f`](https://github.com/dbvv1/MOBA-Like/commit/fa3076f) 已合入森林走道与 quiet 材质（`?scene=baseline` 可回退），GPU 整局 300s 通过；线上待从 v22 升至已批准部署。 |
 | B-模块 | **核心模块**（[G2](game-taskbook.md#2-g2-游戏核心模块)） | dot-B | FPS 终态退出与 Star 赛道 AI 均已过组装客户端 CPU 接收，仍缺完整浏览器实测；继续沉淀可复用模块规范。 |

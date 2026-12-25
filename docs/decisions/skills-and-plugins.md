@@ -2,6 +2,8 @@
 
 **🟡 API 总写错版本，试 Context7；缺库的具体做法，读作者窄 Skill；需要按符号替换完整方法，试 Serena；需求未定才试 Superpowers。** 已有工具够用就不装，项目已有 Skill 就复用。
 
+**🧪 删旧流程先做一次单因素复跑。** 找最近一条导致多余操作的 AGENTS 指令或 Skill 步骤，从冻结的原仓库和原任务重跑两路：一份保留，一份仅删除或修正它；模型、观察工具、权限和完成标准不变。看是否减少到可接收的成本与返工，若遗漏真实验收则恢复，而不是为节省 token 删除检查。[OpenAI 维护建议](../research/2026-12-25-frontier-practice.md#maintenance)和 [Anthropic 客服对照反例](../research/2026-12-25-frontier-practice.md#harness)，2026-12-25 核（一手；客服数字不能套用到代码。本仓未试）。
+
 ## 现在选什么
 
 | 当前任务 | 推荐与第一步 | 何时不适用 |
