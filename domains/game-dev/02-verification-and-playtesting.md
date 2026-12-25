@@ -319,6 +319,10 @@ export function verifyCrossLayerIsolationContracts(): void {
 
 **实玩依据（2026-12-25）：** [Lampspot 作者页面](https://shipitfrog.itch.io/lampspot)的[上传版本 20486652](https://html-classic.itch.zone/html/20486652/index.html?v=1794569328)，实际浏览器教程 L1 初选缺口格时显示阻挡线与可侦察提示，确认后才耗一火并揭开区域；第二次选择显示明确可成功的提示，确认后两火通关。作者披露 AI 生成规则、证明机器人与程序美术音效；本次未测每日谜题、源代码或声音，开发流程未独证。方法拟用于检修站玩家 A/B；尚未完成实景复验。
 
+**重试可以保留经验，不能拼接通关证据。** 按每次尝试和撤销前的父状态核对里程碑：开局已有的事实不算新进展，撤销或重开后不能把已作废的步骤带到另一条分支。分别记录单条合法路径的最高进度、是否真的到达终点，以及各次尝试的结果。例如，第一次操作被中断，第二次看见完成提示，不足以证明同一次操作从开始走到了完成。
+
+[GameStation 的状态采集](https://github.com/xrose3159/GameStation/blob/9c23230094a64f6173054f805bb1dfd6e24abd87/integrations/native_baba/gradient.py)与[评分函数](https://github.com/xrose3159/GameStation/blob/9c23230094a64f6173054f805bb1dfd6e24abd87/integrations/designed_scoring.py)将这两步分开。2026-12-26 用 [Off Limits 任务定义](https://github.com/xrose3159/GameStation/blob/9c23230094a64f6173054f805bb1dfd6e24abd87/tasks/baba/gradient-puzzles-v1.json)的三个依赖阶段（25、45、10 分）运行原评分函数：给两次合成尝试分别标记第一项和后两项，最高只得 25 分；错误地先合并事实就得到 80 分；同一状态确有前两项则为 70 分。这是 CPU 评分反例，80 是部分进度上限，不是通关或玩家成功率，未运行原游戏。
+
 **先分清源码、构建与实际加载的脚本。** 固定源码 SHA，在隔离目录重建并保存构建退出；从最终入口的实际脚本响应取字节，按路由与该次新构建的对应文件比 SHA256。客户端文件和服务端内嵌脚本即使互相匹配，也可能一起是旧生成物；不能只核 checkout 或 URL。默认与候选用同一口径，构建字节一致仍不证明候选已画出或没有回退。[^fresh-served-build]
 
 **拍候选前，先确认当前帧确实在运行候选。** URL 带了开关、PNG 存在或渲染器可用，仍可能是在拍初始化失败后的默认回退。沿现有捕获入口同次读取画面元数据与实际运行状态，按本次入口校验开关、警告、后端和模拟时钟；默认入口应有自己的预期，不一律要求开启候选。先保存该帧的错误与 renderer，再让校验失败，避免报告沿用上一帧信息。Star 原硬件档入口曾缺这道检查，现沿原捕获脚本修正；正常、缺状态、回退与错配的 CPU 契约已过，真实硬件与新图仍未验。依据：[捕获接受契约](https://github.com/dbvv1/Star-Rush-Reborn/commit/ce68aa13fc958a9331b81edfdca7a62a5efa4cad)，2026-11-11；工具检查不替代同机位盲评，也不证明原拍摄调用已退出。
