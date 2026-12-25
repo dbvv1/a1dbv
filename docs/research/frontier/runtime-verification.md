@@ -36,3 +36,21 @@ Berkeley 项目三个解法结果一致却共享同一个错误，某值差 12%�
 如需确认现有回归能否真抓错，在临时副本运行一条原故障或人为植入一个已知缺陷，再用同一条冻结检查跑修正版。若几个算法都从同一个错误常数取数，增加 Reviewer 人数不会补足独立性；应找独立的规格、真实参考实现或数据。Lydia 的 Stop hook/CI 可以落实已有检查，但要先走一条真实红灯才能确定接线，不能靠配置存在证明成功。
 
 **一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](../2026-12-25-frontier-practice.md#berkeley)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
+
+## 5. 验收机制也需要独立评估：从真实漏报和误报升级
+
+Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通常只匹配 3–10 条。比如会话存储或消息类型变化时，要重放旧 transcript，确认缺新字段的历史仍能恢复。它不是每次都运行的通用长提示。新规则先 observe（只记录若开启拦截会出现什么结果），核查误报再决定 enforce；评审读 base/default 分支的 REVIEW.md，固定到具体提交。
+
+更重要的是**反向检查评审的后处理**。团队对事故和回退的旧 PR 重建审查时点，加上差异规模接近且后来表现稳定的对照，分别统计初次发现、核验后保留及最终上报的真缺陷；调规则的数据与固定测试集分开。如果初次检出多而最终漏报，应修筛查或合并阶段，而不是给首个 Reviewer 加大模型。反复出现且能从 diff 判断的错误才有理由沉淀规则；必须改变完成条件的需求例外由人决定。
+
+**自己项目的最小试法（未试）：** 选真实被回滚的一个补丁和规模相近的良性补丁，先固定其基线、行为断言和接收条件。在不改现行门禁的观察模式跑一条候选检查，确认能检出坏例、不把好例当严重问题；歧义和原有缺陷单列。后续遇再现时，再逐步扩大。
+
+**一手依据：** [Claude Code 验证工程文章](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-11-16；S+，[完整精读](readings/claude-code-verification.md)，2026-12-25 核）。参照本仓[评审质量](../../09-review-and-quality.md)、[验证](../../decisions/verification.md)；不据厂商自报改变默认。
+
+## 6. 正确性测试、生成性性质和视觉输出的盲区不同
+
+Jamin Kim 的视频叠层渲染优化自报 38 秒 vs 72 秒，自检判所有帧通过，但与参考渲染对比发现第 395–620 帧错误。它直接反驳“更快且自测全绿就接收”。Claude Code 团队提出把样例 E2E、生成输入的性质测试和新旧实现差分分开：E2E 给失败步骤和截图，性质测试主动尝试打破不变量（例如编码/解码回环、合法重试幂等），差分将合法变更列白，其余结果核旧版本。
+
+**具体选择：** 视频中间帧或状态跨度大时，对冻结输入和参考产物检查多处关键状态、首尾及实际时间序列，不能只看终点或候选自己的 checker；若已能对账全帧，就用独立脚本。对解析器、序列化及排序等有清晰不变量的组件，用项目原有性质测试工具扩大边界输入；若不存在合法领域 oracle，别用模型自生成的值冒充真值。
+
+**一手依据：** [Jamin 失败原文](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，个人失败汇报，非外部复现）；[Claude Code 验证三类测试](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-12-25 核）。相关：[维护中先证明语义再测速](maintenance.md)。

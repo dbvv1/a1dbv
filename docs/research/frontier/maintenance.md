@@ -25,3 +25,9 @@ Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条�
 本仓使用时先确定产品真正的负载。例如数据库固定 SQL、数据分布、缓存冷热和工作机，界面固定同机、同视口和真实动作。两版本先对外部参照获得同样正确结果，再记录墙钟时间、峰值资源和必要的分布。不能为了优化让原竞态消失的失败路径或工作量消失；更改任务语义应另作比较。CI 提速也要核保留的测试集合，OpenAI 曾将一个 63 项测试套件由 592.6 秒减至 29.8 秒而保留所有 63 项，这种可检查的等价性比绿灯时间缩短更有意义。
 
 **一手依据：** [Quixote 和测试数据](https://kenn.io/blog/building-quixote/) · [公开代码](https://github.com/kenn-io/quixote) · [OpenAI CI 维护](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。相关：[真实评测](models-and-evals.md)、[成本与工时](../../02-models-and-cost.md)。
+
+## 4. 快门禁和慢验收解耦，错误就近给出可操作的事实
+
+开源跨平台框架 Expo Exact 的 README 公开了两种与 Agent 迭代相关的工程机制：编译器拒绝错误语法时提示正确惯用方式，CLI 可从当前 view 定位源码并观察操作；常驻仓库 gate 选择阻断性单元，目标 30 秒内，较长的跨平台及设备套件进 hourly。其他项目可借设计：已有快测试/构建失败时给出准确定位、预期契约和重跑入口；低成本真实回归先执行，耗时设备或全矩阵在对应最终接收前实际跑。慢门禁没有执行不能写成通过。
+
+**试用候选边界：** [Exact 当前 README](https://github.com/expo/exact) 和 [官方起步文档](https://exact.expo.dev/docs)（一手源码/文档，A，2026-12-25 核）描述 Agent-native 能力，尚无本仓多平台运行或迁移收益结果，不因其定位换应用框架。已读到的 [长采访网页](https://newsletter.pragmaticengineer.com/p/exact-deepdive) 是付费文章，不能据部分内容作全文精读。Exact feedback 是可能外发的单独动作，未获准不要提交诊断或日记。

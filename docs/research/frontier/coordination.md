@@ -35,3 +35,11 @@ OpenAI 性能团队由人工调查到 Codex 协作，再提炼可用调查 Skill
 中途等待 CI/review 时休眠至事件，接到结果时继续核实际状态；缺失权限不通过另一个宿主重试绕行。没有事件时并不因为周期到达就新建修复。小团队可用已有 GitHub/CI 通知和 issue；高频稳定工作才值得复用 Skill 或自动订阅。
 
 **一手依据：** [OpenAI Performance Factory](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)；[完整精读](../2026-12-25-frontier-practice.md#performance)。相关：[长任务验收与恢复](../../decisions/long-tasks.md)。
+
+## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
+
+Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。
+
+**不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。其大规模采用和每工程师部署增加是团队自报的前后比较，非独立对照。
+
+**一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-25 核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。

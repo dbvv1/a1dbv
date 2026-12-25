@@ -31,3 +31,21 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 至少分开记录：到可交付的墙钟时间、模型用量及收费口径、真正运行测试与渲染的时间、人工中断及返工。缺 token 或失败回合最终账单就标未知，不补零。不用把每个短任务变成账本；仅在比较路线时固定记录口径。
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](../2026-12-25-frontier-practice.md#quixote)。
+
+## 4. 模型名字一样，也可能没有走该模型应该用的执行配置
+
+g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每题三次共 780 次运行中固定 GPT-6.3 Astra/high，冻结题目和判分，并公布结果。12 月 23 日更正：实验使用 Codex 0.165.0，不认识该模型，每次用 fallback metadata，导致实际收到的是通用提示与不同工具配置；作者称从 0.177.3 才识别，尚未重测这些题，撤回原先默认选 Codex 的建议。
+
+**在计时与大批量之前做一个无副作用的预检（候选，未试）**：固定客户端版本、实际生效的模型/effort 和可用工具；在测试目录走通一次普通真实代码修改，核客户端是否明确加载目标配置、是否有 fallback、测试所需操作是否可用；保存必要而脱敏的执行摘要。若各组目标配置不成立，先修实验定义再重跑，不能把 fallback 当另一套成熟 harness 的代表。旧分数保留为对应版本历史，不推测更正后哪边赢。
+
+**社区一手评测更正：** [g-harness-evals 报告顶部更正，2026-12-23](https://github.com/garrytan/g-harness-evals/blob/main/docs/benchmarks/2026-12-gpt-6.3-astra-scoreboard/report.md)，2026-12-25 核；不将旧结果用于当前模型/工具排名。只吸收普通软件任务的实验控制和版本预检。
+
+## 5. 简约 harness 的收益有模型和任务条件
+
+Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到模型代际与执行约束的交互：Claude Sonnet 5.5 相比 Claude Code 落后 6.7pp，而 Opus 5.5 相比 Claude Code 领先 7.0pp；GPT-6 Sol 落后 Codex 5.7pp，GPT-6 Astra 领先 2.5pp，后者家族交互在所报配对检验中接近显著边界。消融将提示与工具配置一起换回 Codex 风格，成本上升，不能拆分出提示、工具各自贡献。
+
+社区另有反向成本例：在 macOS、固定 GPT-6.2 Sol/high 和同一端点，四套 harness 20 个合成任务各跑一次，共 80 次均通过；FreeHand 与 OMP 的短任务成本比为 0.866，多文件组则为 1.237。该作者的 focused 时间不是同批排程，不能作为严格时延对照。缓存份额不是唯一解释。
+
+**选择方式：** 先在现有安全宿主中只消掉一项重复流程、固定真实检查，分别测试容易任务与多文件长任务和模型档；记录总费用、cache read/未缓存/输出及验证结果。不要把某篇的平均节约率当配置承诺，更不能将撤掉工作流规则等同于撤掉安全边界。Freehand 当前自述无内置沙箱或审批；没有合规隔离就不运行候选。
+
+**一手研究及社区报告：** [Freehand 论文 §5/E/G](https://arxiv.org/html/2612.02442v1)、[FreeHand #366](https://github.com/microsoft/FreeHand/issues/366)、[项目 README 的边界](https://github.com/microsoft/FreeHand#security)（2026-12-25 核）。[组合精读](readings/harness-eval-corrections.md)；本仓无复现。
