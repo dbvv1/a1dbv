@@ -65,6 +65,13 @@
 
 **过程规则是否真的起作用（S，研究精读）：** [AdhereBench：补丁正确与遵循指令怎样分开测](readings/adherebench-process-evidence.md)。具体的触发条件和分母判断已进[任务模块](task-and-context.md#process-witness)。同轮 Databricks 的真实团队交叉试验只补[模型模块：个人交叉与同题重跑的区别](models-and-evals.md#routing-crossover)，不另列产品报道为精选。
 
+**开放式需求的真实验收与计量（研究精读）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S | [Senior SWE-bench：开放式任务的真实验收与设计质量](readings/senior-swe-bench.md) | [任务](task-and-context.md#useful-guidance)、[验证](runtime-verification.md#adaptive-verifier)、[评测](models-and-evals.md)：有效指导、允许多种正确设计、维护代价独立判断 |
+| S | [Code Mode 成本：两套题、真实账本与作者自己的反例](readings/tool-mode-cost-evidence.md) | [评测](models-and-evals.md#cost-counterbalance)：外部对账、顺序反平衡、每成功任务成本、A/A 波动 |
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

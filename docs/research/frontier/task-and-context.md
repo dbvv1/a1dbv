@@ -20,6 +20,14 @@
 
 **一手依据：** [Claire 的产品偏航与续做](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff) · [Berkeley 的假设传播](https://www.anthropic.com/research/will-claude-discover-dark-matter) · [Afterlight 的目标式开发](https://developers.openai.com/blog/building-afterlight-with-astra)。采用入口：[长任务](../../decisions/long-tasks.md)；完整复盘：[Claire](readings/claire-vo-persistent.md)、[Berkeley](readings/berkeley-independent-verification.md)。
 
+<a id="useful-guidance"></a>
+
+### 短简报省掉替模型决策，不省掉能定位问题的真线索
+
+Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模型中追加诊断/设计指导，正确性平均增加 24.6 个百分点（95% 区间 13.4–36.2）。与本仓原来的简短任务候选不矛盾：不必替强模型预写流程，但已核实的症状、兼容要求、实际运行入口与重要决定仍值得交给它。模型在错误子系统徘徊时，先增加这类信息再考虑加 effort；设计被错误钉死时反过来移除非必要约束。该研究未测当前 GPT-6.3 Astra/Opus 5.6，不把数字当当前模型效果。
+
+**一手依据：** [Senior SWE-bench §5 与附录 E.1](https://arxiv.org/html/2612.35119v1)（2026-12-25 核；[原文精读](readings/senior-swe-bench.md)）。本段是待试任务选择，不改变默认简报。
+
 ## 2. 三类上下文分工：原则、配方、机器约束
 
 项目根指令最值得保存的是代码里找不出的事实：为何不能改存档键、哪些兼容行为必须保留、产品接受标准。**不用给 Agent 重述代码已能推导的普通架构和所有工具的使用方法。** 缺领域知识时使用窄 Skill；规则能依赖输入/输出机械判断时放到已有 lint、测试、Hook、权限或运行环境。检测器绿灯不能代替授权边界；反过来，auto mode 也不能代替沙箱。Boris 的个人工作方式将产品、设计、安全原则和真实工具交给模型，Lydia 则把原来提示里的强制要求移到运行环境和项目检查。

@@ -37,6 +37,14 @@ Berkeley 项目三个解法结果一致却共享同一个错误，某值差 12%�
 
 **一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](readings/berkeley-independent-verification.md)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
 
+<a id="adaptive-verifier"></a>
+
+### 验收要允许新的正确实现，不允许事后重定义成功
+
+任务接口开放时，可以先冻结由人确定的行为场景、边界输入和期望，再让独立验收者适配**候选的实际接线**，真正调用应用。已有稳定接口的故障修复直接用固定测试即可；无需动态验证。Senior SWE-bench 的设计题采用这种组合，另让裁判检查测试脚本是否真正触及功能；校准报告综合预写测试与自适应验收的 balanced accuracy 为 0.92，误接收率 0.11。机制仍可能犯错，保留已知坏例校准和测试执行记录；期望不应从候选实现反向生成。
+
+**一手依据：** [Senior SWE-bench，§4.1–4.2 与附录 C](https://arxiv.org/html/2612.35119v1)（2026-12-25 核；[完整精读](readings/senior-swe-bench.md)）。研究机制非本仓实测。
+
 ## 5. 验收机制也需要独立评估：从真实漏报和误报升级
 
 Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通常只匹配 3–10 条。比如会话存储或消息类型变化时，要重放旧 transcript，确认缺新字段的历史仍能恢复。它不是每次都运行的通用长提示。新规则先 observe（只记录若开启拦截会出现什么结果），核查误报再决定 enforce；评审读 base/default 分支的 REVIEW.md，固定到具体提交。
