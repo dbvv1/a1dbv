@@ -27,7 +27,7 @@
 | 已有产品正常工作，还应怎样改 | [按具体问题选择后续改进](docs/decisions/product-improvement.md) | ✅ exporter 输入校验改进 |
 | 团队怎么推广 | [18 团队落地](docs/18-team-adoption.md) | 🟡 |
 | AI 辅助补丁怎样贡献给开源项目 | [先核准入、上游现状与投稿主体](docs/decisions/upstream-contributions.md) | 🟡 准入核查已覆盖 |
-| 本周值得试什么 | [本周 Top 5：按当前编码任务选](docs/13-frontier-radar.md#本周-top-5) | 🟡 候选持续跟踪 |
+| 哪些新证据值得改做法 | [12 月前沿：模型、流程包与真实验收](docs/13-frontier-radar.md) | 🟡 外部证据，采用待验 |
 | 用 AI 做游戏 | [游戏分支](domains/game-dev/README.md) | 🟡 |
 
 需要自己找当前最强的做法时，用 [explore-frontier Skill](templates/generic/.claude/skills/explore-frontier/SKILL.md)。
@@ -64,7 +64,7 @@
 | [10 安全](docs/10-security.md) | 威胁模型、真实事件与四个案例拆解、auto mode 误差、沙箱手册、CI 安全、参考架构、清单 |
 | [11 社区脉搏](docs/11-community-pulse.md) | 采用证据链、历史口碑、争议与生产力证据 |
 | [12 资源索引](docs/12-resources.md) | 一手信息源、技术社区、精选清单、如何持续跟进 |
-| [**13 前沿雷达**](docs/13-frontier-radar.md) | **本周 Top 5、候选采用判断与原始研究依据** |
+| [**13 前沿雷达**](docs/13-frontier-radar.md) | **按真实任务选读；区分一手变更、对照研究与本仓结果** |
 | [**14 深度分析**](docs/14-synthesis.md) | **六条底层规律（现象 → 机制 → 推论 → 边界）、决策框架、成熟度路线，以及什么证据会推翻这些判断** |
 | [**15 按任务类型的打法**](docs/15-task-playbooks.md) | 理解代码、调试、新功能、重构、迁移、补测试、性能、评审、文档、原型：每类任务的风险、打法、验证和提示词 |
 | [16 自建 Agent](docs/16-building-agents.md) | 什么时候值得自己搭；Claude Agent SDK / Tool Runner / Managed Agents 与 OpenAI Agents API / SDK / Codex SDK 的对比和选择 |

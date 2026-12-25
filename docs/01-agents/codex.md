@@ -4,10 +4,10 @@
 > 评级：✅ **采用**（日常开发或交叉评审）；内容成熟度 L3
 
 **已有可靠配置就保留。没有稳定配置的新任务，默认以 `codex --model gpt-6.2-sol` 配合 Standard 速度档完成首个有验收交付，再按缺口调整：**
-- **版本与速度档核对**：CLI 建议升至 **`0.175.0+`**（截至 2026-12-08 最新 `rust-v0.175.0`；支持 `6.2` 最低需 `0.166.0+`，`0.174.0`–`0.175.0` 新增终端直连 `codex --cloud`、脚本化云任务 `codex exec --cloud`、`plugin.json` Hook 声明、子目录全工作树 `/diff` 与 `/status` 自定义供应商限流显示）；`--model` 不会重置已保存的速度档，开跑前先按[速度核对步骤](../decisions/model-roles.md#确认速度后再开始任务)确认（ChatGPT Pro `$200/月` 在 GPT-6.2 Sol 上内置最高 `4.5x` Ultrafast）。
-- **非交互 `--trust` 必传门禁**：自 `0.169.0`（2026-11-13）起，在 CI 或全新未信任目录执行 `codex exec`／`codex review` 时，默认跳过仓库 `.codex/config.toml`、项目 MCP 与 `AGENTS.md`（仅打印警告，`--sandbox workspace-write` 不自动视为信任），依赖项目规则时必须显式加 `--trust`（依据：[官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [Codex 11 月更新说明](https://www.builder.io/blog/codex-updates)，2026-12-05 核实）。
+- **版本与速度**：先用 `codex --version` 查安装版本，再在当前会话用 `/model` 核可选型号。只换型号不重置已保存速度，参见[核对步骤](../decisions/model-roles.md#确认速度后再开始任务)。[稳定版 0.180.0 的更新](https://github.com/openai/codex/releases/tag/rust-v0.180.0)是工具能力变化，不证明账号获得新型号。
+- **非交互运行**：先核仓库来源与已授信目录，再检查项目规则是否实际加载；不要把信任未知仓库作为 CI 的通用启动参数。见[指令加载](../decisions/instruction-files.md)。
 
-**何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可直接试 GPT-6.2 Astra（从实际客户端选定的 effort 起），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
+**何时换档**：缺上下文或工具先补输入；需要更深入检查时提高 effort。跨步骤难题或有依据的质量目标可在 `/model` 列出时试 `codex -m gpt-6.3-astra`（[一手型号说明](https://learn.chatgpt.com/docs/models)；先沿用客户端 effort），不必先等 Sol 失败；若额外用量、等待与返工超过收益，就退回。任务依赖本机资源时，先修执行入口，不用换模型掩盖资源不可达。
 
 **⛔ 不默认选 Ultra、加整套流程包，或为了并行先升最高档。** 只有任务能够独立拆分、有整合者，或原生能力不足以达到明确质量目标时，再加对应的最小能力；新增等待和核查负担没有换来有效结果就撤回。配置能力与例外见下文。
 
@@ -77,7 +77,7 @@
 | **GPT-6.2 Sol** | 日常编码起点；单次 CLI 参数不改持久配置。6.2 不可用时继续用已验证配置 |
 | **GPT-6.1 Sol** | 适用于已经验证的现有配置和历史对照，不因新起手入口改变冻结条件 |
 | **GPT-6 Luna** | 目标清楚、可重复的聚焦任务；比较实际结果后再用于高频工作 |
-| **GPT-6.2 Astra／GPT-6 Astra** | 最困难的跨步骤、跨工具工作；按目标质量判断额外用量是否值得 |
+| **GPT-6.3 Astra 或已有验证的 Astra** | 最困难的跨步骤、跨工具工作；按目标质量判断额外用量是否值得 |
 | **Max / Ultra** | Max 偏单任务深推理，Ultra 偏可有效拆分的复杂工作；Work web Ultra 启用最大推理与主动委派，其他 effort 也可显式要求子 Agent，App／CLI／IDE 可按请求或适用项目／Skill 指令并行 |
 | **GPT-5.5 退役** | 2026-10-14 19:00 UTC 起，替换 ChatGPT 登录 Codex 的相应模型配置；此次不影响 API 或 API-key 登录 |
 

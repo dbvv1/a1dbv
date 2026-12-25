@@ -1,0 +1,7 @@
+2026-12-25：Dot-A 工作队列替换前的原行（记录，不派发）
+
+| P90 | **前沿与 M6**（[收件箱](inbox.md) / [探索证据](../research/2026-10-15-exploration-evidence.md)） | dot-A | 降频运行，仅围绕真实问题选题与核源；读者地图标记按实测更新。 |
+| P81 | **试用与上游追踪** | dot-A | 不再新开旧试用收尾，仅跟进已开上游 PR 至合入或关闭；Qwen/Datasette/Memos 等历史单卡结论留原卡。 |
+
+- **最高优先**：[强模型对照两卡](../../experiments/strong-short-task-20261117/README.md#任务卡)（Sortable 两臂核心复核通过，缺完整浏览器验收；uv / Click 暂挂起不重派）。
+- [11-17 及更早已完成记录](archive/completed-through-2026-11-17.txt)；旧试验未收口前不新开同类试验。

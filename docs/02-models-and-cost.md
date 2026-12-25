@@ -6,7 +6,7 @@
 
 [离线模型与 effort 查看器](../experiments/model-effort-comparison-20261027/README.md)：筛选 8 款模型、42 种配置，对照 AA 成绩与 API 估算费用（2026-10-27 静态快照）。
 
-**已有配置达标就保留。新任务缺可靠配置且账号可用时，Codex 先试 GPT-6.2 Sol、沿用客户端实际选定的 effort、用 Standard 速度；Claude Code 起点仍是 Sonnet 5.5 + `medium`。** 依据与回退条件见第 1 节。
+**已有配置达标就保留。新任务缺可靠配置且账号可用时，Codex 先试 GPT-6.2 Sol、沿用客户端实际选定的 effort、用 Standard 速度；Claude Code 先试当前可用的 Sonnet + `medium`。** 依据与回退条件见第 1 节。
 
 **按角色选推理档：实现和协调沿用上述起点，跨文件找遗漏的代码质量审查 🧪 直接试同模型 `high`。** 同一长任务中途只换推理投入时，走[保缓存的换档入口](#同模型换推理档保留缓存前缀)，不要把它与换模型混为一谈。近期独立生产比较支持这一区分：审查升档带来更多后续采用，而协调器升档未带来有意义的发现增量。保留能改善目标覆盖的那一档，核查与等待抵消收益就撤回。下文给出同题依据与边界。
 
@@ -47,7 +47,7 @@
 
 | 任务条件 | 当前选择 | 起点与撤回条件（非本仓库效果排名） |
 |---|---|---|
-| 范围清楚的日常功能开发、写测试，尚无稳定配置 | 试用日常起点 | Codex：GPT-6.2 Sol（可用时，先沿用客户端 effort）；Claude Code：Sonnet 5.5 + `medium`。已有配置稳定达标则不必换 |
+| 范围清楚的日常功能开发、写测试，尚无稳定配置 | 试用日常起点 | Codex：GPT-6.2 Sol（可用时，先沿用客户端 effort）；Claude Code：当前可用的 Sonnet + `medium`。已有配置稳定达标则不必换 |
 | 跨文件代码质量审查、明确的回归保护目标，或已出现有效覆盖不足 | 🧪 为该角色比较更高 effort | 可直接从同模型 `high` 起步；与已验证配置比有效发现与保护，不把实现／协调角色自动一起升档；没有增益就撤回 |
 | 困难的跨模块重构、架构或疑难 bug；已有推理缺口或明确更高质量目标 | 🧪 直接选更强能力 | 按[模型分工的困难任务行](decisions/model-roles.md#按任务分配而不是全员一起升档)选择当前可用的强模型和 effort。开放式难题再评 [Fable 5.2](#fable-52-choice)；不能达到目标或新增投入不值得就撤回 |
 | 目标明确、结果容易检查的检索型子 Agent、批量小改、格式化 | 🧪 尝试轻量模型 | Claude Haiku 5.5、GPT-6 Luna；复杂调查不因交给子 Agent 就自动降档，返工抵消节省就撤回 |
@@ -56,7 +56,7 @@
 
 **🧪 有现成反馈的整合任务，也可比较“轻量模型＋既有反馈”。** 已有可运行接口契约、故障样例和行为检查时，轻量模型不必只做检索与格式化：让 Agent 使用这些反馈，人保持同一业务接收标准，比较漏项、返工、等待和维护投入，节省被抵消就撤回；不为降模型先重建整套 harness。组合选择与反馈范围详见[模型与反馈组合](research/2026-10-22-frontier-trials.md#模型与反馈组合现成契约能帮到哪一层)。
 
-**日常起点的依据（Codex 2026-11-19 补核）**：官方将 6.2 Sol 定位为日常编码起点，并建议先沿用客户端选定的 effort。CLI 需要 0.166.0 或更新版；Work 的 Light／Medium 默认不要当作 Codex 默认。先核 `codex --version` 和本次会话实际型号、effort、速度；新模型不可用时继续用已验证配置。Claude 官方仍建议 Sonnet 5.5 从 `medium` 处理明确工程任务。没有同题质量、总耗时与返工证据前，不默认替换已有配置。[Codex 模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model) · [客户端资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)
+**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)仍将 6.2 Sol 用于日常编码；6.3 Astra 是否可选要看当前会话。[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)在多数入口加入 5.6，迁移后重新查 effort。本仓没有同任务的 5.5／5.6 或 6.2／6.3 完整质量、时间与费用对照。
 
 **effort 不跨接口照搬**：Claude Code 的 Sonnet 5.5 默认 `medium`，Claude API 默认仍是 `high`；Codex 按[具体型号和客户端](decisions/model-roles.md#按任务分配而不是全员一起升档)核档位。同名 effort 不代表跨型号、跨代等强度。
 
@@ -152,7 +152,7 @@ claude --model claude-fable-5-2 --effort medium
 
 ## 2. 价格快照（API 美元/百万 token）
 
-**先看口径：下表是 API 单价，不能换算订阅内任务数或额度百分比。** OpenAI 条目为 Standard、单请求输入不超过 272K token 的基础档；Claude Haiku 5.5 按总输入是否超过 100K 分档。缓存写入、长上下文与速度附加费见「表中未展开的计费维度」；其他历史条目回各自来源确认。
+**先看日期：下表各行是所列版本的历史 API 单价，不是 6.3／5.6 全量现价，不能换算订阅内任务数或额度百分比。** OpenAI 条目为 Standard、单请求输入不超过 272K token 的基础档；Claude Haiku 5.5 按总输入是否超过 100K 分档。缓存写入、长上下文与速度附加费见「表中未展开的计费维度」；其他历史条目回各自来源确认。
 
 | 模型 | 输入 | 缓存读取 | 输出 | 核实日期 |
 |---|---|---|---|---|
@@ -436,79 +436,11 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 **依据**（2026-10-27 核）：[Terra 发布](https://developers.openai.com/api/docs/changelog) · [OpenAI 推理计费](https://developers.openai.com/api/docs/guides/reasoning#how-reasoning-works) · [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) / [thinking 计费](https://platform.claude.com/docs/en/build-with-claude/thinking) / [fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)；AA 分档页 [Terra](https://artificialanalysis.ai/models/releases/gpt-6-1-terra) / [Sol](https://artificialanalysis.ai/models/releases/gpt-6-1-sol) / [Astra](https://artificialanalysis.ai/models/releases/gpt-6-astra) / [Fable](https://artificialanalysis.ai/models/releases/claude-fable-5-1) / [Opus](https://artificialanalysis.ai/models/releases/claude-opus-5-5) / [Sonnet](https://artificialanalysis.ai/models/releases/claude-sonnet-5-5) / [Haiku](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) / [Luna](https://artificialanalysis.ai/models/releases/gpt-6-luna)（[方法与成本口径](https://artificialanalysis.ai/methodology)）。
 
-### 6.2 诊断缓存前缀击穿点与核算「单次通过真实总成本」脚本
+### 6.2 花费异常：先查使用回执，不猜缓存命中率
 
-**自建网关、兼容代理或多轮工具循环账单飙升时，80% 的根因不是模型涨价，而是相邻两轮请求的 `system` 动态时间戳、`tools` 数组排序漂移或降级插入提醒击穿了 Prompt Cache 前缀。** 用下图分流选档，并用下述零依赖脚本对相邻两次 API 请求载荷做逐层前缀对齐诊断：
+在同一任务上拆开看：主任务与子任务的使用回执、工具和构建等待、失败重试，以及到最终验收的耗时。读提供方实际返回的缓存读写量；失败回合没有计量就记未知。两个请求序列的文本前缀不同，不等于能算出实际缓存损失。
 
-```mermaid
-flowchart TD
-    A["日常编码 / 局部重构"] --> B["默认主力档 (Sonnet 5.5 / Sol medium / Neon)"]
-    B --> C{"同版本确定性门禁通过?"}
-    C -- "一次通过" --> D["按实际缓存命中核算单题净成本"]
-    C -- "复杂跨模块契约 / 连续两轮未定位根因" --> E["保留原稳定前缀, 仅对重推理节点升档 (Opus / Fable / Sol high)"]
-    C -- "仅批量固定格式转换 / 低风险只读扫描" --> F["经同题行为门验证后分流轻量档 (Haiku 5.5 / Luna)"]
-```
-
-```python
-#!/usr/bin/env python3
-"""对比相邻两轮 LLM 请求 JSON 载荷，精确定位导致 Prompt Cache 前缀失效的首个突变节点。"""
-import hashlib
-import json
-from pathlib import Path
-import sys
-
-
-def canonical_chunks(payload: dict) -> list[tuple[str, str]]:
-    chunks = []
-    # 1. System / instructions 层（必须在会话全周期保持逐字节静态，严禁混入动态秒级时间戳）
-    for sys_key in ("instructions", "system"):
-        if sys_key in payload:
-            chunks.append((sys_key, json.dumps(payload[sys_key], ensure_ascii=False, sort_keys=False)))
-    # 2. Tools 声明层（字典无序迭代或动态增删 MCP 工具会整段击穿后续所有消息缓存）
-    for tool_key in ("tools", "tool_choice"):
-        if tool_key in payload:
-            chunks.append((tool_key, json.dumps(payload[tool_key], ensure_ascii=False, sort_keys=False)))
-    # 3. 历史消息序列层
-    msgs = payload.get("input") or payload.get("messages") or []
-    for idx, m in enumerate(msgs):
-        chunks.append((f"msg[{idx}]", json.dumps(m, ensure_ascii=False, sort_keys=False)))
-    return chunks
-
-
-def diff_cache_prefix(req_a: dict, req_b: dict) -> dict:
-    ca, cb = canonical_chunks(req_a), canonical_chunks(req_b)
-    shared_bytes = 0
-    first_break = None
-    for idx in range(min(len(ca), len(cb))):
-        label_a, raw_a = ca[idx]
-        label_b, raw_b = cb[idx]
-        if label_a == label_b and raw_a == raw_b:
-            shared_bytes += len(raw_a.encode("utf-8"))
-        else:
-            first_break = {
-                "chunk_index": idx,
-                "stage": f"{label_a} vs {label_b}",
-                "sha_before": hashlib.sha256(raw_a.encode("utf-8")).hexdigest()[:12],
-                "sha_after": hashlib.sha256(raw_b.encode("utf-8")).hexdigest()[:12],
-            }
-            break
-    total_b = sum(len(x[1].encode("utf-8")) for x in cb)
-    return {
-        "shared_prefix_bytes": shared_bytes,
-        "turn_b_total_bytes": total_b,
-        "theoretical_prefix_reuse": round(shared_bytes / total_b, 4) if total_b else 0.0,
-        "first_cache_break": first_break,
-    }
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("Usage: python3 diagnose_prompt_cache_prefix.py <turn1.json> <turn2.json>", file=sys.stderr)
-        sys.exit(2)
-    a = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    b = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
-    print(json.dumps(diff_cache_prefix(a, b), ensure_ascii=False, indent=2))
-```
+若能确认相同工作量下缓存读取减少，再核是否改了模型或工具清单、动态内容是否插在稳定前缀内。API 等价估算与订阅实际扣量分列，不能用一种替另一种。见[缓存与总成本](#缓存与总成本)及[OpenAI 缓存机制](https://developers.openai.com/api/docs/guides/prompt-caching)。
 
 ## 来源
 

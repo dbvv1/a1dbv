@@ -1,6 +1,6 @@
 # 强弱模型、推理档位和成本怎么选
 
-**已有配置达标就保留；没有稳定配置的日常新任务，Codex 有 GPT-6.2 Sol 就先试客户端选定的 effort 和 Standard 速度，Claude Code 仍从 Sonnet 5.5＋`medium` 起步。** 边界验证与代码审查可按缺口试同模型 `high`，不把速度档当推理档。计费与分档依据见 [02](../02-models-and-cost.md#1-从默认起步按缺口调整)。
+**已有配置达标就保留。** 日常编码先用可用的 6.2 Sol 或 Sonnet；复杂任务可比较 6.3 Astra 或 Opus 5.6。型号、推理投入、速度和持续运行是四个不同选择。新型号只作候选（untested），不因发布而改全局配置。
 
 ## 第一步：只改这一次任务
 
@@ -11,16 +11,16 @@
 codex --model gpt-6.2-sol
 
 # Claude Code
-claude --model claude-sonnet-5-5 --effort medium
+claude --model claude-sonnet-5-6 --effort medium
 ```
 
-上述参数只覆盖本次启动。Codex CLI 需 0.166.0+；用 `/model` 核实际型号与 effort；`--model` 不重置已保存的速度，按下方步骤确认 Standard。6.2 不可用时保留已验证配置。Sonnet 5.5 需 Claude Code v2.1.284+，Haiku 5.5 需 v2.1.293+。第三方提供方沿用已获准入口；无法确认实际模型或档位就记未知，不按客户端名称推断。[6.2 CLI 与账号资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)（2026-11-19 核读）
+**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)、[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)。先看当前客户端的 `/model`。Codex 列出 6.3 才用 `codex -m gpt-6.3-astra`；未列出继续用已验证入口。上面只覆盖本次型号，不重置保存的速度。Claude Code 2.1.354 在多数方案与提供方加入 5.6；账号保存的 5.5 选择可能迁移，设置文件中显式写的 ID 保留，企业依管理员开放。5.5 的 effort 和自动压缩窗口不随迁移，在实际会话检查。第三方入口无法确认实际档位时记未知。
 
 第三方客户端另做一次[真实工具入口检查](#第三方入口排障聊天可用但工具任务失败)。
 
 **按原标准接收，再决定是否沿用配置。** 看实际 diff 是否完成目标并保留约束，运行相关检查；修 bug 要重放触发路径。检查缺依赖且当前不允许安装时，列明未跑项，保留验收缺口；不能据此判为模型能力不足，`taskDone` 或审查标签也不能替代实际结果。比较漏项、纠正轮次和等待，把主 Agent、子 Agent、重试、检查与返工的投入一起算。
 
-**依据**：[官方配置] [Codex 单次覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude CLI 参数](https://code.claude.com/docs/en/cli-reference)、[Claude 型号与版本要求](https://code.claude.com/docs/en/model-config#model-aliases)；原核实 2026-10-26，Haiku 版本要求补核 2026-10-28。本地帮助核验针对旧入口；6.2 命令以现行官方文档为据，未启动模型任务。
+**依据**：[官方配置] [Codex 单次覆盖](https://learn.chatgpt.com/docs/config-file/config-advanced#one-off-overrides-from-the-cli)、[Claude CLI 参数](https://code.claude.com/docs/en/cli-reference)、[Claude 型号与版本要求](https://code.claude.com/docs/en/model-config#model-aliases)；原核实 2026-10-26，Haiku 版本要求补核 2026-10-28。本地帮助核验针对旧入口；本页的启动示例为官方参数，未据此验证任务表现。
 
 **读者反馈**：[jrnl 配置修复](../collaboration/local-jobs/A-MODEL-EFFORT-READER-20261029.md)：读者沿用表外后端、effort 未知；返工的本机真实 CLI／官方测试仍缺，未完整验收。核读 2026-11-01。
 
@@ -36,14 +36,14 @@ claude --model claude-sonnet-5-5 --effort medium
 
 | 眼前的工作 | Codex 起点 | Claude Code 起点 | Gemini CLI / API 对照 | 保留这项选择的条件 |
 |---|---|---|---|---|
-| 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端默认 effort | Sonnet 5.5＋`medium` | Gemini 4 Neon（或低预算 Hydrogen） | 能按现有要求交付，检查与返工可接受 |
+| 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端默认 effort | Sonnet 5.6＋`medium`（可用时） | Gemini 4 Neon（或低预算 Hydrogen） | 能按现有要求交付，检查与返工可接受 |
 | 跨文件审查、追调用链、查边界遗漏 | 同模型试 `high` | 同模型试 `high` | Gemini 4 Neon／Carbon 高思考预算 | 找到更多可核实的问题；协调器无需跟着升档 |
-| 架构取舍、跨模块疑难 bug、复杂重构 | GPT-6.2 Astra＋客户端默认 effort | Opus 5.5＋`medium`／`high`（极难开放题再按需评 Fable 5.2） | Gemini 4 Carbon（`gemini-4-argon` 12-15 起并入此档） | 有明确的推理或质量需要可直接选，不必先等轻量模型失败 |
+| 架构取舍、跨模块疑难 bug、复杂重构 | GPT-6.3 Astra（入口未提供则保留已验证 Astra）＋客户端 effort | Opus 5.6（可用时）＋`medium`／`high`（极难开放题再按需评 Fable 5.2） | Gemini 4 Carbon（`gemini-4-argon` 12-15 起并入此档） | 有明确的推理或质量需要可直接选，不必先等轻量模型失败 |
 | 明确的检索、提取、按既有模式批量小改 | GPT-6 Luna＋`high` / GPT-6.1 Terra | Haiku 5.5＋`medium`（注意 `>100K` 输入阶梯涨价） | Gemini 4 Hydrogen | 输出易核对；发现遗漏或返工抵消节省就恢复原配置 |
 
 **先补缺上下文和有效检查，再判断能力缺口。** 子 Agent 也按任务难度选：探索未知根因、解决矛盾证据，不能仅因它是“子任务”就降档。在读取本地配置的 Codex 中，普通新子 Agent 以父级本轮的模型和 effort 为起点；调用没指定的项先查 `[agents]` 默认值，自定义角色的显式设置还能覆盖。调用或 `[agents]` 选了型号、两处都没设 effort 时，用该型号的默认档。给轻量任务单独分档时，同时指定 `gpt-6-luna` 与 `high`，不要只换型号。需要额外角色时用[原生委派](../08-multi-agent.md#6-操作手册从一个大任务到并行执行)，已有单 Agent 能完成的工作保持原样。
 
-GPT-6.2 Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model` 核对完整型号与档位，不把旧 Astra 的 Light 或另一个客户端的默认值套进来。Luna 的 `high` 也是该型号的起步建议；同名 effort 不代表同等投入。
+Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model` 核对完整型号与档位，不把旧 Astra 的 Light 或另一个客户端的默认值套进来。Luna 的 `high` 也是该型号的起步建议；同名 effort 不代表同等投入。
 
 **依据**：[官方任务定位与档位] [OpenAI Models](https://learn.chatgpt.com/docs/models#pick-a-reasoning-effort)、[子 Agent 模型选择](https://learn.chatgpt.com/docs/agent-configuration/subagents#choosing-models-and-reasoning)、[0.170.0 子线程配置实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/core/src/agent/child_config.rs#L222-L278)、[Claude effort](https://code.claude.com/docs/en/model-config#choose-an-effort-level)；[既有判断](../02-models-and-cost.md#1-从默认起步按缺口调整)，原核实 2026-10-22；官方入口重核 2026-10-26。GPT-6.2 与旧 Astra 的起步区别按官方模型指南复核于 2026-11-21；子 Agent 官方指南、固定源码和内置目录补核 2026-11-20。未跑 Work 或子线程模型。
 

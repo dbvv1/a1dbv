@@ -97,7 +97,7 @@ flowchart TD
 4 月原帖与 7 月原帖能保留的是使用条件，而不是胜负：
 
 - **任务不同，偏好也不同。** d-lo 说 Codex 更合自己的 CLI 任务管理方式；beecasthurlbow 的速度感受限定于小型非遗留项目；aykutulis 则认为复杂系统中 Claude 少返工。这些都是历史作者自述。
-- **确有交叉使用，尚不证明值得默认双持。** wek 与 bicepjai 描述交叉检查，但相关评论未附可追查的漏检、修复与复测产物，也没有单工具对照。即使在 2026 年 11 月官方 [`codex-plugin-cc`](https://github.com/openai/codex-plugin-cc) 支持从 Claude Code 内部混派 `/codex:review` 后，社区也曝出冷启动审阅循环因未设上限在单次任务吃掉 `79.4M` 输入 token、且插件根目录混放 `plugin.json` 导致 Codex 静默跳过 Hook 的反例（见 [13 Top 5](13-frontier-radar.md#本周-top-5)）。评审是否值得加一层，见 [09 的采用条件](09-review-and-quality.md#30-秒结论)；没有补上实际缺口，就撤回额外层。
+- **确有交叉使用，尚不证明值得默认双持。** wek 与 bicepjai 描述交叉检查，但相关评论没有漏检修复的独立复测或单工具对照。[官方 Codex 插件](https://github.com/openai/codex-plugin-cc)证明工具可以连用；[另一插件的移植复盘](https://dev.to/iliaa/porting-claude-codes-you-should-know-to-codex-and-the-hooks-that-never-ran-2m35)记录的是该作者的清单和 Hook 问题，不是官方插件失效。是否值得加评审，见[采用条件](09-review-and-quality.md#30-秒结论)。
 
 两串自选回复不能估计采用率或隔离模型与任务差异；作者、日期与反证见[来源记录](research/2026-10-12-community-source-records.md#历史口碑不能直接推出双工具采用)。
 

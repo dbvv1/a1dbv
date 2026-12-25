@@ -213,7 +213,7 @@ def validate_receipt(receipt: dict[str, Any], expected_tree_sha: str,
 
 为什么早期流行的“模拟软件公司多角色扮演（PM → 架构师 → 程序员 → QA 逐层对话）”在 2026 下半年被一线工程淘汰？三方实证给出了清晰机制原因：
 1. **有损自然语言传话筒（Telephone Game）与共享盲点**：每次跨角色转述都会丢失源码行号、类型签名和隐式不变量；更致命的是当 QA 与 Coder 共享同一份错误上游计划时（如 Superpowers [`#2470`](https://github.com/obra/superpowers/issues/2470) 暴露的计划—测试—评审三方共盲），多角色互评只会相互背书制造假绿。
-2. **缓存击穿与成倍冷启动税**：每个新角色的系统提示词不同，无法复用主循环的 Prompt Cache 前缀；本仓 [19 §5](19-experiments.md#5-e2子-agent-的成本) 与 [13 社区 35 次实测](13-frontier-radar.md#本周-top-5)均观察到拆分多角色/多代理带来 1.6x–2.0x 成本与 2x+ 墙钟延迟，而 Superpowers [`#1120`](https://github.com/obra/superpowers/issues/1120) 也推动其新版收缩评审范围并支持批处理。
+2. **拆分有启动与交接成本，但没有通用倍率。** [社区 35 次／两项目自测](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)报告该配置成本高 62%、耗时约两倍；[本仓小样本](19-experiments.md#5-e2子-agent-的成本)有自己的任务与口径。两者不能合并推算另一种模型或缓存配置。拆分前先说清哪个独立缺口需要第二个 Agent。
 3. **单主循环配只读探索子代理已足够解决上下文污染**：[`mini-swe-agent`](https://github.com/SWE-agent/mini-swe-agent) 证明单主循环配真实终端反馈即可解决超 `74%` 的 SWE-bench Verified 任务；OpenCode `v2.4`（`build` 主写循环 + 默认禁写的 `plan`/`@general` 搜索子代理）与 Claude Code 内置 Explore 子代理则只在**跨几十个文件做高噪大海捞针**时派出只读子代理，只读子代理返回精确文件路径与符号定位，写代码与修报错始终留在同一主循环，最后交给零幻觉的确定性测试/编译器裁决。
 
 ```mermaid

@@ -25,8 +25,8 @@
 
 | 编号 | 项目 | 负责 | 当前状态／下一步 |
 |---|---|---|---|
-| P90 | **前沿与 M6**（[收件箱](inbox.md) / [探索证据](../research/2026-10-15-exploration-evidence.md)） | dot-A | 降频运行，仅围绕真实问题选题与核源；读者地图标记按实测更新。 |
-| P81 | **试用与上游追踪** | dot-A | 不再新开旧试用收尾，仅跟进已开上游 PR 至合入或关闭；Qwen/Datasette/Memos 等历史单卡结论留原卡。 |
+| P90 | **AI Coding 知识整理** | dot-A | 本轮收窄到[前沿证据](../13-frontier-radar.md)、[型号选择](../decisions/model-roles.md)与[怎样验收](../../templates/codex/.agents/skills/verify-completion/SKILL.md)。外部结果与本仓采用分列，不派本机任务。 |
+| P81 | **旧试用与上游追踪** | dot-A | 12-22 重启后已停止，不恢复历史 PR 跟进。旧卡为证据，不是工作队列。 |
 | MOBA | **MOBA-Like 战斗与内容** | 本机 | main [`fa3076f`](https://github.com/dbvv1/MOBA-Like/commit/fa3076f) 已合入森林走道与 quiet 材质（`?scene=baseline` 可回退），GPU 整局 300s 通过；线上待从 v22 升至已批准部署。 |
 | B-模块 | **核心模块**（[G2](game-taskbook.md#2-g2-游戏核心模块)） | dot-B | FPS 终态退出与 Star 赛道 AI 均已过组装客户端 CPU 接收，仍缺完整浏览器实测；继续沉淀可复用模块规范。 |
 | B-制作链 | **AI 全链路**（[G1](game-taskbook.md#1-g1-全-ai-流程管线端到端按瓶颈排序)） | dot-B | 三案 smoke 已接整局测量；FPS 三标准件材质改色配方过 CPU 独审，待与完整浏览器画面对齐。 |
@@ -35,10 +35,9 @@
 | FPS | **FPS-Like 品质** | 本机 | main [`445b93b`](https://github.com/dbvv1/FPS-LIke/commit/445b93b) 首页加庭院布景，GPU 60 fps 通过；Site 仍 v25，待回填已批准部署；需留意低端设备帧间隔（约上版 1.3 倍）。 |
 | P109 | **潮汐邮差窄例** | 本机 | v2 素材、木筏与旧档待客户端验收。 |
 
-### A：试验收口
+### A：既有试验证据（不在本轮执行队列）
 
-- **最高优先**：[强模型对照两卡](../../experiments/strong-short-task-20261117/README.md#任务卡)（Sortable 两臂核心复核通过，缺完整浏览器验收；uv / Click 暂挂起不重派）。
-- [11-17 及更早已完成记录](archive/completed-through-2026-11-17.txt)；旧试验未收口前不新开同类试验。
+11 月方向记录保留。[短任务两臂](../../experiments/strong-short-task-20261117/README.md)中 Sortable 缺完整浏览器验收；[长回合对照](../../experiments/long-horizon-feedback-pair/README.md)是方案，不能据此切换默认。两者均不恢复派发。[原行归档](archive/completed-through-2026-12-25.txt)。
 
 ## 待人工验收
 
