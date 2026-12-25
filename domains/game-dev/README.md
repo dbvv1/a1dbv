@@ -6,6 +6,8 @@
 
 **从这里开始：[独立游戏从概念到发布的路线图](06-indie-roadmap.md)。** 按概念、原型、垂直切片、内容生产、打磨、发布和上线后选择下一步；每阶段列质量标准、AI 能做、人必须决定与对应专题。先过许可与真人反馈；扩角色／组合前确认玩家能察觉核心选择差异；切片必须经历第二次需求修改。G1 实测范围见第 5 节。
 
+**要让 AI 从素材做到可玩效果，并经得起第二次修改：** 用[单切片交接与 FPS 首轮试验](ai-game-slice-handoff.md)锁定同一版本的输入、画面、声音与结算，选择复用既有游戏还是从零制作。
+
 **正在做一个 Web 可玩小样：** 先用[三段简报](03-generative-ai-in-games.md#small-scene-quality-loop)选一个画面样段或一段完整流程。近景不够精细时，[先让一件合法资产进普通入口](assets/3d.md#licensed-closeup-assets)；操作有问题时，[先从真实按键验方向、幅度和松手恢复](02-verification-and-playtesting.md#handling-regression)。
 
 ## 三个网页案例：先找要玩的版本，再找证据
