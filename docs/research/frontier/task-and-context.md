@@ -36,6 +36,14 @@ Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模�
 
 **一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)，[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
 
+<a id="effective-skill-release"></a>
+
+### 规则是实际运行所加载的版本，不只是哪份源文件被改过
+
+Grab Scarlet 把团队和仓库知识拆成按需加载的 Skill，修改需审查及构建不可变 bundle；启动选择具体 bundle 版本并写入上下文，便于追溯有效规则。类似独立问题出现在 GMO 的同机 Codex/Claude 工作流：源文已经更新、新会话仍读到旧安装副本，作者随后增加生成物与安装物的比对及实际读取版本检查。对需跨会话复用的规则，优先记录真实生效版本或源与安装一致性，改动后从新会话验证一个实际消费者；不用记录每次普通对话的全部上下文。
+
+**一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
+
 <a id="skill-location-confound"></a>
 
 ### 评估 Skill 要区分它给了什么事实，和它让模型怎么做
@@ -82,3 +90,9 @@ JAPAN AI 的真实经验有三层：Figma MCP 改善设计上下文读取，但�
 CodeRabbit 的设计师也以 Codex 建实时预览并迭代，最终 GIF 要适配 GitHub Markdown 的真实展示限制；动画方向反转时部分 ASCII 字符不能简单镜像。若任务目标是交互或视觉产品，最终宿主约束和用户眼中的结果应进入简报，而非只给一张美图。
 
 **一手依据（2026-12-25 核）：** [JAPAN AI 12/05 工程复盘](https://engineering.japan-ai.co.jp/en/blog/advent-20261205-ai-coding-design-bottleneck)（S，[完整精读](readings/japan-ai-prototype-decisions.md)）；[CodeRabbit 12/14 客户案例](https://openai.com/business/customer-stories/coderabbit-design-production-codex/)（A+，厂商刊载自报）。相关：[规划与产品决定](../../decisions/planning-and-tests.md)、[实际 UI 验证](runtime-verification.md)。
+
+### 原型移交的是被观察到的行为，而不是已经写好的实现
+
+Marsh 在真实 Broker WorkBench 项目中，用与产品物理分离的仓库做可抛弃原型。专职 Agent 从原型 PR 的 diff、讨论和实际 Playwright 画面抽取行为需求，先去重，再交工程师与产品负责人确认；原型代码不进入生产。与前面的 UI 决策例互补的是，它显式去掉偶然的技术实现，只保留已经演示并批准的产品行为及原需求指针。无需新造流水线；一次原型结束时将关键截图/动作、批准行为、遗漏的集成条件分别交付，就能为后续生产工程留下更直接的验收来源。
+
+**一手来源（2026-12-26 核）：** [Marsh 12-09 工业经验报告 §4.2](https://arxiv.org/html/2612.15607v1)。真实单项目非受控对照，摘要与正文的成本叙述口径有不一致，不借其标题数字作效率证明。

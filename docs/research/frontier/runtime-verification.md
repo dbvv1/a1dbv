@@ -10,6 +10,14 @@ Addy Osmani 的滑雪游戏能固定随机种子、推进指定时间、从任�
 
 **一手依据：** [Addy 原帖](https://x.com/addyosmani/status/2132737146096353512)（[转载](https://www.techtwitter.com/articles/how-i-use-claude-code-to-build-apps-2132737146096353512)）；[完整精读](readings/addy-observable-apps.md)。相关：[前端浏览器验证](../../23-browser-verification.md)、[实际验证入口](../../decisions/verification.md)。
 
+<a id="debug-instance-contract"></a>
+
+### 能跳过测试准备，不跳过被验收的行为
+
+日本 GO iOS 团队在开发模拟器的应用内提供 MCP，直接复用既有调试设置逻辑。它先返回应用、模拟器、进程实例标识，写入需与当前实例一致；重启使旧 ID 失效。人正在改设置则拒绝写入，异步操作真正落值前重查状态。工具超时后读回实际结果。**借用时先做一个高频准备场景**，复用已有数据/设置入口，在其明确获准的开发环境确认实际运行对象；正常 UI 仍需真操作。在非生产 DEBUG 模拟器限定下使用是原案例边界，实例 ID 和本地监听都不是认证。
+
+**一手依据：** [GO Tech 12-20](https://techblog.goinc.jp/entry/2026/12/20/090000)（2026-12-26 核；[完整精读](readings/go-ios-debug-identity.md)）。无独立效率对照及真机数据。
+
 <a id="deep-state-coverage"></a>
 
 ### 先找到规则真正适用的状态，再判断是否实现正确
@@ -82,6 +90,14 @@ Jamin Kim 的视频叠层渲染优化自报 38 秒 vs 72 秒，自检判所有�
 **具体选择：** 视频中间帧或状态跨度大时，对冻结输入和参考产物检查多处关键状态、首尾及实际时间序列，不能只看终点或候选自己的 checker；若已能对账全帧，就用独立脚本。对解析器、序列化及排序等有清晰不变量的组件，用项目原有性质测试工具扩大边界输入；若不存在合法领域 oracle，别用模型自生成的值冒充真值。
 
 **一手依据：** [Jamin 失败原文](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，个人失败汇报，非外部复现）；[Claude Code 验证三类测试](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-12-25 核）。相关：[维护中先证明语义再测速](maintenance.md)。
+
+<a id="commit-output-manifest"></a>
+
+### 数据管线：验的是当前提交产生的真实数据，不是 SQL 可以执行
+
+Grab Scarlet 把隔离 CI 运行产生的表通过 manifest 关联到提交；验证者读实际产物，根据变更挑键、分区及应检查字段，核数据类型、数量、空值、统计值和行级差异。逐项不可判定时不接收，版本变化则旧结论过期。对自己的 ETL 或报表，先保留候选版本/输入范围/实际输出的关联，取业务要求核数据本身，区分有意语义变化和错漏。只比行数也可能漏掉错误映射，不能一律用旧表数值当正确答案。
+
+**一手依据：** [Grab Scarlet 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（2026-12-26 核；[精读](readings/grab-scarlet-data-validation.md)）。原文上线首跑复验仍属计划；不在未获准范围读生产数据。
 
 <a id="actual-output-rechecks"></a>
 

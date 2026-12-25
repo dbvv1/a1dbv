@@ -46,6 +46,10 @@ Rare Agent Work 12-11 报告七天内首轮检查失败的 35 项编码工作中
 
 **一手来源：** [Rare Agent Work 事件复盘，12-11](https://rareagent.work/updates/field-note-agents-stopping-short-and-stale-job-replays)（2026-12-26 核，厂商日志自报；修复仅报告测试和合入，不等于证实线上收益）。
 
+GMO 工程师使用同一请求文件验证 cmux：空闲 Claude 送达并返回结果、运行中的 Codex 排队后自动恢复、完全等待输入的 Codex 约一分钟仍未送达。在实际交接中，一个不同 Codex 会话已接单，追加消息一时发送不了，查看原接单记录避免了重复派发。将**通知到达、目标接单、产物验收**分开；即使出现传输失败也先查是否已有实际执行者。Grab Scarlet 的登录等待从结束后全量重放改为保存暂停点、合法授权回调后接续同一任务，避免丢进度。仅实际需要跨会话或外部等待才借此，不因单个客户端样例改通用默认。
+
+**一手依据（2026-12-26 核）：** [GMO 12-11](https://developers.gmo.jp/technology/88638/)（单环境观察），[Grab 11-23](readings/grab-scarlet-data-validation.md)（团队报告）。
+
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
 Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。

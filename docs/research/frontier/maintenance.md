@@ -42,6 +42,10 @@ Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条�
 
 **试用候选边界：** [Exact 当前 README](https://github.com/expo/exact) 和 [官方起步文档](https://exact.expo.dev/docs)（一手源码/文档，A，2026-12-25 核）描述 Agent-native 能力，尚无本仓多平台运行或迁移收益结果，不因其定位换应用框架。已读到的 [长采访网页](https://newsletter.pragmaticengineer.com/p/exact-deepdive) 是付费文章，不能据部分内容作全文精读。Exact feedback 是可能外发的单独动作，未获准不要提交诊断或日记。
 
+Grab Scarlet 的一次迁移 MR 通过 CI 却运行失败，原因是模型猜测了 job 配置。团队随后将可预测结构交回平台生成器并做契约检查，只把实际需要判断的列映射、转换与排障留给模型。已有可靠 scaffold 时先复用；生成物仍需真实运行，缺失的业务配置不能猜。与上面的快检查原则结合，这能让反馈直接指向配置来源而非泛化成更多提示规则。
+
+**一手依据：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（2026-12-26 核，[精读](readings/grab-scarlet-data-validation.md)；未报告该单项改动的对照收益）。
+
 ## 5. 稳定承诺需要按表面检查，源码构建不是发布包检查
 
 Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检查、C header、Python 公共名称、CLI 命令及 flag、配置 schema、消息定义对比来核变更。源码多语言、多平台、11 次 nightly 连绿仍未捕获 1.0 发布包读取相邻目录文件的问题；crates.io 只随包分发自己的内容，发布后 cargo install 失败，次日修复 1.0.1 并开启包检查。
