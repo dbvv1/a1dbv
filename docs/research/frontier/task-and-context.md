@@ -1,0 +1,40 @@
+# 任务、提示与上下文
+
+**本模块回答：怎样提高强模型的独立推进能力，同时不让它把示例、自造假设或废旧流程误当需求。** 以下为外部一手实践凝结，采用候选未作本仓对照；证据统一核于 2026-12-25。
+
+## 1. 简短不等于省掉目标和不变量
+
+开发者可以只交付三类信息：要做成的产品结果、会改变实现的少量事实（真实入口/兼容/重要边界）、可验的交付物。无需预先替强模型选择框架并枚举执行步骤。但工作本身存在需求歧义时，先确认目标而不是强行延长回合。Claire Vo 让模型从用户访谈中挑产品，研究阶段很有用，执行时却把使用示例做成了整项产品；她明确提出在此类情况加一次产品目的确认。Berkeley 也观察到模型假设未经披露，后继会话误以为用户已同意。
+
+**可直接给模型的简报（未试）**：
+
+```text
+目标：[目标使用者能完成的事情]。
+事实：[已有正确入口；必须保留的行为；参考示例仅用于说明，不是额外需求]。
+交付：[可运行结果和完成标准]。在授权内自己选择实现。
+若发现会改变产品承诺而现有资料无法决定的假设，单独列出该决定；
+其余继续做。提交真实运行证据及仍未验项。
+```
+
+对已有明确的小修改不要求四处确认；对于产品标准不确定的目标，先用可撤回样品供人选择。**独立审查要检查需求来源，而不只检查实现是否符合模型转述。** 比较文件中的实际要求、冲突假设与用户原要求；未经确认的假设仍保持假设身份。
+
+**一手依据：** [Claire 的产品偏航与续做](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff) · [Berkeley 的假设传播](https://www.anthropic.com/research/will-claude-discover-dark-matter) · [Afterlight 的目标式开发](https://developers.openai.com/blog/building-afterlight-with-astra)。采用入口：[长任务](../../decisions/long-tasks.md)；完整复盘：[Claire](../2026-12-25-frontier-practice.md#claire)、[Berkeley](../2026-12-25-frontier-practice.md#berkeley)。
+
+## 2. 三类上下文分工：原则、配方、机器约束
+
+项目根指令最值得保存的是代码里找不出的事实：为何不能改存档键、哪些兼容行为必须保留、产品接受标准。**不用给 Agent 重述代码已能推导的普通架构和所有工具的使用方法。** 缺领域知识时使用窄 Skill；规则能依赖输入/输出机械判断时放到已有 lint、测试、Hook、权限或运行环境。检测器绿灯不能代替授权边界；反过来，auto mode 也不能代替沙箱。Boris 的个人工作方式将产品、设计、安全原则和真实工具交给模型，Lydia 则把原来提示里的强制要求移到运行环境和项目检查。
+
+一个好测试是：给普通明确小改，Agent 是否为此加载了大段产品选型流程？再给确实需要产品判断的场景，能否定位原原则和使用它。如果首个问题失败，优先缩窄触发；如果第二个问题失败，补缺失的事实或资料入口。两个都过，才有理由保留复杂 Skill。
+
+**一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)，[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
+
+## 3. 去掉无收益的约束，不去掉真实反馈
+
+Anthropic 在 44 个客服任务中对照了重复查询、每工具调用 Reviewer、强制委派的附加代价，观察到约 23%、89%、55% 的成本增加，并非软件修复实验。OpenAI 提议对 AGENTS 一条误导规则单独做复跑。两者的合并启示不是全面禁用审查，而是区分两类检查：
+
+- 已有机制刚查完的信息，被提示要求原样再查一遍；候选删除。
+- 能暴露新错误的运行、独立输入或真实用户检查；保留。需要独审的高风险变更还须独立检查裁判与需求。
+
+**试验问题：** 从历史工作中选一个确实多跑了重复命令或进入过度流程的原任务。两路用同模型、同仓库、同权限、同实际验收，仅改这条指令；比较到接收的总时间/费用和遗漏，而非比较提示长度。如果删规则后丢了必要行为，恢复规则或替换为更精确的触发，不能用便宜证明正确。
+
+**一手依据：** [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)，[OpenAI 维护文章的单规则对照建议](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。对照建议并无实跑分数；本仓现行[流程包与原生对照证据](../../13-frontier-radar.md#流程包还是原生)保留正反结果。

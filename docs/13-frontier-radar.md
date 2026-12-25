@@ -14,7 +14,7 @@
 | 界面项目所有测试都绿，能交付吗？ | **一手研究 · 12-21**：[ProgramBench Pro 附录 C](https://arxiv.org/html/2612.33947v1#A3.SS2)。777 次运行中，60 次显式报告自测数量；这组的自测平均通过率为 97.2%，独立场景得分 46.0，**不同指标、非全样本**。Joplin 例：在指定笔记本新建笔记，重命名后再检查正文而非只看列表标题。拿一条关键用户操作，在交付物上走完并查状态。[验收模板](../templates/codex/.agents/skills/verify-completion/SKILL.md) |
 | 工具已经写入，随后轮询断线，该不该重发？ | **一手 · 12-23**：[Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[重试实现与测试](https://github.com/openai/codex/pull/68372)。在双方支持任务协议且已有任务 ID 时，继续查该任务；未取得 ID 或副作用不明时，到目标系统读回状态。轮询恢复不是回滚，也不是重新执行写操作的许可。 |
 
-**深入阅读（不是安装清单）：** [2026 年末 16 篇一手工程复盘](research/2026-12-25-frontier-practice.md)把 Claire Vo、Quixote、Afterlight、Shopify、Uber、Claude Code 团队等实践按真实反馈、迁移、评测和长期工作组织，保留失败、结果与适用边界。
+**持续探索与知识：** [前沿探索库](research/frontier/README.md)以真实开发问题分模块汇总具体技术、跨来源证据、失败与边界；无论原文评级都先提炼有价值知识，整篇极有价值才另作深度拆解。首批底稿见 [16 篇历史精读](research/2026-12-25-frontier-practice.md)。
 
 ## 流程包还是原生
 

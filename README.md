@@ -27,7 +27,7 @@
 | 已有产品正常工作，还应怎样改 | [按具体问题选择后续改进](docs/decisions/product-improvement.md) | ✅ exporter 输入校验改进 |
 | 团队怎么推广 | [18 团队落地](docs/18-team-adoption.md) | 🟡 |
 | AI 辅助补丁怎样贡献给开源项目 | [先核准入、上游现状与投稿主体](docs/decisions/upstream-contributions.md) | 🟡 准入核查已覆盖 |
-| 哪些新证据值得改做法 | [12 月前沿：模型、流程包与真实验收](docs/13-frontier-radar.md) | 🟡 外部证据，采用待验 |
+| 哪些新证据值得改做法 | [前沿探索：按开发问题查知识与精读](docs/research/frontier/README.md) · [近期证据雷达](docs/13-frontier-radar.md) | 🟡 外部证据，采用待验 |
 | 用 AI 做游戏 | [游戏分支](domains/game-dev/README.md) | 🟡 |
 
 需要自己找当前最强的做法时，用 [explore-frontier Skill](templates/generic/.claude/skills/explore-frontier/SKILL.md)。
@@ -114,7 +114,7 @@ python3 scripts/check_repo.py && python3 scripts/check_public.py
 - **会过时**：来源和核实日期放在对应依据处，过时内容就地修订。
 - 本仓库是 **public**：禁止提交密钥、内部地址、公司代码。
 
-[2026 年末 16 篇 AI Coding 一手工程复盘精读](docs/research/2026-12-25-frontier-practice.md)：拆解真实实践、结果、反例与采用条件。
+[前沿探索与分模块知识](docs/research/frontier/README.md)：持续汇总当前顶级工程实践、可迁移技术、结果与反例；另有精选文章完整精读。
 
 研究与维护入口：[研究路线](docs/research/README.md)、[决策速查](docs/decisions/README.md)、[实验记录](docs/19-experiments.md)、[历史来源核查](docs/research/2026-10-10-audit.md)。
 
