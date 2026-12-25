@@ -25,7 +25,7 @@ UI：从[原 URL／入口及前置状态]实际输入、点击或键盘操作，
 
 **没有 UI 改动就删去 UI 段，实际运行 CLI、库或 API；涉及原生输入法、系统弹窗和设备行为时回目标环境验。** 临时验收复用现有入口，长期防回归才接入测试套件；不为短修复先造框架。源码或相关配置在检查后又改了，就重验受影响路径。
 
-**🧪 交互任务反复靠人重建状态，先补可观察入口而非增加验证 Agent。** 游戏或复杂状态应用可让 Agent 用固定随机种子、可步进时钟、测试数据或测试专用状态直达入口复现；快速无渲染检查覆盖逻辑，再用实际画面与输入核产品体验。视觉变化给同相机／曝光的前后结果；新界面的可发现性则给验证者目标、不提前泄露点击路线，与已知路径回归分开。[Addy 的模拟发现](../research/2026-12-25-frontier-practice.md#addy)、[Afterlight 的视觉迭代](../research/2026-12-25-frontier-practice.md#afterlight)、[MIXI 的设备使用](../research/2026-12-25-frontier-practice.md#mixi)是一手案例（2026-12-25 核）；未做本仓对照。
+**🧪 交互任务反复靠人重建状态，先补可观察入口而非增加验证 Agent。** 游戏或复杂状态应用可让 Agent 用固定随机种子、可步进时钟、测试数据或测试专用状态直达入口复现；快速无渲染检查覆盖逻辑，再用实际画面与输入核产品体验。视觉变化给同相机／曝光的前后结果；新界面的可发现性则给验证者目标、不提前泄露点击路线，与已知路径回归分开。[Addy 的模拟发现](../research/frontier/readings/addy-observable-apps.md)、[Afterlight 的视觉迭代](../research/frontier/readings/afterlight.md)、[MIXI 的设备使用](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#mixi)是一手案例（2026-12-25 核）；未做本仓对照。
 
 **CLI 的失败路径也要验输出契约，不只验非零退出。** 增加开关时，用实际交付的宿主各跑一次生效路径和应维持原样的路径；`--help` 里看得到，不代表真的生效。见[两项新增 CLI 能力实做](#new-cli-feature-checks)。本仓链接检查器原先遇到畸形 URL 或编码 NUL 路径时 exit 1，却只给 traceback、没有 JSON；修后仍 exit 1，返回带文件／行号的错误并继续收集后续链接问题。原实现上的新增回归失败，修后 [14 项检查器测试](../../tests/test_check_repo.py)与直接消费者的 [4 项模板复制测试](../../tests/test_template_portability.py)通过（2026-11-04，云端 POSIX）；UTF-8／GBK／ASCII 重定向输出均核过，未测原生 Windows。
 

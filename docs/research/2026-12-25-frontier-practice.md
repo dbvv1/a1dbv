@@ -1,8 +1,6 @@
 # 2026 年末 AI Coding 实践精读：16 篇一手工程复盘
 
-**最重要的变化：把工程师的注意力从操纵 Agent 的步骤，移到决定目标、构造可运行反馈、验收真实效果。** 这不意味着让模型自己决定产品、权限或是否合格。越长的任务，越要让执行者能观察真实结果、识别失败，并让最终验收不依赖它对自身工作的描述。
-
-这组材料涵盖个人长任务、可玩产品、语言迁移、工程评测及企业 Agent 系统；数字是作者或厂商公开报告，不是本仓复现的模型成绩。以下按每篇独有的机制组织，而不是复述全文；「用法」均为本仓采用候选（untested），已有经验证的做法不据此改默认。原文核实日期：2026-12-25。两份 X 长帖使用可读转载核对，保留作者原帖。
+首批 16 篇一手复盘的历史入口。现行知识和精选全文统一见[前沿探索库](frontier/README.md)。S/S+ 的完整中文精读已移入 readings/；A+ 的具体知识汇入模块。原始全文、核实范围与原始判断仍见[2026-12-25 固定历史版本](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md)，原章节标题与 ID 均保留。
 
 ## 从长回合到可观察结果
 
@@ -10,77 +8,43 @@
 
 ### 1. Claire Vo：Persistent Mode 能延长工作，不会自动成为产品经理
 
-[2026-12-14，GPT-6.3 Astra Won Me Back—But I’m Still Reviewing the Diff](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff) · 一手实践，个人复盘。
-
-她拿三套有真实业务历史的代码库来做彻底简化，而非从空项目生成样板。其中一次隔夜任务约 12 小时、动用 70 个子代理，三个仓库合计删减近 25 万行。一个具体成果是集中原来重复分布在三个子仓库中的 21 个问题评分规则，并保持约 8,000 个测试通过。她让另一个模型做对抗复核，拆成九个 PR，由合作者复审后合入；并未接受模型提出的十分钟复审估计。
-
-更有价值的失败来自预览环境：即使任务提及浏览器交互，实现检查结束也不代表实际点过部署版；明确追加浏览器测试后，两轮分别约 22 和 85 分钟的工作才继续发现问题。她还看到模型把一个解释性的产品示例误当正式需求。创作方面，72 小时的舞蹈动画也经过人体动作等多轮人工纠正后才抽出重用技巧，说明模型能够持续工作但不自行获得人类审美标准。Side chat 用于讨论方向，而不必打断正在实现的主任务。
-
-**用法：** 对跨文件清理，让主任务一直做到可审阅的补丁与有效回归，并要求指出省略部分和仍需产品决定的事项。对功能交付，把 preview 的真实 URL、可使用账号条件与用户路径列入完成条件；对设计，提供独立样例和真实意图，明确样例是参考还是规格。不要指示每个子代理应写多少代码，也不要用净删行数决定接收。此例没有同题模型对照，更不能推出 70 个代理是最优人数。
+[完整中文精读](frontier/readings/claire-vo-persistent.md)。
 
 <a id="quixote"></a>
 
 ### 2. Wes：Quixote，把模型算力换成能与成熟软件对账的性能
 
-[2026-12-16，Building Quixote](https://kenn.io/blog/building-quixote/) · [公开源码](https://github.com/kenn-io/quixote) · 一手 OSS 作者复盘。
-
-作者用九周构建 C++20 查询引擎：最初五周基本沿一条 Codex 线程推进，等外部接口与测试约束稳定后才以波次并行。在大规模改写中，成熟引擎的查询答案是独立参照；没有正确结果，优化出来的数字没有价值。其 roborev 审查分成本地提交与 PR 级复核；还保留失败优化，例如 JIT 增加的编译时间抵消执行收益、缓冲区复用降低分配次数却拖慢总吞吐。作者统计全部工作约 210.5 亿 token，按公开 API 价格折算约 9,647 美元，本地 token 中约 97.5% 为 cache read。审查的本地提交与 CI 面板合计约 1,087 美元，约占 API 折算总额的 11.3%；这些不是作者实际订阅账单。
-
-性能数据中较干净的一组是同一 64 核机器、预热页缓存、TPC-H SF100、22 条原版 SQL 的比较：Quixote 0.5.0 为 13.01 秒、DuckDB 2.0.1 为 30.15 秒；报告还单列手写计划及不同硬件。不能把预写好执行计划与解析 SQL 的结果混为一场比赛。引擎仍处早期，作者公开的性能样本并非生产可靠性证明。
-
-**用法：** 大工程先让关键接口和外部行为不变量可独立重放，再拆可并行的实现单元；性能优化给 Agent 同一个数据集、参考结果、硬件和计时口径。每个优化验证正确性之后才计时，复审收益按发现的真实问题与接收成本计算。用一次单线程和可并行的完整波次比较自己的项目，不为复刻其经验购买整套审查框架。
+[完整中文精读](frontier/readings/quixote.md)。
 
 <a id="afterlight"></a>
 
 ### 3. OpenAI Afterlight：让模型对同一视角的真画面负责
 
-[2026-12-13，Building a photorealistic browser game with GPT-6.3 Astra](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩版本](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · 一手开发者复盘。
-
-作者不是逐步指定 shader 或场景树，而是先决定黄金时刻的光照、真实废弃泳池的质感和可探索环境。首个可玩工作室在第一条 Persistent 提示后约 28 分钟出现；一小时内已在测 4K。人从不同位置玩场景，发现远处庭院细节不足及潮湿地面的方形瑕疵，发真实截图，模型修后回到同位置观察。比较光照效果时固定相机、曝光，切换 GI；录制的分辨率须与实际渲染分辨率区分。大型烘焙本身是 CPU/GPU 工作，不等于模型在耗 token。
-
-这个选择之所以成立，是因为太阳固定：把漫反射光离线烘焙，将视角变化的反射及动态光源留给运行时。手电等动态照明可以近似，昼夜变化、可破坏墙体如果是必要玩法，就可能推翻固定光照的基本前提。
-
-**用法：** 视觉修改发目标参考、真实截图和可复现位置，验收同相机前后图、实际操作及目标硬件的帧时间。先允模型选技术路线，保留不能牺牲的玩法条件；不必在第一个 prompt 硬编码引擎或全套光照流程。公开 demo 的视觉与速度不是同题 A/B，也不能证明在任意 GPU 上都能达到效果。
+[完整中文精读](frontier/readings/afterlight.md)。
 
 <a id="openai-skills"></a>
 
 ### 4. OpenAI：升级到 GPT-6 后，先审旧 Skill 的价值
 
-[2026-09-11，Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra) · 一手产品工程指导。
-
-迁移强模型不是把旧 Skill 变成更长的 Skill。发布者观察到旧时代的细步骤和宽泛触发条件会占上下文、妨碍已有能力；更有用的是精确描述任务何时要用该配方、正文只保留非显然决策与入口，大段细节按需取。项目根指令告诉模型在哪里找真实约束，而不是复制所有文档。复杂任务允许 Agent 在明确授权内自行验证，有可观察的完成条件，而不是反复复述普遍的认真检查要求。
-
-**用法：** 选经常被误触发的一项 Skill，保留其真实业务契约，只缩窄触发条件或删去已无收益的流程，再用相近的该触发、不该触发任务复验。不要一次把几十项规则都替换，这样无法定位收益和退步。本仓现有[缩窄流程和保留领域事实的选择](../05-skills-and-plugins.md)与此一致；不能推导为绕过沙箱或撤回真正权限边界。
+[模块知识](frontier/task-and-context.md#2-三类上下文分工原则配方机器约束) · [完整历史原录](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#openai-skills)。
 
 <a id="lydia"></a>
 
 ### 5. Lydia Hallie：把必须成立的要求从提示搬到真正会执行的入口
 
-[2026-12-16，Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/) · 一手官方团队指南。
-
-文章针对无人盯着每条命令的长会话，重新划清职责：prompt-audit 用于检查旧模型遗留指令，auto mode 是审批判断，不是隔离，deny 与沙箱才处理明确禁止和执行边界；云环境方便并行和断电续做，本机仍承担专属设备与环境。项目能自动检查的要求写成实际 check.sh、Stop hook 和 CI，人工把精力放到产品目标、不可恢复操作及复审上。配置上线之前，让已知错误触发一遍检查，避免错误的命令路径或 Hook 接线让绿灯失去意义。
-
-**用法：** 先让开发者的真实测试命令在目标 checkout 中可运行，再看是否需要接入 Stop hook 或 CI。挑关键检查的一条失败样本，在临时副本证明检查真能挡住它；固定检查标准，若需求确要变更由有权方处理。云端复用脚本不代表 Windows 原生输入、GPU 或安装路径自动可验。仅一条可恢复修改不必引入全套自主调度或把所有读写请求交旁路模型审批。
+[完整中文精读](frontier/readings/lydia-claude-code-practices.md)。
 
 <a id="shopify"></a>
 
 ### 6. Shopify：九十天的重写，靠旧系统定义新系统是否正确
 
-[2026-12-08，Shopify Engineering 的 Rust 迁移复盘](https://shopify.engineering/rust) · 一手团队工程报告。
-
-问题不是让模型把 Ruby 逐行译成 Rust，而是保证新服务对真实请求表现一致。旧系统是稳定的外部裁判，团队将跨语言可执行规格沉淀为 JSON fixture，保留原行为的绿灯和新实现的初始红灯。原先要约 40 分钟经过部署才能获知一处行为差异的反馈，经过离线规格化降到不到一秒；后面发现的生产差异反过来变成本地新例。共享路径认领用于减少碰撞，发布前积累超过 3.4 万条通过的规格和超过十亿次线上新旧比较；五千万条只读镜像请求专门暴露负载下的遗漏，另做 canary 与实际回滚演练。
-
-**用法：** 重构或换技术栈先保住能实际调用的原版本，选具业务意义的请求和输出；只有比较器能够发现不同，才批量改实现。新功能的合法契约变化要从旧行为差异里独立标注。已有库的测试足够就不造 JSON 协议；跨语言或只能通过公共接口比较时，这类外部 oracle 尤其有价值。该报告证明方法在这家团队被用过，不是同模型同题的生产力对照。
+[完整中文精读](frontier/readings/shopify-renderer.md)。
 
 <a id="berkeley"></a>
 
 ### 7. Berkeley / Anthropic：三种方法全绿，也可能共享同一个错误
 
-[2026-12-22，Will Claude discover dark matter?](https://www.anthropic.com/research/will-claude-discover-dark-matter) · 一手科研合作报告。
-
-项目一开始的独立审查便发现约二十个问题。特别值得工程读者借鉴的不是具体物理结果，而是同一个错误数值被三个方法共同复用，结果相差约 12%，测试一致却没有独立证明。后续工作把验证器与实现分离、尝试独立攻击裁判，并人为植入 72 个错误；检查捕获了其中 71 个。还有模型自己添加的假设未披露，经过多个会话以后被其他执行者视为用户要求的传递问题。
-
-**用法：** 不要只要求三个审查员重复同一推导。给独审不同的数据来源或参考结果；特别检查隐藏默认、用户没有批准的需求假设和实现者共享的错误前提。验收脚本变更用已知坏样本校准，再跑真实任务。项目科研结论尚待验证，作者与 Anthropic 的关系也需一并考虑（拟于次年一月成为承包人）。植入缺陷的高检出率不是对未知缺陷的保证。
+[完整中文精读](frontier/readings/berkeley-independent-verification.md)。
 
 ## 让反馈循环真正可用
 
@@ -88,57 +52,31 @@
 
 ### 8. Boris Cherny：减少人工切窗口，让产品原则成为实际决策依据
 
-[2026-12-23，Claude Code 使用实践原帖](https://x.com/bcherny/status/2135821781680509089)（[全文可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）；[12-21 个人观点文章](https://borischerny.com/ai/2026/12/21/software-singularity.html) · 一手个人经验，经转录核原帖内容。
-
-现在他把大部分工作放在 Projects（自报 95%），其余用 Slack Tag；协调由项目会话承担，少在许多终端间轮转。能云端做的工作交云端，确需本机能力才转本机。审批用适合团队的 auto mode，把可靠验证入口做成 verify Skill，例行维护交 Routines。相比按动作交代，他更愿意提供高层目标，让 MCP 提供真实工具和信息；产品、设计、安全原则进入会影响选择的项目文件。代码复核、真实交互视频及有基准的性能目标成为反馈，任务难度也会随着模型升级上调。
-
-**用法：** 找一件今天仍要每五分钟人工介入的工作，先补模型缺的输入或观察入口，而不是添更多监督会话。固定现有项目真正特殊的产品及安全原则，只把可信且业务有用的工具接入环境。用原生 Projects、例行任务或已有 CI 能解决时不造协调器；个人偏好和模型能力感受不是其他组织的净收益证据。
+[完整中文精读](frontier/readings/boris-workflow.md)。
 
 <a id="addy"></a>
 
 ### 9. Addy Osmani：给 Agent 一套能自己玩、能跳状态的应用
 
-[2026-12-15，How I use Claude Code to build apps 原帖](https://x.com/addyosmani/status/2132737146096353512)（[原文转载](https://www.techtwitter.com/articles/how-i-use-claude-code-to-build-apps-2132737146096353512)） · 一手个人项目复盘。
-
-作者直接要求做出完整滑雪体验；开发中的关键能力是同一个游戏能固定随机种子、控制时钟、跳到指定位置，并可复用 AI 对手作自动驾驶。36 次下山模拟约用 10 秒，发现四名角色中的两名只需要一直按上键就会赢；若只有正常速度的手工实玩，这类平衡缺陷很容易漏掉。对另一个状态问题，模型用 TLA+ 找到比赛完成和存档间的时序漏洞，随后回真实浏览器重现。没有实际 GPU 的云端不能给出真实渲染帧率。
-
-此外，他让需要人工选择的问题成为能交互调整的 artifact，并输出选择结果供后续实现；对不能改的存档键，不仅写禁令，也解释兼容原因。
-
-**用法：** 下一次改大型互动功能之前，若现有入口难以重建状态，补最小种子、测试数据或跳转到特定关键状态的能力。无渲染快速模拟用于逻辑和平衡，真实客户端用于输入、观感和性能。把启动及跳状态的必要事实沉淀到 verify，只在状态交错确实超出已有测试的表达能力时考虑形式化模型，不默认给每个 CRUD 项目加 TLA+。
+[完整中文精读](frontier/readings/addy-observable-apps.md)。
 
 <a id="maintenance"></a>
 
 ### 10. OpenAI：维护任务的量级与成本，应该有真实工程校验
 
-[2026-10-14，Maintaining software with the GPT-6 family](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family) · 一手维护实践及对照结果。
-
-作者报告约 1,400 个维护 PR，移除超过 80 万行代码，某容器从 3.31 GB 缩至 1.72 GB。删除死代码不是只看静态未引用；需合并生产 telemetry、历史记录、feature flag 依赖，紧急备用路径不能因平时没使用就删。过期实验判断的指定同题中，GPT-6 Astra ultra / GPT-6.1 Sol ultra / Sol medium 找到 142/131/86 项，经作者审查；API 折算分别约 109.06/15.12/5.27 美元。高档 Astra 额外发现了部分作为其他开关依赖的常量特征开关。便宜并不等于等价，旧型号结果也不能直接当今年十二月型号排名。
-
-文中还提议固定仓库、任务与模型，仅改变一项指令做 ablation（未提供该提示的对照成绩）；另报告 CI 时间 P50 约从十分钟降到四分半、P90 约从十二分半降到六分钟。
-
-**用法：** 大批维护前先按独立校验分类，再决定用哪档模型；对成本高的路线追查独有发现是否值得。删减 AGENTS 时，同题只变一条规则，记漏项、返工和总成本，不把较短的文本直接记成提效。生产相关删除须仍有可核的所有者和行为证据。
+[完整中文精读](frontier/readings/openai-maintenance.md)。
 
 <a id="uber"></a>
 
 ### 11. Uber：用公司真实合入任务决定模型和 effort
 
-[2026-12-16，Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/) · 一手团队评测。
-
-从三套大型仓库的 1,075 个已合入 PR 重建任务，测试 19 个模型。任务描述说明要解决的问题，不附原始补丁；选择旧实现上会因真实行为失败、标准修复后会通过的检查，再核实际构建、lint、回归、影响范围及代码质量。能满足行为但实现不同的正确方案可以通过，而不是复刻作者 diff 才得分。
-
-Go 任务里 11 种模型的分数可能不可区分，但每题成本相差超过五倍。GPT-6.3 Astra max 为 0.764，high 为 0.751，前者成本约 2.1 倍；报告的区间为 ±0.035，高档小分差未必是真优势。图中的部分 6.3 Java/Python 结果是 projected，不能当实跑得分。
-
-**用法：** 选本项目真正想修的公开 issue、冻结基线及依赖，隐藏已合入答案；两路拿相同任务、工具、模型（若对比方法）、验收和可用预算，接收不同的正确实现。先判是否解决，再比较到可合入的时间、成本和人力；模型选型也别用不可区分的小数差压过巨大成本差异。
+[完整中文精读](frontier/readings/uber-swe-benchmark.md)。
 
 <a id="harness"></a>
 
 ### 12. Anthropic：删掉不再提高成功率的 Harness 仪式
 
-[2026-12-08，Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) · 一手团队小型对照。
-
-旧模型不自行检查时，重复查询、每个阶段评审及强制委派都是合理的修补候选；模型换代后应重测。文章用 44 个客服任务展示三个代价：退款或升级后多查一次订单，平均成本约增 23%；每次工具调用先经 Reviewer，约增 89%，没有准确率收益；指令强制委派，也使成本约增 55%。这不是软件修复的 A/B，不应将百分比套算到 Coding 任务。
-
-**用法：** 找到明确重复的一项指导，固定现有真实验收与权限后，与少该仪式的版本对照。若原本的检查是唯一能看见用户行为失败的路径，不删除它；若两条检查使用同一个结果、并不会补独立事实，考虑收成最终一次验收。模型升级时对旧流程重评，而不是默认给新版继续增加更繁复的提示。
+[完整中文精读](frontier/readings/anthropic-unhobbling-harnesses.md)。
 
 ## 从一次任务到持续工作的系统
 
@@ -146,50 +84,26 @@ Go 任务里 11 种模型的分数可能不可区分，但每题成本相差超�
 
 ### 13. OpenAI Performance Factory：把可重复故障调查变成有结果闭环的工作
 
-[2026-11-19，How OpenAI’s Performance Factory keeps ChatGPT fast](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/) · 一手生产工程报告。
-
-性能团队先靠人查日志、指标、trace、线上 profiler，再由 Codex 协助搜索跨服务关联；只有高频步骤稳定后才抽出共享 Skill，并用历史真实故障评估可重复调查的质量。最终生产告警创建任务，执行者判断根因、提出修复，人复核并部署；部署事件回来后另有 Agent 接续原任务，核线上指标是否恢复。三个月稍多累计追踪超过 1,700 次调查、定位超过 600 个根因；后两个数字不能混为全部已修复。
-
-**用法：** 对反复发生的 CI 或性能问题，最先明确从哪里看实际信号、谁能执行哪种修复、怎样确认业务恢复。让 Agent 无事件时休眠，在 alert、CI 或审核结果到来时恢复到同一工作状态；没有问题时不人为造工作量。规模较小的项目沿用 issue、CI 与现有告警即可。不要在自己的生产环境未经许可复制厂商自动部署权限。
+[完整中文精读](frontier/readings/openai-performance-factory.md)。
 
 <a id="slack"></a>
 
 ### 14. Slack Speck：让 Agent 进入团队现有的工作面
 
-[2026-12-09，Speck: We moved the agent, not the work](https://slack.engineering/speck-we-moved-the-agent-not-the-work/) · 一手内部工程报告。
-
-团队没有要求开发者为 Agent 再进入孤立工作台，而把任务环境、对话、修改、PR 与评审联系到同一可见工作频道。Agent 可以研究跨仓库问题，也能在 CI 与 review 事件到来后恢复相应任务；团队仍考虑执行容量而非无上限扩张。自报十二月第一周合入超过五千 PR，主仓库占比超过一半；这表示实际接收规模，不证明每个任务高质量或投入减少了多少。
-
-**用法：** 若工程沟通已在 GitHub issue、PR 或 Slack 中，保持一个明确任务身份、最新可观察状态与产物链接，允许人看到并纠正。只把必要的共享项目事件接给 Agent，区分待审、待验证与完成；小项目无需为频道、审批和分派再造企业级总控系统。
+[模块知识](frontier/coordination.md#2-工作身份和环境比对话身份更重要) · [完整历史原录](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#slack)。
 
 <a id="mixi"></a>
 
 ### 15. MIXI：让模型看真实手机与不熟悉流程的人一样试
 
-[2026-12-14，MIXI 在移动应用开发中的 Codex 使用](https://openai.com/business/customer-stories/mixi-codex/) · 厂商刊载的客户一手复盘。
-
-团队通过 MCP 连接 Android/iOS 的物理真机，让 Codex 读屏并实际尝试操作，不仅改动源码。早期甚至简单点按也不容易；让 Agent 从真实界面获取下一步信息后，它能暴露测试者事先假设不会出问题的操作障碍。此例强调观察型任务需要真实视觉、输入和状态回读，而不是给更多代码规范；厂商案例没有同题节时消融。
-
-**用法：** 移动或桌面新 UI 至少分两个问题：已知的点击路线是否正常，第一次见页面的人是否能找到路线。后者把目标告诉验证者，不先透露点击步骤，保留卡点；与已知路线上确定性的自动化回归分开判断。模拟器用于逻辑和常规操作；涉及系统输入、弹窗、相机、GPU 或设备性能时回相应目标设备。
+[模块知识](frontier/runtime-verification.md#3-已知路径回归-vs-未知路径可发现性) · [完整历史原录](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#mixi)。
 
 <a id="sierra"></a>
 
 ### 16. Sierra：先利用已有 agent runtime，再处理真正的业务隔离
 
-[2026-12-04，Sierra completes 3 months of work in 2 days with Codex](https://openai.com/business/customer-stories/sierra-internal-ai-codex/) · 厂商刊载的客户一手复盘。
-
-Sierra 在内部 AI 平台 Pinecone 中复用 Codex app-server 提供的会话、MCP、Skill 和执行控制，一周使端到端云 Agent 跑起来。后续公司权限体系改造先确定角色与约八十项权限，再多线执行，由统一的浏览器测试矩阵覆盖角色、应用入口与关键操作；自报两天内提交超过一百个 PR。所谓三个月是团队对无 Codex 情况的估计，不是并行对照的实际工时。共享客户与内部数据的隔离等特定需求仍需团队拥有自己的技术实现和验收。
-
-**用法：** 构建团队 Agent 平台时，从原生 runtime 已有的会话、并行、事件与状态能力出发，仅对该组织缺的工具和安全契约做增量；大规模业务改造需要统一角色/接口/验收后并行，最后集中验证。这不要求日常小任务也采取相同分工。
+[模块知识](frontier/coordination.md#2-工作身份和环境比对话身份更重要) · [完整历史原录](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#sierra)。
 
 ## 哪些值得进入下一次真实任务
 
-| 要改善什么 | 可借机制 | 不怎么做 |
-|---|---|---|
-| 交互与视觉质量 | 真实渲染、固定观察位置；可控制状态的快速模拟；陌生人能否找到路径 | 只让模型看静态截图或只跑编译 |
-| 长回合的可靠性 | 真完成条件，收敛到可验产物；独立核关键假设和用户需求；按真实设备选择云／本机 | 固定人数、心跳、审批次数 |
-| 大规模迁移 | 冻结旧行为作为外部裁判，收集本地可重复反例；按接口独立并行 | 仅看删行量和通过测试总数 |
-| 扩展选择与成本 | 单因素比较，保原验收和权限；将低价值监督压缩 | 把厂商非编码基准比例套成本仓增益 |
-| 可重复的维护 | 先人工加工具、再提炼可运行 Skill，最后按真实事件接续并复验影响 | 先建一套永远有任务的工厂 |
-
-直接照做的入口：[真实验证](../decisions/verification.md)、[长任务](../decisions/long-tasks.md)、[评估设计](../22-agent-evaluation.md)和[Skill 取舍](../decisions/skills-and-plugins.md)。尚缺本仓同题受控结果；具体采用与撤回依旧由真实交付判断。
+按开发问题直接查[知识模块](frontier/README.md#按开发问题找知识)；[真实验证](../decisions/verification.md)、[长任务](../decisions/long-tasks.md)、[评估设计](../22-agent-evaluation.md)与[Skill 取舍](../decisions/skills-and-plugins.md)提供当前可照做的入口。原批次选题表见[固定版](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#哪些值得进入下一次真实任务)。

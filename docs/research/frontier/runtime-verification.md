@@ -8,7 +8,7 @@ Addy Osmani 的滑雪游戏能固定随机种子、推进指定时间、从任�
 
 **怎样照做：** 如果一个界面故障要先手动建十条数据、点击七次才能看到，就先复用或补测试种子/数据夹具及可重复入口。时序问题给受控慢网、时钟或一步步推进状态；逻辑重复走无渲染或普通自动化回归；图像、输入与设备性能回真实环境。验收入口限定在获准测试环境，不能因便利把测试后门暴露到产品环境。
 
-**一手依据：** [Addy 原帖](https://x.com/addyosmani/status/2132737146096353512)（[转载](https://www.techtwitter.com/articles/how-i-use-claude-code-to-build-apps-2132737146096353512)）；[完整精读](../2026-12-25-frontier-practice.md#addy)。相关：[前端浏览器验证](../../23-browser-verification.md)、[实际验证入口](../../decisions/verification.md)。
+**一手依据：** [Addy 原帖](https://x.com/addyosmani/status/2132737146096353512)（[转载](https://www.techtwitter.com/articles/how-i-use-claude-code-to-build-apps-2132737146096353512)）；[完整精读](readings/addy-observable-apps.md)。相关：[前端浏览器验证](../../23-browser-verification.md)、[实际验证入口](../../decisions/verification.md)。
 
 ## 2. 视觉迭代：相同场景、相同视角、真实渲染
 
@@ -16,7 +16,7 @@ Afterlight 的光照与材质修正来自游玩中看到的墙体、庭院及地
 
 **给 Agent 一次短任务：** 指定目标参考图、现有真实画面、相机或可重复导航点，说明不能牺牲的行为；让它自行选实现，使用同机位前后画面、移动时关键效果及实际目标设备帧时间复验。无真实 GPU 时可以完成结构和 CPU 测试，但帧率标未验。两张不同视角、不同曝光的好看图不能证明是技术改进。
 
-**一手依据：** [Afterlight 原文](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩结果](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · [完整精读](../2026-12-25-frontier-practice.md#afterlight)。相关：[UI 路径与证据](../../decisions/verification.md)。
+**一手依据：** [Afterlight 原文](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩结果](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · [完整精读](readings/afterlight.md)。相关：[UI 路径与证据](../../decisions/verification.md)。
 
 ## 3. 已知路径回归 vs 未知路径可发现性
 
@@ -35,7 +35,7 @@ Berkeley 项目三个解法结果一致却共享同一个错误，某值差 12%�
 
 如需确认现有回归能否真抓错，在临时副本运行一条原故障或人为植入一个已知缺陷，再用同一条冻结检查跑修正版。若几个算法都从同一个错误常数取数，增加 Reviewer 人数不会补足独立性；应找独立的规格、真实参考实现或数据。Lydia 的 Stop hook/CI 可以落实已有检查，但要先走一条真实红灯才能确定接线，不能靠配置存在证明成功。
 
-**一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](../2026-12-25-frontier-practice.md#berkeley)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
+**一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](readings/berkeley-independent-verification.md)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
 
 ## 5. 验收机制也需要独立评估：从真实漏报和误报升级
 
@@ -54,3 +54,16 @@ Jamin Kim 的视频叠层渲染优化自报 38 秒 vs 72 秒，自检判所有�
 **具体选择：** 视频中间帧或状态跨度大时，对冻结输入和参考产物检查多处关键状态、首尾及实际时间序列，不能只看终点或候选自己的 checker；若已能对账全帧，就用独立脚本。对解析器、序列化及排序等有清晰不变量的组件，用项目原有性质测试工具扩大边界输入；若不存在合法领域 oracle，别用模型自生成的值冒充真值。
 
 **一手依据：** [Jamin 失败原文](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，个人失败汇报，非外部复现）；[Claude Code 验证三类测试](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-12-25 核）。相关：[维护中先证明语义再测速](maintenance.md)。
+
+<a id="actual-output-rechecks"></a>
+
+## 7. 自测全绿之后，核真正的新产物和实际操作
+
+一手研究（2026-12-21）：[ProgramBench Pro 附录 C](https://arxiv.org/html/2612.33947v1#A3.SS2) 在 777 次运行中仅 60 次显式报告自测数量；这组自测平均通过率 97.2%，独立场景得分 46.0（不同指标，非全样本）。Joplin 例是先在指定笔记本新建笔记，再重命名并读回正文，不只检查列表标题。
+
+两条本仓旧实测说明问题不是再堆同一套自检：
+
+- [Catalog Compare](../2026-10-10-catalog-compare.md) 固定源码的 95 项核心、11 项导出检查通过，独立 Decimal 另核 41 行／102 个数字字段；但旧浏览器回执的 HTML hash 对应另一版本。验证记录的结论只能绑定实际受检产物。
+- [Ra & Apep](../2026-10-12-codex-delivery-cases.md) 的固定前后版在 JavaScript 启用时均有 12 项自检通过，但自检只验滚动计算；在禁用 JS 的真实浏览器中，旧版重启按钮不动，新版原生锚点使阅读回到起点。这里的正确选择是复用原生平台行为，并在所承诺的输入条件下执行实际用户动作，而非扩大无关自检。Catalog Compare 原验证核于 2026-10-10，Ra & Apep 原验证核于 2026-10-12；均未做模型或开发时间对照。
+
+所以先把验收目标写成外部可观察结果，执行时打开确定属于本轮的版本；测试是否独立、是否能重现关键坏行为、真实消费者能否读回，分别判断。

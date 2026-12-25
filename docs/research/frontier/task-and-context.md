@@ -18,7 +18,7 @@
 
 对已有明确的小修改不要求四处确认；对于产品标准不确定的目标，先用可撤回样品供人选择。**独立审查要检查需求来源，而不只检查实现是否符合模型转述。** 比较文件中的实际要求、冲突假设与用户原要求；未经确认的假设仍保持假设身份。
 
-**一手依据：** [Claire 的产品偏航与续做](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff) · [Berkeley 的假设传播](https://www.anthropic.com/research/will-claude-discover-dark-matter) · [Afterlight 的目标式开发](https://developers.openai.com/blog/building-afterlight-with-astra)。采用入口：[长任务](../../decisions/long-tasks.md)；完整复盘：[Claire](../2026-12-25-frontier-practice.md#claire)、[Berkeley](../2026-12-25-frontier-practice.md#berkeley)。
+**一手依据：** [Claire 的产品偏航与续做](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff) · [Berkeley 的假设传播](https://www.anthropic.com/research/will-claude-discover-dark-matter) · [Afterlight 的目标式开发](https://developers.openai.com/blog/building-afterlight-with-astra)。采用入口：[长任务](../../decisions/long-tasks.md)；完整复盘：[Claire](readings/claire-vo-persistent.md)、[Berkeley](readings/berkeley-independent-verification.md)。
 
 ## 2. 三类上下文分工：原则、配方、机器约束
 

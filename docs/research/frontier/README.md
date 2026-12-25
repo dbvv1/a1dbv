@@ -29,20 +29,20 @@
 
 | 推荐度 | 文章·中文精读 | 整篇值得读的原因 |
 |---|---|---|
-| S+ | [Quixote：长回合构建高性能引擎](../2026-12-25-frontier-practice.md#quixote) | 公开源码、成本拆解、失败优化、外部裁判和同机性能结果 |
-| S+ | [Afterlight：让模型观察真实画面后继续改](../2026-12-25-frontier-practice.md#afterlight) | 可玩产物、精确的视觉反馈和光照技术取舍 |
-| S+ | [Shopify：90 天重写生产渲染器](../2026-12-25-frontier-practice.md#shopify) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
-| S+ | [Berkeley：三个方法都绿，仍共享错误](../2026-12-25-frontier-practice.md#berkeley) | 真错误、独立裁判、故意缺陷和未披露假设，直接改变验收策略 |
-| S+ | [Addy Osmani：让 Agent 自己玩应用](../2026-12-25-frontier-practice.md#addy) | 可控制的真实产品状态、模拟发现、时序反例与真浏览器复验 |
-| S+ | [Uber：在真实合入 PR 上选择模型](../2026-12-25-frontier-practice.md#uber) | 真实任务重建、另类正确实现、成本及统计不确定性 |
-| S | [Claire Vo：Persistent 的工程成果和产品偏航](../2026-12-25-frontier-practice.md#claire) | 大任务之外的真实失败与人如何接手 |
-| S | [Lydia Hallie：从 prompt 转向真实执行设置](../2026-12-25-frontier-practice.md#lydia) | 近期官方实用指导，覆盖指令、执行、权限、验收与审查 |
-| S | [Boris Cherny：新的日常使用方式](../2026-12-25-frontier-practice.md#boris) | 工具使用变化与按结果组织工作的完整个人经验 |
-| S | [OpenAI：维护任务的真实收益与代价](../2026-12-25-frontier-practice.md#maintenance) | 有实际工程结果、同题模型差异和具体优化方法 |
-| S | [Anthropic：去掉过期 Harness 约束](../2026-12-25-frontier-practice.md#harness) | 有受控反例和代价，适合讨论减流程；基准并非编码 |
-| S | [OpenAI Performance Factory](../2026-12-25-frontier-practice.md#performance) | 从人工实践到可测、可持续的生产闭环 |
+| S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本拆解、失败优化、外部裁判和同机性能结果 |
+| S+ | [Afterlight：让模型观察真实画面后继续改](readings/afterlight.md) | 可玩产物、精确的视觉反馈和光照技术取舍 |
+| S+ | [Shopify：90 天重写生产渲染器](readings/shopify-renderer.md) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
+| S+ | [Berkeley：三个方法都绿，仍共享错误](readings/berkeley-independent-verification.md) | 真错误、独立裁判、故意缺陷和未披露假设，直接改变验收策略 |
+| S+ | [Addy Osmani：让 Agent 自己玩应用](readings/addy-observable-apps.md) | 可控制的真实产品状态、模拟发现、时序反例与真浏览器复验 |
+| S+ | [Uber：在真实合入 PR 上选择模型](readings/uber-swe-benchmark.md) | 真实任务重建、另类正确实现、成本及统计不确定性 |
+| S | [Claire Vo：Persistent 的工程成果和产品偏航](readings/claire-vo-persistent.md) | 大任务之外的真实失败与人如何接手 |
+| S | [Lydia Hallie：从 prompt 转向真实执行设置](readings/lydia-claude-code-practices.md) | 近期官方实用指导，覆盖指令、执行、权限、验收与审查 |
+| S | [Boris Cherny：新的日常使用方式](readings/boris-workflow.md) | 工具使用变化与按结果组织工作的完整个人经验 |
+| S | [OpenAI：维护任务的真实收益与代价](readings/openai-maintenance.md) | 有实际工程结果、同题模型差异和具体优化方法 |
+| S | [Anthropic：去掉过期 Harness 约束](readings/anthropic-unhobbling-harnesses.md) | 有受控反例和代价，适合讨论减流程；基准并非编码 |
+| S | [OpenAI Performance Factory](readings/openai-performance-factory.md) | 从人工实践到可测、可持续的生产闭环 |
 
-上面链接已有完整中文分析，保留原始来源、上下文、结果/失败和适用范围，不复制原文。首批原始记录仍是[年底 16 篇精读历史批次](../2026-12-25-frontier-practice.md)，已有锚点不删除。该批中以下来源暂评 A+，未列在额外精读推荐：OpenAI 9 月 Skills 指导（触发与撤旧规则）、Slack（任务身份和事件恢复）、MIXI（真机观察）、Sierra（复用 runtime、统一契约后的并行）。具体知识已进模块。
+上面链接已有完整中文分析，保留原始来源、上下文、结果/失败和适用范围，不复制原文。[年底 16 篇历史批次](../2026-12-25-frontier-practice.md)保留旧标题和锚点，完整历史可追溯。该批中以下来源暂评 A+，未列在额外精读推荐：OpenAI 9 月 Skills 指导（触发与撤旧规则）、Slack（任务身份和事件恢复）、MIXI（真机观察）、Sierra（复用 runtime、统一契约后的并行）。具体知识已进模块。
 
 ### 新增精选（2026-12-25 增量）
 

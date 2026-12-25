@@ -8,7 +8,7 @@ Shopify Storefront Renderer 从 Ruby 到 Rust 的迁移把旧实现转为可执�
 
 **怎样借：** 重构前冻住现有可调用版本，从实际入口选代表性输入/边界条件（而非只看内部函数的当前写法）；两实现用同一输入对照可观察结果。只有事务副作用可安全隔离、只读数据获准时才用影子流量；一般项目用本地重放即可。需求确实有变化时单列变化的契约，不以不同旧行为一概判失败。连续发现新差异则补能重放的例子，而不是增加人工口头说明。
 
-**一手依据：** [Shopify 原文](https://shopify.engineering/rust) · [完整精读](../2026-12-25-frontier-practice.md#shopify)。相关：[迁移和重构](../../decisions/migrations.md)、[规划与测试](../../decisions/planning-and-tests.md)。
+**一手依据：** [Shopify 原文](https://shopify.engineering/rust) · [完整精读](readings/shopify-renderer.md)。相关：[迁移和重构](../../decisions/migrations.md)、[规划与测试](../../decisions/planning-and-tests.md)。
 
 ## 2. 删除代码先验证“确实不再需要”
 

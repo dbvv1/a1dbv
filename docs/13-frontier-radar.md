@@ -10,19 +10,15 @@
 |---|---|
 | 复杂任务要不要换模型，或让它连续跑更久？ | **一手 · 12-11**：[OpenAI 发布](https://openai.com/index/introducing-gpt-6-3-astra/)与[模型指南](https://learn.chatgpt.com/docs/models)。6.3 Astra 和 Persistent Mode 是不同的选择。先在实际客户端查模型与模式；难点是跨步骤推理时才比较型号，难点是运行中断则先核保存的产物与可恢复步骤。发布不证明工具已在你的账号出现，也不证明旧任务值得迁移。[单次启动与型号选择](decisions/model-roles.md) |
 | Claude Code 更新后，复跑为何结果不同？ | **一手 · 12-21**：[2.1.354 变更说明](https://code.claude.com/docs/en/changelog)。部分原先保存的 5.5 选择迁移到对应 5.6，新选择的 effort 可能回到 medium；显式固定的模型 ID 与企业配置要单独核。复跑时记实际型号和 effort，不把变化归因于提示词。[Claude Code 入口](01-agents/claude-code.md) |
-| Agent 能修真实 bug，但要不要为它安装整套流程？ | 看下节的两组同题反例。先定位实际漏项：是没重放旧缺陷，还是没有人检查产物？两者用不同检查。[扩展取舍](decisions/skills-and-plugins.md) |
-| 界面项目所有测试都绿，能交付吗？ | **一手研究 · 12-21**：[ProgramBench Pro 附录 C](https://arxiv.org/html/2612.33947v1#A3.SS2)。777 次运行中，60 次显式报告自测数量；这组的自测平均通过率为 97.2%，独立场景得分 46.0，**不同指标、非全样本**。Joplin 例：在指定笔记本新建笔记，重命名后再检查正文而非只看列表标题。拿一条关键用户操作，在交付物上走完并查状态。[验收模板](../templates/codex/.agents/skills/verify-completion/SKILL.md) |
+| Agent 能修真实 bug，但要不要为它安装整套流程？ | 见[同题流程对照](research/frontier/models-and-evals.md#process-package-comparison)。先定位实际漏项：是没重放旧缺陷，还是没有人检查产物？两者用不同检查。[扩展取舍](decisions/skills-and-plugins.md) |
+| 界面项目所有测试都绿，能交付吗？ | 用独立场景在本轮实际交付物上走完关键用户操作，核读回状态。[自测与真实交付的反例](research/frontier/runtime-verification.md#actual-output-rechecks) · [验收模板](../templates/codex/.agents/skills/verify-completion/SKILL.md) |
 | 工具已经写入，随后轮询断线，该不该重发？ | **一手 · 12-23**：[Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[重试实现与测试](https://github.com/openai/codex/pull/68372)。在双方支持任务协议且已有任务 ID 时，继续查该任务；未取得 ID 或副作用不明时，到目标系统读回状态。轮询恢复不是回滚，也不是重新执行写操作的许可。 |
 
-**持续探索与知识：** [前沿探索库](research/frontier/README.md)以真实开发问题分模块汇总具体技术、跨来源证据、失败与边界；无论原文评级都先提炼有价值知识，整篇极有价值才另作深度拆解。首批底稿见 [16 篇历史精读](research/2026-12-25-frontier-practice.md)。
+**持续探索与知识：** [前沿探索库](research/frontier/README.md)以真实开发问题分模块汇总具体技术、跨来源证据、失败与边界；无论原文评级都先提炼有价值知识，整篇极有价值才另作深度拆解。首批完整精读见新目录，旧入口为 [16 篇历史复盘索引](research/2026-12-25-frontier-practice.md)。
 
 ## 流程包还是原生
 
-**一手研究 · 12-17：[RELAI 原表](https://relai.ai/blog/1-2m-github-stars-6-skills-most-made-claude-code-codex-and-antigravity-worse)。** 15 个来自真实合入 PR 的修复题，每题每配置三跑。Codex / GPT-6.3 Astra medium 不装包有 20/45 次被判可合入，加 Superpowers 后为 18/45；Claude Code / Opus 5.5 对应 20/45、22/45。这里是评审判定，不是上游合入；同一流程在两个配置上方向相反，不能顺推到 OpenSpec、界面设计或下一代模型。
-
-**相反结果也要留：**[MergeReady-Bench 的 Vue 试验 §6](https://arxiv.org/html/2612.02506v1#S6)在七道题的指定配置上，将自查换为只读子代理复审，判定可交付从 22/70 到 31/70，平均每跑从 $0.44 到 $0.81。复审与部分判分使用同一模型，未留出新任务。需要的是额外发现并修正真实问题，不是多一份审查报告。
-
-**怎么用：** 若声称回归测试能抓旧 bug，把**同一条新检查**分别给未修基线和候选版：先因为目标缺陷失败，再因修复通过；缺依赖或构建失败不算红灯。若本来就能做到，不为此安装流程包。比较流程时固定任务、模型、工具权限和验收，对照记录通过项、到接收的耗时与总费用；未测费用写未知。
+在[模型与评测模块](research/frontier/models-and-evals.md#process-package-comparison)查 RELAI、MergeReady-Bench 正反对照与完整数据；原生和流程包按真实任务的遗漏、返工和成本选择，不重复维护两份结论。
 
 <a id="值得一试近4周的新项目与做法"></a>
 <a id="新冒头新项目与有新意的用法"></a>

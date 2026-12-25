@@ -8,7 +8,7 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **如何对照自己的做法（未试）：** 取一个代表性的公开 issue 和对应父提交，将需求改成用户实际可观察行为，不给 PR diff；在固定项目、依赖和客户端下对比。为组织者另保存目标测试、旧红新绿及实际用户验收。两组用同一工具权限与预算上限，记录环境失败、放弃、超时，不能把未运行当通过。为了比较方法，固定模型/effort；为了比较模型，只换模型；同理单独比较 effort，不同时重写 AGENTS。
 
-**一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](../2026-12-25-frontier-practice.md#uber)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
+**一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](readings/uber-swe-benchmark.md)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
 
 ## 2. 小分差与真实额外发现是两回事
 
@@ -30,7 +30,7 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 
 至少分开记录：到可交付的墙钟时间、模型用量及收费口径、真正运行测试与渲染的时间、人工中断及返工。缺 token 或失败回合最终账单就标未知，不补零。不用把每个短任务变成账本；仅在比较路线时固定记录口径。
 
-**一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](../2026-12-25-frontier-practice.md#quixote)。
+**一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](readings/quixote.md)。
 
 ## 4. 模型名字一样，也可能没有走该模型应该用的执行配置
 
@@ -49,3 +49,20 @@ Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到�
 **选择方式：** 先在现有安全宿主中只消掉一项重复流程、固定真实检查，分别测试容易任务与多文件长任务和模型档；记录总费用、cache read/未缓存/输出及验证结果。不要把某篇的平均节约率当配置承诺，更不能将撤掉工作流规则等同于撤掉安全边界。Freehand 当前自述无内置沙箱或审批；没有合规隔离就不运行候选。
 
 **一手研究及社区报告：** [Freehand 论文 §5/E/G](https://arxiv.org/html/2612.02442v1)、[FreeHand #366](https://github.com/microsoft/FreeHand/issues/366)、[项目 README 的边界](https://github.com/microsoft/FreeHand#security)（2026-12-25 核）。[组合精读](readings/harness-eval-corrections.md)；本仓无复现。
+
+<a id="process-package-comparison"></a>
+
+## 6. 控制流程是否带来真正额外发现
+
+**一手研究 · 2026-12-17：[RELAI 原表](https://relai.ai/blog/1-2m-github-stars-6-skills-most-made-claude-code-codex-and-antigravity-worse)。** 15 个来自真实合入 PR 的修复题，每题每配置三跑。Codex / GPT-6.3 Astra medium 不装包有 20/45 次被判可合入，加 Superpowers 后为 18/45；Claude Code / Opus 5.5 对应 20/45、22/45。这里是评审判定，不是上游合入；同一流程在两个配置上方向相反，不能顺推到 OpenSpec、界面设计或下一代模型。
+
+**相反结果也要留：**[MergeReady-Bench 的 Vue 试验 §6](https://arxiv.org/html/2612.02506v1#S6)在七道题的指定配置上，将自查换为只读子代理复审，判定可交付从 22/70 到 31/70，平均每跑从 $0.44 到 $0.81。复审与部分判分使用同一模型，未留出新任务。需要的是额外发现并修正真实问题，不是多一份审查报告。
+
+**怎么用：** 若声称回归测试能抓旧 bug，把**同一条新检查**分别给未修基线和候选版：先因为目标缺陷失败，再因修复通过；缺依赖或构建失败不算红灯。若本来就能做到，不为此安装流程包。比较流程时固定任务、模型、工具权限和验收，对照记录通过项、到接收的耗时与总费用；未测费用写未知。
+
+<a id="prompt-cost-reanalysis"></a>
+
+## 7. 省提示不等于省成本，耗时下降也不等于同质量
+
+- **本仓离线复算（2026-10-10）**：[pi-trim 原始十题](../2026-10-10-pi-trim.md#十题原始记录的账能对上但没有因果识别)中，总输入 63,903→50,699（−20.66%），作者估算费用却多 5.51%。未缓存输入增加、缓存读减少，缓存未受控且每题各一次，未重跑模型。比较裁剪要分别统计未缓存输入、缓存读取、输出与真实结果，不能由总 token 推订阅额度或断言裁剪破坏缓存。
+- **本仓离线复算（2026-10-13）**：[AGENTS 效率研究](../2026-10-13-context-study-reassessment.md#agents-效率耗时与正确性的边界)原 124 题中 11 对均 checkout 失败，剩 113 对；两组运行时间中位数比下降 28.6%，逐题相对降幅的中位数却为 13.65%。原研究未验证测试通过率或语义正确性，费用列还把缓存 token 重复计入总数。只可说观察到效率差异，不据此增删任意 AGENTS。

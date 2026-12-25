@@ -18,7 +18,7 @@ Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任
 
 **选择方式：** 现有 issue/PR 已能表示唯一工作和真实产物，就继续用它，不为统一 Agent 另建任务系统。确因跨仓环境选择受限、人工传递 review 和重复登录返工，再评估原生 Projects、云执行或 Agent runtime；真正依赖本机设备、浏览器或专属数据时，保留本地执行边界。切换会话时接手同一 checkout 的文件、待验项和明确决定，不假定完整聊天历史等同于正确状态。
 
-**一手依据：** [Slack Speck](https://slack.engineering/speck-we-moved-the-agent-not-the-work/)（A+，其架构描述不要求读者自行搭建企业系统）、[Sierra](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（A+）、[Boris 原帖](https://x.com/bcherny/status/2135821781680509089)（[转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。相关：[上下文与接手](../../decisions/context-management.md)；[历史批次 Slack 证据](../2026-12-25-frontier-practice.md#slack)。
+**一手依据：** [Slack Speck](https://slack.engineering/speck-we-moved-the-agent-not-the-work/)（A+，其架构描述不要求读者自行搭建企业系统）、[Sierra](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（A+）、[Boris 原帖](https://x.com/bcherny/status/2135821781680509089)（[转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。相关：[上下文与接手](../../decisions/context-management.md)；[历史批次 Slack 证据](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#slack)。
 
 ## 3. 按真实事件运行，让修复后观察成为接收条件
 
@@ -34,7 +34,7 @@ OpenAI 性能团队由人工调查到 Codex 协作，再提炼可用调查 Skill
 
 中途等待 CI/review 时休眠至事件，接到结果时继续核实际状态；缺失权限不通过另一个宿主重试绕行。没有事件时并不因为周期到达就新建修复。小团队可用已有 GitHub/CI 通知和 issue；高频稳定工作才值得复用 Skill 或自动订阅。
 
-**一手依据：** [OpenAI Performance Factory](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)；[完整精读](../2026-12-25-frontier-practice.md#performance)。相关：[长任务验收与恢复](../../decisions/long-tasks.md)。
+**一手依据：** [OpenAI Performance Factory](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)；[完整精读](readings/openai-performance-factory.md)。相关：[长任务验收与恢复](../../decisions/long-tasks.md)。
 
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
