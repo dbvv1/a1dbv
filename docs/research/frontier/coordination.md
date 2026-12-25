@@ -43,3 +43,19 @@ Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交�
 **不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。其大规模采用和每工程师部署增加是团队自报的前后比较，非独立对照。
 
 **一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-25 核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。
+
+## 5. 根据可解决性决定是否继续，而非统一回合上限
+
+Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一次问题等待超过五小时。查原因后，对已有行为可决定、易撤回的小选择允许自行推进；两个 spec 的设备 ID 要求冲突且会破坏已有兼容性，仍由人决定。维护者还发现 23 次因复审上限停下的案例中 8 次没有需要人决定的事项；同一缺陷反复未关闭和修旧缺陷后发现一个新的缺陷，被次数上限当成同类。对 263 份历史 PR 报告回放规则，旧规则停 11 次，新规则停 2 次；未证明活跑额外收益。
+
+**下一步怎么选：** 首先查当前任务具体停在哪。已有真实进展（上一缺陷经过重验关闭，下一缺陷独立存在）时，可以在预算/风险允许下续做；同一证据及缺陷重复出现、需要授权、或需求兼容冲突，就应切换修法或留下有上下文的决定。另据该团队估算，协调约占交付模型花费的 1/4–1/3；它把明确的下一步映射及报告格式写成脚本，仍要计量后续真实耗时与接收质量。不要从一次启动成功推导固定比例节省。
+
+**一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)（2026-12-25 核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
+
+## 6. 并发验收不能只有分支独立绿灯
+
+Dora [#3014](https://github.com/dora-rs/dora/pull/3014) 与 [#3012](https://github.com/dora-rs/dora/pull/3012) 单独可过、没有文本冲突：一个调整方法形参，另一个新增原签名调用，只有合并组合编译失败。该项目用 merge queue 将待接收变更叠到最新 main，组合验证，失败拆批定位。这个机制覆盖的是**语义组合变化**，并非只有同文件冲突才需要合测，也不意味着所有项目都需批量队列。
+
+已有 CI 足够时，至少在最终候选合入的实际树运行适用的构建/消费者与关键生产行为，不凭各分支先前执行结果放行。对编译过但行为互相退化，Dora 另复核近期合入组合（例如重放模式和传输路径变化共同引起性能退步）；[真实案例 #3448](https://github.com/dora-rs/dora/issues/3448)说明接口独立还要看实际语义。
+
+**一手依据：** [Dora 维护原文](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。

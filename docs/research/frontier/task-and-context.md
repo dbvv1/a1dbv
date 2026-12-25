@@ -46,3 +46,13 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 **实际用法：** 如果现有 issue/规格已保留人决定的原文链接，只在当前指令中保留有效契约，复用已有来源即可；多个会话长期协作而反复争论旧决定时，可以给已有决策记录加「决定／出处」两项。权限、隐私与更改范围不随文档传播，敏感原话只保留在获准私有来源，公开缓存只留脱敏依据。没有信息丢失就不建 JSONL 系统。
 
 **一手依据：** [Jamin 实践及 57 KB → 4 KB 反例](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，2026-12-25 核）。相关：[上下文恢复与干净接手](../../decisions/context-management.md)。
+
+## 5. 原型先解决哪项产品决定，而不是立即扩大实现范围
+
+JAPAN AI 的真实经验有三层：Figma MCP 改善设计上下文读取，但实际组件映射仍需工程师明确；独立可点击 HTML 可以早期比较不同范围；产品已存在且持续变化时，过时的另制原型反而失真，需要基于当前 UI 比较改动。其 Marketplace 在同一原型切换卡片/行、角色和状态，评审决定首期保留发现和安装、暂缓卸载；后续实现仍出现卡片行为与文案差异。入口页的引导式和双栏方案则未确定最终方向或效果。
+
+**可采用的区别（未试）：** 新功能需求不清，先生成能切换关键产品选择的轻量原型，不把尚未决定的变体联动实现进生产；记录选定方向、暂缓项和行为验收。已有功能只改体验，基于获准的当前测试页面和真实组件对比，不重搭过期 UI。原型、批准的需求和生产实现三者分开，实施后重放原型选定的真实动作。浏览器连接带有实际访问权限，页面级视觉编辑不是安全隔离，优先用测试账号和环境。
+
+CodeRabbit 的设计师也以 Codex 建实时预览并迭代，最终 GIF 要适配 GitHub Markdown 的真实展示限制；动画方向反转时部分 ASCII 字符不能简单镜像。若任务目标是交互或视觉产品，最终宿主约束和用户眼中的结果应进入简报，而非只给一张美图。
+
+**一手依据（2026-12-25 核）：** [JAPAN AI 12/05 工程复盘](https://engineering.japan-ai.co.jp/en/blog/advent-20261205-ai-coding-design-bottleneck)（S，[完整精读](readings/japan-ai-prototype-decisions.md)）；[CodeRabbit 12/14 客户案例](https://openai.com/business/customer-stories/coderabbit-design-production-codex/)（A+，厂商刊载自报）。相关：[规划与产品决定](../../decisions/planning-and-tests.md)、[实际 UI 验证](runtime-verification.md)。

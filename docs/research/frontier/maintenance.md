@@ -31,3 +31,11 @@ Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条�
 开源跨平台框架 Expo Exact 的 README 公开了两种与 Agent 迭代相关的工程机制：编译器拒绝错误语法时提示正确惯用方式，CLI 可从当前 view 定位源码并观察操作；常驻仓库 gate 选择阻断性单元，目标 30 秒内，较长的跨平台及设备套件进 hourly。其他项目可借设计：已有快测试/构建失败时给出准确定位、预期契约和重跑入口；低成本真实回归先执行，耗时设备或全矩阵在对应最终接收前实际跑。慢门禁没有执行不能写成通过。
 
 **试用候选边界：** [Exact 当前 README](https://github.com/expo/exact) 和 [官方起步文档](https://exact.expo.dev/docs)（一手源码/文档，A，2026-12-25 核）描述 Agent-native 能力，尚无本仓多平台运行或迁移收益结果，不因其定位换应用框架。已读到的 [长采访网页](https://newsletter.pragmaticengineer.com/p/exact-deepdive) 是付费文章，不能据部分内容作全文精读。Exact feedback 是可能外发的单独动作，未获准不要提交诊断或日记。
+
+## 5. 稳定承诺需要按表面检查，源码构建不是发布包检查
+
+Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检查、C header、Python 公共名称、CLI 命令及 flag、配置 schema、消息定义对比来核变更。源码多语言、多平台、11 次 nightly 连绿仍未捕获 1.0 发布包读取相邻目录文件的问题；crates.io 只随包分发自己的内容，发布后 cargo install 失败，次日修复 1.0.1 并开启包检查。
+
+**可执行候选：** 明确真实用户购买的是什么契约（SDK、命令、配置或可加载包）。对稳定扩展冻结上一发布版的公共行为并用已有效的检查；实验特性与内部路径不自动纳入契约。发布项目用实际归档/wheel/包生成方式，放到干净目录测试真实安装与消费，保留版本及结果；源码构建全绿不能覆盖安装失败。若库同时有多语言绑定，抽真实共用核心与消费者，新增接口仍要验证各宿主暴露的行为。
+
+**一手依据：** [Dora 1.0 复盘与真实发布反例](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。

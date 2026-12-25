@@ -53,6 +53,16 @@
 
 同轮其他具体知识已归模块：Jamin 的错帧与决策原文，Careem 的固定工作流和开放任务 runtime 分工，Expo Exact 的诊断及快慢检查分流。没有足够整篇新价值的来源不另造精读页；付费长采访不以预览冒充读完。
 
+### 新增精选 · 产品决定与真实交付（2026-12-25）
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S+ | [Callstack：真机验收和长任务卡点的实战闭环](readings/callstack-delivery-loop.md) | [验证](runtime-verification.md)、[协调](coordination.md)：设备资源隔离、旧新比较定位非 PR 缺陷、历史规则回放与真实进展 |
+| S+ | [Dora：持续合入 Agent 代码仍保实际用户契约](readings/dora-agentic-engineering.md) | [验证](runtime-verification.md)、[维护](maintenance.md)、[评测](models-and-evals.md)、[协调](coordination.md)：组合冲突、无效回归、评审误报、实际发布包 |
+| S | [JAPAN AI：设计瓶颈前移与可交互产品原型](readings/japan-ai-prototype-decisions.md) | [任务](task-and-context.md)：范围选择、实际组件映射、原型与生产分离 |
+
+同批 A+ 独有知识：CodeRabbit 的真实展示约束，Comunica 历史真实性能/检查记录，Doximity 业务证据校正审查。均在对应模块，不另造完整精读或复制已有方法。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。
