@@ -394,6 +394,20 @@ JS
 
 **失败反例。** [《雪线回波》第 12／13 批](../../docs/collaboration/demo-trial-20261117.md#twelfth-batch-aaa-gates)中，只看静态后背漏过两套手臂重叠，单一俯仰漏过移动反射截断，首轮实机作战又遇到未预热的投射物。另一个可算的反例：同为 1920×1080 CSS 视口，即使浏览器报告 DPR 1.25，Three.js 渲染器内部倍率取 1 与 1.25 时，实际画布分别是 1920×1080 与 2400×1350，像素差 56.25%；导出同宽截图并不能排除这种差异。后处理又可单独缩放。源码依据：[Three.js r187 画布缓冲尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/renderers/common/CanvasTarget.js#L102-L119)、[SSR 目标尺寸](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/tsl/display/SSRNode.js#L675-L683)。核实：2026-11-27。
 
+<a id="first-render-evidence-gate"></a>
+
+### 加载 settled 不是首帧就绪：画质采集与玩家可玩入口分开
+
+**🧪 先让真实游戏进入，再用真实依赖就绪约束画质证据；保留降级，不拿降级画面当目标画质。** [13 Chains](https://darragi123.itch.io/13-chains) 是具体反例：作者在 [2026-12-01 制作复盘](https://www.reddit.com/r/aigamedev/comments/1ya1hzv/ive_been_making_a_game_with_claude_code_its/) 自述用 Claude Code 编排 HTML/WebGL、ChatGPT/Codex 生成精灵和特效图后裁剪对齐清理，因图像解码卡顿改打包加载。2026-12-25 本端云浏览器真实跑 12-06 更新版（iframe 作品版本 `20768470-2621327/index.html?v=1796599959`）：新档加载期间可翻移动、闪避、组合技能教学页，资源完成后进入 ORVEL；HUD 显示生命 140、体力 100、QWER 和同伴光。两次右键移动可见人物／同伴和场景滚动。加载插画精致，实景密纹岩地上的深色人物剪影却不如白衣同伴与青灯醒目。不要选加载页或单张预览评价游戏动作可读性。未打一场完整战斗，未试听，原资产许可、RIFE 版本及成本未知；未取得或再利用其资产。
+
+**真实 FPS 消费者的假绿（固定 63172eb，非之后最终状态）：** [scene.ts L1024–1039](https://github.com/dbvv1/FPS-Like/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/scene.ts#L1024-L1039) 的 `pbrPresented` 只说明四类 pack settled；[pbr-courtyard.ts L49–57](https://github.com/dbvv1/FPS-Like/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/pbr-courtyard.ts#L49-L57) 把 fallback/disposed 也算 settled，[天空加载末段](https://github.com/dbvv1/FPS-Like/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/courtyard-sky.ts#L161-L207) 失败同样置 settled。异步 `compileAsync` 尚未完成时 `shadersWarmed` 先置 true、拒绝被吞掉；V3 面板 [relay-panel-assets.ts L81–108](https://github.com/dbvv1/FPS-Like/blob/63172eb1e3b5ebdb961d1c4181ebb590f13f5ccb/src/candidates/offline-training-v1/render/relay-panel-assets.ts#L81-L108) 的 ready 表示 GLB 接上并隐藏程序面板，不等于 GPU 真正画出。这里是固定源码的观察缺口，不能断言现行版本仍有、或玩家必然卡顿。
+
+- **可玩证据**：原普通入口仍允许已设计的安全回退，记录渲染档和失败原因，完成实际状态、结算和重开，不为测画质强制等所有高档资产。旅程中保留冷启动、首次经过新资源的真实帧序列；若优化等待时间，单看稳态会漏掉主要成本。
+- **采集证据**：锁同一构建和实际渲染档。对照所需 PBR／arch／sky／tactical／面板各项记录绑定后 ready 或明确的预期回退、模型节点与实际档；配套记录当前资源版本编译 resolved/rejected（不是已发起）和之后成功返回的真实渲染调用／首个画面。必要时下一次 rAF 核截图实际可见；编译一段场景也不保证以后新材质／纹理首用无卡顿。预期的软件降级单独成档，不与无回退的真 GPU 高档图混比；加载失败、超时和意外回退明确作未验/失败，不靠延迟固定毫秒或没有控制台异常证明就绪。
+- **验证题目**：从普通入口进入同一目标区，两版同视向近、中距并保留横移转向连续帧，确认场景资源完整、互动边界与灯形读得到、角色剪影不被地表与遮挡淹没；冷启动和首次交互的间隔另量，不把素材阶段、画面胜出或候选开关通过当成整局／最终品质达标。
+
+证据仅为公开 2D 游戏开局亲试与固定 FPS 源码阅读；本轮没有在 FPS 新候选浏览器复跑，也没有确认其新的首帧采集修复或目标 GPU 成绩。具体采集实现应复用现有记录入口，不另造一套后台或替换玩家加载状态机。
+
 <a id="commercial-ref-10axis-blind-gate"></a>
 
 ### 先用已知坏版校准，再比较新旧与目标
