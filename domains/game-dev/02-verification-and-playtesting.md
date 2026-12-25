@@ -331,6 +331,42 @@ export function verifyCrossLayerIsolationContracts(): void {
 
 **本节来源与范围**：手感拆解与 04 的公开实现证据见 [WP10 体验质量补研](../../docs/research/wp10-motion.md#体验质量深化响应与顺滑让同一个动作值得反复玩)，机制判断为本仓研究，原核实 2026-10-14（UTC）；UE 截图比较来自 [Screenshot Comparison](https://dev.epicgames.com/documentation/en-us/unreal-engine/screenshot-comparison-tool-in-unreal-engine)（官方文档，一手），记录见 [WP10 验证选择深化](../../docs/research/2026-10-14-game-wp10-client-modules.md#验证选择深化状态输入与体验各自需要什么证据)，原核实 2026-10-15（UTC+8）。
 
+### 先找玩家实际操作的容错窗口，再扩大制作量
+
+**🧪 对同一份体验简报，先保留一个“理想输入能通过，稍偏离可能失败”的试玩片段。** Wharton GAIL 2026-12-07 的开发复盘以 Fable 做同题建造游戏：WobbleWood 的拼接在模拟中可用，但真实鼠标难以到达拼接条件；GustHolm 分阶段检查真人试玩录像，降低拖拽速度、增加落点阴影，才将难点转回建筑稳定性。制作流程能被新版模型简化，保留真正改善玩家决策的反馈即可。两作不是受控多种子实验，不能据此给模型或整套流程排名。
+
+- **输入**：固定游戏 SHA、起始状态、实际已通过的操作序列与本阶段体验选择。在同一片段逐个改变一个错误输入或时序边缘，记录该操作是否实际进入规则层、首次失败的状态与玩家提示，而不是用随机按键跑更多局。已允许玩家犯错并恢复的场景，比完美执行脚本更能暴露交接问题。
+- **产物与决策**：理想轨迹 + 一项扰动后的成功/失败矩阵 + 对应真实输入录像。试玩者未知预期结果时，询问失败原因与下一步；先修意外的操作障碍，再做美术投入。二改后重跑同样片段，若所有有意义的风险选择都消失，不能只因完成率提高而接受；设计有意保留的难度必须仍可读、可学，失误可按设计重开或恢复。连续实时控制用真实世界时间与输入采样，回合制不要把真实鼠标延迟假称为额外回合。
+
+**本仓小复验：「潮汐邮差」在一条已通关路径的每个动作前分别插入一次合法等待。** 不改游戏、不增加音画资源，仅直接调用现有规则；三个原路径均获胜。仓库根目录运行（Node 24.24.0，零新增依赖、零模型 API 调用）：
+
+```bash
+node --input-type=module <<'JS'
+import { newGame, transition } from './experiments/g1-tide-post-core.mjs';
+const R='right', W='wait', U='up', D='down', L='left';
+const cases=[
+  ['baseline', 'short', [R,W,W,R,R,R,R]],
+  ['baseline', 'safe', [R,L,U,U,R,R,R,R,R,D,D]],
+  ['raft', 'short', [R,R,R,R,R]],
+];
+for(const [level,route,moves] of cases){
+  const run=xs=>xs.reduce(transition,newGame(level));
+  const rows=moves.map((_,i)=>({before:i+1,status:run([...moves.slice(0,i),W,...moves.slice(i)]).status}));
+  console.log(JSON.stringify({level,route,nominal:run(moves).status,rows}));
+}
+JS
+```
+
+| 已通过的操作序列 | 各位置恰插入 1 次等待后的获胜次数 | 观察 |
+|---|---:|---|
+| 原版浅滩捷径（7 步） | 1/7 | 前六个插入位置失败，仅最后一个仍通过 |
+| 原版安全陆路（11 步） | 11/11 | 额外等待不破坏陆路 |
+| v2 折叠筏捷径（5 步） | 5/5 | 这组扰动下捷径已经不依赖时机 |
+
+筏关卡是二改后独立规则，非同规则图形 A/B。这些比例不是玩家失败概率，也不是“筏版更好玩”的结论：等待会主动推进潮相，单纯迟按键不会。结果提示二改可能改变原先短路快但有风险、长路慢但安全的取舍；下一步先让未见过题解的试玩者各走一局，通过页面潮相与提示读出何时安全，才决定是否保留新规则。CPU 规则已复现，网页真实输入、录像判读及真人体验本次未跑。
+
+**来源与范围（2026-12-25 核）**：[Wharton GAIL 原始报告和两作录像](https://gail.wharton.upenn.edu/research-and-insights/pre-obsoleted-report-1/)、[开源 gamedev-skillset v1.0.0](https://github.com/wharton-generative-ai-labs/gamedev-skillset)（Claude Code，Unity/Web 与可选 Blender 工具，录像面板带人类/AI/影子评审；AI 视频及生图通常需独立 API，未在本轮安装或计费；作者对照未公开确切 Fable 推理档和成本）、[固定 G1 规则消费者](https://github.com/dbvv1/a1dbv/blob/002eedf9f98b24644aa2ea9880a17ef9969c0f06/experiments/g1-tide-post-core.mjs)。相应真实浏览器历史范围见[路线图 G1](06-indie-roadmap.md)。
+
 ### 短提示也要验被打断之后：可读时间与有效期分开
 
 **🧪 在已有反馈入口试一条完整动作链，不先加统计面板或通用消息队列。** Firefly Lasso v86 的三次首夜实玩中，结算的大圈建议确实改变了下一局画圈动作；最大圈从 3 变为 8，但仍超时，不能把分数增加当成受控改善。作者连续两版先让动作结果与教学提示错开，再保住隐藏提示的剩余阅读时间，给出了可执行的二改目标。
