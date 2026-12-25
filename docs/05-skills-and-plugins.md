@@ -63,75 +63,20 @@ skill-name/            # 目录名必须与 name 字段一致
 
 **依据**： Agent Skills 规范、[Claude Code Skills frontmatter 文档](https://code.claude.com/docs/en/skills#frontmatter-reference)； 选择重点；核实 2026-10-22。
 
-### 离线预检：在入库前拦截超限 Frontmatter、断链与不可移植字段
+<a id="skill-portability-check"></a>
+### 迁移 Skill：先分清格式、资源和调用方式
 
-**团队共享或跨客户端复用 Skill 目录前，用一条离线脚本同时锁死规范命名、`v2.1.340` 的 64 KB YAML 头部硬上限、按需引用文件存在性及宿主专有字段审计。** 下述零依赖脚本不依赖 PyYAML，可直接加入仓库 CI：
+**只在 Claude Code 使用，先在项目根运行原生的 `claude plugin validate .claude/skills --strict`，不必装跨平台校验器。要跨客户端分发，再分别回答三个问题：标准字段合法吗？复制以后资源还在吗？原来只能手动调用的流程，会不会自己启动？** 三项不能用同一个绿灯代替。
 
-```python
-#!/usr/bin/env python3
-"""离线校验 Agent Skills 目录契约与跨宿主可移植性风险。"""
-from pathlib import Path
-import json
-import re
-import sys
+| 要确认什么 | 怎么查 | 结果怎样用 |
+|---|---|---|
+| 标准头部和目录名 | 已有官方参考工具时，对**单个 Skill 目录**运行 `skills-ref validate ./my-skill`。它是演示实现，不是所有宿主的生产门禁。 | 指出 `name` 等字段错误就修；只报 Claude 扩展字段时，保留原件。别为过标准检查删掉手动调用约束。 |
+| 分发包是否完整 | 把**实际交付的目录**单独复制到空项目，从副本打开正文指定的参考文件、脚本和资源。检查的是副本，不是原仓里恰好存在的路径。 | 正文内链断了就随包附上依赖或改引用；标准头部通过不会发现它。 |
+| 新宿主是否按原意调用 | 用目标客户端的手动入口跑一个无副作用的例子，再给一个相近、但不该进该流程的普通任务；核实际加载的正文与产物。 | 只看到技能名算发现。手动和自动分流未验前，不用它承接真实发布、写入等副作用。双客户端做法见[手动 Skill 迁移](decisions/skills-and-plugins.md#manual-skill-port)。 |
 
-NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-MAX_FRONTMATTER_BYTES = 64 * 1024  # Claude Code v2.1.340 硬上限
-HOST_SPECIFIC_KEYS = {"allowed-tools", "hooks", "context", "agent", "model", "user-invocable"}
+**为什么原生检查绿了仍要验手动入口？** 同一份 `task-decisions` 副本保留手动字段，只改 `description`：Claude Code 2.1.358 原件退出 0，改成数组退出 1；改成未闭合的 `description: [unterminated` 却退出 0，严格 JSON 报告也没有诊断。不要把这个绿灯当成手动约束已生效：按 [Claude 的解析说明](https://code.claude.com/docs/en/skills#frontmatter-reference)，坏 YAML 可能让宿主以空元数据加载正文。修正头部，在新会话复验点名／不点名两种行为。
 
-
-def check_skill_dir(skill_dir: Path) -> dict:
-    errors, portability_notes = [], []
-    skill_md = skill_dir / "SKILL.md"
-    if not skill_md.is_file():
-        return {"skill": str(skill_dir), "errors": ["missing SKILL.md"], "portability_notes": []}
-
-    raw = skill_md.read_bytes()
-    text = raw.decode("utf-8")
-    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text, re.S)
-    if not m:
-        return {"skill": str(skill_dir), "errors": ["missing valid --- YAML frontmatter ---"], "portability_notes": []}
-
-    fm_text, body = m.group(1), m.group(2)
-    fm_bytes = len(fm_text.encode("utf-8"))
-    if fm_bytes > MAX_FRONTMATTER_BYTES:
-        errors.append(f"frontmatter {fm_bytes} bytes exceeds 64 KB limit (skipped by Claude Code v2.1.340+)")
-
-    fields = {}
-    for line in fm_text.splitlines():
-        if re.match(r"^[A-Za-z0-9_-]+\s*:", line):
-            k, v = line.split(":", 1)
-            fields[k.strip()] = v.strip().strip("'"")
-
-    name = fields.get("name", "")
-    desc = fields.get("description", "")
-    if not name or len(name) > 64 or not NAME_RE.match(name):
-        errors.append(f"invalid skill name '{name}'")
-    elif name != skill_dir.name:
-        errors.append(f"name '{name}' must match directory '{skill_dir.name}'")
-    if not desc or len(desc) > 1024:
-        errors.append("missing or >1024 char description")
-
-    for hk in sorted(HOST_SPECIFIC_KEYS & set(fields)):
-        portability_notes.append(f"uses host-specific frontmatter '{hk}' (re-verify permissions in Codex/OpenCode/Gemini CLI)")
-    if "!`" in body:
-        portability_notes.append("body uses Claude dynamic shell injection (!`...`); fails under ask-mode or non-Claude hosts")
-
-    for ref_match in re.finditer(r"\[[^\]
-]+\]\((?!https?://|#)([^)\s]+)\)", body):
-        rel_target = (skill_dir / ref_match.group(1)).resolve()
-        if not rel_target.exists():
-            errors.append(f"missing bundled resource link: {ref_match.group(1)}")
-
-    return {"skill": skill_dir.name, "errors": errors, "portability_notes": portability_notes}
-
-
-if __name__ == "__main__":
-    roots = [Path(p) for p in sys.argv[1:]] or [Path(".claude/skills"), Path(".agents/skills")]
-    reports = [check_skill_dir(d) for r in roots if r.is_dir() for d in sorted(r.iterdir()) if d.is_dir()]
-    print(json.dumps(reports, ensure_ascii=False, indent=2))
-    sys.exit(1 if any(x["errors"] for x in reports) else 0)
-```
+**本地实测（本节两组静态检查，2026-12-25；未跑模型）**：[参考工具 0.1.0 固定源码](https://github.com/agentskills/agentskills/tree/83021e2be457a9b6679148719c1f6074f0ad975e/skills-ref)接受本仓 `verify-completion`；在副本新增指向不存在文件的 Markdown 链接后仍通过。同一工具拒绝 `task-decisions` 的两个 Claude 扩展字段。另见[五份真实模板的格式／目录对照](../experiments/skill-reference-portability/README.md)与[标准的校验范围](https://agentskills.io/specification#validation)。
 
 ### 能加载，不等于权限语义可移植
 

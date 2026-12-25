@@ -47,7 +47,7 @@ for rel in AGENTS.md CLAUDE.md .claude/skills/task-decisions/SKILL.md; do
 done
 ```
 
-只用 Codex 可省去 CLAUDE.md：用户需要调整工作方式时显式指定读取 Skill 正文，不假定 Codex 会发现 `.claude/skills`。Claude Code 的 `/task-decisions` 也仅由用户显式调用；普通明确修改直接做。正文自包含，不需要把本知识库一起放入项目。
+只用 Codex 可省去 CLAUDE.md，并按需直接让它读取 `SKILL.md`；最小包不要求注册技能。**需要在 Codex 菜单显式调用**时，另将 [task-decisions 目录](generic/.claude/skills/task-decisions/)完整分发到目标项目的 `.agents/skills/task-decisions/`：正文和 [agents/openai.yaml](generic/.claude/skills/task-decisions/agents/openai.yaml) 两者都要带，已有配置只合并对应项。Claude 仍保留原路径与手动触发字段。用[点名调用／不该触发两题](../docs/decisions/skills-and-plugins.md#manual-skill-port)核目标客户端；不用菜单就不维护第二份。
 
 接入后在目标客户端确认指令实际加载，并用一项真实任务验证构建、测试与权限未退步；若相比原配置未减少返工，直接撤回新增文件即可。
 

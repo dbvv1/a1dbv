@@ -36,6 +36,13 @@
 
 同一隔离 Linux HOME，1.7.4 双客户端安装退出 0，实际 `use` 退出 1；用 1.9.0 原地重装，保留父子链接，`use` 退出 0，正文逐字节一致。暂不能升级且确认是旧版断链，再对单项用 `--copy`；独立副本要显式更新。见 [v1.9.0 修复](https://github.com/vercel-labs/skills/releases/tag/v1.9.0)与[完整旧版对照及新版复验](../../experiments/skills-linked-parent/README.md)。未跑模型采用。
 
+<a id="manual-skill-port"></a>
+**Claude 手动 Skill 交给 Codex：只偶尔读，直接给 `SKILL.md` 路径；要在两端菜单点名调用，才分发完整目录。** 保留 Claude 正文头部的 `disable-model-invocation: true`；在 Codex 发现目录 `.agents/skills/<技能名>/` 中，把 [两行手动配置](../../templates/generic/.claude/skills/task-decisions/agents/openai.yaml) 放到与 `SKILL.md` 同级的 `agents/openai.yaml`（已有文件只合并 `policy` 下这一项）。给 Claude 的项目副本放 `.claude/skills/`；别以为移走正文或全局关闭 Skills 就能兼顾两端。
+
+用 `task-decisions` 验收：在 Claude 消息开头输入 `/task-decisions`，在 Codex CLI 输入 `$` 并从列表选 `task-decisions`，请它为一项真实改动选验收方式；另开干净会话只改一个明确的错字，不应加载这份 Skill。只需资料时保留直接读文件的退路；该配置控制自动选用，不是工具权限。
+
+**一手依据（2026-12-25 核）**：[Codex 的显式调用配置](https://learn.chatgpt.com/docs/build-skills#optional-metadata)、[Claude 触发控制](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)。[社区实例](https://github.com/mattpocock/skills/issues/163)：使用者报告普通实现任务误选手动流程，维护者在 [#551](https://github.com/mattpocock/skills/pull/551) 同时保留两端配置。官方契约和上游修复不等于本仓模板已经在两端跑通；本次未验双端模型调用。
+
 **Codex 已启用 Skill，不等于识别了它声明的 MCP 依赖：**
 - **元数据位置**：保留 `SKILL.md` 共享正文，将 Codex 专用的 `dependencies.tools` 写入同目录 `agents/openai.yaml`（写在 `SKILL.md` frontmatter 中会被静默忽略且不报错）。
 - **核验方法**：通过 app-server 对真实项目目录调用 `skills/list`（传 `cwds` 与 `forceReload: true`），确认返回体包含 `dependencies.tools` 而非只看 `enabled: true`（依据：[官方元数据格式](https://learn.chatgpt.com/docs/build-skills#optional-metadata) · [Issue #62717](https://github.com/openai/codex/issues/62717)，2026-11-21 在 `0.171.0` 实测确认）。
