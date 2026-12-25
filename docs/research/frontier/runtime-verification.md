@@ -10,6 +10,16 @@ Addy Osmani 的滑雪游戏能固定随机种子、推进指定时间、从任�
 
 **一手依据：** [Addy 原帖](https://x.com/addyosmani/status/2132737146096353512)（[转载](https://www.techtwitter.com/articles/how-i-use-claude-code-to-build-apps-2132737146096353512)）；[完整精读](readings/addy-observable-apps.md)。相关：[前端浏览器验证](../../23-browser-verification.md)、[实际验证入口](../../decisions/verification.md)。
 
+<a id="deep-state-coverage"></a>
+
+### 先找到规则真正适用的状态，再判断是否实现正确
+
+有状态业务中，“跑过完整流程”不代表测试达到特定规则。BG-DIVER 将规则拆成触发前提、目标动作、期待结果，用模型定向寻找可达前缀，最后用固定输入、随机条件和动作重放，交由独立规则断言核结果。其 100 个无界面规则系统、9,480 项独立义务在五 seed 下的覆盖为 88.2%，无定向探索 49.6%（论文表 2）。固定诊断样本中，逐向量修复与目标无关的前缀错误，使目标可判定率由 22.1% 到 55.8%；修后可判定的集合与修前不同，不能将条件准确率当整体分数；原提交仍按原样验收。
+
+**怎样借（未试）：** 如订单的多次状态转换挡住了最终特例，将「从真实合法状态能否走到触发条件」「条件触发后结果是否正确」「完整流程是否通过」分开。先记可判定与失败在哪一步；必要时只在独立诊断副本修前置问题再重放，最终交付仍跑原流程。别把未到达当测试成功，也不要为了使案例通过改目标规则。对简单单元测试不额外引入探索 Agent。
+
+**一手研究：** [BG-100/BG-DIVER §3.3–3.5、§5.2（12-21）](https://arxiv.org/pdf/2612.34655)（2026-12-26 核）；[公开仓库](https://github.com/NineAbyss/BG-100)仍只有待发布说明，尚无法独立复跑。使用其通用多状态验收机制，不作产品或模型排名。
+
 ## 2. 视觉迭代：相同场景、相同视角、真实渲染
 
 Afterlight 的光照与材质修正来自游玩中看到的墙体、庭院及地面问题，而非只看场景文件。固定镜头和曝光、切换 GI 可帮助定位照明差异；真实 4K 渲染与仅 4K 输出显示不是同一件事。固定太阳的烘焙取巧成立于静态日照场景，需要动态昼夜的项目则要重选方式。
@@ -54,6 +64,16 @@ Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通�
 **自己项目的最小试法（未试）：** 选真实被回滚的一个补丁和规模相近的良性补丁，先固定其基线、行为断言和接收条件。在不改现行门禁的观察模式跑一条候选检查，确认能检出坏例、不把好例当严重问题；歧义和原有缺陷单列。后续遇再现时，再逐步扩大。
 
 **一手依据：** [Claude Code 验证工程文章](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-11-16；S+，[完整精读](readings/claude-code-verification.md)，2026-12-25 核）。参照本仓[评审质量](../../09-review-and-quality.md)、[验证](../../decisions/verification.md)；不据厂商自报改变默认。
+
+<a id="pinned-ci-review"></a>
+
+### 异步复审和 CI 报告先对齐版本，再判断有没有新坏处
+
+OpenAI 新版预置只读审查的官方契约要求核查目标分支当前 tip、待审 head 和完整变更文件数（包含分页），开始/结束均核；实际行为差分从 merge base 到 head 比较同一输入，查真实消费者及已有检查能否排除问题，报告未读路径。CI 诊断则固定 run ID、attempt、SHA，从首个相关故障查起，并仅与确实执行相同工作、条件接近的历史运行比较：缓存命中或跳过并不证明曾通过，单次重试成功也不能断定偶发失败。
+
+有了上述信息，再判断旧报告能不能用于当前候选，而不是照单全改。Barnwell 的真实维护个案中，CI 与复审同时启动，确定需修改后只取消对应旧提交的检查，最终待合入版仍需重验。第一方预置 Agent 默认只读、无执行环境，不替代实际跑测试；直接定制会话时覆盖 instructions 或 tools 会替换该项默认配置，不是附加。
+
+**依据（2026-12-26 核）：** [OpenAI code review](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/code-review)、[CI diagnosis](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/ci-diagnosis)（一手官方契约，未实跑），[Barnwell](readings/d4b-migration-review.md)（社区一手）。不要求安装 Agents API。
 
 ## 6. 正确性测试、生成性性质和视觉输出的盲区不同
 

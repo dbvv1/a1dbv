@@ -72,6 +72,11 @@
 | S | [Senior SWE-bench：开放式任务的真实验收与设计质量](readings/senior-swe-bench.md) | [任务](task-and-context.md#useful-guidance)、[验证](runtime-verification.md#adaptive-verifier)、[评测](models-and-evals.md)：有效指导、允许多种正确设计、维护代价独立判断 |
 | S | [Code Mode 成本：两套题、真实账本与作者自己的反例](readings/tool-mode-cost-evidence.md) | [评测](models-and-evals.md#cost-counterbalance)：外部对账、顺序反平衡、每成功任务成本、A/A 波动 |
 
+**真实迁移与评审的交付边界（2026-12-26）**
+
+- S：[Codex 与 Copilot 的维护经验：开发与发布依赖不是一回事](readings/d4b-migration-review.md)。关键知识进入[维护](maintenance.md#deploy-state-dependency)和[验证](runtime-verification.md#pinned-ci-review)。
+- 同轮只提炼独有机制：[跨步骤深状态覆盖与实际可判定率](runtime-verification.md#deep-state-coverage)、[Skill 中事实与流程的比较混淆](task-and-context.md#skill-location-confound)、[对话结束、作业结束与时效](coordination.md#turn-vs-job)。不因官方产品更新、论文大样本或单方部署故事另造完整精读。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

@@ -36,6 +36,16 @@ Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模�
 
 **一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)，[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
 
+<a id="skill-location-confound"></a>
+
+### 评估 Skill 要区分它给了什么事实，和它让模型怎么做
+
+12 个真实 SWE-bench Lite issue 的 Claude Code 对照中，Haiku 4.5 有/无任务专用 Skill 的解决率为 88.9%/30.6%，Sonnet 5 为 100%/80.6%；但 12 份中有 10 份直接给出了必需修改，通用 Skill 先导试验没有测出收益。作者还曾因删除步骤节时同时丢掉唯一的定位信息而得出过大的差异，补齐后重跑；单独去掉各内容节的通过率差≤6.9pp，原样本难以辨别。另一个 12 题集合本身已指明包位置，且环境不能按 Skill 执行测试，未观察到整体通过率收益。
+
+因此比较现有流程包时，如果目的是检验组织方式，将真实定位线索及验收事实等量提供给两组；否则测到的是信息加流程的合并效果。新 Skill 首先验证其命令在真实宿主可执行，尤其避免无测试入口时消耗预算重复找测试。对作者已知的真实用法，不必预言每个未来缺陷的位置。既有任务的实际线索可直接放入任务简报，不必包装成一个 Skill。
+
+**一手研究（2026-12-26 核）：** [What Makes an Agent Skill Effective? §3.3、3.7、4.1–4.4](https://arxiv.org/html/2612.12725v1)（12-08；24题、两模型、六配置、六跑）。该结果不支持通用流程包或最新强模型的采用默认。
+
 ## 3. 去掉无收益的约束，不去掉真实反馈
 
 Anthropic 在 44 个客服任务中对照了重复查询、每工具调用 Reviewer、强制委派的附加代价，观察到约 23%、89%、55% 的成本增加，并非软件修复实验。OpenAI 提议对 AGENTS 一条误导规则单独做复跑。两者的合并启示不是全面禁用审查，而是区分两类检查：

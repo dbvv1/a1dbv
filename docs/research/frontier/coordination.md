@@ -36,6 +36,16 @@ OpenAI 性能团队由人工调查到 Codex 协作，再提炼可用调查 Skill
 
 **一手依据：** [OpenAI Performance Factory](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)；[完整精读](readings/openai-performance-factory.md)。相关：[长任务验收与恢复](../../decisions/long-tasks.md)。
 
+<a id="turn-vs-job"></a>
+
+### 对话一轮结束不是后台工作结束；等待任务也可能过期
+
+Rare Agent Work 12-11 报告七天内首轮检查失败的 35 项编码工作中，28 项没有新 commit；这 28 项中 16 项仍有未提交文件，16 项末条消息称等待测试/审查回调（两组交集未知）。其调度把 turn end 当 job end，原先简报要求结束前提交也没解决。12-10 开发团队合入同一会话最多两次续做提示和明确可重试失败状态。另一次调度重启把 17 项过期运行排队处理约 3.5 小时，耽误时效工作；他们增设起跑时的时间有效性检查。没有报告修改后的实际失败率。
+
+若后台任务只有“完成”一个状态，先区分当前是否仍有合法待回事件、已交付产物是否满足接受条件、是否可续跑原检查点；只有明确会被唤醒的等待才算等待。一次无效结束保留实际工作和失败原因，不丢弃重做。时效型工作延迟恢复前还要评估结果是否已失效；普通可继续修复的工作不因晚启动而忽略。采用外部写操作仍按原授权和真实状态判定，不能补发已经完成的动作。
+
+**一手来源：** [Rare Agent Work 事件复盘，12-11](https://rareagent.work/updates/field-note-agents-stopping-short-and-stale-job-replays)（2026-12-26 核，厂商日志自报；修复仅报告测试和合入，不等于证实线上收益）。
+
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
 Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。

@@ -10,6 +10,16 @@ Shopify Storefront Renderer 从 Ruby 到 Rust 的迁移把旧实现转为可执�
 
 **一手依据：** [Shopify 原文](https://shopify.engineering/rust) · [完整精读](readings/shopify-renderer.md)。相关：[迁移和重构](../../decisions/migrations.md)、[规划与测试](../../decisions/planning-and-tests.md)。
 
+<a id="deploy-state-dependency"></a>
+
+### 代码能并行开发，发布却要按真实状态切换
+
+Dave Barnwell 的风速数据迁移拆成扩展、切换、收缩三个 PR。Codex 发现收缩版本删掉了回填脚本，而发布步骤还要求调用它核查迁移完成；此前评审也发现未知值误作零、混用两种单位比较的问题。
+
+**可试的验收：** 分别核对各阶段需要的真实数据状态、运行版本与之后仍要使用的操作入口。兼容契约一旦稳定，后续代码可以提前开发；真实数据未迁完或旧消费者未退出，则不得提前切换发布。取未知、零和普通非零三个输入经过转换与用户可见汇总，核意义和单位，最后检查发布说明在对应版本上仍可执行。仅代码依赖满足，不代表实际迁移完成。
+
+**社区一手依据：** [Barnwell 维护复盘，12-17 修订](https://www.d4b.dev/blog/2026-08-28-i-trusted-ai-agents-after-i-stopped-trusting-their-first-draft/)（2026-12-26 核；[精读](readings/d4b-migration-review.md)）。作者报告具体 PR，但未提供可直接核验的公开 PR 链接，非本仓对照。
+
 ## 2. 删除代码先验证“确实不再需要”
 
 OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历史原因，保留紧急备用方案。该团队报告 GPT-6 维护提议发起后合入超过 1,400 PR；大型删除量本身不能替代实际功能与风险检查。Claire 的结果也不是从净删行数验收，而是合并重复评分规则、保持相关测试和真实功能。
