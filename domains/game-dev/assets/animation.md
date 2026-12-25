@@ -25,6 +25,20 @@ node experiments/kaykit-rig-intake/verify-remap.mjs "$KAYKIT_SAMPLE" "$THREE_NOD
 
 [^animation-practical-case]: 案例源：FPS-Like `78a892c6cf057ddb63b4fc21daafdd7e4313453a`，[原件、许可与小样](https://github.com/dbvv1/FPS-Like/tree/78a892c6cf057ddb63b4fc21daafdd7e4313453a/asset-pipeline/character-action-sources)。本仓探针 2026-11-09 的 CPU 实测与边界见[接收说明](../../../experiments/kaykit-rig-intake/README.md)；不是本轮重新运行或最终角色采用。
 
+<a id="assembly-clip-single-clock"></a>
+## 刚性装配动作：先做分件＋一条总时间，再考虑骨架
+
+**✅ 原创升降箱盖、滑轨、转盘等少量刚性分件，直接给有稳定局部枢轴的节点做 TRS 动作即可；无需自动人体绑定。** 不把多个部件压成一张带动画的网格，也不先为这类装配做皮肤权重。保原 `.blend`、局部枢轴／层级、各阶段的接触约束和许可独立于运行 GLB；回改时优先调同一动作的阶段，不重新生成整个模型。变形软管等确有柔性需求时另选骨架或形变路线。
+
+- Blender 4.5 LTS 制作端：若是一个跨对象带槽 Action，把各部件分到有效 slot；若用独立 Action 的 NLA 组合，选 `export_animation_mode="NLA_TRACKS"`，为同一完整动作的各对象使用独一的公共轨名（不要沿用默认 NlaTrack），显式核时间范围与动作槽。4.4 起，默认 **Actions** 路径以共用 Action/slot 为合并依据，不能照搬旧版只改 NLA 名的脚本。固定版本里 `Scene` 可按场景可见的求值结果对指定单个动作整体烘焙；存在跨对象约束时先用整体烘焙作诊断，不能只看同名轨或假定所有约束都已正确采样。现有[带槽 NLA 动捕经验](#rocketbox-slotted-nla-ik)解决的是角色导出，不能替代多部件相位检查。[Blender 4.5 release 固定源码文档](https://github.com/KhronosGroup/glTF-Blender-IO/blob/19602b6a033bccd99763327c1e47a22d93db1d3b/docs/blender_docs/scene_gltf2.rst#L713-L779)
+- 运行端：一个有意义的装配动作交一个 clip，内含不同节点／分量的多个 channel；事件相对整个 clip 的时刻，而不是每条轨的局部循环。glTF 允许各 sampler 关键帧时间范围不同，超出范围取相邻端点；只有玩家明确要求循环才对**总时长**取模，不能各轨按自身结束时刻取模。Three r186 的 [AnimationClip.resetDuration](https://github.com/mrdoob/three.js/blob/r186/src/animation/AnimationClip.js#L300-L316) 取最后键最大值、[AnimationAction](https://github.com/mrdoob/three.js/blob/r186/src/animation/AnimationAction.js#L597-L630) 将同一个 clipTime 送给全部插值器。运行由既有状态决定开始／取消／重开；有碰撞或交互的部件另核既有状态机，不让表现 clip 自己决定游戏结果。
+
+**CPU 实证与反例（2026-12-25）：** 读 Cesium 的 Khronos 官方 [BoxAnimated 固定样例](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/BoxAnimated/README.md)（CC BY 4.0，未入库），实际解码其 [embedded glTF](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/BoxAnimated/glTF-Embedded/BoxAnimated.gltf) 的 buffer/accessor。旋转采样区间 1.25–2.5 s、平移区间 0–3.708329916 s，完整动作是抬升→翻转→降回。第二次循环 0.25 s（绝对时间 3.958329916 s）统一时钟得到升高约 0.504 m、旋转 0°；错误地独立按旋转末键 2.5 s 取模，得到约 30°，此时不应翻转；第二圈 0.50 s 则 (0° vs 66°)。这个反例来自真实输入和 CPU 插值，并非 Three 浏览器渲染或碰撞实测。
+
+复算此单轴固定小样：读取 accessor 6／7（旋转时间／四元数）和 8／9（平移时间／向量）；先按完整时长取余，再把各轨采样时间限制在其自己的键区间，用平移 lerp／旋转最短路径 slerp。负例只把旋转时钟换成 `absoluteTime % 2.5`。不能将这个固定样例的数字当通用装配阈值。自己的 GLB 在任何重烘焙、时段拉长或压缩裁键后二改时，对全部部件检查实际轨道目标及完整阶段、第二圈／中断后返回到一致状态，按实际世界接触点净空和连续画面验收；无可见动作需求的静态场景不增加装配系统。
+
+依据：[glTF 2.0 动画规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations) 与上述固定官方导出／消费源码；本次没有运行 Blender、Three 或 GPU，也未验证当前 FPS 已有交互以外的动作。当前露天检修站不为本节新增装配玩法。
+
 ## 30 秒结论
 
 **先拿完整合法动作组，把一名角色和一把武器的移动／瞄准／换弹接通，再补缺口。** 新项目直接从下方[角色武器模块](#weapon-animation-module)开始；已有角色按断点查后半页，2D／非人形／对白另走各自路线。
