@@ -97,6 +97,12 @@ Outfmur 的需求匹配项目中65个不获原文支持的输出均能找到对�
 
 Modal 真实云任务评分器中，必需入口检查可权重0但失败整题0；部分分按 collected tests 为分母，skip/XFAIL/超时未返回不赚分，0收集0。性能仅在实际测试通过后按日志指标连续计分，测量错误不能补成功；成本另测空闲计费和首次调用仍正确及时，不能靠停掉服务赢成本分。原业务目标与评分满/零边界并不相同，综合高分不能替代关键产品验收。来源：[Modal 评分实现](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/base_test.py)、[评分清单](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/manifest.json)（一手静态核读，2026-12-26 核；[精读](readings/modal-bench-production-score.md)，未部署实跑）。
 
+<a id="rule-uptake-vs-outcome"></a>
+
+### 验一条新规则，区分它写了没、适用时做了没、结果有没有变好
+
+Notary 原实验额外480次可观测探针：文件级一次动作在65%文件遵循，函数级多次动作16%函数遵循；两者要求的行动次数不同，部分数据为追加探索，不能作为文件规则必优的证据。获准规则本身执行情况未知。对新增可选检查定义能够观察的真实动作，再看它有无额外有效检出或省去返工；若试验根本没有触发场景，不得算有效。已有必要权限边界不以模型服从率决定。依据：[Notary §IV–V](https://arxiv.org/html/2611.29727v1)（2026-12-26 核，[精读](readings/self-evolution-regression-evidence.md)）。
+
 <a id="premerge-discoverability"></a>
 
 ### 事故转成评测前，先验证当初审查者有无机会发现

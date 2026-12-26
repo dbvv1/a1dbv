@@ -92,6 +92,16 @@ Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到�
 
 **一手研究及社区报告：** [Freehand 论文 §5/E/G](https://arxiv.org/html/2612.02442v1)、[FreeHand #366](https://github.com/microsoft/FreeHand/issues/366)、[项目 README 的边界](https://github.com/microsoft/FreeHand#security)（2026-12-25 核）。[组合精读](readings/harness-eval-corrections.md)；本仓无复现。
 
+<a id="cross-task-harness-retention"></a>
+
+### Harness 新增能力，测本来会做的工作还会不会做
+
+清华固定 DeepSeek-V4-Flash-0731 与 Mini-SWE-Agent，在修复50/测试50/新功能30题之间进化。同批反复、选择最优，不是保留集泛化。代表性回归消融：原修复96%/245.5s；移植仅允许测试产物的任务约定0%/415.7s；复合workflow变动66%/821.5s；budget变动96%/439.7s。不同任务约定通用化可彻底阻断交付，这不是解除安全/权限的依据。
+
+Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15差；隐藏通过62→56（240/臂，p=.21），无可测提升。**待试：** 在原真实失败恢复时固定模型/验收，只改一条有证据的候选；另测相似新任务与已能做的不同类型真实任务，分别计缺陷、耗时/成本及额外行为。未检出效果不代表等效。重复故障有效控制也不要求每个PR引入新流程。
+
+**一手依据（2026-12-26 核）：** [清华 11-02 §4.2/Table1](https://arxiv.org/html/2611.03219v1)、[固定配置](https://github.com/THU-Agent/continual-harness-evolution/blob/bb84e4a68fe0b51d7420ef4413c5061f4f074c04/agentic-harness-engineering/configs/mini_swe/evaluation_lock.yaml)（公开250步/1800s Agent wallclock，与文1h task/E2B lifetime口径分开），[Notary Table1](https://arxiv.org/html/2611.29727v1)（单一模型，非6.2/6.3；[精读](readings/self-evolution-regression-evidence.md)）。
+
 <a id="sdd-unattended-cost"></a>
 
 ### 明确小任务上的 SDD 成本：不要把三次中的慢轮删出体验
@@ -160,3 +170,12 @@ Dora 维护者对约 960 个受评审 PR 的部分发现做人审抽样：约 4%
 **一手依据（2026-12-25 核）：** [Dora 11/11 维护复盘](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（[S+ 精读](readings/dora-agentic-engineering.md)）；[Doximity 12/03 个人工程实践](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer)（A+，所报告人审吞吐提升非对照）。相关：[验证器自身评估](runtime-verification.md#5-验收机制也需要独立评估从真实漏报和误报升级)。
 
 Qiita 作者曾让 Antigravity 与 Codex 对一篇技术文章来回审查 196 次，实现方逐渐把已定特色当缺点删掉。用于开发的启发（未试）：评审也应获得冻结的产品意图，区分可证缺陷与改变既定目标的提议；复核原始证据后才采取意见，不以另一模型的强势表述替代人作出的决定。这是[个人写作案例](readings/qiita-harness-reality.md)，并未测编码质量变化（2026-12-26 核）。
+
+
+<a id="foresight-review-regressions"></a>
+
+### 提前发现潜在缺陷也要保住原任务
+
+Foresight-SWE 选212个真实PR及其后续修复（35仓库），11模型平均完成原任务60.7%，同时避免后来缺陷14.8%；样本本就选有后续修复的案例，非所有PR缺陷率。五模型直接给后来问题、从PR2基线执行时91.23%解决 vs 原场景FRR19.91%（起点及指标不同，不是只换prompt）。三模型的原生自审均增加FRR却降低原任务完成率，GPT-5.6 Sol −14.62pp；Opus 一例处理了隐患却因额外清理破坏原验收。对复审增加的变更，核可观察风险的额外改善与原任务真实验收，不能只因找到问题多就接受。
+
+**一手依据：** [Foresight-SWE §4、A.1](https://arxiv.org/html/2611.01181v1)、[公开评测源码 5c0f148](https://github.com/shaswatpatel123/Foresight-SWE/tree/5c0f148228e132fb6fb2ee12e57956386ff027c1)（2026-12-26 核；未复跑/未下载HF数据。论文估错误配对7.3%［4.2,12.4］，不罚不必要防御；非6.2/6.3模型对照）。

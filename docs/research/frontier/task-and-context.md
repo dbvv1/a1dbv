@@ -70,6 +70,14 @@ Google BugFixAgent 从执行轨迹、提交失败和人工评审改动提炼候�
 
 **一手依据（2026-12-26 核）：** [Google Cloud BugFixAgent 12-08](https://cloud.google.com/blog/topics/systems/bugfixagent-uses-gemini-to-automate-patch-remediation-at-scale)（团队案例），[Qiita 12-23](readings/qiita-harness-reality.md)（个人记录）。
 
+<a id="rule-admission-vs-effect"></a>
+
+### 已证教训可以提候选，不意味着要永久增加规则
+
+Notary 研究以真实 issue 驱动四阶段 Agent PR，400次进化阶段PR+480次保留集运行。审查器准55/89提案、拒8项引用不存在的证据、没有单独删除；原评审信号仅0.45评论/PR，保留集隐藏验收未测出改善。给新增可选规则分别核其事实依据、实际触发/行为、到接受质量与成本；已有等价验收不必再写常驻规则。真实失败重放只能验证局部机制，另一个相似新任务才能判断迁移能力。具体比较见[评测](models-and-evals.md#cross-task-harness-retention)。
+
+**一手依据：** [Notary 11-22](https://arxiv.org/html/2611.29727v1)（2026-12-26 核；[组合精读](readings/self-evolution-regression-evidence.md)，单一 local Qwen、2 Python 项目；未取得数据包，采用待试）。
+
 <a id="outdated-artifact-isolation"></a>
 
 ### 必须隔离的材料不要靠一条具名的禁止提示保护
@@ -122,6 +130,12 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 GO Economy 团队给历史故障结论保留验证入口、最近核实日期和状态，仅用人工确认过的记录作为依据；相关代码变化后将旧结论标为待重验。若规格与实际行为有未修正的偏差，调查应访问获准的真实数据而非直接采信规格；开发收尾核实相关修复之后更新旧记录。已有 issue 和回归入口能保留这层关系时直接复用。核实日期不是永久正确证明，代码锚点漂移仍是原团队未解决的问题。
 
 **一手依据（2026-12-26 核）：** [GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（[精读](readings/go-investigation-memory.md)，团队半年报告）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
+
+<a id="architecture-intent-vs-reality"></a>
+
+### 架构约定明确它是现状还是待迁移方向
+
+3346公开项目研究：184条依赖规则中33条人工确认写下时已不满足；26/33的违规代码全部早于第一份Agent上下文文件。路径原始缺失率5.3%也不等于错误率，人工抽样估实际2.2%。**对新任务先查实际源码与既有检查，分清已实现契约、必要兼容和有意迁移方向。** 若目标约束尚有旧债，明确是否只限新增改动、哪些例外有效，避免Agent把规则本身当迁移已做完或未经授权全面翻新。来源：[Architectural Claims §4](https://arxiv.org/html/2611.29916v1)（11-23，2026-12-26 核，一手观察；新违规的Agent组比较样本少、差异未达显著，不归因于AI）。
 
 <a id="result-state-identity"></a>
 

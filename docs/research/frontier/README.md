@@ -125,6 +125,11 @@ Google BugFixAgent 独有的[轨迹→候选→审查→按需知识](task-and-c
 
 Kaz.H 的[路由检查适用性漂移](coordination.md#route-policy-drift)及旧材料研究的[真实隔离](task-and-context.md#outdated-artifact-isolation)只提炼独立增量，不扩大工具配置。
 
+**持续学习不等于规则持续增加（2026-12-26）**
+
+- S+：[Agent 自我优化：规则越学越多，下一次却不一定更好](readings/self-evolution-regression-evidence.md)（清华跨任务进化 + Lund Notary 保留集研究）：[任务](task-and-context.md#rule-admission-vs-effect)、[评测](models-and-evals.md#cross-task-harness-retention)、[验证](runtime-verification.md#rule-uptake-vs-outcome)。真实证据不代替实效，原失败、新任务与旧能力保留须区分。
+- Foresight-SWE 的[原生自审与原任务退化](models-and-evals.md#foresight-review-regressions)、架构上下文[目标不等于现状](task-and-context.md#architecture-intent-vs-reality)仅提炼独有机制，不推通用模型结果或新增全局门禁。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。
