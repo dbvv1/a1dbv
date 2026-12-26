@@ -50,6 +50,10 @@ GMO 工程师使用同一请求文件验证 cmux：空闲 Claude 送达并返回
 
 **一手依据（2026-12-26 核）：** [GMO 12-11](https://developers.gmo.jp/technology/88638/)（单环境观察），[Grab 11-23](readings/grab-scarlet-data-validation.md)（团队报告）。
 
+Cognition 对一次多 PR Bot 任务的合并事件各重放六次：仍有一个子任务未交付时，Neon 6/6 更新工作项、5/6 查未完子任务；Opus 0/6 更新、1/6 查询。即使无需人决定，仍不能把接到一个事件当全任务完成。异步回报只写可核新产物、真实剩余验收与接续状态；若已有自动记录，复用即可，不为表示忙碌不断催促。厂商 Bot 首月状态催促相对减少 12.3%，非通用模型效果。
+
+**一手依据（2026-12-26 核）：** [Cognition 12-17](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。单事件重放与其自身产品流量，未比较当前 Codex。
+
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
 Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。

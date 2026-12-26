@@ -28,6 +28,16 @@ OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历�
 
 **一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
 
+<a id="inherited-behavior"></a>
+
+### 连续开发：新功能通过时，旧承诺也应继续通过
+
+SWE-Maintain 用 50 个真实 Python 仓库的 100 组连续三事件，固定同一后续任务、模型及环境，比从原开发者代码开始与从 Agent 自己的前次产物开始（新会话、只继承仓库）。1,996 配对中，后一组仅当期测试成功率低 5.6pp；同时要求先前测试通过，差距变为 −14.0pp。此前测试失败的起点很少在后续自行恢复；已通过早先测试且当前题未被提前解决的子组差异 +2.7pp（95% 区间 −0.5 至 +6.1）。子组经先前结果筛选，不能解释为修测试会因果提升这么多。
+
+**怎样借（未试）：** 以实际上一版交付继续下一任务，不从干净原版重置；留当前目标通过与之前仍有效行为通过两栏，开工先查继承失败，别让已经失败的旧契约冒充新回归。若需求有意替换旧行为，另外记录新的验收。重复被测路径并非完整架构质量证明。
+
+**一手研究：** [SWE-Maintain §2.5、§4.1–4.2、§6](https://arxiv.org/html/2610.14768v1)（10-10，2026-12-26 核；GPT-5.6 Luna、DeepSeek V4 Flash，非当前强模型）。此前[历史筛选](../../collaboration/archive/completed-through-2026-10-16.txt)未能获得可定位完整运行轨迹；本段只提炼研究设计与条件证据，不把它写成已复现或修复干预结论。
+
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
 Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条标准 SQL 上，自报 13.01s、DuckDB 30.15s。没有将手写计算计划和原 SQL 当同一工作。其 JIT 实验遇到编译代价、缓冲区复用虽然减少分配却使真实吞吐退步；实际性能不总与局部代理指标同向。

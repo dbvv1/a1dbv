@@ -86,6 +86,15 @@
 
 GMO 的三层送达证据和旧配置反例、Marsh 的原型行为抽取进入对应模块；不额外写完整精读。
 
+**长任务工作方式和大规模审查（2026-12-26）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S+ | [Roblox：把审查做深而不堵交付](readings/roblox-review-economics.md) | [验证](runtime-verification.md#premerge-discoverability)、[评测](models-and-evals.md#shared-review-prefix)：事前可发现性、放行风险与正确性、共享前缀和预热条件 |
+| S | [Cognition：模型完成方式怎样影响实际交付](readings/cognition-working-style.md) | [评测](models-and-evals.md#working-style-eval)、任务、协调：允许范围内续做、权限含义、异步事件、独立验证 |
+
+[SWE-Maintain 的继承行为对照](maintenance.md#inherited-behavior)只吸收其有效实验机制，不改默认，也不恢复旧试验。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

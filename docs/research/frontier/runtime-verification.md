@@ -73,6 +73,14 @@ Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通�
 
 **一手依据：** [Claude Code 验证工程文章](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-11-16；S+，[完整精读](readings/claude-code-verification.md)，2026-12-25 核）。参照本仓[评审质量](../../09-review-and-quality.md)、[验证](../../decisions/verification.md)；不据厂商自报改变默认。
 
+<a id="premerge-discoverability"></a>
+
+### 事故转成评测前，先验证当初审查者有无机会发现
+
+Roblox 的 600+ 历史 PR 评测先重建 review 时精确版本，剔除必须依赖事后事故信息才可判断的案例，由工程师确认缺陷及合法例外。对一次已有真实回退，问是否存在当时就能追到的代码路径：若有，用它检验 Reviewer；若必须看到新生产数据，修真正的运行反馈缺口。团队生产 73% findings 实际触发改代码，91% LGTM 未在后续观察中出现需修问题，是精确性/一致性近似，不等于独立缺陷集的召回率。代码是否正确之外，放行仍取决于影响范围、后果、可恢复性与授权，不能由一个 review 代替。
+
+**一手依据：** [Roblox §2–3、§6](https://arxiv.org/html/2612.17494v1)（2026-12-26 核；[精读](readings/roblox-review-economics.md)），内部体系报告，非本仓复现。
+
 <a id="pinned-ci-review"></a>
 
 ### 异步复审和 CI 报告先对齐版本，再判断有没有新坏处

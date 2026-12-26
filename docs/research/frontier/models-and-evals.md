@@ -40,6 +40,16 @@ Databricks 把真实会话连同用到的工具与 MCP 调用变成可回放题�
 
 **一手依据（2026-12-25 核）：** [Databricks 产品与工程团队，12-09，实单回放、随机交叉与会话个案](https://www.databricks.com/blog/how-we-cut-our-coding-agent-costs-50-production-unity-gateway-smart-router)。厂商自报，正文没有给出交付质量的等效界限或逐任务配对原始数据；不据此替换默认模型或推荐网关。
 
+<a id="working-style-eval"></a>
+
+### 已合入 PR 的比例之外，测哪些工作根本没走到交付
+
+Cognition 在 Devin 的非企业流量观察 Neon 相对 Opus 5.5 已合并 PR 会话 +4.4%，但已开启 PR 的条件合并率相近；厂商先随机后改变路由比例，只有相对变化（部分 LLM judge），无公开样本量。又以同一起点重放：日志过期时 Neon 在已获准的临时环境重现 12/12，Opus 9/12 询问；一个 marshmallow 任务中 Opus 自发跑 pre-commit 12/12、Neon 3/12。能处理卡点和验证严谨是不同维度。
+
+**待试：** 保持权限与验收一致，复盘一次真实中断或返工，分别记录未达交付、实际需要人介入的次数、可交付产物和独立验收，而非单看收到的 PR。权限本身有歧义先修工具契约再比较。证据不足不切默认模型。
+
+**一手依据（2026-12-26 核）：** [Cognition 12-17 实际流量与重放](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。没有 Codex/Astra 和当代 Opus 5.6 的对应结果。
+
 ## 3. 把会话账单、验证计算与人力放在不同栏
 
 Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录本地 token 中约 97.5% 为 cache read、审查折算约 11.3% 成本。Afterlight 场景长时间烘焙则主要是 CPU/GPU 工作。两者提醒读者：消耗时间，不一定是模型在推理；API 等价成本不是订阅扣款；增加复核的费用只有验收结果才可解释其值不值。
@@ -92,6 +102,14 @@ Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到�
 **待试的比较法：** 先以小批已知用量配合外部账本验计量器；缺缓存明细就不给单配置精确美元结果。用同一模型、同一受控缓存配置记录 A/B 的实际运行顺序，分配两种先后；既算所有尝试成本除以成功交付数，也核双方都成功的同题对照。微小优势先用同配置重复估波动，再决定是否扩大样本。不仅用少调用、少 token 或单次会话成本选择复杂工具方案。
 
 **一手依据：** [Six Pitfalls in Measuring the Cost of Coding Agents，§5–9](https://arxiv.org/html/2612.15434v1)（2026-12-25 核；[完整精读](readings/tool-mode-cost-evidence.md)）。研究未证明通用 Code Mode 收益。
+
+<a id="shared-review-prefix"></a>
+
+### 并行审查有反直觉成本：共享长前缀可能比各自裁剪便宜
+
+Roblox 的 exemplar 子代理从各自裁剪 diff 改为**相同权限范围内字节一致的 diff 前缀**、宿主限制作用域，生产缓存输入份额自报 76%→90%，单位 input token 成本约 −40%，质量未降。并发启动还可能竞争缓存写入；作者先预热再发多路。按 §7.3 公式推导，m 路原会 miss、写/读成本 W/R 时，纯前缀预热回本条件为 (m−1)W>mR；两次 miss 不必然回本。还要计算额外调用以及预热等待。只有懂实际端点与权限才能比较，不能为了共享缓存扩大数据访问。
+
+**待试：** 先测真实缓存、完整交付和总时延；在工作确实多路重复且共用授权范围时，与已有窄输入方案做同模型比较。如果原生路径不慢，不另建 harness。来源：[Roblox §7](https://arxiv.org/html/2612.17494v1)（2026-12-26 核，团队一手，[完整精读](readings/roblox-review-economics.md)）。不是普通交互式编码省费证明。
 
 ## 8. 同一长期真实项目的纵向数据，不等于模型或工作流的因果对照
 
