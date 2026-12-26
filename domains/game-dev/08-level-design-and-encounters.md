@@ -71,6 +71,14 @@ flowchart LR
 
 不要照搬“移向空处就断”：FPS 检修站[按住动作的实际规则](https://github.com/dbvv1/FPS-Like/blob/e75255fd350145bb6eeb290bad83c81d5073c471/src/candidates/offline-training-v1/sim/game.ts#L390-L402)看操作者、阵营／携带状态、距离、移动等资格和当前阶段，不看朝向。做多部件装置时，对照两条输入：原地按住只转镜头，进度应连续；同位置同镜头松键，进度应中断。反馈跟这条规则走，不给灯框、铭牌分别挂计时器。
 
+### 标签还能看见时，动作是否还能开始？
+
+**提示防闪和动作宽限要分开设计。** 在近距离抓取游戏里，目标短暂脱离准星后仍允许按键，可以容忍短暂失准；在争夺同一个检修站的对局里，让旧标签多留几帧，不应把过期的位置资格也交给玩家。分别验“失去目标后才按键”和“失去目标同时有了新目标”，别只看标签消失得是否平滑。
+
+《Operación Siesta》作者用 71 个 Agent 分七条工作流制作一间可探索的 3D 客厅。其抓取不是简单延迟切换：在 Three.js r170 上运行原版交互模块，以替身提供物理命中，固定 60 步/秒。先选中 0.4 米处的可拉物，再把相机移到距它 2.4 米处并转身，之后不再命中。第 12 步（0.20 秒）才按住 E，旧目标仍开始拉动，第 63 步发出拉动完成事件；第 21 步（0.35 秒）才按则没有开始。若转身当步命中新的可拉物，E 当步作用于新物。FPS 检修站应保留按当步距离与操作者裁决的规则，不引入这 0.3 秒；若以后调整边缘提示，验旧标签尚在时圈外按键仍不开始。这里仅运行交互模块并看过[作者的客厅画面](https://github.com/alandaitch/operacion-siesta/blob/8157953526d0ff5a3d7c5b0a543f4c64dbb4c6bf/docs/frames/hero.png)，未整局实玩或验证玩家偏好。
+
+来源（2026-12-27）：[制作复盘与试玩入口](https://github.com/alandaitch/operacion-siesta/tree/8157953526d0ff5a3d7c5b0a543f4c64dbb4c6bf#how-it-was-built) · [原版目标保留与切换](https://github.com/alandaitch/operacion-siesta/blob/8157953526d0ff5a3d7c5b0a543f4c64dbb4c6bf/src/gameplay/interactions.js#L233-L263) · [真实按键消费](https://github.com/alandaitch/operacion-siesta/blob/8157953526d0ff5a3d7c5b0a543f4c64dbb4c6bf/src/gameplay/interactions.js#L864-L887) · [FPS 检修站资格选择](https://github.com/dbvv1/FPS-LIke/blob/a1834ea98f3f916b614de6a33f41896465001618/src/candidates/offline-training-v1/sim/game.ts#L390-L403)。
+
 ## 4. 编排遭遇：改变问题，不只增加敌人数
 
 **先单独介绍一种威胁，再让两种互补威胁与空间相互作用。** 示例先让玩家处理会明确预告的高台射手；组合遭遇加入迫使离开掩体的近战单位。射手控制一条路线，但侧路仍提供可读的对策。不要同时换新敌人、缩小场地、减少补给再增加波次，否则失败无法归因。
