@@ -18,6 +18,12 @@ Addy Osmani 的滑雪游戏能固定随机种子、推进指定时间、从任�
 
 **一手依据：** [GO Tech 12-20](https://techblog.goinc.jp/entry/2026/12/20/090000)（2026-12-26 核；[完整精读](readings/go-ios-debug-identity.md)）。无独立效率对照及真机数据。
 
+<a id="modeled-transition-conformance"></a>
+
+### 抽象状态模型与真实状态转换之间也要有回归
+
+Clawcut 作者规定 XState 却发现实现走回隐式状态组合。其公开 [59dfe0b 状态测试](https://github.com/nickytonline/clawcut/blob/59dfe0b53dcd9e95b388473e8b1797057425626d/src/agent-review.test.ts) 从四个阶段及两个请求身份开始，同一事件给抽象模型和真实 actor，比较阶段、活动请求、方案归属；另外回归重置后迟到结果以及比较帧失效的操作。对于有取消、重启和并发结果竞争的现有功能，用少数不变量和交错事件验真实状态接口，不必安装 TLA-TS；该项目抽象模型也只到 proposal 审核，不含 IPC、渲染或实际应用。其真实产品可以由外部 MCP 使用现有编辑入口，而帧位置已明确的本地裁剪不经模型；确定性操作与自然语言判断分开，保持用户可撤销的真实路径，内置与外部 Agent 各自遵守权限。来源：[Clawcut 12-23 实践与公开代码](readings/clawcut-executable-contracts.md)（一手、固定源码静态核读 2026-12-27，未运行）。
+
 <a id="deep-state-coverage"></a>
 
 ### 先找到规则真正适用的状态，再判断是否实现正确
@@ -47,6 +53,12 @@ Rounda 单独做组件 mock 在一功能往返7次，之后捕获真实开发页
 ### 能看结果也能局部重做，才证明可编辑性
 
 JP Caparas 的 GPT-6.3 Astra/Blender 两次 CPU 单跑约18/22分钟，模型自看帧并修正呈现，交付可打开场景和脚本；作者改一个材质再渲染，三个变体从原始版本各自修改。对可编辑交付要求，验一次获准的局部变更，同时核未指定的部分是否保持原样、产物能否再生成；最终画面好看不足以证明可编辑，也不代替产品实际交互验收。来源：[12-24 有可下载产物的作者实录](https://news.sulat.com/2026/12/24/gpt-ada-animation/)（个人一手，2026-12-26 核；单跑，非 Ada 对照，未下载实跑；[相关精读](readings/ada-jillclimb-long-horizon.md)）。
+
+<a id="precondition-before-after"></a>
+
+### 最终状态正确，也可能从未触发正确的操作
+
+Henry 工程师将浏览器取证记为真实测试前置数据、操作前、操作后。只有末张截图容易误收本来数值就合格的场景。对于状态转换或修复效果，明确输入确实触发目标规则，再观察真实行为前后（若需保持不变，则用能触发旧错误的输入）；现有 trace/数据断言能证实三件事便不强制截图。未观测项保留原因。来源：[Henry 12-17](readings/henry-scope-and-evidence.md)（一手，2026-12-27 核，待试）。
 
 ## 3. 已知路径回归 vs 未知路径可发现性
 
@@ -128,6 +140,18 @@ Jamin Kim 的视频叠层渲染优化自报 38 秒 vs 72 秒，自检判所有�
 **具体选择：** 视频中间帧或状态跨度大时，对冻结输入和参考产物检查多处关键状态、首尾及实际时间序列，不能只看终点或候选自己的 checker；若已能对账全帧，就用独立脚本。对解析器、序列化及排序等有清晰不变量的组件，用项目原有性质测试工具扩大边界输入；若不存在合法领域 oracle，别用模型自生成的值冒充真值。
 
 **一手依据：** [Jamin 失败原文](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，个人失败汇报，非外部复现）；[Claude Code 验证三类测试](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-12-25 核）。相关：[维护中先证明语义再测速](maintenance.md)。
+
+<a id="raw-pipeline-oracle"></a>
+
+### 校准裁判时，从原始输入进入完整生产路径
+
+Prebloom 原项目23项 unit 全过，115个金补丁从原始数据经同样预处理/评分后14个被误拒（train 13/97、eval 1/18）：脱敏误删 decorator 的 diff 行标记、整段 strip 擦掉合法上下文空格、末尾无换行标记被错误解析。裁判单测可正确而上游破坏输入；应把已知好例和坏例从真实入口贯穿所有转换，查预期故障而非初始化偶然报错，不只给末级 checker 精心制作的合法输入。来源：[Atemoya 12-06](https://zenn.dev/atemoya/articles/3e89fc703d7530)、[公开审查结果](https://github.com/Methurcoder/ml-prebloom/blob/main/results.md)（一手报告，2026-12-27 核，单次无 Skill 对照，未宣称修复后的误拒率）。
+
+<a id="decoded-export-semantics"></a>
+
+### 容器元数据合格，不代表输出内容对齐
+
+Clawcut [实际延迟音频回归](https://github.com/nickytonline/clawcut/blob/fa74f51f05f5d1eaa179f19a3dfb137a73736f8d/tests/test_export_content.py) 合成首秒无音频包、后续两秒不同频率的输入，按真实编辑位置导出30/60fps，再解码 PCM 检查两个时段的音频内容；提取、预览波形及剪辑路径分别测时间对齐。比只看时长、帧数、格式更接近消费者执行结果。对媒体或序列转换测试选可区分的合成信号，实际通过最终读取器验证；真实审美和交互另验。来源：[Clawcut 修复提交与精读](readings/clawcut-executable-contracts.md)（公开代码静态核读 2026-12-27，未复跑）。
 
 <a id="commit-output-manifest"></a>
 

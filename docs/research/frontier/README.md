@@ -130,6 +130,15 @@ Kaz.H 的[路由检查适用性漂移](coordination.md#route-policy-drift)及旧
 - S+：[Agent 自我优化：规则越学越多，下一次却不一定更好](readings/self-evolution-regression-evidence.md)（清华跨任务进化 + Lund Notary 保留集研究）：[任务](task-and-context.md#rule-admission-vs-effect)、[评测](models-and-evals.md#cross-task-harness-retention)、[验证](runtime-verification.md#rule-uptake-vs-outcome)。真实证据不代替实效，原失败、新任务与旧能力保留须区分。
 - Foresight-SWE 的[原生自审与原任务退化](models-and-evals.md#foresight-review-regressions)、架构上下文[目标不等于现状](task-and-context.md#architecture-intent-vs-reality)仅提炼独有机制，不推通用模型结果或新增全局门禁。
 
+**真实 Codex 维护与可执行工程意图（2026-12-27）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S | [Henry：契约正确不代表值得扩大修改](readings/henry-scope-and-evidence.md) | [任务](task-and-context.md#scope-necessity-vs-correctness)、[维护](maintenance.md#nondefective-behavior-delta)、[验证](runtime-verification.md#precondition-before-after)：必要性、合法但非目标的变化、真实前后证据 |
+| S | [Clawcut：少读代码如何保住工程意图](readings/clawcut-executable-contracts.md) | [验证](runtime-verification.md#modeled-transition-conformance)：实际状态机与抽象契约对照，[输出内容](runtime-verification.md#decoded-export-semantics)独立于格式、打包与人工验证边界 |
+
+Prebloom 的[原始输入端到端校准](runtime-verification.md#raw-pipeline-oracle)只提炼独有反例，不把审查一次的结果归因于 Skill。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

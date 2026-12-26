@@ -20,6 +20,12 @@ Dave Barnwell 的风速数据迁移拆成扩展、切换、收缩三个 PR。Cod
 
 **社区一手依据：** [Barnwell 维护复盘，12-17 修订](https://www.d4b.dev/blog/2026-08-28-i-trusted-ai-agents-after-i-stopped-trusting-their-first-draft/)（2026-12-26 核；[精读](readings/d4b-migration-review.md)）。作者报告具体 PR，但未提供可直接核验的公开 PR 链接，非本仓对照。
 
+<a id="nondefective-behavior-delta"></a>
+
+### 不属于缺陷的行为变化，也可能不属于本次 PR
+
+Henry 的实际维护在缺陷审查之外沿共享路径查调用者，列出主需求之外真实入口、输入条件、新旧结果，由有权决定的人确认范围。两处实现均正确也可能无意扩大另一页面的业务语义；已有行为差分能证明这一点时，不额外争论是否算 bug。PR 分割若只为阅读次序，保留一个 PR 分 commit 即可；若确需不同合入/发布时点，则单列依赖顺序与真实接收条件，不让堆叠分支反向决定产品发布。来源：[Henry 12-17](readings/henry-scope-and-evidence.md)（一手，2026-12-27 核，未对照）。
+
 ## 2. 删除代码先验证“确实不再需要”
 
 OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历史原因，保留紧急备用方案。该团队报告 GPT-6 维护提议发起后合入超过 1,400 PR；大型删除量本身不能替代实际功能与风险检查。Claire 的结果也不是从净删行数验收，而是合并重复评分规则、保持相关测试和真实功能。
@@ -87,3 +93,5 @@ Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检�
 **可执行候选：** 明确真实用户购买的是什么契约（SDK、命令、配置或可加载包）。对稳定扩展冻结上一发布版的公共行为并用已有效的检查；实验特性与内部路径不自动纳入契约。发布项目用实际归档/wheel/包生成方式，放到干净目录测试真实安装与消费，保留版本及结果；源码构建全绿不能覆盖安装失败。若库同时有多语言绑定，抽真实共用核心与消费者，新增接口仍要验证各宿主暴露的行为。
 
 **一手依据：** [Dora 1.0 复盘与真实发布反例](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。
+
+Clawcut 的 [PR #47](https://github.com/nickytonline/clawcut/pull/47) 报告三平台从编译的 native helper 分别走开发版与打包版；后者在独立工作目录且开发服务关停时启动，真实完成导出、保存重开、退出。若只在开发目录运行打包版，很可能误用现有文件或进程；需验独立产物真正可以工作，分开未验的人工操作与发布渠道。来源：[作者 PR 及固定提交](readings/clawcut-executable-contracts.md)（一手，2026-12-27 核，未下载实跑）。
