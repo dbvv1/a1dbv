@@ -271,6 +271,12 @@ Rokoko Vision 3.0 已转离线录制后上传，不含手指；旧双机位／�
 
 [本端 CPU 实测] [举杯样本](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/examples/raise-cup.json)有 193 帧、51 关节、6.417 秒，另含杯和两个台面的独立轨；杯从起点到最高点升了 14.4 cm。等距抽 5 帧，保留／删去全部物轨，两次运行[官方 BVH 导出核心](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/movement/export.py)得到完全相同的 156 通道人体数据；手脚有曲线不能证明杯子随手或稳落。[许可表](https://github.com/Ajian-Motion/ajian-motion/blob/26c7e24d6d4b81d446d9f0f964732cb32a5ec494/NOTICE.md)将代码、合成权重、项目动作及随附输入生成的独立动作数据列为 MIT；商用用有权角色，勿打包另限非商用的 AC02 或嵌入它的播放器。本次未跑模型、重定向或验证真人观感。
 
+**布片在 Blender 里会动，导成 GLB 可能只剩静止形状。** 视频能定镜头节奏，不能用来改网格或给游戏采样；可编辑工程能二改，但也不能代替导出验收。[围巾短片作者](https://news.sulat.com/2026/12/24/gpt-ada-animation/)提供了工程，下面是独立原创小样，不是对该工程的运行或评测。
+
+[本端 CPU 导出并解码，2026-12-26] Blender 4.3.2／glTF Blender I/O 4.3.47，空场景做四顶点双三角布片：Basis 平铺，Lift 只把一个角抬高 1。24 fps，第 1/11/21 帧线性打键，A 用绝对形态键的 `Key.eval_time` 从 Basis 到 Lift 再返回，B 用相对形态键的 `Lift.value` 取 0→1→0。两者在 Blender 求值网格第 1/6/11/16/21 帧的角高都是 0/.5/1/.5/0。用 `bpy.ops.export_scene.gltf` 导 GLB，均开启 `export_animations`、`export_morph`、`export_force_sampling`、`export_frame_range`，其余默认。两份都有 1 个动画、1 个 morph target，目标 POSITION 增量最高也都是 1，但按 [glTF 动画](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations) 的 `weights` 通道解码 sampler.output：A 只有首尾两个 0，游戏照轨播放不会抬角；B 有 21 个值，中点为 1，升降保住了。
+
+固定演出可用通过此检查的权重轨；若玩法要随角色碰撞或风改变，预烘焙回放不是实时解算。先留可改母版，以导出文件中同一顶点的**起点、极值、回落**三处做交付检查，不为没提出交互需求的 FPS 添加布料。本次未验证其他导出器版本、引擎播放或玩家观感。
+
 ## Root motion、循环、接触是三份承诺
 
 **✅ 位移只设一个权威，循环另验相位，接触再看实际角色与道具。** motor 驱动配 in-place；root motion 的位移交给碰撞／控制器消费，跳跃／冲刺／攀爬按动作分 XZ／Y／yaw，不统一 Bake Into Pose。清零水平 root 不等于无缝循环，首尾姿态相同不等于脚不滑；Unity Loop Pose 分摊姿态差，不制造缺失的落脚阶段。
