@@ -111,6 +111,16 @@ GO Economy 团队给历史故障结论保留验证入口、最近核实日期和
 
 **一手依据（2026-12-26 核）：** [GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（[精读](readings/go-investigation-memory.md)，团队半年报告）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
 
+<a id="result-state-identity"></a>
+
+### 接续时恢复的是有效状态，不只是一堆正确的旧事实
+
+Codex #70398 中14例的安装配置1秒为5/4/5，新试验3秒为9/4/1（完整/部分/空）；新结果后52秒压缩，再7秒首答拿旧5个空当本次结果。建议（待试）在已有测试输出中保留结果ID、受检配置/版本、时间与被替换关系，恢复后找所问配置仍有效的记录，不能仅取最后一行；已处理事项保留完成状态。原始压缩内容未知，非已确定的内部缺陷。
+
+开源 ruagent 提供另一种可以核实的实现：原记录不删除，生成给模型的投影压缩部分历史，按ID召回；可变 goal/todo 独立于历史摘要。固定源码可见[投影](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/project.rs)、[工作状态](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/working_state.rs)及[压缩边界测试](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/compress_tests.rs)拒绝部分覆盖活跃块或拆开调用对。即使不采用该工具，也可优先利用已有 Git/任务记录保存当前状态和必要原文入口。未经实际效果验证的框架设计不等同更少偏题。
+
+**一手依据（2026-12-26 核）：** [Codex #70398](https://github.com/openai/codex/issues/70398)（单次失败与评论建议；[组合精读](readings/codex-long-task-state-identity.md)），[ruagent 12-18](https://linux.do/t/topic/3386492)（社区作者自述+固定代码静态核读；未安装，12-18 文称Windows适配待做，后续状态未核）。
+
 ## 5. 原型先解决哪项产品决定，而不是立即扩大实现范围
 
 JAPAN AI 的真实经验有三层：Figma MCP 改善设计上下文读取，但实际组件映射仍需工程师明确；独立可点击 HTML 可以早期比较不同范围；产品已存在且持续变化时，过时的另制原型反而失真，需要基于当前 UI 比较改动。其 Marketplace 在同一原型切换卡片/行、角色和状态，评审决定首期保留发现和安装、暂缓卸载；后续实现仍出现卡片行为与文案差异。入口页的引导式和双栏方案则未确定最终方向或效果。

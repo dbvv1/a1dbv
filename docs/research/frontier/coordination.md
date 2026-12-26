@@ -54,6 +54,8 @@ Cognition 对一次多 PR Bot 任务的合并事件各重放六次：仍有一�
 
 **一手依据（2026-12-26 核）：** [Cognition 12-17](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。单事件重放与其自身产品流量，未比较当前 Codex。
 
+Codex [#70037](https://github.com/openai/codex/issues/70037) 的四个迟到通知已被处理，当前未读为空仍产生重复答复；此前只读审计范围被错误延伸到后续任务，未先确认新工作的归属就等待7小时。另 [#70398](https://github.com/openai/codex/issues/70398) 同一已处理批注出现10次（6次压缩后首答）。恢复时核事件ID、当前所有者与最新接收证据，不把已处理消息当新要求，保留真实授权边界；不因等待文字证明任务已启动。两起社区报告未证根因（2026-12-26 核，[精读](readings/codex-long-task-state-identity.md)）。
+
 <a id="investigation-evidence-routing"></a>
 
 ### 同样叫调查，证据入口随问题而变
@@ -75,6 +77,12 @@ Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一�
 **下一步怎么选：** 首先查当前任务具体停在哪。已有真实进展（上一缺陷经过重验关闭，下一缺陷独立存在）时，可以在预算/风险允许下续做；同一证据及缺陷重复出现、需要授权、或需求兼容冲突，就应切换修法或留下有上下文的决定。另据该团队估算，协调约占交付模型花费的 1/4–1/3；它把明确的下一步映射及报告格式写成脚本，仍要计量后续真实耗时与接收质量。不要从一次启动成功推导固定比例节省。
 
 **一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)（2026-12-25 核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
+
+<a id="separate-evaluation-budget"></a>
+
+### 封存评估的次数不是开发迭代上限
+
+Outfmur 将 Claude 历史项目转交 Codex 的17个已审查轮次中，有一次把封存评估次数限制当整个研究的退出条件，结果仍改善就提前停止。确实需要独立保留集的任务，将本地研究预算、正式评估预算、接收/退出条件分开；用完正式评估次数不能继续看其答案调试，但不妨碍仍获准的本地迭代。作者复用旧200题评估，未达标仍明确失败；不要为简单编码任务照搬其完整多轮流程。来源：[12-18 一手项目复盘](https://dev.to/outfmur/handing-claudes-long-hard-tasks-to-codex-from-hard-to-constrain-to-following-instructions-2414)（2026-12-26 核，[精读](readings/codex-long-task-state-identity.md)，非同题对照）。
 
 <a id="fixed-goal-progress"></a>
 

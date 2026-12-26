@@ -64,6 +64,8 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 
 OpenAI jillclimb 报告 >98% 选定一致性测试时人类共88条/2,130词；约70路并发、3,000 agent-hours、逾12,000 vCPU-hours。人类消息数、墙钟、累积机器/模型工作分栏记，未公布账单/同题对照不能推导省费或相比工程师倍数。已公开代码仍为实验项目。此规模不能作为个人默认配置。[一手原文及 artifact 精读](readings/ada-jillclimb-long-horizon.md)（2026-12-26 核，非普通 Codex 当前默认能力）。
 
+Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运行消耗周表约57个百分点，下一阶段3h12min约6pp；两阶段任务不等同，不能将差值归因于压缩或会话长度，周额度也不是账单。若关键事实不断混淆或旧上下文重读确实耗费，应先确认可干净接手再考虑分阶段开新会话；不按时长强制重开。来源：[12-18 一手日志汇总](readings/codex-long-task-state-identity.md)（2026-12-26 核）。
+
 ## 4. 模型名字一样，也可能没有走该模型应该用的执行配置
 
 g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每题三次共 780 次运行中固定 GPT-6.3 Astra/high，冻结题目和判分，并公布结果。12 月 23 日更正：实验使用 Codex 0.165.0，不认识该模型，每次用 fallback metadata，导致实际收到的是通用提示与不同工具配置；作者称从 0.177.3 才识别，尚未重测这些题，撤回原先默认选 Codex 的建议。

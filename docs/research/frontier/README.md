@@ -111,6 +111,11 @@ Google BugFixAgent 独有的[轨迹→候选→审查→按需知识](task-and-c
 | S | [SDD：同题成本与长期规格腐化](readings/sdd-cost-and-spec-decay.md) | [任务](task-and-context.md#sdd-resolve-intent)、[评测](models-and-evals.md#sdd-unattended-cost)、[维护](maintenance.md#spec-scenario-drift)：信息/流程/决定分开，全轮耗时，真实场景与测试链接 |
 | S | [GPT-Ada jillclimb：短指导和真实长任务](readings/ada-jillclimb-long-horizon.md) | 任务、[评测](models-and-evals.md#long-horizon-resource-accounting)、[协调](coordination.md#fixed-goal-progress)、[验证](runtime-verification.md#editable-output-acceptance)：工程约束与消息数分开，墙钟/累积资源，固定验收，可编辑真实产物 |
 
+**Codex 真实长任务和连续性（2026-12-26）**
+
+- S：[Codex 长任务：真实结果没丢，为什么仍然做错下一步？](readings/codex-long-task-state-identity.md)（Outfmur 与两个实际失败 issue 组合）：[当前结果身份](task-and-context.md#result-state-identity)、[区分评估与迭代预算](coordination.md#separate-evaluation-budget)、真实事件归属、[证据语义支持](runtime-verification.md#citation-semantic-support)。
+- ruagent 固定源码的历史投影与独立工作状态、Charlie16 的[真重启验证](runtime-verification.md#restart-lifecycle-acceptance)、Daza 的[未触及发布消费者](maintenance.md#unreached-release-consumer)只作具体模块增量，不扩工具选型或另写精读。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

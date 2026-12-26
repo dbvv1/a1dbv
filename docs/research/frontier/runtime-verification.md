@@ -79,6 +79,12 @@ Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通�
 
 **一手依据：** [Claude Code 验证工程文章](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)（2026-11-16；S+，[完整精读](readings/claude-code-verification.md)，2026-12-25 核）。参照本仓[评审质量](../../09-review-and-quality.md)、[验证](../../decisions/verification.md)；不据厂商自报改变默认。
 
+<a id="citation-semantic-support"></a>
+
+### 证据存在与证据支持主张不同
+
+Outfmur 的需求匹配项目中65个不获原文支持的输出均能找到对应文本，包括无关页面字串；所以“附一条可查的引用”不能替代语义支持。验需求抽取/研究/评审时，核证据片段是否确实表达所断言的业务条件或触达真实行为，而非只查链接或关键词。其[公开交接检查器](https://github.com/outfmur/ai-agent-handoff-kit/blob/d79b376aa9185942c8cff59ce113fb07cf70abc6/tools/check_round.py)同样只查任务状态与证明样式，不能判断真实完成。来源：[12-18 项目复盘及代码核读](readings/codex-long-task-state-identity.md)（社区一手，2026-12-26 核，代码静态检查，原项目非公开）。
+
 <a id="premerge-discoverability"></a>
 
 ### 事故转成评测前，先验证当初审查者有无机会发现
@@ -133,6 +139,12 @@ Grab Scarlet 把隔离 CI 运行产生的表通过 manifest 关联到提交；�
 Qiita 年度复盘中 29 个 Hook 有 26 个遇真实日语输入失败，单测全绿；默认 JSON 序列化将非 ASCII 字符转义，未能覆盖 Windows 实际字符编码。某 Hook 194 次调用无输出；还有通知未送达、Skill 只存在于文件而未被 Codex loader 识别。把**函数判断、宿主真实输入、最终宿主行为**分开核：使用隔离测试项目的代表性真实输入（含本地语言和路径），观测真实事件的输出是否被消费。不要仅以函数退出码、配置数量或通过模拟输入证明有效，也不要扩大现有权限边界。
 
 **一手依据（2026-12-26 核）：** [Qiita 12-23](https://qiita.com/nyarlathotep/items/7a908a69f23eab8e1258)（[精读](readings/qiita-harness-reality.md)，个人历史观察，非本仓 Hook 测试）。
+
+<a id="restart-lifecycle-acceptance"></a>
+
+### 涉及启动、持久状态的修复要在实际生命周期验收
+
+Charlie16 报告 GPT-6.3 Astra 对 Windows 桌面 Read Aloud 的273项离线测试及一次实际播放通过，随后两次独立重启分别发生无法定位按钮、COM异常。另有两 PR 复审后发现跨启动残留代理设置及隐藏预览输入问题。只当需求涉及初始化、持久化或组件恢复时增加真实冷重启/恢复操作，并明确本轮测试的是当前实例还是重新启动后的实际产物。无需把重启变成所有 UI 任务的固定流程。来源：[12-21 社区原始观察与支持回复](https://community.openai.com/t/gpt-6-3-astra-on-a-real-software-project/1431006)（2026-12-26 核；不同任务/日期非模型对照）。
 
 ## 8. 真机失败首先判断是候选引入还是环境坏了
 
