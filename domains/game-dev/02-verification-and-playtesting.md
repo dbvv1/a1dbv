@@ -454,6 +454,10 @@ JS
 2. **把保住旧能力与接近目标分开问。** 旧版与候选用相同状态查有无退步，例如越肩视角能否防穿墙、换弹是否仍清楚。另选对应机位的商业参考来比较光照、材质或构图，别让候选胜过灰盒就算达到目标。已知控制或遮挡故障单独判，画面分数不能抵消。
 3. **按问题选择评审材料。** 静态偏好可从两图一对开始，左右交换各问一次；换序就变的记「未决」，和胜／负／平一起按尝试总数报告。例如 20 对中 6 胜、14 未决，不能只报 6/6。动态问题用连续动作条或短录像，几何与实际输入交给可复验的检查；玩家试玩仍裁定操控与舒适度。
 
+**没有游戏渲染器时，先还原现有场景，再决定是否加建筑。** 固定提交、场景开关和玩家机位，调用游戏自己的墙体、布景和建筑包装配函数；等原模型解码成功，按世界坐标导出静态网格。用同一份网格作 A，B 只叠加候选。先查新旧体块是否占了同一位置，再从原机位比较轮廓和遮挡。省去原建筑的灰盒可用来构思，不能用来证明游戏缺一栋楼。
+
+FPS 庭院就是反例：新厂房在省去北塔和西侧深檐的灰盒里，局部构图盲评分从 2/5 到 3/5；回到原布局，两栋新厂房的世界包围盒与原塔后部实心墙体分别重叠约 **34.80 和 30.77 m³**，因此放弃直接叠加。这是包围盒交集，不是精确网格穿插体积。实际调用 `makeKitWall`、`addCourtyardDressing` 和 `CourtyardArchKit.start` 后，原建筑包已解码为 7 批、80,688 个三角形；Blender CPU 同机位图可辨原塔、深檐、门窗和管线。它能纠正「还要加什么」的判断，没有还原完整 PBR、HDR 和动态光照，不能判定游戏最终观感或 GPU 帧耗。[墙体与布景装配](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/scene.ts#L214-L245) · [建筑包装配](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/scene.ts#L366-L380) · [原深檐与塔身尺寸](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/courtyard-dressing.ts#L428-L546)。2026-12-26 核实。
+
 **反例：弹匣没显示满，不等于换弹失败。** [旧版《雪线回波》](https://github.com/dbvv1/a1dbv/blob/49f1c2629b7e2e7d1869e62cc3368de7c7d26ebe/experiments/demo-pale-signal/src/main.js#L539-L562)可能在同一逻辑步先补弹再响应仍按住的开火键。本端隔离运行旧逻辑，松键时只补弹，按住时备弹同样减少，但刚装入的弹又少一发，开火计数同时增加。先用松键版本查转移；只有项目需要验证持续按住的行为，才另做对应一遍。[本端旧版逻辑对照；未验证新构建、真实输入或动画]
 
 **失败反例与依据。** [《雪线回波》第 14 批](../../docs/collaboration/demo-trial-20261117.md#fourteenth-batch-plan-a-rebuild)的静态高分漏过三人称俯仰反向、第一人称移动／开火／换弹故障，真人试玩后撤回通过结论。[Judging to Improve §3–4](https://arxiv.org/html/2606.20364v1#S3)的 100% 换序翻转来自特定七图家具网格设置，不是通用两图上限；[3D-DefectBench](https://arxiv.org/html/2607.10826v2#S5.SS4)与 [BlenderWorld](https://arxiv.org/html/2610.23986v1#S4.SS1)按各自任务使用多视角或有序帧。（2026-11-27 核实）。
