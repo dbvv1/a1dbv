@@ -557,6 +557,17 @@ gltfpack -i "$TMP_DIR/03_ktx2.glb" -o "$OUT_GLB" -cc -kn
 
 依据：[Khronos KTX Artist Guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md) · [`ktx create` 官方手册](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html) · [`gltfpack` 文档](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md) · 本仓 [`B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113`](../../docs/collaboration/local-jobs/B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113.md)（2026-12-08 核实）。
 
+### 地面近看没问题，远处高光还会不会闪？
+
+**先保留原材质，沿同一路径由近走远并横移，看掠射角的高光；只有出现问题才试法线与粗糙度的配对 mip。** 普通缩图分别平均两张图。一个像素覆盖多颗朝向不同的骨料时，平均法线趋平，但粗糙度图不知道刚丢掉了多少朝向差异。配对过滤把这部分差异计入低分辨率层的粗糙度，保留近景原值。它不修 UV 接缝、几何边缘或法线方向错误。
+
+- **Godot 4.8 实测**：取 Concrete Floor 01 官方 1K PNG 的 `arm` 与 `nor_gl`，ARM 无损导入并生成 mip。对照组关闭粗糙度过滤；实验组在 ARM 的 Roughness 选 **Green**，Source Normal 指向同 UV 的法线。无头导入后解码两份 `.ctex`：1024² 顶层完全相同；64² 的第 4 级中，G 通道均值由 134.47 升至 136.09（8 位），R/B 不变。把法线换成平面，各级都没有变化；误选 Red 则只改了 AO，粗糙度完全没动。
+- **离线交给 Web 管线时先拆通道。** Filament 的 `roughness-prefilter --roughness-map` 读取输入的第一个通道，要求法线和粗糙度同尺寸、正方形且边长为二的幂。对打包 ORM 应先抽 G；将输出按级写回 G，保留对应层的 R/B，确认交付格式和加载器保留这些级别，而非从顶层重生。若材质另外放大法线强度，可将切线法线解码为 `n`，以 `normalize(vec3(n.xy * scale, n.z))` 重编码供离线比较。上述公开贴图取 2.75 倍时，同一 Godot 导入器得到第 4 级 G 均值 144.77；用原法线预滤并不代表匹配这个强度。
+
+这些数值是导入结果，不是闪烁评分。FPS 地坪当前 A/B 保留相同法线强度与原采样方式；待实机固定光照、曝光、镜头路径和画质比较，分别看砖缝是否连贯与高光是否跳动，再决定是否另做预滤。未验证 Three.js 实际采样，也未实跑 Filament CLI。
+
+依据（2026-12-27）：[Concrete Floor 01（Rob Tuytel，CC0）](https://polyhaven.com/a/concrete_floor_01) · [Godot 导入操作和作用范围](https://docs.godotengine.org/en/stable/tutorials/3d/3d_antialiasing.html#texture-roughness-limiter-on-import) · [Godot 4.8 配对 mip 实现](https://github.com/godotengine/godot/blob/6b1d9928d/core/io/image.cpp#L2185-L2339) · [Filament 输入及通道要求](https://github.com/google/filament/blob/e617d5e7de692885c60b940c521f4a9c4eb25e39/tools/roughness-prefilter/src/main.cpp#L287-L341)。
+
 <a id="auto-quality-hysteresis"></a>
 
 ## 11. 滑动窗口 P95 滞回自动画质控制器（防档位闪烁）
