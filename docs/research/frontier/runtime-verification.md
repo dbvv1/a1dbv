@@ -36,6 +36,12 @@ Afterlight 的光照与材质修正来自游玩中看到的墙体、庭院及地
 
 **一手依据：** [Afterlight 原文](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩结果](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · [完整精读](readings/afterlight.md)。相关：[UI 路径与证据](../../decisions/verification.md)。
 
+<a id="editable-output-acceptance"></a>
+
+### 能看结果也能局部重做，才证明可编辑性
+
+JP Caparas 的 GPT-6.3 Astra/Blender 两次 CPU 单跑约18/22分钟，模型自看帧并修正呈现，交付可打开场景和脚本；作者改一个材质再渲染，三个变体从原始版本各自修改。对可编辑交付要求，验一次获准的局部变更，同时核未指定的部分是否保持原样、产物能否再生成；最终画面好看不足以证明可编辑，也不代替产品实际交互验收。来源：[12-24 有可下载产物的作者实录](https://news.sulat.com/2026/12/24/gpt-ada-animation/)（个人一手，2026-12-26 核；单跑，非 Ada 对照，未下载实跑；[相关精读](readings/ada-jillclimb-long-horizon.md)）。
+
 ## 3. 已知路径回归 vs 未知路径可发现性
 
 Claire 的代码检查成功之后，实际预览部署仍没有被测试；后续两轮浏览器 QA 才找到问题。MIXI 让 Codex 经 MCP 使用物理 Android/iOS，点按能力改善后，发现的卡死点与不熟悉游戏的用户卡点相似。这提供的是两种验收入口，而不是再堆一个测试代理：

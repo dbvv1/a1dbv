@@ -28,6 +28,14 @@ Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模�
 
 **一手依据：** [Senior SWE-bench §5 与附录 E.1](https://arxiv.org/html/2612.35119v1)（2026-12-25 核；[原文精读](readings/senior-swe-bench.md)）。本段是待试任务选择，不改变默认简报。
 
+<a id="sdd-resolve-intent"></a>
+
+### 先补会改变行为的决定，再判断是否需要 SDD
+
+一项同题对照的精简需求组（8次、4种方法）在10项行为探针仅3项一致，同一个计费场景产生3种结果。所有组都会记录假设且无人确认规格；规格工具能暴露模型解释，却无法凭空决定业务规则。选择简单可审的 brief 或既有规格时，先问哪个未确定问题会改变实际验收；能从真实契约确定的先补真信息，需人的重大决定就别用文档自动定案。不要默认为每次小改生成完整流程。
+
+**一手依据（2026-12-26 核）：** [32次 SDD 同题数据](readings/sdd-cost-and-spec-decay.md)（[原文](https://www.alekseialeinikov.com/en/blog/topics/programming/spec-kit-vs-openspec-vs-bmad)）；[成本对照与完整耗时](models-and-evals.md#sdd-unattended-cost)。本仓原[规划与测试路线](../../decisions/planning-and-tests.md)不变。
+
 ## 2. 三类上下文分工：原则、配方、机器约束
 
 项目根指令最值得保存的是代码里找不出的事实：为何不能改存档键、哪些兼容行为必须保留、产品接受标准。**不用给 Agent 重述代码已能推导的普通架构和所有工具的使用方法。** 缺领域知识时使用窄 Skill；规则能依赖输入/输出机械判断时放到已有 lint、测试、Hook、权限或运行环境。检测器绿灯不能代替授权边界；反过来，auto mode 也不能代替沙箱。Boris 的个人工作方式将产品、设计、安全原则和真实工具交给模型，Lydia 则把原来提示里的强制要求移到运行环境和项目检查。
@@ -35,6 +43,8 @@ Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模�
 一个好测试是：给普通明确小改，Agent 是否为此加载了大段产品选型流程？再给确实需要产品判断的场景，能否定位原原则和使用它。如果首个问题失败，优先缩窄触发；如果第二个问题失败，补缺失的事实或资料入口。两个都过，才有理由保留复杂 Skill。
 
 **一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)，[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
+
+GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENTS.md](https://github.com/openai/jillclimb/blob/main/AGENTS.md) 将长期约束、局部外部规范、可执行不变量及操作 Skill 分离，增加自由格式文档需批准。解释器库的 Rust 约束与宿主工具、测试不同，按真实组件范围执行；不能从少量人类消息推断没有工程约束，亦不能证明现行规则均已存在于早期构建。依据：[官方及公开产物精读](readings/ada-jillclimb-long-horizon.md)（团队一手，2026-12-26 核）。
 
 <a id="effective-skill-release"></a>
 

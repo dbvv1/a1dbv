@@ -58,6 +58,12 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](readings/quixote.md)。
 
+<a id="long-horizon-resource-accounting"></a>
+
+### 两天墙钟与三千 Agent 小时是不同事实
+
+OpenAI jillclimb 报告 >98% 选定一致性测试时人类共88条/2,130词；约70路并发、3,000 agent-hours、逾12,000 vCPU-hours。人类消息数、墙钟、累积机器/模型工作分栏记，未公布账单/同题对照不能推导省费或相比工程师倍数。已公开代码仍为实验项目。此规模不能作为个人默认配置。[一手原文及 artifact 精读](readings/ada-jillclimb-long-horizon.md)（2026-12-26 核，非普通 Codex 当前默认能力）。
+
 ## 4. 模型名字一样，也可能没有走该模型应该用的执行配置
 
 g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每题三次共 780 次运行中固定 GPT-6.3 Astra/high，冻结题目和判分，并公布结果。12 月 23 日更正：实验使用 Codex 0.165.0，不认识该模型，每次用 fallback metadata，导致实际收到的是通用提示与不同工具配置；作者称从 0.177.3 才识别，尚未重测这些题，撤回原先默认选 Codex 的建议。
@@ -75,6 +81,14 @@ Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到�
 **选择方式：** 先在现有安全宿主中只消掉一项重复流程、固定真实检查，分别测试容易任务与多文件长任务和模型档；记录总费用、cache read/未缓存/输出及验证结果。不要把某篇的平均节约率当配置承诺，更不能将撤掉工作流规则等同于撤掉安全边界。Freehand 当前自述无内置沙箱或审批；没有合规隔离就不运行候选。
 
 **一手研究及社区报告：** [Freehand 论文 §5/E/G](https://arxiv.org/html/2612.02442v1)、[FreeHand #366](https://github.com/microsoft/FreeHand/issues/366)、[项目 README 的边界](https://github.com/microsoft/FreeHand#security)（2026-12-25 核）。[组合精读](readings/harness-eval-corrections.md)；本仓无复现。
+
+<a id="sdd-unattended-cost"></a>
+
+### 明确小任务上的 SDD 成本：不要把三次中的慢轮删出体验
+
+同一小 TypeScript 需求给 Sonnet 5.6/Haiku 5.5、plain/BMAD/OpenSpec/Spec Kit 共24跑，全部36/36隐藏验收。Sonnet 四组平均总 token 67,995 / 95,464 / 110,610 / 128,598。本仓重聚合公开 JSONL：plain 实际三轮约44/51/317秒（第三次等待输入），全计均值137秒；原文47秒为删去阻塞的其余两轮。BMAD 103秒、OpenSpec 99秒、Spec Kit 150秒。不能把有异常时的真实端到端成本藏掉，也不能当 token 是价格。无人审规格、手读非注册工具命令，结论限于明确小任务无人流程；Spec Kit Converge 2/3 找到缺测试，值得单独检验，不直接否定人工审规格或大功能。
+
+**一手数据、局部重聚合（未重跑，2026-12-26 核）：** [固定版本数据与原文分析](readings/sdd-cost-and-spec-decay.md)，[原数据](https://github.com/LF3551/sdd-tools-benchmark/tree/7dafbc21048675cf0d4991a5893d7f7a2aaebdc4)。
 
 <a id="process-package-comparison"></a>
 

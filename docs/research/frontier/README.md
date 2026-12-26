@@ -104,6 +104,13 @@ GMO 的三层送达证据和旧配置反例、Marsh 的原型行为抽取进入�
 
 Google BugFixAgent 独有的[轨迹→候选→审查→按需知识](task-and-context.md#trace-to-approved-knowledge)进入上下文模块，不重复已有双向验证。
 
+**长任务可验证目标与规格投入（2026-12-26）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S | [SDD：同题成本与长期规格腐化](readings/sdd-cost-and-spec-decay.md) | [任务](task-and-context.md#sdd-resolve-intent)、[评测](models-and-evals.md#sdd-unattended-cost)、[维护](maintenance.md#spec-scenario-drift)：信息/流程/决定分开，全轮耗时，真实场景与测试链接 |
+| S | [GPT-Ada jillclimb：短指导和真实长任务](readings/ada-jillclimb-long-horizon.md) | 任务、[评测](models-and-evals.md#long-horizon-resource-accounting)、[协调](coordination.md#fixed-goal-progress)、[验证](runtime-verification.md#editable-output-acceptance)：工程约束与消息数分开，墙钟/累积资源，固定验收，可编辑真实产物 |
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

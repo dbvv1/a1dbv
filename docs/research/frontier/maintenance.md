@@ -38,6 +38,14 @@ SWE-Maintain 用 50 个真实 Python 仓库的 100 组连续三事件，固定�
 
 **一手研究：** [SWE-Maintain §2.5、§4.1–4.2、§6](https://arxiv.org/html/2610.14768v1)（10-10，2026-12-26 核；GPT-5.6 Luna、DeepSeek V4 Flash，非当前强模型）。此前[历史筛选](../../collaboration/archive/completed-through-2026-10-16.txt)未能获得可定位完整运行轨迹；本段只提炼研究设计与条件证据，不把它写成已复现或修复干预结论。
 
+<a id="spec-scenario-drift"></a>
+
+### 代码和测试一起改变时，另核长期有效的规格
+
+OpenSpec 257公开仓库研究只筛后来有断言编辑的配对；Python/TS 标出228/2258测试矛盾，抽样60/98确认；截止仍可跑原测试的981场景中标76、抽样25/45确认。逐提交标记47中45同时改代码与测试却未改场景；能追踪的212配对中148到截止未变。真实 [Grid 代码/测试](https://github.com/epam/ai-dial-admin-frontend/commit/fb9b7457cea67562c811dd66bea079663fa09402) 移除 ID 列，后续 [固定规格](https://github.com/epam/ai-dial-admin-frontend/blob/2cdc51962f7a908f165dc418d0d9096d7c0ac0cc/openspec/specs/deployment-export/spec.md?plain=1) 仍要求该列。不能只以全绿或文件改过判规格与现状一致。研究既非全仓矛盾率，也不判原规格正确。
+
+**待试：** 给真正会长期复用的场景留下现有可执行验收指针；当测试断言变更时查人决定的现行行为是否改变。已有 OpenSpec 沿用当前/差量/归档，已有效的 issue/测试无需另起系统；有意改变才同步修改场景，不自动让规格跟着新测试走。下一次实际接手是否正确重用，才检验文档价值。来源：[Spec Decay 12-24](https://arxiv.org/html/2612.40537v1)（作者一手研究、实际示例静态核读，2026-12-26 核；[组合精读](readings/sdd-cost-and-spec-decay.md)）。
+
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
 Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条标准 SQL 上，自报 13.01s、DuckDB 30.15s。没有将手写计算计划和原 SQL 当同一工作。其 JIT 实验遇到编译代价、缓冲区复用虽然减少分配却使真实吞吐退步；实际性能不总与局部代理指标同向。

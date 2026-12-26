@@ -76,6 +76,12 @@ Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一�
 
 **一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)（2026-12-25 核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
 
+<a id="fixed-goal-progress"></a>
+
+### 长任务的进展看固定验收还差什么
+
+jillclimb 用工程师选定约99,162个 JS 测试观测进展；57分钟8%、9.5小时97%、45.5小时98%（早期估计、最终100%包含其他模型）。长任务先复用有真实消费者的验收目标，记录同一测试集合中的未通过项及回归，目标变更则单列，不以会话活跃或产码速度说明完成。不把一次大规模案例的70路并发设为默认，资源观察见[评测](models-and-evals.md#long-horizon-resource-accounting)。一手：[OpenAI Voyager](https://openai.com/index/voyager/)（2026-12-26 核，[精读](readings/ada-jillclimb-long-horizon.md)；未实跑）。
+
 ## 6. 并发验收不能只有分支独立绿灯
 
 Dora [#3014](https://github.com/dora-rs/dora/pull/3014) 与 [#3012](https://github.com/dora-rs/dora/pull/3012) 单独可过、没有文本冲突：一个调整方法形参，另一个新增原签名调用，只有合并组合编译失败。该项目用 merge queue 将待接收变更叠到最新 main，组合验证，失败拆批定位。这个机制覆盖的是**语义组合变化**，并非只有同文件冲突才需要合测，也不意味着所有项目都需批量队列。
