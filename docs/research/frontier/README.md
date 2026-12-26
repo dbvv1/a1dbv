@@ -116,6 +116,15 @@ Google BugFixAgent 独有的[轨迹→候选→审查→按需知识](task-and-c
 - S：[Codex 长任务：真实结果没丢，为什么仍然做错下一步？](readings/codex-long-task-state-identity.md)（Outfmur 与两个实际失败 issue 组合）：[当前结果身份](task-and-context.md#result-state-identity)、[区分评估与迭代预算](coordination.md#separate-evaluation-budget)、真实事件归属、[证据语义支持](runtime-verification.md#citation-semantic-support)。
 - ruagent 固定源码的历史投影与独立工作状态、Charlie16 的[真重启验证](runtime-verification.md#restart-lifecycle-acceptance)、Daza 的[未触及发布消费者](maintenance.md#unreached-release-consumer)只作具体模块增量，不扩工具选型或另写精读。
 
+**任务路线与生产运行验收（2026-12-26）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S | [Rounda 半年真实开发：先挑路线](readings/rounda-route-before-process.md) | [任务](task-and-context.md#running-design-vs-direct)、评测、[维护](maintenance.md#architecture-size-reasons)、[验证](runtime-verification.md#mock-in-real-arrival-state)：运行限定的试做、前移成本、结构理由、真实到达状态 |
+| S | [Modal-Bench：开发与产物运行的不同验收](readings/modal-bench-production-score.md) | [评测](models-and-evals.md#production-score-and-dev-cost)、[验证](runtime-verification.md#weighted-verified-service)：开发与运行成本、真实行为计分、缺失证据不获分 |
+
+Kaz.H 的[路由检查适用性漂移](coordination.md#route-policy-drift)及旧材料研究的[真实隔离](task-and-context.md#outdated-artifact-isolation)只提炼独立增量，不扩大工具配置。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

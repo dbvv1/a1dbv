@@ -58,6 +58,8 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](readings/quixote.md)。
 
+Rounda 另一个具体前移成本反例：试做被放到规划环节，强 Fable 独自支出约10h、927轮、173万输出 token，最后应用补丁10min，仍有25处后续修正，三轮前置审查未提前解决它们。评价流程始终从第一轮到真实接收，不把重工作移到「设计」或「研究」就宣称实现更快。5行汇报+每PR单会话同时变更后108K→67K/Task，只是复合前后观察。来源：[Rounda 11-29](readings/rounda-route-before-process.md)（一手，2026-12-26 核）。
+
 <a id="long-horizon-resource-accounting"></a>
 
 ### 两天墙钟与三千 Agent 小时是不同事实
@@ -73,6 +75,12 @@ g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每�
 **在计时与大批量之前做一个无副作用的预检（候选，未试）**：固定客户端版本、实际生效的模型/effort 和可用工具；在测试目录走通一次普通真实代码修改，核客户端是否明确加载目标配置、是否有 fallback、测试所需操作是否可用；保存必要而脱敏的执行摘要。若各组目标配置不成立，先修实验定义再重跑，不能把 fallback 当另一套成熟 harness 的代表。旧分数保留为对应版本历史，不推测更正后哪边赢。
 
 **社区一手评测更正：** [g-harness-evals 报告顶部更正，2026-12-23](https://github.com/garrytan/g-harness-evals/blob/main/docs/benchmarks/2026-12-gpt-6.3-astra-scoreboard/report.md)，2026-12-25 核；不将旧结果用于当前模型/工具排名。只吸收普通软件任务的实验控制和版本预检。
+
+<a id="production-score-and-dev-cost"></a>
+
+### 运行质量的综合分与开发成本是两套量
+
+Modal-Bench 16云工作负载成绩：6.3 Astra low 84.0/$3.75/8min，6.2 Sol medium 83.6/$4.28/15min，Fable 5.2 high 91.7/$29.28/156min，均属统计同tier，未检出显著差别并非等效。综合分合并功能/实际时延/恢复/运行成本；开发成本另计tokens+开发计算，非长期账单。每题通常5轮（两配置2轮），各任务内平均再跨任务平均；不同harness、默认effort、Codex版本不同，同SDK Skill但live references未固定，私有运行轨迹未公开。明确与自身实际任务相似才可作外部选路信号，不据此改默认。来源：[Modal 12-21](https://modal.com/blog/modal-bench-measuring-coding-agent-performance-on-production-cloud-workloads)、[官方成绩](https://modal.com/benchmark)、[固定设置](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/EVAL_SETTINGS.md)（厂商一手，2026-12-26 核，[精读](readings/modal-bench-production-score.md)）。
 
 ## 5. 简约 harness 的收益有模型和任务条件
 

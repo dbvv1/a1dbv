@@ -36,6 +36,12 @@ Afterlight 的光照与材质修正来自游玩中看到的墙体、庭院及地
 
 **一手依据：** [Afterlight 原文](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩结果](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · [完整精读](readings/afterlight.md)。相关：[UI 路径与证据](../../decisions/verification.md)。
 
+<a id="mock-in-real-arrival-state"></a>
+
+### 现有页面改造：以真实进入后的状态作为设计底图
+
+Rounda 单独做组件 mock 在一功能往返7次，之后捕获真实开发页面渲染后的 DOM/CSS，并按页面及正常到达路径做新设计，否则侧栏宽度等因历史操作不同。同一屏多项需求应共同核视觉冲突；原作者分别测1024/1920宽下实际布局、再人工操作决定动作是否合理。对已有页面优先在获准真实状态上设计与验收，不要求所有项目都制作独立 mock。依据：[Rounda 11-29](readings/rounda-route-before-process.md)（一手，2026-12-26 核，未对照）。
+
 <a id="editable-output-acceptance"></a>
 
 ### 能看结果也能局部重做，才证明可编辑性
@@ -84,6 +90,12 @@ Claude Code 团队的可靠性表有 39 条按 diff 触发的检查，每次通�
 ### 证据存在与证据支持主张不同
 
 Outfmur 的需求匹配项目中65个不获原文支持的输出均能找到对应文本，包括无关页面字串；所以“附一条可查的引用”不能替代语义支持。验需求抽取/研究/评审时，核证据片段是否确实表达所断言的业务条件或触达真实行为，而非只查链接或关键词。其[公开交接检查器](https://github.com/outfmur/ai-agent-handoff-kit/blob/d79b376aa9185942c8cff59ce113fb07cf70abc6/tools/check_round.py)同样只查任务状态与证明样式，不能判断真实完成。来源：[12-18 项目复盘及代码核读](readings/codex-long-task-state-identity.md)（社区一手，2026-12-26 核，代码静态检查，原项目非公开）。
+
+<a id="weighted-verified-service"></a>
+
+### 必需正确性门禁与连续性能分数分开，没观测的项目不计过
+
+Modal 真实云任务评分器中，必需入口检查可权重0但失败整题0；部分分按 collected tests 为分母，skip/XFAIL/超时未返回不赚分，0收集0。性能仅在实际测试通过后按日志指标连续计分，测量错误不能补成功；成本另测空闲计费和首次调用仍正确及时，不能靠停掉服务赢成本分。原业务目标与评分满/零边界并不相同，综合高分不能替代关键产品验收。来源：[Modal 评分实现](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/base_test.py)、[评分清单](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/manifest.json)（一手静态核读，2026-12-26 核；[精读](readings/modal-bench-production-score.md)，未部署实跑）。
 
 <a id="premerge-discoverability"></a>
 

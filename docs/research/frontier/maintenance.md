@@ -28,6 +28,12 @@ OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历�
 
 **一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
 
+<a id="architecture-size-reasons"></a>
+
+### 大组件长期增长时保留真实边界理由，不把行数当质量
+
+Rounda 一个主要页面随新增功能两个月膨胀逾十倍；作者把尺寸异常作为审结构的触发点，区分有理由一起维护与已决定待拆的组件，后者不再承担新职责；实际缩小后收回无用的上限余量。借鉴（待试）：维护真正已需的共用约束、为何分/不分和何时重审，优先用已有代码旁约定与检查；不要强行拆分导致调用者多读、引入空抽象，也不将作者的尺寸数值设为统一门禁。一手：[Rounda 11-29](readings/rounda-route-before-process.md)（2026-12-26 核，个案）。
+
 <a id="inherited-behavior"></a>
 
 ### 连续开发：新功能通过时，旧承诺也应继续通过

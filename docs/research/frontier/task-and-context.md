@@ -36,6 +36,12 @@ Senior SWE-bench 在 30 道本来不指定实现的真实改动题、五款模�
 
 **一手依据（2026-12-26 核）：** [32次 SDD 同题数据](readings/sdd-cost-and-spec-decay.md)（[原文](https://www.alekseialeinikov.com/en/blog/topics/programming/spec-kit-vs-openspec-vs-bmad)）；[成本对照与完整耗时](models-and-evals.md#sdd-unattended-cost)。本仓原[规划与测试路线](../../decisions/planning-and-tests.md)不变。
 
+<a id="running-design-vs-direct"></a>
+
+### 设计只有运行才知道时，先做可接收的隔离试验
+
+Rounda 半年实践区分明确小改的直接实现、已有产品决定的规格分工、需运行才能判断的设计或行为保持型重构的试做→补丁。后一种借约7,700项既有回归确认行为；一次 DB 并发连接22任务一会话完成，返工一轮。不要把可运行试验与只用于产品决定、随后丢弃实现的原型混同；吸收补丁的前提是与真实生产约束和最终验收一致。原生路线能完成时不额外装流程包。来源：[Rounda 11-29](readings/rounda-route-before-process.md)（作者一手，2026-12-26 核，非同题对照；待试选择）。
+
 ## 2. 三类上下文分工：原则、配方、机器约束
 
 项目根指令最值得保存的是代码里找不出的事实：为何不能改存档键、哪些兼容行为必须保留、产品接受标准。**不用给 Agent 重述代码已能推导的普通架构和所有工具的使用方法。** 缺领域知识时使用窄 Skill；规则能依赖输入/输出机械判断时放到已有 lint、测试、Hook、权限或运行环境。检测器绿灯不能代替授权边界；反过来，auto mode 也不能代替沙箱。Boris 的个人工作方式将产品、设计、安全原则和真实工具交给模型，Lydia 则把原来提示里的强制要求移到运行环境和项目检查。
@@ -63,6 +69,12 @@ Google BugFixAgent 从执行轨迹、提交失败和人工评审改动提炼候�
 与之互补，Qiita 作者尝试每轮回复后另调用模型催促自动化：相关衍生讨论占当日会话字符约 30%，30 条建议仅 10 条落地后停用。**优先复用已有 issue、失败证据和经确认的项目知识，仅在重复或高代价问题上做针对性改进。** 候选教训不作为已验证事实喂给未来会话；没有实际重用就不建额外反思运行时。这是待试选择，保留既有必要安全约束。
 
 **一手依据（2026-12-26 核）：** [Google Cloud BugFixAgent 12-08](https://cloud.google.com/blog/topics/systems/bugfixagent-uses-gemini-to-automate-patch-remediation-at-scale)（团队案例），[Qiita 12-23](readings/qiita-harness-reality.md)（个人记录）。
+
+<a id="outdated-artifact-isolation"></a>
+
+### 必须隔离的材料不要靠一条具名的禁止提示保护
+
+BigCodeBench-Hard 148个短 Python 题的研究比较旧测试存在与明确禁止使用两种工作区。警告具名旧测试的条件下，Codex CLI（qwen3-coder-next，非 GPT）访问率8.8→19.9%，实际通过率差无显著变化；Claude Code/Sonnet 4.6 与 Qwen Code/Qwen3-Next 则访问率下降。访问也不证明对实现的因果影响。对确属不应进入执行上下文的旧答案、盲测、私人材料，用真正的授权/环境隔离或仅给必要事实；不要依赖更多自然语言禁令。一般代码旧约定仍需标版本并供合法比较，不因过时就禁止读取。一手：[Ignore Study §III、IV-D](https://arxiv.org/html/2612.34047v1)（12-21，2026-12-26 核；小题人造旧测试，非当前 GPT/Codex普遍结论）。
 
 <a id="skill-location-confound"></a>
 
