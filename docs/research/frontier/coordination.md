@@ -54,6 +54,12 @@ Cognition 对一次多 PR Bot 任务的合并事件各重放六次：仍有一�
 
 **一手依据（2026-12-26 核）：** [Cognition 12-17](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。单事件重放与其自身产品流量，未比较当前 Codex。
 
+<a id="investigation-evidence-routing"></a>
+
+### 同样叫调查，证据入口随问题而变
+
+GO Economy 将单次异常、统计趋势、算法输出偏差分开：分别以指定对象的事件状态、同口径聚合数据、与已确认预期比较的本地回放为起点。仅在获准数据能回答问题时展开；持续错误且难写的查询收成已验证函数，简单查询仍按实际 schema 执行。此处独有价值不在“三套 Skill”，而在避免用错证据和重复生成同一错误查询。团队自报同类调查半天→约半小时，无样本或因果对照。技术资料：[GO 12-11](readings/go-investigation-memory.md)（团队一手，2026-12-26 核）。
+
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
 Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。

@@ -119,6 +119,14 @@ Comunica 从 2024 年中起跟踪每个 main commit 的性能，实际每个 PR 
 
 **一手来源（2026-12-25 核）：** [Comunica 维护者全文](https://www.rubensworks.net/blog/2026/12/18/agentic-engineering-open-source/)（A+）、[项目性能页面](https://comunica.dev/performance/)（公开说明 CI 不同 runner 会波动）、[v5.5 发布技术细节](https://comunica.dev/blog/2026-11-24-release_5_5/)（真实优化包括排序索引、typed arrays、merge join 与代价差异）。
 
+<a id="fixed-real-input-differential"></a>
+
+### 外部指标波动时，先以真实固定输入分离代码行为变化
+
+Qiita 作者的竞赛程序评分掉约 150 分，却在 2,508 个相同真实回放决策状态上仅有一个前后选择不同，现场对手分布也明显偏移。固定已实际出现的输入对比能把行为差从环境波动中部分分开，但很少的选择差异也可能造成大损失，不能用此比例证明无退化。再核发生改变的具体输出是否符合事前验收，以及实场最终效果；不能以自造均衡样本替代真实使用场景。
+
+**一手依据（2026-12-26 核）：** [Qiita 12-23](readings/qiita-harness-reality.md)（个人原始开发观察，未独立重放）。
+
 ## 9. 高质量复审分清独有检出、重复流量和严重度误判
 
 Dora 维护者对约 960 个受评审 PR 的部分发现做人审抽样：约 4% 明显错，纳入严重度夸大后约 15%；42% 的 findings 来自对已被审过的同一 commit 复审，并不意味着 42% 都是新阻断缺陷。这个外部反例与前面重复工具核查无净收益的客服基准不冲突：有不同独立视角才可能多抓错，而重复的陈旧 findings 仍造成噪声。另一方面，Doximity 的真实 CSV 导入复审以需求、部署约定、既有数据规模重新判断风险；不是每个理论风险都足以阻断，也不能把一次人工拒绝转成永远忽略该类错误的全局规则。
@@ -126,3 +134,5 @@ Dora 维护者对约 960 个受评审 PR 的部分发现做人审抽样：约 4%
 **试验建议：** 在固定真实 diff 上比较一次与两次独立评审，记录独有可复现缺陷、重复发现、错报/严重度误判及实际修复结果。对需要业务现实判断的问题只在获准范围查相应事实或脱敏数据，而不升级成普遍禁令。仍无充分证据就保留供人决定，不把多份 review 总数当效果。
 
 **一手依据（2026-12-25 核）：** [Dora 11/11 维护复盘](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（[S+ 精读](readings/dora-agentic-engineering.md)）；[Doximity 12/03 个人工程实践](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer)（A+，所报告人审吞吐提升非对照）。相关：[验证器自身评估](runtime-verification.md#5-验收机制也需要独立评估从真实漏报和误报升级)。
+
+Qiita 作者曾让 Antigravity 与 Codex 对一篇技术文章来回审查 196 次，实现方逐渐把已定特色当缺点删掉。用于开发的启发（未试）：评审也应获得冻结的产品意图，区分可证缺陷与改变既定目标的提议；复核原始证据后才采取意见，不以另一模型的强势表述替代人作出的决定。这是[个人写作案例](readings/qiita-harness-reality.md)，并未测编码质量变化（2026-12-26 核）。

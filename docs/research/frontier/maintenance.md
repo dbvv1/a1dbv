@@ -56,6 +56,8 @@ Grab Scarlet 的一次迁移 MR 通过 CI 却运行失败，原因是模型猜�
 
 **一手依据：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（2026-12-26 核，[精读](readings/grab-scarlet-data-validation.md)；未报告该单项改动的对照收益）。
 
+Qiita 作者的 309 扩展组件环境中，曾要求核旧安装包兼容性，Agent 却用最新版验证后报告通过；少数扩展的简化性能测试亦不能代表实际重度组合。兼容性验证的身份应是所承诺的安装包/输入与消费者组合，而非单纯最新代码；构建、完整组合运行与目标环境性能各有不同证据。来源：[Qiita 12-23](readings/qiita-harness-reality.md)（个人一手，2026-12-26 核）。
+
 ## 5. 稳定承诺需要按表面检查，源码构建不是发布包检查
 
 Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检查、C header、Python 公共名称、CLI 命令及 flag、配置 schema、消息定义对比来核变更。源码多语言、多平台、11 次 nightly 连绿仍未捕获 1.0 发布包读取相邻目录文件的问题；crates.io 只随包分发自己的内容，发布后 cargo install 失败，次日修复 1.0.1 并开启包检查。

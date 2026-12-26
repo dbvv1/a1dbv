@@ -95,6 +95,15 @@ GMO 的三层送达证据和旧配置反例、Marsh 的原型行为抽取进入�
 
 [SWE-Maintain 的继承行为对照](maintenance.md#inherited-behavior)只吸收其有效实验机制，不改默认，也不恢复旧试验。
 
+**从真实调查与 Harness 失效学习（2026-12-26）**
+
+| 推荐度 | 精读 | 知识已入模块 |
+|---|---|---|
+| S | [GO Economy：把调查证据接回下一次开发](readings/go-investigation-memory.md) | [上下文](task-and-context.md#verified-investigation-memory)、[调查](coordination.md#investigation-evidence-routing)：核实与时效、规格偏差、证据选路 |
+| S | [Qiita 年度复盘：全绿 Harness 的真实失效](readings/qiita-harness-reality.md) | [验证](runtime-verification.md#harness-actual-input)、[评测](models-and-evals.md#fixed-real-input-differential)、维护和上下文：宿主真实入口、固定真实输入差分、兼容目标与反思代价 |
+
+Google BugFixAgent 独有的[轨迹→候选→审查→按需知识](task-and-context.md#trace-to-approved-knowledge)进入上下文模块，不重复已有双向验证。
+
 ## 怎么继续维护
 
 在官方工程博客、真实 OSS、资深实践者原文及社区一手问题中寻找**现有模块缺失的机制**；先读全文，把所有可核实的独有知识合并到模块；整篇价值特别高才额外新增精读，不因高评级免除知识提炼。相同事实复用来源链接，不新开重复解释。每项留下原文链接、来源层级与核实日期；可复现时记录结果及失败。

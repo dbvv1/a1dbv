@@ -44,6 +44,16 @@ Grab Scarlet 把团队和仓库知识拆成按需加载的 Skill，修改需审�
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
+<a id="trace-to-approved-knowledge"></a>
+
+### 真实失败提炼为按需知识，不把每条失误变成新规则
+
+Google BugFixAgent 从执行轨迹、提交失败和人工评审改动提炼候选；聚合同类、丢弃孤例后由工程师批准，按缺陷类别检索。补丁实现与独立 critic 同取已批准知识，团队局部不变量则随代码路径加载。案例自报一条知识使 17 分钟/9 次提交降至不足 5 分钟/1 次；另一个路径绑定案例 20→6.4 分钟、覆盖 8 个而非 4 个相关文件。仅特定个案，非通用收益。
+
+与之互补，Qiita 作者尝试每轮回复后另调用模型催促自动化：相关衍生讨论占当日会话字符约 30%，30 条建议仅 10 条落地后停用。**优先复用已有 issue、失败证据和经确认的项目知识，仅在重复或高代价问题上做针对性改进。** 候选教训不作为已验证事实喂给未来会话；没有实际重用就不建额外反思运行时。这是待试选择，保留既有必要安全约束。
+
+**一手依据（2026-12-26 核）：** [Google Cloud BugFixAgent 12-08](https://cloud.google.com/blog/topics/systems/bugfixagent-uses-gemini-to-automate-patch-remediation-at-scale)（团队案例），[Qiita 12-23](readings/qiita-harness-reality.md)（个人记录）。
+
 <a id="skill-location-confound"></a>
 
 ### 评估 Skill 要区分它给了什么事实，和它让模型怎么做
@@ -82,6 +92,14 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 **实际用法：** 如果现有 issue/规格已保留人决定的原文链接，只在当前指令中保留有效契约，复用已有来源即可；多个会话长期协作而反复争论旧决定时，可以给已有决策记录加「决定／出处」两项。权限、隐私与更改范围不随文档传播，敏感原话只保留在获准私有来源，公开缓存只留脱敏依据。没有信息丢失就不建 JSONL 系统。
 
 **一手依据：** [Jamin 实践及 57 KB → 4 KB 反例](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，2026-12-25 核）。相关：[上下文恢复与干净接手](../../decisions/context-management.md)。
+
+<a id="verified-investigation-memory"></a>
+
+### 调查中确认的事实有有效期，修复后也要纠正旧诊断
+
+GO Economy 团队给历史故障结论保留验证入口、最近核实日期和状态，仅用人工确认过的记录作为依据；相关代码变化后将旧结论标为待重验。若规格与实际行为有未修正的偏差，调查应访问获准的真实数据而非直接采信规格；开发收尾核实相关修复之后更新旧记录。已有 issue 和回归入口能保留这层关系时直接复用。核实日期不是永久正确证明，代码锚点漂移仍是原团队未解决的问题。
+
+**一手依据（2026-12-26 核）：** [GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（[精读](readings/go-investigation-memory.md)，团队半年报告）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
 
 ## 5. 原型先解决哪项产品决定，而不是立即扩大实现范围
 

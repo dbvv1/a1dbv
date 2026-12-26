@@ -120,6 +120,14 @@ Grab Scarlet 把隔离 CI 运行产生的表通过 manifest 关联到提交；�
 
 所以先把验收目标写成外部可观察结果，执行时打开确定属于本轮的版本；测试是否独立、是否能重现关键坏行为、真实消费者能否读回，分别判断。
 
+<a id="harness-actual-input"></a>
+
+### 验配置、Hook 与 Skill 时看宿主的真实入口和输出
+
+Qiita 年度复盘中 29 个 Hook 有 26 个遇真实日语输入失败，单测全绿；默认 JSON 序列化将非 ASCII 字符转义，未能覆盖 Windows 实际字符编码。某 Hook 194 次调用无输出；还有通知未送达、Skill 只存在于文件而未被 Codex loader 识别。把**函数判断、宿主真实输入、最终宿主行为**分开核：使用隔离测试项目的代表性真实输入（含本地语言和路径），观测真实事件的输出是否被消费。不要仅以函数退出码、配置数量或通过模拟输入证明有效，也不要扩大现有权限边界。
+
+**一手依据（2026-12-26 核）：** [Qiita 12-23](https://qiita.com/nyarlathotep/items/7a908a69f23eab8e1258)（[精读](readings/qiita-harness-reality.md)，个人历史观察，非本仓 Hook 测试）。
+
 ## 8. 真机失败首先判断是候选引入还是环境坏了
 
 Callstack 的 Simlock 曾把看似启动完成、实际上还没有可用网络的 Android 快照交给应用。[原始 #1631](https://github.com/callstackincubator/simlock/issues/1631) 特定环境 13/13 次交接无网络、16–58 秒后恢复；原 readiness 没承诺网络，属待补契约。新要求的回归检查交接时已选定网络，而非在测试中等待可用后再断言（[实际 PR #1830](https://github.com/callstackincubator/simlock/pull/1830)）。该项目还复盘 27 次设备失败修复，其中 13 次追逐了非 PR 引入的问题。
