@@ -60,6 +60,8 @@ Databricks 把真实会话连同用到的工具与 MCP 调用变成可回放题�
 
 **一手依据（2026-12-25 核）：** [Databricks 产品与工程团队，12-09，实单回放、随机交叉与会话个案](https://www.databricks.com/blog/how-we-cut-our-coding-agent-costs-50-production-unity-gateway-smart-router)。厂商自报，正文没有给出交付质量的等效界限或逐任务配对原始数据；不据此替换默认模型或推荐网关。
 
+同样是 GUI 测试，**自由发现、用例判定与真实放行须分母分开**。SWE-sweep-GUI 110 款 pin-version Linux 应用的 2,312 个参考里，Astra 6.2/max 命中302（13.06%），其他未知报告不计奖惩。其5,150报告条数不可与302参考命中相除冒充精确率；公开裁判仅看报告文本。Huy Tieu 的107条预定义用例则测是否正确判定，30小应用三 lane 全对，77个自家复杂产品的 Codex Sol 6.1仅35.1%，全107有43未核实和7错报；另27个意外真实错误经事后复核改判，而用例级无 false pass 仍未证明每一步真实触发。两种分数不是同一能力；不同模型、熟悉度及 harness 不作因果排名。对自身项目选固定目标验收与可复现缺陷发现分别计；意外发现另列真实复核，不以增加报告数或统一错误判分为改进。来源：[SWE-sweep-GUI §2.3、3、附录C](https://arxiv.org/html/2612.23840v1)、[Huy 11-24](https://huytieu.com/blog/coding-agents-playwright-and-testing/)（一手，2026-12-27 核，[联合精读](readings/gui-discovery-vs-acceptance.md)，本仓未复跑）。
+
 <a id="working-style-eval"></a>
 
 ### 已合入 PR 的比例之外，测哪些工作根本没走到交付

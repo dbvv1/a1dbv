@@ -59,6 +59,7 @@
 | S | [GO：iOS 调试入口的实例与并发编辑边界](readings/go-ios-debug-identity.md) | [验证](runtime-verification.md#debug-instance-contract)：准备场景与真实 UI 验收、重启后的目标检查及真实写入状态 |
 | S | [Qiita 年度复盘：全绿 Harness 的真实失效](readings/qiita-harness-reality.md) | [验证](runtime-verification.md#harness-actual-input)、[评测](models-and-evals.md#fixed-real-input-differential)、维护和上下文：宿主真实入口、固定真实输入差分、兼容目标与反思代价 |
 | S | [Clawcut：少读代码如何保住工程意图](readings/clawcut-executable-contracts.md) | [验证](runtime-verification.md#modeled-transition-conformance)：实际状态机与抽象契约对照，[输出内容](runtime-verification.md#decoded-export-semantics)独立于格式、打包与人工验证边界 |
+| S+ | [GUI 测试：自由发现与定向验收](readings/gui-discovery-vs-acceptance.md) | [验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性)、[决定性动作的判定](runtime-verification.md#executed-step-verdict)：触发场景、真实操作、判据隔离及误收修正 |
 
 ### 模型选择、代价与真实对照
 
