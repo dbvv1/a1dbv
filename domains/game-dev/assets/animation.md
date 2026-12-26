@@ -304,6 +304,16 @@ Rokoko Vision 3.0 已转离线录制后上传，不含手指；旧双机位／�
 
 [^rifle-run-source]: [FPS 同一消费者与快照用法](https://github.com/dbvv1/FPS-Like/blob/aeb48708f4a30511d50f6b0efd61a35565f90fe2/docs/native-ranged-candidate.md)，2026-11-11；真实 GLB、5 个朝向共 60 个单 tick Game 位移区间、201 姿态骨点／真实鞋底采样、测试／构建与非作者复核通过。Game 检查为原 1v1 CPU 模拟，仍是可选消费者，未注册 View；未改运行时动作、资产或模拟，不提高动作覆盖或品质分。
 
+### 二改移动片段：先在原骨架跨一次循环接缝
+
+角色突然向后跳，不要先去修鞋底权重。Godot 的 [根运动增量](https://docs.godotengine.org/en/stable/classes/class_animationmixer.html#class-animationmixer-method-get-root-motion-position) 是这一步应走的距离；名字像累计里程的 [position accumulator](https://docs.godotengine.org/en/stable/classes/class_animationmixer.html#class-animationmixer-method-get-root-motion-position-accumulator) 却是当前混合位置。普通帧上两者看似一致，片段回到起点时，拿后者前后相减会把上一段路倒扣。
+
+**用原动作复验。** [作者的 Ultimate Animation Library 1.0.0](https://store.godotengine.org/asset/fabbio-mendoza/ultimate-animation-library/) 同包提供带根位移和原地两份白模 GLB。Godot 4.8（`6b1d9928d`）无头实跑：用 `GLTFDocument.append_from_file → generate_scene` 取原生 65 骨的 `Skeleton3D` 和 `AnimationPlayer`；设手动推进，`root_motion_track = "Armature_001/Skeleton3D:root"`。选 003 冲刺，临时设 `LOOP_LINEAR`，从零播放，每圈 70 步、每步 `advance(片长 / 70)`。原片导入为**不循环**，这里主动跨接缝检验二改，不是作者原包的播放缺陷。同用骨架的 `global_basis` 换算到场景坐标，带位移版沿 Z 每圈 +2.450 m；第 71 步，引擎增量为 0，绝对位置差却是 **−2.450 m**；原地版没有这次倒跳。再选 075 奔跑、每圈 49 步：两份文件的整圈水平净位移都近零；若把竖直增量也交给移动控制器，重复三圈均下降约 5.0 cm。文件名带 RM 不等于这个片段能给跑速定标。
+
+**选片与验收。** 现有 FPS 由规则层决定移动，原地动作就用实际水平位移驱动相位，别把根位移再加一次。若某个新动作确实要推动角色，才按玩法选轴，把每步增量交给碰撞／移动控制器。改腿长、鞋型、步速之前先保留原骨架，记录一圈净位移、接缝单步跳变和支撑时窗；修改后重播同一路径，在近景量**鞋底网格**相对地面的漂移、穿地及轮廓变化。本例证实读数错误，不证明足底着地，未做游戏内 GPU／玩家观感验收。
+
+**授权影响母版选择。** 上述包的 Tomazod Commercial Game License 允许修改及集成进成品，不许把原件作为独立素材库或可提取的下载模板再发，本仓不收录模型。需要随开源项目分发可改源时可比较 [Quaternius UAL 2](https://quaternius.itch.io/universal-animation-library-2)：CC0，[2026-06 作者更新](https://quaternius.itch.io/universal-animation-library-2/devlog/1555892/added-root-motion-and-other-fixes)给移动片段增加根位移并统一八方向起步脚；免费版是导出件，可编辑 `.blend` 属单独版本。这个替代库未在上面的实验中跑过。
+
 ## 攻击后要防御：先修合法出口，再加连续性
 
 **✅ 即时应对型近战先保短期意图和显式取消窗口，不把整段加速当响应修复。** 追击后改按防御先定是否替代旧请求；有预排承诺才保顺序队列。Hades II 分别修丢输入、恢复段 Dash 与取消后停顿，Wilds 发布前同时加强 hitstop、提前部分取消，说明重量与合法风险分别调。
