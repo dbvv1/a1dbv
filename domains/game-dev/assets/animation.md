@@ -12,6 +12,10 @@
 3. 每个实例独立拥有骨架、mixer 与状态；共享几何／纹理只读。玩法事件决定动作和时刻，动作结束、取消、死亡和销毁都要有明确归属。
 4. 接收时先核真实网格采样与实例隔离，再在游戏固定机位检查移动→攻击→受击→死亡及枪／手／弹匣接触。CPU 坐标通过不等于观感通过；画面未看就保持候选，不换默认。
 
+**批量生成镜像步态时，把动作标签和支撑脚一起变换。** [100STYLE](https://www.ianxmason.com/100style/) 的原始 BVH 是一人演出的不同风格，`Frame_Cuts.csv` 用于剔除准备和收尾，`Dataset_List.csv` 则标注对称性。实际读后者：`BouncyLeft` 与 `BouncyRight` 是两行，均非对称；`DragRightLeg` 注明侧步先出左脚。镜像可以用于二改，但不能把原片和镜像都标作同一侧拖腿；交换左右标签和接触事件，在目标骨架上核先迈哪只脚，再决定能否替代对侧原片。当前 FPS 的[角色适配样例](https://github.com/dbvv1/FPS-Like/blob/233acd885d4fa16f9de7c4f1ae6734c871755ab7/asset-pipeline/training-character-adapter/adapter.ts#L177-L213)只选通用 `walk`，不按伤侧选步态，无须为这条方法加新动作。
+
+真实制作参照：[MORBO 发布版的署名清单](https://html-classic.itch.zone/html/21866105/licenses.txt)记载从 100STYLE 选取步行、重定向、裁成循环再混合编辑；[原始数据](https://zenodo.org/records/8127870)为 CC BY 4.0，复用从原件取材、署名并注明改动，不据此复用成品角色。2026-12-26 实际从[游戏入口](https://hotrocket93.itch.io/morbo)打开该构建，云浏览器停在显卡检测，未验证游戏内所用具体片段、接触或观感。
+
 **一个失败反例：** KayKit 小样的核心骨同名，但动作还驱动 `Rig_Medium` 父节点，Knight 父节点叫 `Rig`。直接复用漏掉三条父轨道，两类换弹中点的头部世界 Y 从约 1.236 落到 0.037／-0.079。后续窄适配保留曲线并验证完整世界矩阵与 CPU 蒙皮，只修复这组输入的坐标合同，不证明完整动作、武器接触或 GPU 画面合格。[^animation-practical-case]
 
 **可直接用的工具／命令：** 在本仓库根目录，准备固定小样及 Three 0.186.1；下列环境变量填实际目录。前一条保留未适配反例，后一条核窄适配，不会修改原 GLB。
