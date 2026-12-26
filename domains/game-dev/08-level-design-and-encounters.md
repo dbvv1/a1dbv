@@ -67,6 +67,10 @@ flowchart LR
 
 **实测范围（2026-12-26）：** 固定 FPS 检修站 [场景数据](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/content/map.ts#L8-L21)、[双面贴装](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/render/relay-service.ts#L59-L68)与[初次交互距离判断](https://github.com/dbvv1/FPS-Like/blob/7b7065bb935f9261a41e3b0d45f7988eb50d362d/src/candidates/offline-training-v1/sim/game.ts#L387-L393)：在模拟坐标中心线，离两侧墙面各 0.80 m 的两点距圈心分别为 1.25 m 与 3.95 m，只有前者在 2 m 半径内。这个几何反例只证距离条件不同，不证玩家会误会；玩家是否被导到正确位置，要让其在普通入口分别从两面接近再判。
 
+**长按的进度属于动作，不属于射线打到的那片网格。** [Luanti 5.18.1](https://github.com/luanti-org/luanti/releases/tag/5.18.1) 的[命中比较](https://github.com/luanti-org/luanti/blob/d4692a50d06084b2ad422a8c6b050693563225af/src/util/pointedthing.cpp#L73-L93)会区分方块的面，但[持续挖掘](https://github.com/luanti-org/luanti/blob/d4692a50d06084b2ad422a8c6b050693563225af/src/client/game.cpp#L2748-L2770)允许视线滑过同一块的棱。2026-12-26 抽取这两个原版 C++ 分支编译，用替身记录停止命令和裂纹撤销：从 0.75 秒出发，保持原面、转到同块另一面都保留 0.75 秒；换块、移向空处、松键各自清零，且各停止、撤销一次。仅测这一步判定，不是客户端实玩。
+
+不要照搬“移向空处就断”：FPS 检修站[按住动作的实际规则](https://github.com/dbvv1/FPS-Like/blob/e75255fd350145bb6eeb290bad83c81d5073c471/src/candidates/offline-training-v1/sim/game.ts#L390-L402)看操作者、阵营／携带状态、距离、移动等资格和当前阶段，不看朝向。做多部件装置时，对照两条输入：原地按住只转镜头，进度应连续；同位置同镜头松键，进度应中断。反馈跟这条规则走，不给灯框、铭牌分别挂计时器。
+
 ## 4. 编排遭遇：改变问题，不只增加敌人数
 
 **先单独介绍一种威胁，再让两种互补威胁与空间相互作用。** 示例先让玩家处理会明确预告的高台射手；组合遭遇加入迫使离开掩体的近战单位。射手控制一条路线，但侧路仍提供可读的对策。不要同时换新敌人、缩小场地、减少补给再增加波次，否则失败无法归因。
