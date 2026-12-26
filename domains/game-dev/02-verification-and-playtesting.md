@@ -385,6 +385,16 @@ JS
 
 来源与范围：本端实玩、作者 v85／v86 连续修订及三个项目固定入口，见 [Firefly Lasso 完整记录与迁移边界](../../docs/research/2026-10-23-game-worth-trying.md#firefly-lasso先让反馈读得到再看重开后是否改变动作)，2026-11-03 UTC。隐藏提示的精确计时未独立测量。2026-11-07，FPS 已将有依据的一条结算建议接入现有训练候选，并核双方换边、终局及重开首帧；同日 MOBA 候选补了取消瞄准时撤旧指令，并保留后来到达的真实拒绝原因；隐藏提示阅读时间与 Star 迁移仍待试。无画面回归不替代目标设备、玩家采用与长期体验验证。
 
+### 3D 目标导视：先问「在哪个方向」，再问「看得见、走得到吗」
+
+**✅ 为场景里的交互目标做导视时，用开口或操作面作锚点，不用整栋模型中心；分别检验屏幕方向、遮挡和操作是否成立。** Sheepdog Sim 用 Kiln 制作场景构件，玩家却要找羊圈的**开口**。其 v3.11.3 消费相机实时朝向和开口高度定位指针；投影决定开口是否在镜头前、是否落在屏幕边界内，另外才用地形高度抽样判断山脊遮挡。在场景里已有明显标识时，先验玩家转身、接近直至操作的这一路，不默认加一层 HUD。
+
+**可重算的错例：地面方位没变，屏上方向却反了。** 按原版测试的两个相对目标：相机朝 −Z、下俯 30°，目标都比相机低 12 米；一个前方 10 米，另一个前方 100 米。取垂直视角 60°、画面高 720 像素。前距为 `d` 时，镜头坐标中的向上分量是 `d·sin(30°) − 12·cos(30°)`，深度是 `d·cos(30°) + 12·sin(30°)`。独立透视复算两者都在画面内，纵坐标却分别为 **589.35** 和 **93.30**（从顶向下，中心 360）。只按地面方位画箭头会都指上，近目标恰好错了 180°。这是相机几何结果，不是玩家读懂了标识的证据。
+
+**移到第一人称检修站，借验法、不照搬牧场遮挡器。** 同一次接近分别记：操作面投到屏幕哪里；墙、柜或角色是否挡住它；在实际按键下玩法是否接受。牧场每 0.05 秒最多检查视线上的 11 个地形高度点，不检测墙柜。只过投影或地形检查，不能宣称面板可见，更不能宣称能操作。先用转身和绕过柜体的正反例判断是否真的需要离屏提示；不必为一次固定机位对照改 HUD。
+
+来源与边界（2026-12-26）：[Kiln 作者说明实际游戏采用范围](https://github.com/instruktlabs/kiln#used-in-live-games)、[发布清单](https://sheepdogsim.com/release.json)所列 v3.11.3 源版的[运行接线](https://github.com/matthew-kissinger/sds/blob/0b65e8271a080985789a1d3df5e27fa4fdb8c47f/app/src/scene/GateGuidance.tsx)、[投影](https://github.com/matthew-kissinger/sds/blob/0b65e8271a080985789a1d3df5e27fa4fdb8c47f/app/src/ui/gateProjection.ts)及[测试](https://github.com/matthew-kissinger/sds/blob/0b65e8271a080985789a1d3df5e27fa4fdb8c47f/tests/gate-guidance.spec.ts)。该版[浏览器探针](https://github.com/matthew-kissinger/sds/blob/0b65e8271a080985789a1d3df5e27fa4fdb8c47f/tools/gate-guidance-probe.mjs)仍读数值距离，而[实际组件](https://github.com/matthew-kissinger/sds/blob/0b65e8271a080985789a1d3df5e27fa4fdb8c47f/app/src/ui/GateIndicator.tsx)已改为圆弧，不把探针存在算作同版通过。本次只读源及复算，没有实玩或判画质；只借方法，不引入游戏代码或资产。
+
 <a id="visual-anti-regression-gates"></a>
 
 ### 同机位看画面，按实际渲染像素比帧耗
