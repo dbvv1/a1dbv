@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 372" role="img" aria-labelledby="title desc"><title id="title">展架标牌离架的动作交接</title><desc id="desc">同一离架位姿。带入完整运动的标牌继续横移和旋转，只带入支点平移的标牌仅沿支点方向前行。下排将运动时长加倍。</desc><rect width="720" height="372" fill="#f5f2eb"/><g font-family="sans-serif" fill="#213339">
+<text x="18" y="27" font-size="19">标牌离架：静止的一帧相同，接下来六帧并不同</text>
+<text x="18" y="49" font-size="13">Blender 刚体实测 · 正交俯视 · 每栏对齐离架原点，不显示高度</text>
+<rect x="14" y="64" width="338" height="124" rx="7" fill="#fffcf5" stroke="#bdbab2"/>
+<text x="26" y="86" font-size="15">转 90° 用 1 秒 · 完整运动</text>
+<polygon points="50.40,180.36 76.40,180.36 81.60,171.00 76.40,161.64 50.40,161.64" fill="#d9d5cc" stroke="#34574d"/>
+<polygon points="61.13,160.55 86.91,157.16 90.85,147.20 84.47,138.60 58.69,141.99" fill="#bed6cd" stroke="#34574d"/>
+<polygon points="72.11,140.55 97.23,133.82 99.83,123.43 92.38,115.73 67.27,122.46" fill="#87b5a6" stroke="#34574d"/>
+<polygon points="83.31,120.32 107.33,110.37 108.55,99.73 100.16,93.07 76.14,103.02" fill="#2b7764" stroke="#34574d"/>
+<text x="167" y="141" font-size="13">切向位移　31.4 厘米</text>
+<text x="167" y="163" font-size="13">自转　　　22.50°</text>
+<rect x="364" y="64" width="338" height="124" rx="7" fill="#fffcf5" stroke="#bdbab2"/>
+<text x="376" y="86" font-size="15">转 90° 用 1 秒 · 仅支点平移</text>
+<polygon points="400.40,180.36 426.40,180.36 431.60,171.00 426.40,161.64 400.40,161.64" fill="#d9d5cc" stroke="#34574d"/>
+<polygon points="409.07,180.36 435.07,180.36 440.27,171.00 435.07,161.64 409.07,161.64" fill="#bed6cd" stroke="#34574d"/>
+<polygon points="417.73,180.36 443.73,180.36 448.93,171.00 443.73,161.64 417.73,161.64" fill="#87b5a6" stroke="#34574d"/>
+<polygon points="426.40,180.36 452.40,180.36 457.60,171.00 452.40,161.64 426.40,161.64" fill="#2b7764" stroke="#34574d"/>
+<text x="517" y="141" font-size="13">切向位移　0.0 厘米</text>
+<text x="517" y="163" font-size="13">自转　　　0.00°</text>
+<rect x="14" y="199" width="338" height="124" rx="7" fill="#fffcf5" stroke="#bdbab2"/>
+<text x="26" y="221" font-size="15">转 90° 用 2 秒 · 完整运动</text>
+<polygon points="50.40,315.36 76.40,315.36 81.60,306.00 76.40,296.64 50.40,296.64" fill="#d9d5cc" stroke="#34574d"/>
+<polygon points="55.56,305.47 81.50,303.77 86.08,294.09 80.28,285.09 54.33,286.79" fill="#bed6cd" stroke="#34574d"/>
+<polygon points="60.78,295.54 86.56,292.15 90.49,282.19 84.11,273.59 58.33,276.98" fill="#87b5a6" stroke="#34574d"/>
+<polygon points="66.06,285.56 91.56,280.49 94.83,270.29 87.91,262.12 62.41,267.20" fill="#2b7764" stroke="#34574d"/>
+<text x="167" y="276" font-size="13">切向位移　15.7 厘米</text>
+<text x="167" y="298" font-size="13">自转　　　11.25°</text>
+<rect x="364" y="199" width="338" height="124" rx="7" fill="#fffcf5" stroke="#bdbab2"/>
+<text x="376" y="221" font-size="15">转 90° 用 2 秒 · 仅支点平移</text>
+<polygon points="400.40,315.36 426.40,315.36 431.60,306.00 426.40,296.64 400.40,296.64" fill="#d9d5cc" stroke="#34574d"/>
+<polygon points="404.73,315.36 430.73,315.36 435.93,306.00 430.73,296.64 404.73,296.64" fill="#bed6cd" stroke="#34574d"/>
+<polygon points="409.07,315.36 435.07,315.36 440.27,306.00 435.07,296.64 409.07,296.64" fill="#87b5a6" stroke="#34574d"/>
+<polygon points="413.40,315.36 439.40,315.36 444.60,306.00 439.40,296.64 413.40,296.64" fill="#2b7764" stroke="#34574d"/>
+<text x="517" y="276" font-size="13">切向位移　0.0 厘米</text>
+<text x="517" y="298" font-size="13">自转　　　0.00°</text>
+<text x="18" y="356" font-size="12">灰 → 绿：交接帧及其后第 2、4、6 帧（总计 0.25 秒）。尖端为示意标记，方向来自实测姿态。</text>
+</g></svg>
