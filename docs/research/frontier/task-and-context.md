@@ -5,6 +5,7 @@
 | 当前情况 | 最小足够做法 | 不要误用 |
 |---|---|---|
 | 已有明确的修改、可逆且能验收 | [三段式简报](#1-简短不等于省掉目标和不变量)，补真实症状/入口/兼容事实，直接实现 | 为每个 Issue 生成完整规格、计划审批或统一多模型流程 |
+| 需要陌生 API / SDK / 项目特定知识 | [按实际版本定位事实](#effective-skill-release)：本地已装 API 先看匹配包内源码/类型/说明，平台问题用官方主题直达正文；核实际获取的版本与必要内容 | 总索引、Skill 已安装或引用链接就等于已读懂，按新文档猜旧接口 |
 | 验收歧义、共享契约或范围要变 | [先解决会改变结果的决定](#sdd-resolve-intent)，从源码找可确定部分；涉及实质取舍由负责人决定；见[必要性](#scope-necessity-vs-correctness) | 把示例、模型推测、编译通过当成同意 |
 | 运行之后才知道怎么设计 | [隔离试做](#running-design-vs-direct)；若只是产品选择，则[可抛弃原型](#5-原型先解决哪项产品决定而不是立即扩大实现范围)，确认行为再投产 | 把原型实现默认并进生产，或先替模型定死技术方案 |
 | 重复踩同类坑或规则失效 | [根指令/按需知识/可执行检查分层](#2-三类上下文分工原则配方机器约束)；实际宿主核加载，新增规则先测额外收益和旧能力 | 一次事故就永久叠指令；删冗余流程不是解除权限 |
@@ -94,6 +95,10 @@ Grab Scarlet 把团队和仓库知识拆成按需加载的 Skill，修改需审�
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
+同样需核**文档入口实际发现、获取版本、所需正文是否被工具提供、任务行为是否正确**。Cloudinary 在特定4,762次问答中仅3次打开两个 `llms.txt` 之一；64次见链接后未打开，26次已无后续工具、38次仍有调用，不能一概称忽略。另一个受指示使用索引的研究中，Claude Code 150次触及分段限制仅20次继续取，OpenCode 95次截断55次搜索完整文件。其测试副本因URL长度更易截断；实际版本串线另见评测。对已有依赖的行为，先读该版本包内源码/类型/说明；原产品 [Node SDK 2.12.1](https://github.com/cloudinary/cloudinary_npm/blob/363752d6263857e1dad2a4d868dc824a2dd7c940/docs/README.md) 实际官方 npm 归档包含14份 Markdown 文档，README 与固定源字节一致。跨产品/未知范围才扫总入口；实际 [插件1.6.0的 docs Skill1.2.2](https://github.com/cloudinary-devs/cloudinary-plugin/blob/f040ca838a6032b4fd835f8f9844862048e28ba8/skills/cloudinary-docs/SKILL.md#sub-file-index-overview) 让已知主题直接进入细分索引和具体正文。若已知正文可直接提供，不强制索引、插件或统一长度门槛。Markdown 若减少导航噪声可优先取原始正文；仍核所需片段而不从文件形式推收益。
+
+**一手依据（2026-12-27 核）：** [Cloudinary 12-23 与12-24作者追评](https://dev.to/cloudinary/measure-first-ai-agents-opened-our-llmstxt-in-3-of-4762-test-runs-kbk)（厂商报告，无 no-index arm，版本串线；[完整精读与实际归档核查](readings/cloudinary-documentation-reach.md)）。版本匹配和选择入口是待试，不建议安装或执行外部 Skill 的其他指示；对照的实际输入检查见[评测](models-and-evals.md#effective-eval-input)。
+
 <a id="outdated-artifact-isolation"></a>
 
 ### 必须隔离的材料不要靠一条具名的禁止提示保护
@@ -127,6 +132,8 @@ Google BugFixAgent 从执行轨迹、提交失败和人工评审改动提炼候�
 Notary 研究以真实 issue 驱动四阶段 Agent PR，400次进化阶段PR+480次保留集运行。审查器准55/89提案、拒8项引用不存在的证据、没有单独删除；原评审信号仅0.45评论/PR，保留集隐藏验收未测出改善。**知识进入库与规则进入默认流程是两件事。** 将被确认的失败先存为按需候选；只有真实触发和执行能观察、原失败能改善、相似新任务仍获益且原能力保留，才考虑升为默认。无净收益时删重复候选或缩窄触发，不把审查通过当实效。实际行为按[过程证据](#process-witness)判断，试验条件见[评测](models-and-evals.md#cross-task-harness-retention)。
 
 **一手依据：** [Notary 11-22](https://arxiv.org/html/2611.29727v1)（2026-12-26 核；[组合精读](readings/self-evolution-regression-evidence.md)，单一 local Qwen、2 Python 项目；未取得数据包，采用待试）。
+
+GO 工程师的实际反例：已有画面比较规则，作者也比较了布局切换动画，却漏掉首次进入时无 fade。已经执行过一次不代表覆盖全部适用状态；在确需这条规则时修窄遗漏的条件（首次展示、页面间切换、状态触发变化），用原有页面实际比较，不再新增泛泛的「仔细核动画」。其个人规则尚未入团队仓，未量化后效。[GO 12-06](https://techblog.goinc.jp/entry/2026/12/06/090000)（一手，2026-12-27 核，非模型规则遵循测量）。
 
 <a id="3-去掉无收益的约束不去掉真实反馈"></a>
 

@@ -36,6 +36,10 @@ g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每�
 
 **社区一手评测更正：** [g-harness-evals 报告顶部更正，2026-12-23](https://github.com/garrytan/g-harness-evals/blob/main/docs/benchmarks/2026-12-gpt-6.3-astra-scoreboard/report.md)，2026-12-25 核；不将旧结果用于当前模型/工具排名。只吸收普通软件任务的实验控制和版本预检。
 
+<a id="effective-eval-input"></a>
+
+文档/Skill 采用实验也先核验实际有效输入，否则无法比较分配的版本。Cloudinary 396次指定索引三组正确122/132、125/132、124/132，Codex 98/99走原线上页而非候选；且没有无索引组。原自然访问匹配观察3/3 vs 36/37近天花板、非随机打开。**答案正确、采用候选、因果收益分开**：按分配保留替代路径的结果及实际读取身份；先确认需要的版本条件与内容真实进入上下文，再选本来容易因缺事实而错的真实问题同题对照。不可把替代路径计为候选已生效或剔除后冒充稳定收益。来源：[Cloudinary 原文及作者追评](readings/cloudinary-documentation-reach.md)（一手，2026-12-27 核，未重跑）；与[上下文的入口选路](task-and-context.md#effective-skill-release)、[Skill 的事实/流程混淆](task-and-context.md#skill-location-confound)配合，不另建评测系统。
+
 ## 2. 小分差与真实额外发现是两回事
 
 | 外部结果 | 影响什么决定 |
