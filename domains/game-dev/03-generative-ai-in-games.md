@@ -191,6 +191,14 @@ npm run serve
 
 核实于 2026-11-19。Saltline 为[成品镜像源码](https://github.com/realcodebear/saltline-fable-5.2/blob/09c51774cd77aad750bd2d6c42af2b1020cb668d/index.html)静读；其余为[The Rejected Hero 作者的动画与试玩复盘](https://thecallofdiamond.itch.io/the-rejected-hero/devlog/1776953/the-rejected-hero-building-a-game-with-an-ai-agent-in-the-open-glass-box-dev-log)、[Abyssal Garden 初始提示](https://github.com/Noniv/abyssal-garden/blob/main/prompt.txt)、[作者对后续提示的说明](https://www.reddit.com/r/ClaudeAI/comments/1xw376f/i_built_a_swimmable_underwater_world_in_one_97_kb/)和[Ashlands 项目自评](https://github.com/addable-labs/ashlands/blob/main/EVALUATION.md)。外部作品的操作与听感未在此对比中实测。
 
+### 让一处设施成为玩家能用的地方
+
+先做一个玩家能辨认、能操作、也能看见操作结果的地方，再决定要不要扩充布景。Bruno Simon 的 Folio 2025 是作者公开制作过程的可驾驶 Web 作品，这里借鉴场景设计，不据此推断 AI 参与比例。饼干摊用旗帜和炉火让远处的建筑可辨；近处才展开操作提示。一次确认会从烤炉送出饼干、增强炉火、请求提示音并增加计数。物体、出炉口和交互点各有场景锚点，不用给每扇门再贴一个按钮。分工时可以分别制作这些资产，但验收要按一次操作：提示对应哪台设备，结果出现在何处，哪些状态在离开后仍保留？
+
+**可以借用这种反馈组合，不能照抄俯视驾驶的选点规则。** 用原键盘分发、近距选择和饼干确认函数做 CPU 试验，用合成点位、受控提示状态和模拟的物理、音频、动画与存储接口。按下再松开 23 次，只记 23 次确认；计数与声音请求各 23 次，实际选取的出炉物体槽只有 20 个，台面上的两件展示物不被轮换。另一组反例把两个可用点放在距玩家 1.0 和 1.3 个单位处，原代码不足 2.5 都会考虑，却没有在选中后更新最小距离。仅对调注册顺序，选中项便跟着改变；不挪步、只转头也不会重新选点。这个人造重叠布局不代表原作场景出现了误选。第一人称设施应让**玩家看见的提示与实际接收操作的设施一致**；用相邻设施、原地转向和离开重进来验证，而不是只检查单台设备的正面截图。
+
+2026-12-27 核实：[作者成品](https://bruno-simon.com/)、[作者开发日志：交互区域](https://www.youtube.com/watch?v=O8LUJicF7v4)、[饼干摊源码](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/sources/Game/World/Areas/CookieArea.js)、[近距选点源码](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/sources/Game/InteractivePoints.js#L576-L635)、[代码许可](https://github.com/brunosimon/folio-2025/blob/70764a94756cc4de564e493c8ba46c4b5fe03ed1/license.md)。实测覆盖控制流与接收次数，未加载整作、试听声音或移植资产。
+
 ### 让制作端自己跑一圈：先用一个可玩空间试整景方法
 
 **适合**没有美术、已经知道玩家要做什么，但正常操作视角下还缺空间层次的网页项目。先选一段两三分钟可玩的空间，让同一执行者在目标 GPU 上自己截取玩家视角、看图并修改。不要把材质、灯光、特效拆给几个人各自交孤立小样。开始前留原图，确认完整 brief 已送达；每轮记录最明显的差距，先解决最影响玩家读路、辨人或瞄准的一处。若没有看图能力，就先交能看实图的执行者，不用测试绿灯代替。
