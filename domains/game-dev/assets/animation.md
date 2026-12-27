@@ -304,6 +304,12 @@ Rokoko Vision 3.0 已转离线录制后上传，不含手指；旧双机位／�
 
 [^rifle-run-source]: [FPS 同一消费者与快照用法](https://github.com/dbvv1/FPS-Like/blob/aeb48708f4a30511d50f6b0efd61a35565f90fe2/docs/native-ranged-candidate.md)，2026-11-11；真实 GLB、5 个朝向共 60 个单 tick Game 位移区间、201 姿态骨点／真实鞋底采样、测试／构建与非作者复核通过。Game 检查为原 1v1 CPU 模拟，仍是可选消费者，未注册 View；未改运行时动作、资产或模拟，不提高动作覆盖或品质分。
 
+### 交接会发声的动作：别只交 GLB
+
+让 Agent 换角色外观时，把**动作源、引擎导入设置、事件资源和接收节点路径**一起交接。Godot 可把片段另存为动画资源，开启保留自定义轨道；验收要在角色场景实际播放，数接收端触发了几次脚步，而不是只看骨架是否在跑。若游戏已按规则层的真实位移触发脚步，保留那个入口，不要再叠一套动画事件。
+
+用 Footstepper 的第三人称示例做对照：Godot 4.8 无头播放一次 0.5 秒的 `sprint`（手动推进 60 步）。两次使用同字节 GLB，11 条姿态轨的 110 个键值和时间一致。保留作者的 `.glb.import` 和 `sprint_animation.res` 时，方法轨在 0.24、0.49 秒调用 `../../Footstepper.play_footstep()`，两个播放声部被实际占用；只将裸 GLB 重新导入并替换同一场景的片段，动作照播，事件与声部占用都是 0。这验证了引擎事件交接，不是听感、脚底对齐或 FPS 实机验收。[固定示例与动画资源](https://github.com/dragon1freak/df-godot-utils/tree/97058be28d2f496aa050a58577921b5f4dc72c71/footstepper/example-scenes/third-person) · [Godot 动画导入设置](https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/importing_3d_scenes/advanced_import_settings.html#save-to-file)。2026-12-27。
+
 ### 二改移动片段：先在原骨架跨一次循环接缝
 
 角色突然向后跳，不要先去修鞋底权重。Godot 的 [根运动增量](https://docs.godotengine.org/en/stable/classes/class_animationmixer.html#class-animationmixer-method-get-root-motion-position) 是这一步应走的距离；名字像累计里程的 [position accumulator](https://docs.godotengine.org/en/stable/classes/class_animationmixer.html#class-animationmixer-method-get-root-motion-position-accumulator) 却是当前混合位置。普通帧上两者看似一致，片段回到起点时，拿后者前后相减会把上一段路倒扣。
