@@ -176,6 +176,8 @@ GO Economy 团队给历史故障结论保留验证入口、最近核实日期和
 
 **一手依据（2026-12-26 核）：** [GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（[精读](readings/go-investigation-memory.md)，团队半年报告）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
 
+面对一批有历史的 E2E 失败，Tabelog 不靠更详细的判定 prompt，而是把测试设计、当次结果、执行历史、缺陷票以「场景组＋行为观测条件 ID」连接；步骤结果按具体 scenario ID 关联，同类操作以去参数后的步骤文本查找，实际参数与前提不能丢。**待试：** 先向 Agent 提供与失败实际相关的期望、失败步骤和参数、之前同条件运行、已知缺陷状态；已有测试 ID / issue / CI 链接就复用，单个简单故障没有必要新增索引。相似步骤或有旧票只是调查线索，判定仍需真实行为证据；[如何决定修测试还是产品](runtime-verification.md#failure-attribution)。一手：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（2026-12-27 核，[组合精读](readings/tabelog-qa-cause-loop.md)；作者未公布实际工具源码）。
+
 <a id="architecture-intent-vs-reality"></a>
 
 ### 架构约定明确它是现状还是待迁移方向
