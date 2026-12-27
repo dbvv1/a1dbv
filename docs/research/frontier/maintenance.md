@@ -6,9 +6,9 @@
 |---|---|---|
 | 修 bug / 重构 / 迁移 | 同一真实输入跑旧/新可观察结果，有意行为改动单列。[旧契约](#1-旧系统是裁判不是待移植的代码模板)及[非目标变化](#nondefective-behavior-delta) | 保留旧代码结构才叫兼容；只让新测试绿 |
 | 新功能之后继续开发 | 用已交付的基线，[仍有效旧验收](#inherited-behavior)与当前目标分列，测试变化同时核[规格](#spec-scenario-drift) | 从干净老版重置隐藏累积失败；测试改对了就假定规格也对 |
-| 删除代码 / 拆分组件 | 查实际消费者、开关/回退、历史理由，再运行真实路径；结构尺寸只提示进一步定位。[拆与留](#architecture-size-reasons) | 零引用、删多少行、分几个文件即质量 |
+| 删除代码 / 拆分组件 | 先分已失效、仍承诺、证据不足，查真实消费者、开关/回退、历史理由；仍承诺的旧调用直接验。[删与留](#2-删除代码先验证确实不再需要)、[拆分](#architecture-size-reasons) | 零引用、删多少行、分几个文件即质量 |
 | 提速 / 优化开发反馈 | [同语义同负载同环境](#3-性能先证明计算正确再测真实工作负载)，先快真实回归，再适用慢验收；固定实际检查集合 | CI变快、指标局部下降但关键工作量或真实测试被削 |
-| 发布、跨平台或数据迁移 | [阶段实际状态](#deploy-state-dependency)和目标消费者验证；实际包独立启动、安装及消费，[未覆盖入口](#unreached-release-consumer)另验 | 分支独立通过、dry-run、源码构建或最新包当旧包兼容 |
+| 发布、跨平台或数据迁移 | [阶段实际状态](#deploy-state-dependency)和目标消费者验证；[实际包](#5-稳定承诺需要按表面检查源码构建不是发布包检查)独立启动、安装及消费，[未覆盖入口](#unreached-release-consumer)另验 | 分支独立通过、dry-run、源码构建或最新包当旧包兼容；预期测试套件未实际收集 |
 
 **证据口径：** 这是外部证据支持的待试选路，不是本仓已验证的默认。来源核读日期见正文；[证据等级与现行答案](README.md#证据怎么读)。
 
@@ -58,7 +58,11 @@ OpenSpec 257公开仓库研究只筛后来有断言编辑的配对；Python/TS �
 
 OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历史原因，保留紧急备用方案。该团队报告 GPT-6 维护提议发起后合入超过 1,400 PR；大型删除量本身不能替代实际功能与风险检查。Claire 的结果也不是从净删行数验收，而是合并重复评分规则、保持相关测试和真实功能。
 
-**一条可执行清理任务：** 选一项疑似失去用途的旧实现；找当前消费者、开关依赖、回退路径与启用条件，提出保留/删除依据。在获准范围内删除一批，运行其真实消费者和必要行为；报告未能验证的生产依赖，不以静态零引用证明没有。只有清楚用途已消失、替代行为可核，才扩大到其他目录。真实用户数据或生产权限不因为清理而开放给模型。
+**按失效原因决定删与留（待试）：** 已不支持的版本分支，用项目声明的最低版本证明；宣布退役的接口，核实际生效的版本或日期；疑似内部死代码，查调用者之外还查注册表、动态发现、发布开关、回退路径。未定移除时间的 deprecated 公共接口仍按现有契约验证，不能仅凭标签或仓内零引用删除。对于跨文件的同类清理，沿同一个失效条件查同类路径；将真正有证据的额外清理与本次必删项区分，不为增删行数或一次完成所有目录而扩范围。删除一批后验仍受支持的输入与真实消费者，无法核外部依赖则明示缺口；真实用户数据或生产权限不因清理而开放。
+
+RepoDiet 的 [164 个 Python 仓库清理任务研究](https://arxiv.org/html/2612.39207v1)（128 仓库、820 首轮补丁）中，466 删齐标定的必删单元，其中 412 通过 gate，336 还被标为多删（**不是** 336 个已证实回归）。尤其 13 个 OVOS 补丁 gate 全绿却都破坏显式传旧 keyword 的公共调用：普通分数解析仍返回 0.5，传入旧 `short_scale=True` 才失败。研究将未公告移除期限的 deprecated 参数列为可删；[真实官方文档](https://openvoiceos.github.io/beta-technical-manual/number-parser/#check-for-fractional-numbers) 仍保留该参数，[固定源码](https://github.com/OpenVoiceOS/ovos-number-parser/blob/8cbb0b2d718e31bad95fec010dd8029e89f08647/ovos_number_parser/__init__.py#L1117-L1123) 仍向下转发。清理目标本身也需核真实支持边界。相反，同类规则允许的额外删除也可能合理，不能单凭与历史 PR 不同判错。
+
+**证据边界：** [RepoDiet 精读](readings/repodiet-selective-deletion.md)（一手研究及官方文档/固定源码，2026-12-27 核，未复跑补丁）。仅 30 个多删标记被抽评，其中 4 个来自上述 336 补丁，无法推其总体错误率；研究是已知清理机会的 Python 样本、不同 native harness，不能替当前模型作排名。
 
 **一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
 
@@ -93,6 +97,12 @@ Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检�
 **可执行候选：** 明确真实用户购买的是什么契约（SDK、命令、配置或可加载包）。对稳定扩展冻结上一发布版的公共行为并用已有效的检查；实验特性与内部路径不自动纳入契约。发布项目用实际归档/wheel/包生成方式，放到干净目录测试真实安装与消费，保留版本及结果；源码构建全绿不能覆盖安装失败。若库同时有多语言绑定，抽真实共用核心与消费者，新增接口仍要验证各宿主暴露的行为。
 
 **一手依据：** [Dora 1.0 复盘与真实发布反例](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。
+
+OpenAI Agents JS 12-27 的 [#3163](https://github.com/openai/openai-agents-js/pull/3163) 显示这里还要验证两层真实身份：Vitest 5 去掉了原有顺序 suite 写法，需恢复 core/capability profile 的实际收集；独立 NodeNext fixture 原固定 OpenAI client 7.2.0，却低于 SDK 声明的最低 7.79.0，npm 因此安装两份 client，TypeScript 的 private members 导致类型不兼容。修复只恢复收集并将 fixture 固定到已声明的最低版本，不是删除类型断言或宣布支持所有旧版。实际发布型兼容试验应让外部 npm 项目按真实依赖解析加载候选包，再对已发布契约核类型与行为；依赖解析问题先确认实际版本/副本，而不是改业务实现来迎合错误夹具。
+
+该 SDK 的 [固定集成说明](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/integration-tests/README.md#released-package-api-contract) 有一项可迁移区分：以[实际基线清单 v0.14.3](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/scripts/released-api-contract.json) 固定已发布 API 版本、commit 与 npm integrity，先核源码、构建，再用 workspace 外的 Verdaccio 安装包检查有/无可选 peer、已支持 ESM/CJS 入口及类型；这种聚焦契约测试不需 API key，真实服务行为 suite 另验。基线只保护明确覆盖的表面（并非所有深层签名），新发布后才显式升级。**待试：** 普通项目沿用既有最小外部消费者，而非照搬 registry 和全矩阵；改 test runner 时核实际命名套件收集、执行及失败证据，改包时核声明范围的真实低版本消费者和已承诺旧调用。有意改变支持范围走真实发布决定，不通过升级 fixture 擦掉仍需支持的旧版。
+
+**一手依据（2026-12-27 核）：** [合入的 3d03a88 两处修改](https://github.com/openai/openai-agents-js/commit/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d)、[Vitest 迁移说明](https://vitest.dev/guide/migration/#removed-test-sequential-describe-sequential-and-sequential-options)。PR 原因来自维护者，实际源码静态核查，未运行 npm、测试或服务；不据此认定此前 CI 假绿。
 
 Clawcut 的 [PR #47](https://github.com/nickytonline/clawcut/pull/47) 报告三平台从编译的 native helper 分别走开发版与打包版；后者在独立工作目录且开发服务关停时启动，真实完成导出、保存重开、退出。若只在开发目录运行打包版，很可能误用现有文件或进程；需验独立产物真正可以工作，分开未验的人工操作与发布渠道。来源：[作者 PR 及固定提交](readings/clawcut-executable-contracts.md)（一手，2026-12-27 核，未下载实跑）。
 

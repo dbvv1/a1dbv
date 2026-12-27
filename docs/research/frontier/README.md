@@ -92,6 +92,7 @@
 | S | [OpenAI：维护任务的真实收益与代价](readings/openai-maintenance.md) | 有实际工程结果、同题模型差异和具体优化方法 |
 | S+ | [Dora：持续合入 Agent 代码仍保实际用户契约](readings/dora-agentic-engineering.md) | [验证](runtime-verification.md)、[维护](maintenance.md)、[评测](models-and-evals.md)、[协调](coordination.md)：组合冲突、无效回归、评审误报、实际发布包 |
 | S | [Codex/Copilot：开发与发布依赖](readings/d4b-migration-review.md) | [维护](maintenance.md#deploy-state-dependency)、[验证](runtime-verification.md#pinned-ci-review)：真实数据迁移、版本复审 |
+| S | [RepoDiet：发现旧代码之后怎样正确停止](readings/repodiet-selective-deletion.md) | [维护](maintenance.md#2-删除代码先验证确实不再需要)：必删/可删/仍受支持的区分、绿灯旧调用失败、重复搜索的边界 |
 
 [首批 16 篇历史批次](../2026-12-25-frontier-practice.md)保留旧记录和入口。没有独立精读的来源不意味着价值较低，例如 [Databricks 成本交叉](models-and-evals.md#routing-crossover)、[BG-DIVER 深状态探查](runtime-verification.md#deep-state-coverage)、[Prebloom 原始输入校准](runtime-verification.md#raw-pipeline-oracle)均已进入对应模块。
 
