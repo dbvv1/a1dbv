@@ -102,6 +102,8 @@ Berkeley 项目三个解法结果一致却共享同一个错误，某值差 12%�
 
 **一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](readings/berkeley-independent-verification.md)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
 
+aptpod 的实际嵌入式 demo 更直接：14项测试全过，README 的后缀约定也写对了，但实现和测试期望共享了错误（协议字段误拼前缀、纳秒范围越界）。另开不继承实现会话推理的验证者，依官方原文发现2处，修后31项通过；后续冻结温度候选 commit、独立执行48测未报问题，摄像头不在审查范围。另一处已记录端序未确认，仍在实际发送一次错误 payload 后才纠正；说明未确认的文字只是定位线索，不是预防。**需要验证的是判据来源、不是 Reviewer 数量（待试）：** 有独立确定性期待及真实入口就直接验；否则让验证者从原规范/已知正确输入输出建立期望，不靠实现推导。对尚未确认的外部协议/格式，先用获准隔离 fixture 核已知值的编码和读回，实际消费者验证前不宣告可用，不因 caveat 放行外部写入。原文服务器收到60/60为两系列合计、非逐值或每系列完整；15分钟是温度接入当时的认证和人工画面确认，非交付总工时。来源：[aptpod 12-24](https://tech.aptpod.co.jp/entry/2026/12/24/110000)（作者一手，2026-12-28 核，单次实机报告非对照；无本仓运行）；[增审与成本的边界](models-and-evals.md#process-package-comparison)。
+
 <a id="adaptive-verifier"></a>
 
 ### 验收要允许新的正确实现，不允许事后重定义成功

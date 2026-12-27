@@ -10,7 +10,7 @@
 |---|---|---|
 | 怎样把任务交给强模型？ | 明确结果与真实事实就直接做；重要歧义补决定，运行才能选设计则先试做。 | [任务、提示和上下文](task-and-context.md) |
 | 怎么判断实现真的完成了？ | 已知目标走真实触发、决定性动作、观察与独立判定；未知问题先探索，找到后再做定向验收。 | [最小足够验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性) |
-| 改了却没生效，接续后事实又变了？ | 先确定实际生效的输入、执行空间、加载或消费的产物；证据不属于同一对象就先定位断点。 | [知识/配置](task-and-context.md#effective-skill-release) · [工作树](task-and-context.md#result-state-identity) · [运行物](runtime-verification.md#actual-output-rechecks) |
+| 改了却没生效，接续后事实又变了？ | 规则/配置查宿主实际读取的版本；续做查实际工作树路径、分支、HEAD 和仍有效的结果（仅 SHA 相同不够）；界面没变查本次 build 与实际加载的包。先修第一处不符。 | [知识/配置](task-and-context.md#effective-skill-release) · [工作树](task-and-context.md#result-state-identity) · [运行物](runtime-verification.md#actual-output-rechecks) |
 | 测试红了，Agent 该继续改哪里？ | 先分候选、基线、环境、判据及待合修复。只有根因未明才增加假设验证；同一修复不重做，不把等待当成通过。 | [失败归属](runtime-verification.md#failure-attribution) · [修复接续](coordination.md#pending-fix-identity) |
 | 该用哪个模型、effort、Skill 或流程？ | 相同真实验收下看额外成功/缺陷、到接收的时间和费用，不以小分差或更多规则决定。 | [模型、投入与评测](models-and-evals.md) |
 | 长任务为何停、何时值得并行？ | 先收敛共享接口；以产物和未验项推进，只在确有独立工作或异步交接时加协调能力。 | [长任务、并行与持续闭环](coordination.md) |
