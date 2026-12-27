@@ -62,6 +62,8 @@ Tabelog 的共用验证环境每天跑已有回归，项目专用环境另跑候
 
 一手：[Tabelog 12-23](https://tech-blog.tabelog.com/entry/advent-calendar-20261223)（2026-12-27 核，[组合精读](readings/tabelog-qa-cause-loop.md)）。单项目人工介入近一天→约半天；风险筛选与自动化同时改变，未做同题对照。不是给每个仓库新增日常 QA 角色、调度或发布授权。
 
+Databricks 的 SLAyer 在生成修复前查真实 Jira 是否已有覆盖工作的任务，有就合并此次故障量，而非再次开 PR。复发可用已有根因特征做有范围的快速匹配，但仅路由工程师复核：原团队在3个同因且未被拒绝（不等于已经人工确认）的 case 后建立 signature，曾有16个被 signature 拒绝匹配的故障经全量调查又归回相同根因，才改进 signature 更新。报告复用使调查成本降约35%（模型公开价估计，因果与生产效果未知）。**待试：** 已有 issue、确切受影响对象/版本/时段与可核证据可连在一起；相同错误字串不足以判为复发，匹配后复核、拒绝后更新证据，仍未知走[真实原因调查](runtime-verification.md#falsifiable-cause-check)，不把未拒绝当已验证。团队的 UX 也从六个通用 dashboard 链接和大段 Agent 文字改成负责人对应的根因、具体面板/时间窗及需要确认的决定；运行维护者另看阻塞、规则和计量。无需新建仪表盘，现有 issue 中只展示本次待决定事项及可直接验证的定位链接。来源：[SLAyer 12-18](readings/databricks-slayer-cause-evidence.md)（一手，2026-12-27 核；每个 PR 仍由工程师批准，自动部署尚未实现）。
+
 <a id="turn-vs-job"></a>
 
 ### 对话一轮结束不是后台工作结束；等待任务也可能过期

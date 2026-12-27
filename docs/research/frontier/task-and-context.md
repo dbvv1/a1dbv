@@ -178,6 +178,8 @@ GO Economy 团队给历史故障结论保留验证入口、最近核实日期和
 
 面对一批有历史的 E2E 失败，Tabelog 不靠更详细的判定 prompt，而是把测试设计、当次结果、执行历史、缺陷票以「场景组＋行为观测条件 ID」连接；步骤结果按具体 scenario ID 关联，同类操作以去参数后的步骤文本查找，实际参数与前提不能丢。**待试：** 先向 Agent 提供与失败实际相关的期望、失败步骤和参数、之前同条件运行、已知缺陷状态；已有测试 ID / issue / CI 链接就复用，单个简单故障没有必要新增索引。相似步骤或有旧票只是调查线索，判定仍需真实行为证据；[如何决定修测试还是产品](runtime-verification.md#failure-attribution)。一手：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（2026-12-27 核，[组合精读](readings/tabelog-qa-cause-loop.md)；作者未公布实际工具源码）。
 
+反复调查却找不到根因时，不补「再仔细查」的常驻规则：SLAyer 要求列出实际查过的观测源及缺失的决定性信号，积累出代理层错误明细、容器事件等真实可观测性缺口；假设及原查询结果保留到后续验证，旧根因只能靠新范围证据匹配。已有日志/issue 足够复用；只在反复遇到关键数据缺口时补适用的真实观察入口。详见[预测与独立执行](runtime-verification.md#falsifiable-cause-check)与[SLAyer 精读](readings/databricks-slayer-cause-evidence.md)（2026-12-27 核，待试）。
+
 <a id="architecture-intent-vs-reality"></a>
 
 ### 架构约定明确它是现状还是待迁移方向

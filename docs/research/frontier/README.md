@@ -62,6 +62,7 @@
 | S | [Clawcut：少读代码如何保住工程意图](readings/clawcut-executable-contracts.md) | [验证](runtime-verification.md#modeled-transition-conformance)：实际状态机与抽象契约对照，[输出内容](runtime-verification.md#decoded-export-semantics)独立于格式、打包与人工验证边界 |
 | S+ | [GUI 测试：自由发现与定向验收](readings/gui-discovery-vs-acceptance.md) | [验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性)、[决定性动作的判定](runtime-verification.md#executed-step-verdict)：触发场景、真实操作、判据隔离及误收修正 |
 | S | [Tabelog：失败归属、共享测试消费者与待合入修复](readings/tabelog-qa-cause-loop.md) | [验证](runtime-verification.md#failure-attribution)、[协作](coordination.md#pending-fix-identity)：连接真实决定证据、修正确的层、避免重复修复而不误放行 |
+| S | [Databricks SLAyer：让 Agent 提出能被推翻的根因](readings/databricks-slayer-cause-evidence.md) | [验证](runtime-verification.md#falsifiable-cause-check)、[协作](coordination.md#pending-fix-identity)：故障计量单位、未知余量、预测后独立执行、真实复发与待修复 |
 
 ### 模型选择、代价与真实对照
 
