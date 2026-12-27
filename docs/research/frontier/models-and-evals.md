@@ -7,7 +7,7 @@
 | 普通任务在哪个档完成最划算？ | 固定现有真实验收，低档已接收就比总时间/费用；确有额外阻断发现才加 effort 或换强模型。[额外发现](#2-小分差与真实额外发现是两回事) | 小分差、推算排名、单跑昂贵即好 |
 | 要比较模型还是工具/流程？ | [同题对照](#1-真题重建与多个正确实现)只改目标因素；先核实际版本与 fallback；必要时原生对流程保持真实安全约束一致 | 同时换模型、工具和需求后一举归因；单看模型名 |
 | Skill / 增审 / SDD 值得吗？ | [真实漏项+同题](#process-package-comparison)，再核相似新任务和[仍会做的旧任务](#cross-task-harness-retention)；自查或复审不破坏原目标 | 总 findings、附加文档、流程触发频次或样本内反复优化 |
-| 长回合或并行更便宜吗？ | [从开工到接收计量](#cost-counterbalance)，核计数范围及[恢复前后实际缓存](#resumed-usage-boundary)，失败/重跑/预热计入；真正收费、墙钟、累计资源分开 | 单次输出、会话累计字段、删慢轮或订阅额度当美元 |
+| 长回合或并行更便宜吗？ | [从开工到接收计量](#cost-counterbalance)，先辨请求/turn/历史累计再归属[恢复前后缓存](#resumed-usage-boundary)和实际付费；失败/重跑/预热/等待计入对应栏，墙钟、累计资源及费用分列 | 单次输出、会话累计字段、删慢轮或订阅额度当美元 |
 | 实际产品是否提高？ | [真实运行质量/开发成本分列](#production-score-and-dev-cost)，环境固定时测行为差；真实使用期检验采用、介入、返工 | 同期 commit/PR 数、前后任务构成不同、未显著差就宣称等效 |
 
 **证据口径：** 这是外部证据支持的待试选路，不是本仓已验证的默认。来源核读日期见正文；[证据等级与现行答案](README.md#证据怎么读)。 文中本仓离线复算有原数据指针，不等于重新运行模型。
@@ -122,6 +122,8 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 <a id="resumed-usage-boundary"></a>
 
 ### 先确认计数范围，再判断恢复是否真的省钱
+
+**先问计量的是什么，再问值为什么变。** [恢复到正确工作树](task-and-context.md#result-state-identity)只验证实际执行环境；[匹配 turn 终态](coordination.md#turn-vs-job)只验证执行结束。计算本轮支出须另确定计数器归属和计费口径，不能从这两件事推缓存、计数范围或实际扣费。
 
 **计数器归属。** Codex 0.174.0 旧 [exec JSONL](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/exec/src/event_processor_with_jsonl_output.rs#L120-L130) 取 last total；[12-07 社区 SDK 实测](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)同一 resumed thread 的连续累计值为25,277→38,132→64,284→91,961，不能按四次独立花费相加。12-23 [SDK transport 迁移](https://github.com/openai/codex/pull/70271) 后的固定 [ed0e505 adapter](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L49-L68) 跳过 turn 前历史重放，却明确第一条 live 累计快照可含恢复会话历史，[累积实现](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L133-L146) 按每种 token 非负差维护本次 adapter 的累计，考虑 compact 后计数重置。不能据此保证跨进程新 turn 已扣除历史；也不能拿末次模型请求当整轮。若需要准确计量，先查实际版本和 transport、fresh/resume 的基线是否可比较，区分单次请求、同一 turn 各请求、历史累计及实际扣费。无可靠本轮基线或独立逐请求量时标未知，不盲加每个 turn.completed 的 usage。官方源码静态核读及旧版社区观察，2026-12-27 核，无本仓 SDK 运行。
 

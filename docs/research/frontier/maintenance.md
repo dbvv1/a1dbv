@@ -94,13 +94,17 @@ Grab Scarlet 的一次迁移 MR 通过 CI 却运行失败，原因是模型猜�
 
 Dora 1.0 将稳定/实验/内部 API 分开，其中稳定表面由 semver 检查、C header、Python 公共名称、CLI 命令及 flag、配置 schema、消息定义对比来核变更。源码多语言、多平台、11 次 nightly 连绿仍未捕获 1.0 发布包读取相邻目录文件的问题；crates.io 只随包分发自己的内容，发布后 cargo install 失败，次日修复 1.0.1 并开启包检查。
 
-**可执行候选：** 明确真实用户购买的是什么契约（SDK、命令、配置或可加载包）。对稳定扩展冻结上一发布版的公共行为并用已有效的检查；实验特性与内部路径不自动纳入契约。发布项目用实际归档/wheel/包生成方式，放到干净目录测试真实安装与消费，保留版本及结果；源码构建全绿不能覆盖安装失败。若库同时有多语言绑定，抽真实共用核心与消费者，新增接口仍要验证各宿主暴露的行为。
+**看实际承诺决定验证的对象（待试）：** 沿[源码、构建产物、实际运行物的身份检查](runtime-verification.md#actual-output-rechecks)，发布维护还须确定用户承诺的版本和入口，而不是只核「现在源码能用」。
+
+- 对稳定接口，固定上一真实发布版的公共行为和声明的支持范围；实验/内部路径无需自动保护。旧调用仍受支持就用该调用验，不以新版客户端掩盖旧契约。
+- 对包装/部署，用正式生成的归档、wheel 或包在独立目录从外部真实安装、消费，核依赖、副本与加载路径；多语言绑定验实际共用核心及各宿主公用接口。开发环境可用不等于真实发布物可用。
+- 对测试工具或依赖升级，先确认命名套件实际收集与执行、外部夹具版本与解出依赖符合真实声明；区分错误夹具和产品兼容破坏。已承诺的兼容范围改动须明确决定。
 
 **一手依据：** [Dora 1.0 复盘与真实发布反例](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。
 
-OpenAI Agents JS 12-27 的 [#3163](https://github.com/openai/openai-agents-js/pull/3163) 显示这里还要验证两层真实身份：Vitest 5 去掉了原有顺序 suite 写法，需恢复 core/capability profile 的实际收集；独立 NodeNext fixture 原固定 OpenAI client 7.2.0，却低于 SDK 声明的最低 7.79.0，npm 因此安装两份 client，TypeScript 的 private members 导致类型不兼容。修复只恢复收集并将 fixture 固定到已声明的最低版本，不是删除类型断言或宣布支持所有旧版。实际发布型兼容试验应让外部 npm 项目按真实依赖解析加载候选包，再对已发布契约核类型与行为；依赖解析问题先确认实际版本/副本，而不是改业务实现来迎合错误夹具。
+OpenAI Agents JS 12-27 的 [#3163](https://github.com/openai/openai-agents-js/pull/3163) 显示这里还要验证两层真实身份：Vitest 5 去掉了原有顺序 suite 写法，需恢复 core/capability profile 的实际收集；独立 NodeNext fixture 原固定 OpenAI client 7.2.0，却低于 SDK 声明的最低 7.79.0，npm 因此安装两份 client，TypeScript 的 private members 导致类型不兼容。修复只恢复收集并将 fixture 固定到已声明的最低版本，不是删除类型断言或宣布支持所有旧版。这两处修复指向真实测试收集和依赖解析边界，不是产品行为改动。
 
-该 SDK 的 [固定集成说明](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/integration-tests/README.md#released-package-api-contract) 有一项可迁移区分：以[实际基线清单 v0.14.3](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/scripts/released-api-contract.json) 固定已发布 API 版本、commit 与 npm integrity，先核源码、构建，再用 workspace 外的 Verdaccio 安装包检查有/无可选 peer、已支持 ESM/CJS 入口及类型；这种聚焦契约测试不需 API key，真实服务行为 suite 另验。基线只保护明确覆盖的表面（并非所有深层签名），新发布后才显式升级。**待试：** 普通项目沿用既有最小外部消费者，而非照搬 registry 和全矩阵；改 test runner 时核实际命名套件收集、执行及失败证据，改包时核声明范围的真实低版本消费者和已承诺旧调用。有意改变支持范围走真实发布决定，不通过升级 fixture 擦掉仍需支持的旧版。
+该 SDK 的 [固定集成说明](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/integration-tests/README.md#released-package-api-contract) 有一项可迁移区分：以[实际基线清单 v0.14.3](https://github.com/openai/openai-agents-js/blob/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d/scripts/released-api-contract.json) 固定已发布 API 版本、commit 与 npm integrity，先核源码、构建，再用 workspace 外的 Verdaccio 安装包检查有/无可选 peer、已支持 ESM/CJS 入口及类型；这种聚焦契约测试不需 API key，真实服务行为 suite 另验。基线只保护明确覆盖的表面（并非所有深层签名），新发布后才显式升级。普通项目沿用最小真实外部消费者即可，不必照搬 registry 和全矩阵。
 
 **一手依据（2026-12-27 核）：** [合入的 3d03a88 两处修改](https://github.com/openai/openai-agents-js/commit/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d)、[Vitest 迁移说明](https://vitest.dev/guide/migration/#removed-test-sequential-describe-sequential-and-sequential-options)。PR 原因来自维护者，实际源码静态核查，未运行 npm、测试或服务；不据此认定此前 CI 假绿。
 

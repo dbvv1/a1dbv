@@ -91,11 +91,13 @@ GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENT
 
 ### 规则是实际运行所加载的版本，不只是哪份源文件被改过
 
+**先区分是没发现、读错版本、没有得到正文，还是拿到了但没按它执行。** 这些是不同断点，按第一处缺证的环节补：直接给主题入口；确认实际宿主选择的 bundle、安装位置或依赖版本；核工具返回所需正文及实际生效上下文；若已得到知识却没观察到正确行为，再用真实输入核[宿主执行](runtime-verification.md#harness-actual-input)与[规则实效](#rule-admission-vs-effect)。配置和链接存在不是采用证据。若在比较新旧做法，则先核[实际分配与生效](models-and-evals.md#effective-eval-input)，不是仅问最终回答是否正确。
+
 Grab Scarlet 把团队和仓库知识拆成按需加载的 Skill，修改需审查及构建不可变 bundle；启动选择具体 bundle 版本并写入上下文，便于追溯有效规则。类似独立问题出现在 GMO 的同机 Codex/Claude 工作流：源文已经更新、新会话仍读到旧安装副本，作者随后增加生成物与安装物的比对及实际读取版本检查。对需跨会话复用的规则，优先记录真实生效版本或源与安装一致性，改动后从新会话验证一个实际消费者；不用记录每次普通对话的全部上下文。
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
-同样需核**文档入口实际发现、获取版本、所需正文是否被工具提供、任务行为是否正确**。Cloudinary 在特定4,762次问答中仅3次打开两个 `llms.txt` 之一；64次见链接后未打开，26次已无后续工具、38次仍有调用，不能一概称忽略。另一个受指示使用索引的研究中，Claude Code 150次触及分段限制仅20次继续取，OpenCode 95次截断55次搜索完整文件。其测试副本因URL长度更易截断；实际版本串线另见评测。对已有依赖的行为，先读该版本包内源码/类型/说明；原产品 [Node SDK 2.12.1](https://github.com/cloudinary/cloudinary_npm/blob/363752d6263857e1dad2a4d868dc824a2dd7c940/docs/README.md) 实际官方 npm 归档包含14份 Markdown 文档，README 与固定源字节一致。跨产品/未知范围才扫总入口；实际 [插件1.6.0的 docs Skill1.2.2](https://github.com/cloudinary-devs/cloudinary-plugin/blob/f040ca838a6032b4fd835f8f9844862048e28ba8/skills/cloudinary-docs/SKILL.md#sub-file-index-overview) 让已知主题直接进入细分索引和具体正文。若已知正文可直接提供，不强制索引、插件或统一长度门槛。Markdown 若减少导航噪声可优先取原始正文；仍核所需片段而不从文件形式推收益。
+**文档入口问题的具体证据。** Cloudinary 在特定4,762次问答中仅3次打开两个 `llms.txt` 之一；64次见链接后未打开，26次已无后续工具、38次仍有调用，不能一概称忽略。另一个受指示使用索引的研究中，Claude Code 150次触及分段限制仅20次继续取，OpenCode 95次截断55次搜索完整文件。其测试副本因URL长度更易截断；实际版本串线另见评测。对已有依赖的行为，先读该版本包内源码/类型/说明；原产品 [Node SDK 2.12.1](https://github.com/cloudinary/cloudinary_npm/blob/363752d6263857e1dad2a4d868dc824a2dd7c940/docs/README.md) 实际官方 npm 归档包含14份 Markdown 文档，README 与固定源字节一致。跨产品/未知范围才扫总入口；实际 [插件1.6.0的 docs Skill1.2.2](https://github.com/cloudinary-devs/cloudinary-plugin/blob/f040ca838a6032b4fd835f8f9844862048e28ba8/skills/cloudinary-docs/SKILL.md#sub-file-index-overview) 让已知主题直接进入细分索引和具体正文。若已知正文可直接提供，不强制索引、插件或统一长度门槛。Markdown 若减少导航噪声可优先取原始正文；仍核所需片段而不从文件形式推收益。
 
 **一手依据（2026-12-27 核）：** [Cloudinary 12-23 与12-24作者追评](https://dev.to/cloudinary/measure-first-ai-agents-opened-our-llmstxt-in-3-of-4762-test-runs-kbk)（厂商报告，无 no-index arm，版本串线；[完整精读与实际归档核查](readings/cloudinary-documentation-reach.md)）。版本匹配和选择入口是待试，不建议安装或执行外部 Skill 的其他指示；对照的实际输入检查见[评测](models-and-evals.md#effective-eval-input)。
 
@@ -172,13 +174,13 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 
 ### 调查中确认的事实有有效期，修复后也要纠正旧诊断
 
-GO Economy 团队给历史故障结论保留验证入口、最近核实日期和状态，仅用人工确认过的记录作为依据；相关代码变化后将旧结论标为待重验。若规格与实际行为有未修正的偏差，调查应访问获准的真实数据而非直接采信规格；开发收尾核实相关修复之后更新旧记录。已有 issue 和回归入口能保留这层关系时直接复用。核实日期不是永久正确证明，代码锚点漂移仍是原团队未解决的问题。
+**只复用本次诊断真正需要的历史。** 关联当前症状、受检对象/版本、真实触发与现行期望、相关历史结果、已有故障或决定；证据要能追溯到原运行和人决定，而不是一份常驻经验摘要。
 
-**一手依据（2026-12-26 核）：** [GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（[精读](readings/go-investigation-memory.md)，团队半年报告）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
+- **需判断旧诊断还能否用：** GO Economy 保留验证入口、最近核实日期与确认状态，仅人工确认过的旧结论作依据；相关代码变化后标待重验；未修正的规格偏差时查获准的实际数据。代码锚点仍会漂移，旧结论已确认不等于对新版本成立。来源：[GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（一手，2026-12-26 核，半年报告；[精读](readings/go-investigation-memory.md)）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
+- **需比较一批失败：** Tabelog 按场景组＋行为观测条件 ID 连接测试设计、当次结果、执行历史和缺陷票；步骤按具体 scenario ID 关联，去参数文本只用于找共用操作，保留实际参数与前提。相似步骤、旧票不是原因本身，数据用于[决定修产品还是判据](runtime-verification.md#failure-attribution)。来源：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（一手，2026-12-27 核；[组合精读](readings/tabelog-qa-cause-loop.md)，无公开实际工具源码）。
+- **缺关键事实而不止缺检索：** SLAyer 保留假设与查询结果，列实际查过的观测源和缺失决定性信号，形成代理错误明细、容器事件等真实观测缺口；不反复加「再仔细查」。详见[独立预测验证](runtime-verification.md#falsifiable-cause-check)与[SLAyer 精读](readings/databricks-slayer-cause-evidence.md)（一手，2026-12-27 核）。
 
-面对一批有历史的 E2E 失败，Tabelog 不靠更详细的判定 prompt，而是把测试设计、当次结果、执行历史、缺陷票以「场景组＋行为观测条件 ID」连接；步骤结果按具体 scenario ID 关联，同类操作以去参数后的步骤文本查找，实际参数与前提不能丢。**待试：** 先向 Agent 提供与失败实际相关的期望、失败步骤和参数、之前同条件运行、已知缺陷状态；已有测试 ID / issue / CI 链接就复用，单个简单故障没有必要新增索引。相似步骤或有旧票只是调查线索，判定仍需真实行为证据；[如何决定修测试还是产品](runtime-verification.md#failure-attribution)。一手：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（2026-12-27 核，[组合精读](readings/tabelog-qa-cause-loop.md)；作者未公布实际工具源码）。
-
-反复调查却找不到根因时，不补「再仔细查」的常驻规则：SLAyer 要求列出实际查过的观测源及缺失的决定性信号，积累出代理层错误明细、容器事件等真实可观测性缺口；假设及原查询结果保留到后续验证，旧根因只能靠新范围证据匹配。已有日志/issue 足够复用；只在反复遇到关键数据缺口时补适用的真实观察入口。详见[预测与独立执行](runtime-verification.md#falsifiable-cause-check)与[SLAyer 精读](readings/databricks-slayer-cause-evidence.md)（2026-12-27 核，待试）。
+已有 issue、测试 ID、CI 链接足够时直接复用；只在反复缺关联或缺数据才补实际入口，不新建日记、索引或全局规则。确认失效的旧判断在收尾纠正；等待已有修复不抹掉原失败，见[协作接续](coordination.md#pending-fix-identity)。以上为外部证据支持的待试选路。
 
 <a id="architecture-intent-vs-reality"></a>
 
@@ -189,6 +191,8 @@ GO Economy 团队给历史故障结论保留验证入口、最近核实日期和
 <a id="result-state-identity"></a>
 
 ### 接续时恢复的是有效状态，不只是一堆正确的旧事实
+
+恢复当前任务需要分两个问题：**要使用的是哪条仍有效的结果，恢复后的工具实际在哪个工作树运行？** 同一线程 ID、相同 SHA、最后一段摘要都不能同时回答两者。随后才核接收端能否真正读状态（[跨版本 reader](coordination.md#resume-consumer-contract)）、目标回合与交付是否完成（[完成事件](coordination.md#turn-vs-job)）；若疑问是用量，另核[计数器归属](models-and-evals.md#resumed-usage-boundary)。不把跨会话恢复成功当作所有这些证据都已成立。
 
 Codex #70398 中14例的安装配置1秒为5/4/5，新试验3秒为9/4/1（完整/部分/空）；新结果后52秒压缩，再7秒首答拿旧5个空当本次结果。建议（待试）在已有测试输出中保留结果ID、受检配置/版本、时间与被替换关系，恢复后找所问配置仍有效的记录，不能仅取最后一行；已处理事项保留完成状态。原始压缩内容未知，非已确定的内部缺陷。
 
