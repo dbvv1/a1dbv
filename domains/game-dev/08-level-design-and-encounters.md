@@ -61,6 +61,16 @@ flowchart LR
 
 依据与核实（2026-10-26）：[白盒作者与试玩反馈原帖](https://www.reddit.com/r/UnrealEngine5/comments/1sfpici/ive_been_learning_level_design_for_3_months/)、[Level Design Book：可玩白盒与尺度](https://book.leveldesignbook.com/process/blockout)。表中尺寸推导是项目起点，不提供通用最佳米数。
 
+### 岔路的光该落在哪一侧？
+
+**从玩家第一次要选路的位置，比主路和支路，不比整张图有多亮。** 先写清希望玩家注意什么、另一条路是否仍值得探索。锁住视角和曝光，只调整局部灯，让光落在入口的门框、内壁或门槛上；不要只把灯具自身做亮。若支路仍可选，保留它的入口轮廓。《Redfall》的巢穴关卡用远处屋顶的红光定位建筑，近处则用轨道和门内暖光指向入口。若玩法靠躲在阴影中，亮门可以表示值得注意却更危险，不能一律解释成安全路线。
+
+![同一对门的两次 CPU 渲染：上图照亮左边支路，下图照亮右边主路，两图整体明度近乎相同](../../docs/img/2026-12-27-crossroads-light-placement.webp)
+
+原创双门样例把右侧 02 设为主路。Blender 4.3.2／Cycles CPU 固定几何、材质、1.62 m 眼高及 AgX 曝光，仅交换两门面光的 700 W 与 20 W。两张原始 PNG 换算出的全图平均明度 L* 都是 32.4，左／右门槛相同地面区域的中位数却从 77.9／28.1 变为 28.2／77.9。全图统计分不出灯在强调哪条路。这只证明画面重心可控；回到可玩关卡，让不知目标位置的人从正常入口走，分别问“你认为主路是哪条”“为什么选了这条”，别把主动探支路记成迷路。
+
+来源（2026-12-27 核实）：[Lilian Chow 讲解其巢穴关卡构图](https://vsquad.art/blog/expert-interviews/how-aaa-games-build-living-worlds/) · [《Thick As Thieves》美术总监 Matt Moore 解释明暗与风险](https://www.creativebloq.com/3d/video-game-design/how-unreal-engine-5-helped-thick-as-thieves-build-its-gorgeous-magic-punk-world) · [Unity：在实际选路点使用引导线](https://unity.com/blog/level-design-basics) · [Epic：固定曝光、用局部灯标出兴趣点](https://dev.epicgames.com/documentation/en-us/unreal-engine/artist-02-light-a-scene)。
+
 ### 地标能从两面辨认，不等于两面都能操作
 
 灰盒阶段画出两个不同的量：**从哪里能认出装置，站在哪里满足操作的位置条件**。标识可以对称，操作区不一定对称。若两者不重合，保留两面的状态灯作远处地标，让地面导向指向真正的操作区；不要把每个灯窗都做成“站在这里按键”的暗示。UE 的 [Smart Object 槽](https://dev.epicgames.com/documentation/en-us/unreal-engine/smart-objects-in-unreal-engine---overview)将交互位置与朝向相对于物体锚点定义，而非从外观猜测。
