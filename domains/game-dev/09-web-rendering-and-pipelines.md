@@ -554,7 +554,7 @@ export function projectIsolatedDecal(
 
 ## 10. 离线资产构建配方：Meshopt 几何量化与 KTX2 色彩空间防反转
 
-**✅ 漫反射／自发光走 `ETC1S + sRGB`，法线／金属粗糙度走 `UASTC + Linear + Zstd`；严禁对整包贴图无脑跑同一条压缩命令。** AI 编写资产构建脚本时最常踩两个隐蔽大坑：① 把切线空间法线贴图错标为 `sRGB` 或压成低码率 `ETC1S`，导致伽马非线性扭曲单位法线长度、表面高光碎裂成马赛克；② 看到教程有 `toktx --normal_mode` 就直接套进标准 glTF 管线——该参数会把法线 `XY` 重排进 `RGB + Alpha` 双通道并丢弃 `Z`，而 Three.js 标准 `MeshStandardMaterial` / `MeshStandardNodeMaterial` 默认读取三通道 `RGB` 法线而不做双通道 `Z` 重建，上屏瞬间整面受光塌陷。
+**✅ 选择 KTX2 后，漫反射／自发光先试 `ETC1S + sRGB`，法线／金属粗糙度先试 `UASTC + Linear + Zstd`；现有 PNG/JPEG 未必值得转换，严禁对整包贴图无脑跑同一条压缩命令。** AI 编写资产构建脚本时最常踩两个隐蔽大坑：① 把切线空间法线贴图错标为 `sRGB` 或压成低码率 `ETC1S`，导致伽马非线性扭曲单位法线长度、表面高光碎裂成马赛克；② 看到教程有 `toktx --normal_mode` 就直接套进标准 glTF 管线——该参数会把法线 `XY` 重排进 `RGB + Alpha` 双通道并丢弃 `Z`，而 Three.js 标准 `MeshStandardMaterial` / `MeshStandardNodeMaterial` 默认读取三通道 `RGB` 法线而不做双通道 `Z` 重建，上屏瞬间整面受光塌陷。
 
 | 贴图语义槽位 | KTX2 编码格式 | 传输函数（OETF） | 压缩比／显存收益与必守防反转红线 |
 |---|---|---|---|
@@ -594,6 +594,25 @@ gltfpack -i "$TMP_DIR/03_ktx2.glb" -o "$OUT_GLB" -cc -kn
 ```
 
 依据：[Khronos KTX Artist Guide](https://github.com/KhronosGroup/3D-Formats-Guidelines/blob/main/KTXArtistGuide.md) · [`ktx create` 官方手册](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html) · [`gltfpack` 文档](https://github.com/zeux/meshoptimizer/blob/master/gltf/README.md) · 本仓 [`B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113`](../../docs/collaboration/local-jobs/B-PIPE-MATERIAL-KTX-SEMANTICS-SOURCES-20261113.md)（2026-12-08 核实）。
+
+### 湿地压缩后看似无损，为什么局部高光消失？
+
+**先测材质的重要区域，而非全图 PSNR。** 对泵站实际消费的八张 1K / 1536×2048 散图，以 Khronos KTX 4.4.2（稳定版本）编码两份：ETC1S `--qlevel 255` 与 UASTC `--uastc-quality 2 --zstd 8`（未开 RDO），均生成 box mip，平铺图 wrap、世界坐标图 clamp。对照为同一输入的未压缩 RGBA8、同样的 mip 配方。16 份均通过 KTX validate，直接调用该客户端 Three r186 随附的 WASM 转码器解出所有级别的 BC7、ETC RGB 与 RGBA32；下面是实际 BC7 块经 CPU 解码回像素的测量，并非仅由码率推断误差。
+
+| 核心误差（L0 / L3 / L5） | ETC1S → BC7 | UASTC → BC7 | 建议 |
+|---|---:|---:|---|
+| 湿区清漆强度 R 绝对误差 P95（8 位） | 59 / 158 / 187.75 | 2 / 6 / 8 | 保留原 PNG，勿先压缩 |
+| 粗糙度 ORM G 全图绝对误差 P95（8 位） | 5 / 11 / 11 | 0 / 1 / 3 | 保留原 PNG |
+| 地坪微观法线角误差 P95 | 3.51° / 1.27° / 0° | 1.00° / 0.45° / 0° | UASTC 首选候选 |
+| 世界接缝法线，接缝有效像素角误差 P95（L0） | 3.80° | 0.63° | UASTC 第二候选 |
+
+湿区取每一级未压缩参考的清漆强度 R ≥ 0.5（不是运行时的二值判定，实际着色连续）；仅看 ETC1S **全图** L0 P95 会得到 3/255，看不出这片湿地的 59/255。接缝有效像素按参考法线与 +Z 的夹角 > 4° 选取；角比较先将 RGB 映射到 [-1,1] 并单位化。L5 的误差来自低分辨率实际解码，不是放大顶层图。相同 mip 配方是为隔离编码影响，仍不能当成已验证了运行时材质高光或抗闪烁。
+
+**有选择地花带宽省纹理常驻量。** 两张法线由原 PNG 共 1,422,459 B 变成 UASTC 共 1,567,910 B，多传 145,451 B，但全部 mip 从 RGBA32 的 22,369,616 B 变为实际转码 BC7 块的 5,592,480 B（约少 16 MiB）。若落到 RGBA32 兜底就没有这项收益；ETC/ASTC 等目标仍应另测质量。当前 JPG 颜色两张不必换，线性宏观颜色乘子、清漆、ORM 和金属粗糙度仍留原图：高质量 UASTC 大多比源图更大，而 ETC1S 会掩盖接缝和局部湿润差异。
+
+**实际接入陷阱**：`CompressedTexture.flipY` 与原 `TextureLoader` 上传普通图的语义不同，不支持对压缩块靠设置属性翻转。该场景六张地坪图原本靠 `flipY=true`，离线预翻转行后才编码，另两张设施表面原本不翻转；切换后压缩贴图保持 `flipY=false`，不可错翻法线绿通道或世界遮罩。由 `KTX2Loader.detectSupport(renderer)` 使用设备实际能力决定格式，并遵守原纹理的 UV 通道、wrap、色彩空间与生命周期；只有固有色用 sRGB，线性颜色乘子不能按名字当普通照片处理。`generateMipmaps` 对压缩结果保持 false，使用完整已编码 mip。RGBA32 与 BC7 的数值是纯转码缓冲区字节数，不是 WebGL 显存计量或帧率测量。
+
+来源（2026-12-27）：[KTX 4.4.2 官方发布](https://github.com/KhronosGroup/KTX-Software/releases/tag/v4.4.2) · [ktx create 参数](https://github.khronos.org/KTX-Software/ktxtools/ktx_create.html) · [Three KTX2Loader](https://threejs.org/docs/pages/KTX2Loader.html) · [CompressedTexture](https://threejs.org/docs/pages/CompressedTexture.html)。图像、着色器与实测编码保存在项目私有交付，不在知识库重新分发。当前建议只试两张法线的小范围 A/B，无需改变已交付的完整场景。
 
 ### 地面近看没问题，远处高光还会不会闪？
 
