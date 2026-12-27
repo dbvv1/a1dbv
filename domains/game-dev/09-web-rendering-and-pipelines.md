@@ -58,6 +58,27 @@ flowchart LR
 | **`THREE.NeutralToneMapping`**（`7`，即 Khronos PBR Neutral） | 需要精确还原贴图固有色、避免色相漂移与过饱和发灰的写实 PBR 资产审视（[Khronos 官方说明](https://www.khronos.org/news/press/khronos-pbr-neutral-tone-mapper-released-for-true-to-life-color-rendering-of-3d-products)） | **严禁幻觉写成不存在的 `THREE.PBRNeutralToneMapping`（实测值为 `undefined`，会静默回退无色调映射）**；强逆光／爆炸高光滚落较陡，需配选择性 `emissive` Bloom |
 | **`THREE.AgXToneMapping`**（`6`） | 高亮度色彩保持自然不偏色的极宽动态 HDR 管线 | **严禁配合高强度 `HemisphereLight`＋高 `environmentIntensity`＋全屏后乘 AO 直接套用**，宽趾部曲线会把暗部阴影黑电平抬灰（第 9 批实测 `P5: 18.31 → 49.92`、`RMS: 50.7 → 34.31`） |
 
+### Blender 成片好看，进入 Web 后为何黑白反差不一样？
+
+**先锁场景线性光，再校准显示端；曝光数值接近、甚至色调映射同名，都不能当成一致。** Blender 的曝光用 EV，`+0.58` 对应倍率 `2**0.58 ≈ 1.495`；Three 0.186.1 的 ACES Filmic 在曲线前却乘 `toneMappingExposure / 0.6`，设 `1.49` 实为 `2.483` 倍。Three 的 AgX 也不是 Blender OCIO 的完全等价实现。实际 WebGL `EffectComposer` 先将普通场景材质画进线性目标而不做 tone mapping，最终 `OutputPass` 统一做映射和 sRGB OETF；若把 DCC 已显示映射的 PNG 当成这一步的线性 HDR 输入，比较失效。
+
+| 同一线性灰阶输入 | Blender 4.3.2 原生 AgX，Look None，+0.58 EV | Three ACES，曝光 1.49 | Three ACES，同前置倍率，曝光 0.897 | Three AgX，同前置倍率，曝光 1.495 |
+|---:|---:|---:|---:|---:|
+| 0.02 | 42 | 31 | 18 | 50 |
+| 0.18 | 140 | 157 | 119 | 146 |
+| 0.50 | 186 | 216 | 191 | 191 |
+| 3.00 | 235 | 250 | 246 | 241 |
+
+表中是 **8 位显示 RGB 的灰阶码值**（非线性光强）：Blender 以浮点 `bpy.data.images.new(..., float_buffer=True)` 填充 RGB、关闭 dither，再用 `image.save_render(..., scene=scene)` 实际输出 PNG；Three 两种曲线按安装版本 GLSL 的矩阵、曝光、钳位和 sRGB 传递函数在 CPU 计算，未启动 WebGL。输入增益相等后，灰阶 0.18 的 ACES 仍偏暗、0.5 又偏亮，不能把乘 0.6 当成输出校准公式。
+
+**定位顺序（✅ 采用）**：
+
+1. 同一次真实 DCC 渲染保存原生显示 PNG 和 **32 位场景线性 EXR**。另改显示曝光重存 EXR，确认浮点数据不变；控制条件是同一几何、光材、机位，而非重渲两张样片。
+2. 把该 EXR 的线性像素代入真实运行时安装版本的输出 shader；再比较真实消费者在 beauty、AO／grade／bloom 后及最终显示的各阶段。一份工业庭院固定机位离线实验（480×270、32 CPU spp）中，EXR 改显示曝光后逐浮点最大差为 0、原始 PNG 重存逐通道最大差为 0；只替换输出公式，8 位 sRGB 码值加权亮度 P5/P95 从 17.71/190.90 变为 7.64/219.53，51.05% 像素至少一通道偏差超过 10/255。阴影更黑、高光更硬可由显示端独立造成，不必先重做材质。机械匹配输入增益反而使平均绝对 RGB 码值误差从 12.40 增至 19.64；同倍率的 Three AgX 仍为 9.10。此为同一离线 beauty 的显示实验，不是 GPU 实图或材质质量排名。
+3. 最后在真机用相同线性节点与固定机位复核：如果 beauty 已不同，先查光照遮挡、直接／间接光、探针及材质响应；如果仅 Output 后分离，再做统一的显示校准。不要一边修改曝光一边补光或换材质。比较方向光、局部反射等时，先保持显示端不变。曲线替换是否提高实际观感仍须同机位对照及独立目视。
+
+依据（2026-12-27 核实）：[Blender 4.5 Color Management](https://docs.blender.org/manual/en/4.5/render/color_management.html)、[Three r186 色调映射源码](https://github.com/mrdoob/three.js/blob/r186/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js)、[线性目标与材质映射选择](https://github.com/mrdoob/three.js/blob/r186/src/renderers/webgl/WebGLPrograms.js)、[OutputShader](https://github.com/mrdoob/three.js/blob/r186/examples/jsm/shaders/OutputShader.js)。
+
 **强制硬约束**：任何渲染后端、自定义 Shader、HDRI、AO 或 Tone Mapping 改动后，必须先跑 [`visual_pregate.py`](templates/.claude/skills/game-quality-pass/scripts/visual_pregate.py) 与下方的离线异常像素预检脚本（完整门禁流程见 [02 视觉反负优化四道门](02-verification-and-playtesting.md#visual-anti-regression-gates)）。AI 没有眼睛，常把材质丢失的洋红（`#FF00FF`）、法线除零导致的 `NaN` 死黑块或未标定 Bloom 引发的全屏泛白放进交付物；以下 `numpy`/`Pillow` 自检脚本可在无头 CI 或提审前毫秒级阻断这四类事故：
 
 ```python
