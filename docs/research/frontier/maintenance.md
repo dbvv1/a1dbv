@@ -72,6 +72,16 @@ RepoDiet 的 [164 个 Python 仓库清理任务研究](https://arxiv.org/html/26
 
 Rounda 一个主要页面随新增功能两个月膨胀逾十倍；作者把尺寸异常作为审结构的触发点，区分有理由一起维护与已决定待拆的组件，后者不再承担新职责；实际缩小后收回无用的上限余量。借鉴（待试）：维护真正已需的共用约束、为何分/不分和何时重审，优先用已有代码旁约定与检查；不要强行拆分导致调用者多读、引入空抽象，也不将作者的尺寸数值设为统一门禁。一手：[Rounda 11-29](readings/rounda-route-before-process.md)（2026-12-26 核，个案）。
 
+<a id="architecture-rule-boundary"></a>
+
+### 结构契约只约束可观测边界，别用绿灯代替架构质量
+
+同一 GPT-6.2 Astra/high、Hono 第二票的 ArchUnitTS 固定真实配对：两组上一票静态分析均无违例，未给结构规则的 A 组让 rate-limiter 直接导入另一个 middleware 的 matcher，同一边同时违反 V4（middleware 独立）与 H3（只经公共入口）；T 组把共享代码移到 helper/conninfo，V4 消失，但两个 middleware 仍直达 helper 内部、产生两条未编码的 H3。两者隐藏行为测试都38/38（新25、旧13）；两套静态分析结果一致。**待试：** 已批准且重要的层间方向、模块独立和公开入口分别确定，不把其中一条检查过当全架构正确；需要时补测试触达实际边及受影响消费者，运行时耦合另验。先核规则是否符合现状或是经决定的迁移目标（[架构意图](task-and-context.md#architecture-intent-vs-reality)），不照搬研究的 Hono 规则。
+
+规则本身失败要分三种：实际违例修实现；真实需求已批准改变依赖（研究 FW-104），按新契约同时修规则；实际宿主产生无关目录被扫描（研究 sweep 的隐藏空目录在工作树中有、提交后无），核扫描输入与洁净树，再修检测器，保留原失败/成本。修规则不是自动绕过；不得借测量错误削弱尚有效的边界。
+
+来源：[同题 A 分析](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/data/raw/core__hono__A__astra-6.2-high__r2/t2/eval/arch.json)、[T 分析](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/data/raw/core__hono__T__astra-6.2-high__r2/t2/eval/arch.json)、[实验日志与详细精读](readings/archunit-prose-vs-executable.md)（一手研究，2026-12-28 固定 diff、原结果静态核验，未重跑）。[全四臂结果](models-and-evals.md#architecture-rule-factorial)。
+
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
 Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条标准 SQL 上，自报 13.01s、DuckDB 30.15s。没有将手写计算计划和原 SQL 当同一工作。其 JIT 实验遇到编译代价、缓冲区复用虽然减少分配却使真实吞吐退步；实际性能不总与局部代理指标同向。

@@ -197,6 +197,14 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 
 **统一方法对照：** 以 §1 的同题固定条件跑原生/候选，只改变待测流程，保留[明确未判及分母](#paired-verdict-missing)，按[完整计量](#cost-counterbalance)计算到接收成本。已有独立确定性验收覆盖真实需求时，不机械增加 Reviewer；若怀疑测试期待与实现共享错误，则先补独立规范、已知值及实际消费者证据，确有检查需求再用[独立复核](runtime-verification.md#4-独立裁判不能共享被测实现的错误)。测额外可复现缺陷及真实修复，不只测原本全能做的题。
 
+<a id="architecture-rule-factorial"></a>
+
+### 短指令已经有效时，仍要测可执行规则的额外收益
+
+ArchUnitTS 12-06 预注册 2×2，三 TS 项目、四核心模型、96条连续任务链共384票，四臂各96票：无架构规则6/96新增可见规则违例、精确短 prose 0/96、可执行测试0/96、两者并用0/96。**测试相对无规则 H1 成立**（24个链配对，差6.3pp、95%CI 2.1–10.4、Holm p=.032）；已有 prose 再加测试 H2 不支持更多收益，prose 对无规则为事后分析。强模型/清晰架构的基线可能极少失败，不把无检出差异说成等效。T/A 几何链配对比总 token 1.02 [0.94,1.12]、标价美元1.00 [0.93,1.07]、墙钟0.99 [0.90,1.09]，无可测差异非零成本承诺；行为验收非劣界限 −5pp，差−0.02pp、单侧下界−0.12pp。主实验+额外两臂 sweep 共480票，不是480件独立真实 issue。
+
+可迁移的是区分规则内容与执行方式：同题比较必须给 prose 和检查同一条边界，不能让检查臂额外知道架构；用外部冻结规则核新增违例、独立行为测试核任务结果，同时测未编码边界和旧任务。既有短 prose 已过不证明要追加门禁，也不证明门禁无价值；[实际架构盲区与判据变更](maintenance.md#architecture-rule-boundary)。来源：[预注册原文](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/prereg-v1/01-preregistration/PREREGISTRATION.md)、[固定结果](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/data/derived/results.json)、[S+ 详细精读](readings/archunit-prose-vs-executable.md)（工具维护者自研，一手公开数据/报告静态核读，2026-12-28；本仓未重跑）。不把研究当当前模型排名或新默认。
+
 <a id="9-高质量复审分清独有检出重复流量和严重度误判"></a>
 
 ### 高质量复审分清独有检出、重复流量和严重度误判

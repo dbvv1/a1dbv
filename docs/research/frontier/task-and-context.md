@@ -87,6 +87,8 @@ Marsh 在真实 Broker WorkBench 项目中，用与产品物理分离的仓库�
 
 GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENTS.md](https://github.com/openai/jillclimb/blob/main/AGENTS.md) 将长期约束、局部外部规范、可执行不变量及操作 Skill 分离，增加自由格式文档需批准。解释器库的 Rust 约束与宿主工具、测试不同，按真实组件范围执行；不能从少量人类消息推断没有工程约束，亦不能证明现行规则均已存在于早期构建。依据：[官方及公开产物精读](readings/ada-jillclimb-long-horizon.md)（团队一手，2026-12-26 核）。
 
+**架构规则不必一开始全部变成门禁。** ArchUnitTS 四臂同题研究的[真实 Hono 指令](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/projects/hono/overlays/prose/AGENTS.md) 用10条准确规则写明方向、目录、例外和共享代码应去哪里；两种宿主均每轮自动加载。短而准确的 prose 已在被测规则上获得与测试相同的零新增违例观察（[四臂实际结果](models-and-evals.md#architecture-rule-factorial)），不能据此证明长/过时指令也可靠。对已有良好结构的小项目先写真正会改变实现选择的稳定约定；确有反复跨边界缺陷或需所有作者一致执行的关键结构契约，再把明确可机械检查的部分放入现有快测试，错误提示具体违规位置及理由；不是给全部架构品味写断言。[实际边界与判据变更](maintenance.md#architecture-rule-boundary)。来源：[ArchUnitTS 原创精读](readings/archunit-prose-vs-executable.md)（社区维护者一手研究及固定源码，2026-12-28 核，未试用）。
+
 <a id="effective-skill-release"></a>
 
 ### 规则是实际运行所加载的版本，不只是哪份源文件被改过
