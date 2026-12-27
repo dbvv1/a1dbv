@@ -19,6 +19,10 @@
 
 若改动只影响一个公式，无须为此建设整套试玩接口；若问题是第一分钟不好理解，也不应先把模拟对局跑到上千场。批量模拟适合已有可执行规则与明确统计目标；代理策略的胜率不直接代表真实玩家平衡。
 
+**🧪 首次进入的提示可见性、系统引导与玩家自行发现要分开验。** 先从拟分发版本的默认入口进入，记录系统是否主动摆放目标、转镜或选中目标，玩家接管后的第一次选择及其可见结果；测试脚本已知目标的真实按键通过，只说明操作路径可执行。要验证目标能否自行发现，让没看过答案的人按正常提示先试，并把系统引导状态单列；不要误把“关闭弹窗”当成无辅助探索，也不为此另写一套游戏逻辑。
+
+《Spider Simulator》首版合入耗时 80 分钟是作者自报，并非完成品质验收。默认 Play 改为开放厨房后丢失了原计时模式的新手引导；维护者在 [PR #76](https://github.com/marginsystems/spider-simulator/pull/76) 报告首次捕获的 50% 分位时间 8.8→2.8 秒（每组 24 次模拟）。[固定模拟源码](https://github.com/marginsystems/spider-simulator/blob/309bc393b682ad210d5eb6a802158362b9e1d450/tools/beginner.mjs#L34-L64)直接读目标世界坐标转向，`--old` 仅关闭引导参数，不是旧版真人复测。随后 [PR #91](https://github.com/marginsystems/spider-simulator/pull/91) 的[公开 v1.18.1 游戏包](https://github.com/marginsystems/spider-simulator/releases/tag/v1.18.1)增加关闭 Tips 的设置；[浏览器回归](https://github.com/marginsystems/spider-simulator/blob/8387a899f212654e006aeb7038509c4c70d5c152/tools/check.mjs#L65-L89)检查刷新保留设置、浏览器按下／松开空格、瞄准标和笔记解锁，弹窗不显示；[同版镜头引导](https://github.com/marginsystems/spider-simulator/blob/8387a899f212654e006aeb7038509c4c70d5c152/src/main.js#L101-L105)仍自动朝向目标至玩家接管，且[每帧入口](https://github.com/marginsystems/spider-simulator/blob/8387a899f212654e006aeb7038509c4c70d5c152/src/main.js#L372-L374)不因 Tips 关闭而停止。因此可确认源码中的两件事并不等价，不能从回归结果推断玩家自己发现了目标。来源：[开发者复盘](https://mergestorm.ai/blog/threejs-game-built-with-agent-skills)、上述 PR 与固定源码／[发布物清单](https://github.com/marginsystems/spider-simulator/releases/expanded_assets/v1.18.1)（2026-12-28 核；作者报告及静态源码核读，本端未运行或真人试玩）。
+
 **专用管线的“可交付”状态也要看降级项：** GCA 固定版本默认允许视觉供应商失败转警告；同 build／URL／运行回执能防陈旧证据，却不能证明未执行的视觉、压力或真人检查已通过。采用时核真实报告和覆盖，不撤掉上表仍适用的通用检查。
 
 **本节来源与范围**：观察选择归纳自公开文档、作者案例与既有源码研究；GCA 降级与证据绑定见 [源码边界](../../docs/research/2026-10-14-game-wp13-agent-config.md#53-gca采用证据绑定机制不把配置通过当全面放行)，2026-10-20 复核；其余判断核实 2026-10-22（UTC+8）。
