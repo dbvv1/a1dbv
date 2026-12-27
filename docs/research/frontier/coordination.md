@@ -6,7 +6,7 @@
 |---|---|---|
 | 产品目标、接口、共用写入尚未稳定 | 一个强模型持有上下文，先收敛并迭代；稳定后才拆独立交付。[并行取舍](#1-接口未定先收敛稳定后扩大并行) | 按文件数分代理、重复阅读同一代码并汇报 |
 | 真的可独立查证/交付 | 分配边界及产物，唯一写者；[最终实际合并态](#6-并发验收不能只有分支独立绿灯)复验 | 只收各分支 CI 或通过数 |
-| 长任务停下或收到异步通知 | 核真实产物、当前所有者、事件及接收状态；确认已送达/接单/未完成，能续就续、待事件明确才能等。[恢复](#turn-vs-job) | 仅凭末条消息重派、用时效过期结果或旧授权覆盖本任务 |
+| 长任务停下或收到异步通知 | [核实际恢复端](#resume-consumer-contract)能读状态并操作正确工作树；再核事件、当前所有者及真实产物。[恢复与接收](#turn-vs-job) | 仅凭线程存在、退出码0、旧通知或过期授权转派和放行 |
 | 重复的稳定交接阻塞人 | [复用 issue/PR/事件与现有 runtime](#4-稳定多次重复的状态机和开放式工程任务用不同-runtime)；开放工程仍用原生自主循环 | 为所有任务引入任务中枢、自动反思、定时催促 |
 | 还未达验收 | [看实际缺项是否仍在收敛](#5-根据可解决性决定是否继续而非统一回合上限)；新缺陷继续修，同一死循环才换修法；授权、产品冲突由有权人决定 | 回合数当进展，或为无间断活跃无意义扩任务 |
 
@@ -29,6 +29,14 @@ Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任
 **选择方式：** 现有 issue/PR 已能表示唯一工作和真实产物，就继续用它，不为统一 Agent 另建任务系统。确因跨仓环境选择受限、人工传递 review 和重复登录返工，再评估原生 Projects、云执行或 Agent runtime；真正依赖本机设备、浏览器或专属数据时，保留本地执行边界。切换会话时接手同一 checkout 的文件、待验项和明确决定，不假定完整聊天历史等同于正确状态。
 
 **一手依据：** [Slack Speck](https://slack.engineering/speck-we-moved-the-agent-not-the-work/)（A+，其架构描述不要求读者自行搭建企业系统）、[Sierra](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（A+）、[Boris 原帖](https://x.com/bcherny/status/2135821781680509089)（[转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。相关：[上下文与接手](../../decisions/context-management.md)；[历史批次 Slack 证据](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#slack)。
+
+<a id="resume-consumer-contract"></a>
+
+### 跨版本接续：让真实接收端读到新状态，而不只验普通保存
+
+OpenAI Agents Python SDK [v0.30.0 发布审查 #6911](https://github.com/openai/openai-agents-python/pull/6911)（12-24，批准针对 a995c9e）明确指出旧 v0.29.0 reader 仅认至 schema 1.28；新 writer 常态仍保存1.26，只有实际状态含特定能力才用较新格式。其固定 [v0.30.0 保存约定](https://github.com/openai/openai-agents-python/blob/v0.30.0/src/agents/run_state.py#L2350-L2358) 与 [1.29 判定](https://github.com/openai/openai-agents-python/blob/v0.30.0/src/agents/run_state.py#L4790-L4829) 包括 provider items、已保存的 reasoning effort 更新/turn 决策、checkpoint reason、等待首次 session 写入的审批和嵌套1.29 run；部分失败的 opt-in response 所需的所有者与未完成结果仍不可序列化。旧版[验证器](https://github.com/openai/openai-agents-python/blob/v0.29.0/src/agents/run_state.py#L4728-L4746) 拒未知 schema；新 [packaging tests](https://github.com/openai/openai-agents-python/blob/v0.30.0/integration_tests/packaging/test_run_state_compatibility.py) 除历史 fixture round-trip，还恢复实际历史审批场景的后续行为。
+
+**选择：** 仅普通同机交接沿用原工作环境；若确实跨版本保存中间状态给另一 worker，挑含真实新状态的最小样本，在目标 reader 上读回并继续合法后续操作，不用普通文本/1.26 round-trip 代替。部署先使 reader 兼容，再允许 writer 产生新格式；回滚时保留能读已写新状态的 reader 直至相关任务结束，不篡改 schema 或删除关键信息使旧 reader 勉强接收。跨环境同时核[实际工作树与工具](task-and-context.md#result-state-identity)。这是官方发布审查+源码/测试静态核读（2026-12-27），非本仓升级或运行，不能推断 Codex/Dot 使用同一 RunState。
 
 ## 3. 按真实事件运行，让修复后观察成为接收条件
 
@@ -65,6 +73,8 @@ Cognition 对一次多 PR Bot 任务的合并事件各重放六次：仍有一�
 **一手依据（2026-12-26 核）：** [Cognition 12-17](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。单事件重放与其自身产品流量，未比较当前 Codex。
 
 Codex [#70037](https://github.com/openai/codex/issues/70037) 的四个迟到通知已被处理，当前未读为空仍产生重复答复；此前只读审计范围被错误延伸到后续任务，未先确认新工作的归属就等待7小时。另 [#70398](https://github.com/openai/codex/issues/70398) 同一已处理批注出现10次（6次压缩后首答）。这是同一恢复原则在过期通知和旧约束上的两个反例，不能从等待文字推定已启动。两起社区报告未证根因（2026-12-26 核，[精读](readings/codex-long-task-state-identity.md)）。
+
+**SDK 的完成事件同样有边界：** Codex TypeScript SDK [#70271 12-23](https://github.com/openai/codex/pull/70271) 保留 run/runStreamed API，但改为每次启动 app-server、按 thread 和实际 turn 识别事件。旧 [0.174.0 run](https://github.com/openai/codex/blob/rust-v0.174.0/sdk/typescript/src/thread.ts#L120-L141) 与 [exec EOF](https://github.com/openai/codex/blob/rust-v0.174.0/sdk/typescript/src/exec.ts#L230-L257) 允许子进程正常退出却未见 turn.completed 时返回 null usage；[12-07 社区 fake binary probe](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)验证此窄情形，非正常生产行为。新 [be9cc5f 实现](https://github.com/openai/codex/blob/be9cc5f43a790b08b6fcc6cb6b96c09ca18fcb21/sdk/typescript/src/appServer.ts#L315-L353) 用请求匹配终态，缺完成的 stdout EOF/进程结束会拒绝；[测试](https://github.com/openai/codex/blob/be9cc5f43a790b08b6fcc6cb6b96c09ca18fcb21/sdk/typescript/tests/appServer.test.ts#L383-L447) 区分可重试 error、turn.failed 后抛错、提前关闭。自建调用端只有需要接续时才分清进程结束、实际目标 turn 终态、真实任务产物与验收三层；不能因 API 名相同就沿用旧约定，也不因工具完成事件推定已交付或把合法暂停当失败。源码静态核读2026-12-27，未升级运行；相关[计量边界](models-and-evals.md#resumed-usage-boundary)。
 
 <a id="route-policy-drift"></a>
 

@@ -7,7 +7,7 @@
 | 普通任务在哪个档完成最划算？ | 固定现有真实验收，低档已接收就比总时间/费用；确有额外阻断发现才加 effort 或换强模型。[额外发现](#2-小分差与真实额外发现是两回事) | 小分差、推算排名、单跑昂贵即好 |
 | 要比较模型还是工具/流程？ | [同题对照](#1-真题重建与多个正确实现)只改目标因素；先核实际版本与 fallback；必要时原生对流程保持真实安全约束一致 | 同时换模型、工具和需求后一举归因；单看模型名 |
 | Skill / 增审 / SDD 值得吗？ | [真实漏项+同题](#process-package-comparison)，再核相似新任务和[仍会做的旧任务](#cross-task-harness-retention)；自查或复审不破坏原目标 | 总 findings、附加文档、流程触发频次或样本内反复优化 |
-| 长回合或并行更便宜吗？ | [统一从开工到接收计量](#cost-counterbalance)，包括失败/重跑/预热、真正收费与验证计算；墙钟和累计资源分开 | 输出 token、删掉慢轮、总模型小时或订阅额度当美元 |
+| 长回合或并行更便宜吗？ | [从开工到接收计量](#cost-counterbalance)，核计数范围及[恢复前后实际缓存](#resumed-usage-boundary)，失败/重跑/预热计入；真正收费、墙钟、累计资源分开 | 单次输出、会话累计字段、删慢轮或订阅额度当美元 |
 | 实际产品是否提高？ | [真实运行质量/开发成本分列](#production-score-and-dev-cost)，环境固定时测行为差；真实使用期检验采用、介入、返工 | 同期 commit/PR 数、前后任务构成不同、未显著差就宣称等效 |
 
 **证据口径：** 这是外部证据支持的待试选路，不是本仓已验证的默认。来源核读日期见正文；[证据等级与现行答案](README.md#证据怎么读)。 文中本仓离线复算有原数据指针，不等于重新运行模型。
@@ -118,6 +118,24 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 **待试的比较法：** 先以小批已知用量配合外部账本验计量器；缺缓存明细就不给单配置精确美元结果。用同一模型、同一受控缓存配置记录 A/B 的实际运行顺序，分配两种先后；既算所有尝试成本除以成功交付数，也核双方都成功的同题对照。微小优势先用同配置重复估波动，再决定是否扩大样本。不仅用少调用、少 token 或单次会话成本选择复杂工具方案。
 
 **一手依据：** [Six Pitfalls in Measuring the Cost of Coding Agents，§5–9](https://arxiv.org/html/2612.15434v1)（2026-12-25 核；[完整精读](readings/tool-mode-cost-evidence.md)）。研究未证明通用 Code Mode 收益。
+
+<a id="resumed-usage-boundary"></a>
+
+### 先确认计数范围，再判断恢复是否真的省钱
+
+**计数器归属。** Codex 0.174.0 旧 [exec JSONL](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/exec/src/event_processor_with_jsonl_output.rs#L120-L130) 取 last total；[12-07 社区 SDK 实测](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)同一 resumed thread 的连续累计值为25,277→38,132→64,284→91,961，不能按四次独立花费相加。12-23 [SDK transport 迁移](https://github.com/openai/codex/pull/70271) 后的固定 [ed0e505 adapter](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L49-L68) 跳过 turn 前历史重放，却明确第一条 live 累计快照可含恢复会话历史，[累积实现](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L133-L146) 按每种 token 非负差维护本次 adapter 的累计，考虑 compact 后计数重置。不能据此保证跨进程新 turn 已扣除历史；也不能拿末次模型请求当整轮。若需要准确计量，先查实际版本和 transport、fresh/resume 的基线是否可比较，区分单次请求、同一 turn 各请求、历史累计及实际扣费。无可靠本轮基线或独立逐请求量时标未知，不盲加每个 turn.completed 的 usage。官方源码静态核读及旧版社区观察，2026-12-27 核，无本仓 SDK 运行。
+
+**同线程接续不等于首请求的缓存命中。** 社区 [#70700](https://github.com/openai/codex/issues/70700)（12-25，macOS Plus，23线程/3,128条 usage 记录，前次≥20k且缓存≥50%，miss 定义<50%）报告≥2h的首次请求28/29 miss，25个可核同轮下一请求全部恢复≥93.5%，短于5分钟仅1/149 miss。其同线程具体观察无记录的模型/effort/权限/cwd变化或 compaction：
+
+| 实际请求 | 输入 tokens | cached input | 未缓存输入（差值） |
+|---|---:|---:|---:|
+| 暂停前末次 | 473,149 | 472,899 | 250 |
+| 11h16m 后首请求 | 477,743 | 11,136 | 466,607 |
+| 同轮下一请求 | 477,941 | 477,740 | 201 |
+
+另 [#70815](https://github.com/openai/codex/issues/70815)（12-26，Windows Plus，360配对，同模型且输入≥50k、排除已观测 compact，严重 miss<20%）≥2h未换 effort 16/22严重 miss、换 effort 22/22，另有98分钟不换 effort 的低命中；分组非随机，阈值不同，不能合并分母或判 effort 因果。 [#68640 的12-26追评](https://github.com/openai/codex/issues/68640#issuecomment-8096431406) 16线程340 follow-up（≥20k，前次≥90%缓存，miss<50%），≥4h 的9/10 miss仅来自3线程，可核下一请求8/8恢复≥90%；两次短间隔记录 connection_closed 的非增量请求仍≥90%命中，客户端重连信号不能证明缓存未命中根因。
+
+**遇到实际异常才诊断（待试）：** 用已有获准计量入口核同线程暂停前末次、恢复首请求及自然后续请求；保留有效配置、间隔及已知状态变更、真实工作结果，区分恢复成功和缓存表现。缓存 token、账号额度、API 等价成本分列；账号 meter 含并行工作时不能给单请求归因，输入长度相近不是 identical prefix 的证明。以上三个社区报告未有官方根因确认，非本仓实测，不推固定 TTL、订阅扣费/额度规则或用户自身现状。不要为了缓存定时续命、强制重开线程或新建监控；实际恢复仍按[工作身份](task-and-context.md#result-state-identity)及交付质量决定。
 
 <a id="shared-review-prefix"></a>
 
