@@ -160,7 +160,7 @@ if __name__ == "__main__":
 | **4. 软阴影与分级 CSM** | `renderer.shadowMap.type = THREE.PCFShadowMap`（`r186+` 原生内置 5 点 Vogel 圆盘＋逐像素 IGN 旋转＋4-tap 硬件 PCF＝等效 `20` tap 软阴影，由 `shadow.radius = 1.5..2.5` 控制）；`> 40 m` 场地挂 `CSMShadowNode`（`cascades: 3`，`mode: 'practical'`，`maxFar: 140..180`，`fade: true`） | **`THREE.PCFSoftShadowMap` 自 `r186` 起已正式弃用**；`CSMShadowNode` 仅限 `WebGPURenderer`（`WebGLRenderer` 回退档须切 `CSM`），且须配 `bias = -0.0005`、`normalBias = 0.02 m` 防自阴影摩尔纹与脚底浮空（Peter-Panning） |
 | **5. 选择性泛光与大气散射** | 主通道 `scenePass.setMRT(mrt({ output, emissive }))`（`2 × rgba16float = 16 B/sample <= 32 B/sample` 默认上限）→ `bloom(scenePass.getTextureNode('emissive'), 0.35, 0.4, 0.0)`；天空用 Preetham `SkyMesh` 锁同一归一化太阳向量，远景挂 `scene.fogNode = fog(horizonColor, exponentialHeightFogFactor(density, height))` | **严禁对全屏 `output` 跑低阈值（`< 0.8`）泛光**（亮色水泥路面与 HUD 瞬间泛白）；`SkyMesh.sunPosition`、`DirectionalLight.position` 与程序 IBL 太阳方位余弦夹角必须 `>= 0.98`，高度指数雾只退晕远景中低空，不得把近景暗部 `P5` 垫高成白雾 |
 | **6. GPU Instancing 与合批** | 同网格重复 `>= 8` 件（树木、护栏、弹壳、朝相机软粒子四边形）强制用 `THREE.InstancedMesh`（或 TSL `instancedArray` 计算裁剪）；共享图集／材质的异构模块化建筑／岩石（`10..200` 种）装入 `THREE.BatchedMesh`（`perObjectFrustumCulled = true`） | 桌面单帧 Draw Calls 预算 `<= 150`（移动端 `<= 100`）；严禁用数百个独立 `new THREE.Mesh()` 逐棵摆树或逐块拼墙 |
-| **7. KTX2 双轨与 Physical PBR** | `baseColor`/`emissive` 走 `ETC1S + SRGBColorSpace`；`normal` 与 `ORM (R=AO, G=Roughness, B=Metalness)` 强制走 `UASTC + Zstd + LinearSRGBColorSpace`；几何体复用同一 `BufferAttribute` 零拷贝挂载 `uv1`（`g.setAttribute('uv1', g.attributes.uv)`）；仅主角车漆／武器机匣／湿水洼升 `MeshPhysicalNodeMaterial`（`clearcoat` / `ior` / `anisotropy`） | **法线贴图严禁走有损 `VP8` WebP 或 `ETC1S`**（`Star-Rush-Reborn` 实测有损 VP8 `quality=88` 的 4:2:0 色度下采样令玄武岩法线 `5.81%` 纹素偏离单位模长，切无损 `VP8L`／`UASTC` 后降至 `0.0000`）；哑光大地形保持 `MeshStandardNodeMaterial`，避免全场景无差别开 Clearcoat 双层镜面 |
+| **7. KTX2 双轨与 Physical PBR** | `baseColor`/`emissive` 走 `ETC1S + SRGBColorSpace`；`normal` 与 `ORM (R=AO, G=Roughness, B=Metalness)` 强制走 `UASTC + Zstd + LinearSRGBColorSpace`；只有两路采样本就使用同一套坐标时才复用 UV 属性；保留已有的烘焙展开，勿以平铺材质 UV 覆盖；仅主角车漆／武器机匣／湿水洼升 `MeshPhysicalNodeMaterial`（`clearcoat` / `ior` / `anisotropy`） | **法线贴图严禁走有损 `VP8` WebP 或 `ETC1S`**（`Star-Rush-Reborn` 实测有损 VP8 `quality=88` 的 4:2:0 色度下采样令玄武岩法线 `5.81%` 纹素偏离单位模长，切无损 `VP8L`／`UASTC` 后降至 `0.0000`）；哑光大地形保持 `MeshStandardNodeMaterial`，避免全场景无差别开 Clearcoat 双层镜面 |
 
 ### 天空有色带，是否要重做环境光？
 
@@ -169,6 +169,20 @@ if __name__ == "__main__":
 **只改渐变时，锁住照明；改了时段、太阳方向或颜色时，再同步更新照明。** 默认用同一母图驱动背景和环境光，不必长期放两张。要单独验证渐变时，让场景照明（`scene.environment` 或材质 `envMap`）继续引用原 PMREM 输出，强度不变；只有可见背景（`scene.background` 或本例自定义穹顶）换同母版的正常精度导出。新图未就绪时仍显示旧图；切换成功且最后一个消费者不再采样旧源时才释放它，PMREM 输出留到照明停用。该例文件从 0.71 MB 增至 2.92 MB，但两张图各解码为 2048×1024 RGBA16F，即各 16 MiB；并存时才多一份源数据，这不是实测显存。案例的绑定、回退与释放已过 CPU 测试，尚无新版 GPU 对照。若金属倒影或漫反射也出现偏色，保留旧照明只适合定位，不能当最终方案。
 
 依据（2026-12-27）：[案例导出器与精度开关](https://github.com/dbvv1/FPS-Like/blob/0dd67b16eff6bbc9187d8bc340139ad1e47a92ed/tools/pbr-pipeline/build_pbr_family.py#L413-L438) · [可复现候选与就绪条件](https://github.com/dbvv1/FPS-Like/blob/0dd67b16eff6bbc9187d8bc340139ad1e47a92ed/tools/pbr-pipeline/LOCAL_SKY_RGBE8.md) · Three r186 [HDR 解码布局](https://github.com/mrdoob/three.js/blob/r186/examples/jsm/loaders/HDRLoader.js#L409-L440)、[独立 PMREM 目标](https://github.com/mrdoob/three.js/blob/r186/src/extras/PMREMGenerator.js#L258-L304)。同类取舍见 [Unreal Sky Light](https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-lights-in-unreal-engine)：捕获场景可让光照随天空更新，指定 cubemap 则可单独固定光源。
+
+### 同一块地坪摆两次，为什么棚下的阴影跑到了露天？
+
+**材质可以重复，烘焙光照要归到具体摆放位置。** 地坪模块可共享几何和可平铺的底色；棚下和露天地坪却需要不同的光照图块。把「摆放 ID → 图集、矩形」随场景导出：先用第二套 UV 定位模块表面，再用矩形的缩放和偏移选图块。有 `TEXCOORD_1` 只证明有这组坐标，不证明两个摆放会读不同的图块。
+
+在 Three.js 中，**只克隆材质还不够**：`MeshStandardMaterial.clone()` 仍引用同一个 `lightMap`。给两个普通 `Mesh` 分别设偏移时，可各用一份材质和一份 `atlas.clone()`；纹理对象共享同一个像素源，但 `channel = 1`、`repeat` 和 `offset` 可单独设置。如果是一个实例化 draw，不能给每个实例改同一个纹理矩阵；需把矩形作为实例属性送给着色器，或在静态展开合批时将它写入各摆放的烘焙 UV。移动棚或地坪之后，坐标正确也不能让旧阴影跟着更新。
+
+![同网格的两块地坪分别位于百叶棚下和露天。共享纹理变换时，两者的阴影随最后一次绑定一起变化；按摆放区分后，只有棚下保留条纹。](../../docs/img/lightmap-per-placement.jpg)
+
+**验证时把绑定顺序也反过来。** Blender 4.3.2 Cycles 在一张 512×256 浮点图中烘出两块地坪的漫反射光照；另导出的 GLB 用两个节点引用同一网格。Three 0.186.1 实际导入后，每块取 128×128 个位置，按 WebGL 材质实际生成的光照 UV 矩阵在 CPU 采样。共用纹理时，后绑露天就一起变亮，后绑棚下就一起出现条纹；错位的一块有 15,689 / 16,384 个位置与其正确图块的线性值相差超过 0.01。给每件独立变换并选对 UV 后，两种顺序均逐点对齐。
+
+**还要看阴影方向，平均亮度抓不出 UV 通道选错。** 保持正确图块，只将光照采样从 `channel = 1` 切到 `0`：原版 WebGL 程序参数从 `uv1` 切到 `uv`。此夹具的底色 UV 刻意转了 90°，棚下条纹也随之转向；两块地坪各自的采样值排序后都与正确结果完全相同。验收应对齐实际百叶或门框的影子，而非只核直方图。这是 CPU 绑定与采样检验，未跑 GPU；夹具为便于辨认而烘入直射光，不应在游戏里对它重复补光。
+
+依据（2026-12-27）：Three r186 [材质复制保留 lightMap 引用](https://github.com/mrdoob/three.js/blob/9b4a2ac29c63ccb43fd51c5661f2f873ac2c39b8/src/materials/MeshStandardMaterial.js#L414-L426)、[程序按纹理 channel 决定光照 UV](https://github.com/mrdoob/three.js/blob/9b4a2ac29c63ccb43fd51c5661f2f873ac2c39b8/src/renderers/webgl/WebGLPrograms.js#L269-L279)、[顶点着色器对光照 UV 应用纹理矩阵](https://github.com/mrdoob/three.js/blob/9b4a2ac29c63ccb43fd51c5661f2f873ac2c39b8/src/renderers/shaders/ShaderChunk/uv_vertex.glsl.js#L15-L21)；跨引擎对照：[Unity 6 按 Renderer 保存 lightmapScaleOffset](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Renderer-lightmapScaleOffset.html)（文档，未运行 Unity）。
 
 ### 大模型在 `three@0.180–0.187` 最常写错的六类过时／幻觉 API
 
