@@ -170,6 +170,30 @@ if __name__ == "__main__":
 
 依据（2026-12-27）：[案例导出器与精度开关](https://github.com/dbvv1/FPS-Like/blob/0dd67b16eff6bbc9187d8bc340139ad1e47a92ed/tools/pbr-pipeline/build_pbr_family.py#L413-L438) · [可复现候选与就绪条件](https://github.com/dbvv1/FPS-Like/blob/0dd67b16eff6bbc9187d8bc340139ad1e47a92ed/tools/pbr-pipeline/LOCAL_SKY_RGBE8.md) · Three r186 [HDR 解码布局](https://github.com/mrdoob/three.js/blob/r186/examples/jsm/loaders/HDRLoader.js#L409-L440)、[独立 PMREM 目标](https://github.com/mrdoob/three.js/blob/r186/src/extras/PMREMGenerator.js#L258-L304)。同类取舍见 [Unreal Sky Light](https://dev.epicgames.com/documentation/en-us/unreal-engine/sky-lights-in-unreal-engine)：捕获场景可让光照随天空更新，指定 cubemap 则可单独固定光源。
 
+### 湿地出现一条白带：该调灯、粗糙度还是曝光？
+
+**先找哪束光落在了不该亮的地方。** 在灯光改动前后的同一玩家机位圈出白带，另圈本来就想照亮的墙柱及另一块湿地。用 Cycles **Light Groups** 给实际灯、虚拟补光、世界环境和其余自发光表面分组；输出未降噪的 32 位多层 EXR。在同一批像素上按场景线性 RGB 加回各组，先检查能否还原 Combined，再比较各组的改动量。AgX 后的 PNG 供目视，不可直接相加或用亮度百分比反推光源功率。
+
+泵站场景实测（Blender 4.3.2 CPU，640×360，96 spp，固定镜头）：左棚地面白带的 363 个像素，改灯后平均线性亮度 Y 从 0.0651 升到 0.3856。新版中冷色返光卡占 45%，移到梁下的第一盏工作灯占 39%，太阳只占 0.1%。两灯合计解释新旧**净增长**的 98.7%；它们同时影响墙与地，但并非把所有湿地都照白了：
+
+| 同机位区域 | 新灯全开 Y | 从线性通道减去冷卡和第一灯 | 真实关闭两灯再渲 Y |
+|---|---:|---:|---:|
+| 左棚白带 | 0.38557 | 0.06366 | 0.06280 |
+| 希望保留层次的棚下墙面 | 0.10957 | 0.04200 | 0.04179 |
+| 右侧湿区 | 0.06134 | 0.06109 | 0.06111 |
+
+**关灯是反证，不是成品方案。** 应保留实际灯罩避开钢梁的安装修复，先试减少虚拟冷卡与工作灯在地面的照射重叠，同时守住墙柱的可读性；不必为了左侧光带压暗整院或重画湿区。后续灯光作者据此停用虚拟返光卡，保留工作灯与真实灯罩，另选侧向直射太阳来组织投影。这是下一版的制作选择，不是此测量对新版本或实机画质的证明。光组包含该光源在当前几何、材质下的直接和间接贡献；移动灯位、改粗糙度、换遮挡后必须重新渲染。离线光组归因也不能代替实时引擎复核。
+
+复测自己的场景：保留相机、帧号、场景线性工作色域和采样设置，另渲一帧仅将怀疑灯的能量归零。用 [EXR 区域比较脚本](../../scripts/research/cycles-lightgroup-roi.py) 读取两帧（NumPy、OpenEXR 3.5.5；左上为原点的归一化凸多边形，Y 系数适用于线性 Rec.709/sRGB 原色）：
+
+```sh
+python scripts/research/cycles-lightgroup-roi.py full.exr --roi '.028,.65096;.16,.5942;.16,.6062;.028,.66296' --drop COOL,L1 --off two-lights-off.exr
+```
+
+版本与边界：光组在 [Blender 3.2 的 Cycles 发布说明](https://developer.blender.org/docs/release_notes/3.2/cycles/) 中引入。它来自渲染器按光源分组的 Combined 通道，不是材质 Shader AOV，也不自动生成 Three.js 的实时通道。检查本次白带里全部组相加与 Combined 的平均 RGB 绝对误差为 4.5×10⁻⁸；与独立重拍略有差异，不代表每个像素严格相等。
+
+依据（2026-12-27）：[Blender LTS：光组、世界光和通道](https://docs.blender.org/manual/en/4.5/render/layers/passes.html#light-groups)、[线性光叠加与显示变换](https://docs.blender.org/manual/en/4.5/render/color_management.html)、[Blender Studio：按镜头和场景方位设计照明](https://studio.blender.org/tools/pipeline-overview/shot-production/lighting)。实际检验为同一泵站场景的三次离线渲染，未使用他人电影素材。
+
 ### 同一块地坪摆两次，为什么棚下的阴影跑到了露天？
 
 **材质可以重复，烘焙光照要归到具体摆放位置。** 地坪模块可共享几何和可平铺的底色；棚下和露天地坪却需要不同的光照图块。把「摆放 ID → 图集、矩形」随场景导出：先用第二套 UV 定位模块表面，再用矩形的缩放和偏移选图块。有 `TEXCOORD_1` 只证明有这组坐标，不证明两个摆放会读不同的图块。
