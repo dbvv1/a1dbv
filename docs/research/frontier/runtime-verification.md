@@ -190,6 +190,16 @@ OpenAI 新版预置只读审查的官方契约要求核查目标分支当前 tip
 
 **依据（2026-12-26 核）：** [OpenAI code review](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/code-review)、[CI diagnosis](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/ci-diagnosis)（一手官方契约，未实跑），[Barnwell](readings/d4b-migration-review.md)（社区一手）。不要求安装 Agents API。
 
+<a id="verified-integration-head"></a>
+
+### 异步集成的绿灯必须属于实际合并态
+
+只在[确有合并瓶颈且独立发布约束](coordination.md#merge-vs-release-readiness)时比较后验方式。发布起点固定在已验的具体提交，而不是最新 main 或最后到达的绿灯通知：A 已验、D 组合失败、G 组合通过，已验头可以 A→G；D 仍然失败，不证明每个中间提交都曾通过。
+
+Uber 公开 Stovepipe 代码将内部成功基线与对外发布指针分开：先持久化实际 request/版本的验证事实，再读取发布 ref、确认 `LastGreenRequestID` 与 `LastGreenURI` 所有权，按预期旧值条件更新；写冲突后重读并复核，不让晚到的旧绿灯倒退发布头。源码测试特意让旧请求通过守卫后插入新请求的完整推进，仍保留两条验证事实/通知，但最终指针保持较新的结果；取消/被取代请求无验证事实。消费者应从有效记录/指针锁定本次构建 SHA，通知只作唤醒。独立检查是否齐全、缺失是否阻塞仍按实际发布契约判断，不能靠指针名字。
+
+**一手公开实现（2026-12-28 静态核读）：** [record.go](https://github.com/uber/submitqueue/blob/4b56b87cf2adae044395394c60f6ea84d53ee2fb/stovepipe/controller/record/record.go#L333-L405)、[竞争与乱序测试](https://github.com/uber/submitqueue/blob/4b56b87cf2adae044395394c60f6ea84d53ee2fb/stovepipe/controller/record/record_test.go#L609-L690)。未执行测试或验证实际部署；这是公共实现，不是内部生产代码的实测。[完整精读](readings/verified-integration-head.md)。
+
 <a id="6-正确性测试生成性性质和视觉输出的盲区不同"></a>
 
 ## 6. 实际产物的形式、内容、消费者分开验
