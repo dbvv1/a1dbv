@@ -237,11 +237,15 @@ ArchUnitTS 12-06 预注册 2×2，三 TS 项目、四核心模型、96条连续�
 
 ### 高质量复审分清独有检出、重复流量和严重度误判
 
-Dora 维护者对约 960 个受评审 PR 的部分发现做人审抽样：约 4% 明显错，纳入严重度夸大后约 15%；42% 的 findings 来自对已被审过的同一 commit 复审，并不意味着 42% 都是新阻断缺陷。这个外部反例与前面重复工具核查无净收益的客服基准不冲突：有不同独立视角才可能多抓错，而重复的陈旧 findings 仍造成噪声。另一方面，Doximity 的真实 CSV 导入复审以需求、部署约定、既有数据规模重新判断风险；不是每个理论风险都足以阻断，也不能把一次人工拒绝转成永远忽略该类错误的全局规则。
+Dora 维护者对约 960 个受评审 PR 的部分发现做人审抽样：约 4% 明显错，纳入严重度夸大后约 15%；42% 的 findings 来自对已被审过的同一 commit 复审，并不意味着 42% 都是新阻断缺陷。这个外部反例与前面重复工具核查无净收益的客服基准不冲突：有不同独立视角才可能多抓错，而重复的陈旧 findings 仍造成噪声。另一方面，Doximity 的真实 CSV 导入复审提示为何严重度需带决策依据：迁移告警已有部署约定和另一个 bot 处理；内存风险查获准历史规模约26万用户、CSV约3MB，作者据此暂不阻断（不是峰值内存实测）；空行问题保留、Windows 行尾场景按实际用户范围不优先，规格措辞则仅作可选建议。四种处置不能统一学成「此类告警都忽略」。
 
 **复审指标（沿用同题方法）：** 在固定真实 diff 上只改评审方式，记录独有可复现缺陷、重复发现、错报/严重度误判及实际修复结果。对需要业务现实判断的问题只在获准范围查相应事实或脱敏数据，而不升级成普遍禁令。仍无充分证据就保留供人决定，不把多份 review 总数当效果。
 
-**一手依据（2026-12-25 核）：** [Dora 11/11 维护复盘](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（[S+ 精读](readings/dora-agentic-engineering.md)）；[Doximity 12/03 个人工程实践](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer)（A+，所报告人审吞吐提升非对照）。相关：[验证器自身评估](runtime-verification.md#5-验收机制也需要独立评估从真实漏报和误报升级)。
+<a id="review-learning-disposition"></a>
+
+**人工判断的反馈要保留为什么，不只学拒绝（待试）。** 复杂设计评审先让 Agent 按现有 ticket/提案重建意图及真实实现、边界与影响，人判断与产品优先级是否一致、具体风险是否值得更复杂方案、哪些意见真的要修。Doximity 作者建议同时分析采纳的发现、未采纳的条件与人工另外发现的遗漏：只学被拒意见会把尚需关注的真问题压掉。其沟通措辞 Skill 已自动归纳重复反馈，代码评审 Skill 的同类自动更新仍是计划；个人周审查20–30份对先前6.8份，任务组合、主动工时及独立质量分母未固定，且标题的大 PR 并非团队常态。把会长期改变决定的理由留在现有 Issue/ADR，若需改规则走[准入与实效](task-and-context.md#rule-admission-vs-effect)，不用每条意见自动触发更新。读者可按[普通缺陷评审与设计判断分路](../../09-review-and-quality.md#review-purpose)。
+
+**一手依据（2026-12-25 核）：** [Dora 11/11 维护复盘](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（[S+ 精读](readings/dora-agentic-engineering.md)）；[Doximity 12/03 个人工程实践](https://technology.doximity.com/articles/how-i-stopped-dreading-9000-line-prs-and-remain-the-engineer)（A+，人审吞吐个人自报非对照；2026-12-29 重核实际处置和反馈学习边界）。相关：[验证器自身评估](runtime-verification.md#5-验收机制也需要独立评估从真实漏报和误报升级)。
 
 Qiita 作者曾让 Antigravity 与 Codex 对一篇技术文章来回审查 196 次，实现方逐渐把已定特色当缺点删掉。用于开发的启发（未试）：评审也应获得冻结的产品意图，区分可证缺陷与改变既定目标的提议；复核原始证据后才采取意见，不以另一模型的强势表述替代人作出的决定。这是[个人写作案例](readings/qiita-harness-reality.md)，并未测编码质量变化（2026-12-26 核）。
 
