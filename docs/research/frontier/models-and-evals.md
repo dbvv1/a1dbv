@@ -20,6 +20,10 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](readings/uber-swe-benchmark.md)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
 
+<a id="paired-environment-shift"></a>
+
+**要比较环境适应能力，而不是新旧业务需求时，固定同一任务与判据，只变化待测运行条件。** TwinEnv-Bench 的93个短 Linux 工程任务来自事故机制重建，31种机制各3题，环境对照有13项一般探查及一项任务探查；86/93起始工作区字节一致。用原实现两侧都失败、只做正常路径的实现基线通过/目标失败、参考解两侧通过的三态六格先核题可解且变化真的影响任务。默认提示九模型×93题×2环境×3次=5,022跑，基线99.0%、目标48.3%、三次全通过33.6%（至少一次63.3%）。自动化运行若需要稳定产物，不以三次中挑一份成功代表稳定可靠。迁移现有代码时还可冻结业务语义与同一候选，在旧/新支持的环境运行同一验收；这与重新让 Agent 在两边各解题回答不同问题。[研究 §2–4、固定实验与精读](readings/twinenv-environment-adaptation.md)（一手，2026-12-28 核；非多文件产品/Windows/线上通过率）。
+
 <a id="paired-verdict-missing"></a>
 
 **配对成立，并不代表每个指标都有判定。** DAT 12-25 的 [#479 实际修改](https://github.com/s977043/dynamic-agent-topology/pull/479/files) 修掉一处偏差：未能判定的 run 即使旧必填布尔值是 true/false，也不该生成优劣翻转 ±1 或相同的 0。新 paired 比较中任一侧 verdict 为 inconclusive 时，成功差值为 null，原先成立的结构 PAIRED 仍成立、实际观测到的 token/时间也保留；已证实的 fail 仍为失败。条件均值按该指标实际观测分母计，左右可不同，不能将不含同一批 pair 的两均值相除冒充配对效果；两侧都有值的 pair 才计差值；资源的配对比使用共同观测 pair 的两侧均值之比，而非各 pair 的比值平均（保留实际的零，分母为零标不可计算）。另一冻结 summarizer 仍读取旧布尔值，可能产生不同结果。
@@ -196,6 +200,14 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）
 
 **统一方法对照：** 以 §1 的同题固定条件跑原生/候选，只改变待测流程，保留[明确未判及分母](#paired-verdict-missing)，按[完整计量](#cost-counterbalance)计算到接收成本。已有独立确定性验收覆盖真实需求时，不机械增加 Reviewer；若怀疑测试期待与实现共享错误，则先补独立规范、已知值及实际消费者证据，确有检查需求再用[独立复核](runtime-verification.md#4-独立裁判不能共享被测实现的错误)。测额外可复现缺陷及真实修复，不只测原本全能做的题。
+
+<a id="deployment-prompt-ablation"></a>
+
+### 比较环境提醒，不能把每次探查当成收益
+
+TwinEnv-Bench 在同一 standalone harness 对93题加短提醒 P1 或五项清单 P2；九模型静默变化56题平均46.0→71.3→75.3%，完整题集平均每跑 token 123.4→199.7→307.8k、墙钟186.3→229.0→298.5s。6.1 Sol 静默任务57.1→88.7→88.1%，P2−P1 CI [−6.0,+4.2]pp；DeepSeek V4.1 Flash 的清单额外+10.7pp [3.6,18.5]。已显错任务 Qwen、GLM 的 P2−P1 均−11.7pp，DeepSeek 则提高。六模型每臂三跑、另外三模型新提示臂各一跑；总 token 非钱。即使全面探查，P2 全集均值72.7%，48/93题低于80%。短提醒经济性和检查清单的适用范围必须分别测，不把「100%有探查」当目标。长度相当的 clean-code 安慰剂在两模型未测到显著收益；不含命令/路径的通用部署提醒仍有收益。
+
+换 harness 不应外推上述增益：Codex CLI 0.172.0 / 6.1 Sol 默认提示只有76/93完整配对，目标56.6%、同子集 standalone 59.6%（差−3.1pp CI [−12.3,+5.7]）；未跑 native Codex 的 P1/P2。只在对应的潜在交付差异确实存在时尝试[短线索](task-and-context.md#deployment-context-guidance)，统一方法对照仍应看独立验收、原任务保留、总资源/实际费用。来源：[原文 §5.4–5.5/表10–11](https://arxiv.org/pdf/2612.28863v2)、[S+ 精读](readings/twinenv-environment-adaptation.md)（一手受控试验，2026-12-28 核；本仓未重跑，非当前模型排名）。
 
 <a id="architecture-rule-factorial"></a>
 

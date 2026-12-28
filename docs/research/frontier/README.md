@@ -10,6 +10,7 @@
 |---|---|---|
 | 怎样把任务交给强模型？ | 明确结果与真实事实就直接做；重要歧义补决定，运行才能选设计则先试做。 | [任务、提示和上下文](task-and-context.md) |
 | 怎么判断实现真的完成了？ | 已知目标走真实触发、决定性动作、观察与独立判定；未知问题先探索，找到后再做定向验收。 | [最小足够验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性) |
+| 样本全绿，但真正的部署条件不同？ | 给真实执行身份、入口/规模与契约；只查会改变行为的环境条件，用对应触发和完整输出验收，而不是全局增加清单。 | [任务线索](task-and-context.md#deployment-context-guidance) · [目标环境](runtime-verification.md#target-environment-trigger) |
 | 改了却没生效，接续后事实又变了？ | 规则/配置查宿主实际读取的版本；续做查实际工作树路径、分支、HEAD 和仍有效的结果（仅 SHA 相同不够）；界面没变查本次 build 与实际加载的包。先修第一处不符。 | [知识/配置](task-and-context.md#effective-skill-release) · [工作树](task-and-context.md#result-state-identity) · [运行物](runtime-verification.md#actual-output-rechecks) |
 | 测试红了，Agent 该继续改哪里？ | 先分候选、基线、环境、判据及待合修复。只有根因未明才增加假设验证；同一修复不重做，不把等待当成通过。 | [失败归属](runtime-verification.md#failure-attribution) · [修复接续](coordination.md#pending-fix-identity) |
 | 该用哪个模型、effort、Skill 或流程？ | 相同真实验收下看额外成功/缺陷、到接收的时间和费用，不以小分差或更多规则决定。 | [模型、投入与评测](models-and-evals.md) |
@@ -64,6 +65,7 @@
 | S | [Clawcut：少读代码如何保住工程意图](readings/clawcut-executable-contracts.md) | [验证](runtime-verification.md#modeled-transition-conformance)：实际状态机与抽象契约对照，[输出内容](runtime-verification.md#decoded-export-semantics)独立于格式、打包与人工验证边界 |
 | S+ | [GUI 测试：自由发现与定向验收](readings/gui-discovery-vs-acceptance.md) | [验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性)、[决定性动作的判定](runtime-verification.md#executed-step-verdict)：触发场景、真实操作、判据隔离及误收修正 |
 | S | [Tabelog：失败归属、共享测试消费者与待合入修复](readings/tabelog-qa-cause-loop.md) | [验证](runtime-verification.md#failure-attribution)、[协作](coordination.md#pending-fix-identity)：连接真实决定证据、修正确的层、避免重复修复而不误放行 |
+| S+ | [TwinEnv-Bench：样本通过却不能部署](readings/twinenv-environment-adaptation.md) | [验证](runtime-verification.md#target-environment-trigger)、[评测](models-and-evals.md#deployment-prompt-ablation)、[任务](task-and-context.md#deployment-context-guidance)：同任务改一个环境因素、真实触发/输出、短提醒与完整检查的成本与边界 |
 | S | [Databricks SLAyer：让 Agent 提出能被推翻的根因](readings/databricks-slayer-cause-evidence.md) | [验证](runtime-verification.md#falsifiable-cause-check)、[协作](coordination.md#pending-fix-identity)：故障计量单位、未知余量、预测后独立执行、真实复发与待修复 |
 
 ### 模型选择、代价与真实对照
