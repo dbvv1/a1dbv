@@ -192,6 +192,8 @@ Roblox 的 600+ 历史 PR 评测先重建 review 时精确版本，剔除必须�
 
 **一手依据：** [Roblox §2–3、§6](https://arxiv.org/html/2612.17494v1)（2026-12-26 核；[精读](readings/roblox-review-economics.md)），内部体系报告，非本仓复现。
 
+**历史修复的重新报警也不自动等于检出。** Actual Budget 的60个历史 reversion 中，两组分别多4、2个差分红灯，后一组两个是旁支风险，未命中目标（作者人工核验）。因此现有 checks 已能复现的 bug 不再算新增收益；新增红灯须核是否来自原始行为，区分缺 API/收集失败/环境问题。将用于学习的历史与评估留出隔离，另列本来就存在的真实缺陷；[配对数据与实际评分口径](models-and-evals.md#historical-guardrail-increment)。
+
 <a id="pinned-ci-review"></a>
 
 ### 异步复审和 CI 报告先对齐版本，再判断有没有新坏处

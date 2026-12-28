@@ -80,6 +80,7 @@
 | S | [Code Mode 成本：两套题、真实账本与作者自己的反例](readings/tool-mode-cost-evidence.md) | [评测](models-and-evals.md#cost-counterbalance)：外部对账、顺序反平衡、每成功任务成本、A/A 波动 |
 | S+ | [Roblox：把审查做深而不堵交付](readings/roblox-review-economics.md) | [验证](runtime-verification.md#premerge-discoverability)、[评测](models-and-evals.md#shared-review-prefix)：事前可发现性、放行风险与正确性、共享前缀和预热条件 |
 | S | [Cognition：模型完成方式怎样影响实际交付](readings/cognition-working-style.md) | [评测](models-and-evals.md#working-style-eval)、任务、协调：允许范围内续做、权限含义、异步事件、独立验证 |
+| S+ | [历史 bug guardrail：90% 目标与真实新增检出](readings/past-bugs-guardrail-increment.md) | [评测](models-and-evals.md#historical-guardrail-increment)、[维护](maintenance.md#ratchet-existing-defects)：同 bug 三版基线、差分红灯语义、留出泛化与类型旧债遮蔽真缺陷 |
 | S | [Modal-Bench：开发与产物运行的不同验收](readings/modal-bench-production-score.md) | [评测](models-and-evals.md#production-score-and-dev-cost)、[验证](runtime-verification.md#weighted-verified-service)：开发与运行成本、真实行为计分、缺失证据不获分 |
 
 ### 长任务、协作、恢复与持续交付

@@ -96,6 +96,14 @@ Rounda 一个主要页面随新增功能两个月膨胀逾十倍；作者把尺�
 
 来源：[同题 A 分析](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/data/raw/core__hono__A__astra-6.2-high__r2/t2/eval/arch.json)、[T 分析](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/data/raw/core__hono__T__astra-6.2-high__r2/t2/eval/arch.json)、[实验日志与详细精读](readings/archunit-prose-vs-executable.md)（一手研究，2026-12-28 固定 diff、原结果静态核验，未重跑）。[全四臂结果](models-and-evals.md#architecture-rule-factorial)。
 
+<a id="ratchet-existing-defects"></a>
+
+### 启用新检查时，历史债务基线不等于已确认可接受
+
+旧项目一次开启严格类型或 lint，若确有大量普通旧告警，可在不降低现行必要门禁的前提下比较逐步收紧方案。**先把与真实错误有关的告警挑出来修；只有明确暂缓的存量问题才允许进窄基线（待试）。** 计数式基线若只约束每文件每错误码数量，旧错误消失可抵销同组新错误（实现逻辑的潜在盲点，不是本例实测）；不能借统计未增加判定无新缺陷。固定有效基线、核实际变化和相关行为，避免所有既有严重问题因一个名单永久绿灯。
+
+Caparas 公布的 Actual Budget Claude 候选补丁中四个 strict-baseline JSON 静态求和为3,488；其中实际后来修正的 API 缺 await、CAMT 缺金额两处所属文件和错误码在基线内。上游真实 [API 修复](https://github.com/actualbudget/actual/commit/6aa9dba614c8ea1799b926acfddd2245189e49b7)同时断言真实删除完成、双侧转账状态以及异常传播；[CAMT 修复](https://github.com/actualbudget/actual/commit/5be73c400d6d9ee8df6734abfdb07aa0b6057e0d)在缺明细金额时保整笔、全有才分拆，保留合法导入行为。类型报警提供定位，不决定上述业务结果。[精读含基线真实实现和实验边界](readings/past-bugs-guardrail-increment.md)（2026-12-29一手包/源码静态核读及计数复算，不宣称执行或通用门禁策略有效）。
+
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
 Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条标准 SQL 上，自报 13.01s、DuckDB 30.15s。没有将手写计算计划和原 SQL 当同一工作。其 JIT 实验遇到编译代价、缓冲区复用虽然减少分配却使真实吞吐退步；实际性能不总与局部代理指标同向。
