@@ -9,6 +9,7 @@
 | 正在决定什么 | 最有用的取舍 | 进入知识模块 |
 |---|---|---|
 | 怎样把任务交给强模型？ | 明确结果与真实事实就直接做；重要歧义补决定，运行才能选设计则先试做。 | [任务、提示和上下文](task-and-context.md) |
+| 搜很多代码仍找不到实际定义或漏改消费者？ | 先看原生搜索能否直接定位，重复定位时用符号查询替代；跨包/仓按实际依赖与并行实现核范围，再验真实消费者。 | [代码定位与范围](task-and-context.md#symbol-navigation-fit) · [实际编辑验收](maintenance.md#semantic-edit-consumer) |
 | 怎么判断实现真的完成了？ | 已知目标走真实触发、决定性动作、观察与独立判定；未知问题先探索，找到后再做定向验收。 | [最小足够验证](runtime-verification.md#3-已知路径回归-vs-未知路径可发现性) |
 | 样本全绿，但真正的部署条件不同？ | 给真实执行身份、入口/规模与契约；只查会改变行为的环境条件，用对应触发和完整输出验收，而不是全局增加清单。 | [任务线索](task-and-context.md#deployment-context-guidance) · [目标环境](runtime-verification.md#target-environment-trigger) |
 | 中途额度用完或要切换 Codex/Claude？ | 有效原生恢复优先；否则在工作中把重要决定/已否决原因、真实 patch、有效验收、下一步留在原任务，接收者先打开实际工件。 | [最小有效状态](task-and-context.md#result-state-identity) · [三种接续方式](coordination.md#resume-consumer-contract) |
@@ -100,6 +101,7 @@
 | S+ | [Dora：持续合入 Agent 代码仍保实际用户契约](readings/dora-agentic-engineering.md) | [验证](runtime-verification.md)、[维护](maintenance.md)、[评测](models-and-evals.md)、[协调](coordination.md)：组合冲突、无效回归、评审误报、实际发布包 |
 | S | [Codex/Copilot：开发与发布依赖](readings/d4b-migration-review.md) | [维护](maintenance.md#deploy-state-dependency)、[验证](runtime-verification.md#pinned-ci-review)：真实数据迁移、版本复审 |
 | S | [RepoDiet：发现旧代码之后怎样正确停止](readings/repodiet-selective-deletion.md) | [维护](maintenance.md#2-删除代码先验证确实不再需要)：必删/可删/仍受支持的区分、绿灯旧调用失败、重复搜索的边界 |
+| S+ | [代码导航：从符号检索到真实跨仓消费者](readings/symbol-navigation-and-cross-repo-scope.md) | [任务](task-and-context.md#symbol-navigation-fit)、[评测](models-and-evals.md#navigation-substitution-evals)、[维护](maintenance.md#semantic-edit-consumer)：四臂工具反例、实际上下文节省、跨仓语义覆盖与真实测试 |
 | S+ | [ArchUnitTS：短指令与可执行架构规则四臂对照](readings/archunit-prose-vs-executable.md) | [评测](models-and-evals.md#architecture-rule-factorial)、[维护](maintenance.md#architecture-rule-boundary)：prose 对照的真实 null、运行中的架构反馈、未编码边界依旧失败 |
 
 [首批 16 篇历史批次](../2026-12-25-frontier-practice.md)保留旧记录和入口。没有独立精读的来源不意味着价值较低，例如 [Databricks 成本交叉](models-and-evals.md#routing-crossover)、[BG-DIVER 深状态探查](runtime-verification.md#deep-state-coverage)、[Prebloom 原始输入校准](runtime-verification.md#raw-pipeline-oracle)均已进入对应模块。

@@ -4,7 +4,7 @@
 
 | 当前任务 | 最小足够证据 | 不要误判 |
 |---|---|---|
-| 修 bug / 重构 / 迁移 | 同一真实输入跑旧/新可观察结果，有意行为改动单列。[旧契约](#1-旧系统是裁判不是待移植的代码模板)及[非目标变化](#nondefective-behavior-delta) | 保留旧代码结构才叫兼容；只让新测试绿 |
+| 修 bug / 重构 / 迁移 | 同一真实输入跑旧/新可观察结果，有意行为改动单列；跨文件改名核[真实调用者及动态绑定](#semantic-edit-consumer)。[旧契约](#1-旧系统是裁判不是待移植的代码模板)及[非目标变化](#nondefective-behavior-delta) | 保留旧代码结构才叫兼容；只让新测试绿 |
 | 新功能之后继续开发 | 用已交付的基线，[仍有效旧验收](#inherited-behavior)与当前目标分列，测试变化同时核[规格](#spec-scenario-drift) | 从干净老版重置隐藏累积失败；测试改对了就假定规格也对 |
 | 删除代码 / 拆分组件 | 先分已失效、仍承诺、证据不足，查真实消费者、开关/回退、历史理由；仍承诺的旧调用直接验。[删与留](#2-删除代码先验证确实不再需要)、[拆分](#architecture-size-reasons) | 零引用、删多少行、分几个文件即质量 |
 | 提速 / 优化开发反馈 | [同语义同负载同环境](#3-性能先证明计算正确再测真实工作负载)，先快真实回归，再适用慢验收；固定实际检查集合 | CI变快、指标局部下降但关键工作量或真实测试被削 |
@@ -35,6 +35,20 @@ Dave Barnwell 的风速数据迁移拆成扩展、切换、收缩三个 PR。Cod
 ### 不属于缺陷的行为变化，也可能不属于本次 PR
 
 Henry 的实际维护在缺陷审查之外沿共享路径查调用者，列出主需求之外真实入口、输入条件、新旧结果，由有权决定的人确认范围。两处实现均正确也可能无意扩大另一页面的业务语义；已有行为差分能证明这一点时，不额外争论是否算 bug。PR 分割若只为阅读次序，保留一个 PR 分 commit 即可；若确需不同合入/发布时点，则单列依赖顺序与真实接收条件，不让堆叠分支反向决定产品发布。来源：[Henry 12-17](readings/henry-scope-and-evidence.md)（一手，2026-12-27 核，未对照）。
+
+<a id="semantic-edit-consumer"></a>
+
+### 符号编辑成功之后，核实际调用者与本版结果
+
+原生已有符号能力就先用它；**重命名跨文件时，核实际 diff 是否覆盖已知的未打开调用者，以及保存后当前树的相关类型检查。** 若静态检查已足够，就不再增加 Reviewer；只有反射、序列化、模板等动态绑定可能受影响时，才跑该真实消费者的现有测试。
+
+- **漏调用者：** Serena 2.1.0 在实际 TypeScript backend 首次 rename 只改定义，构建失败。作者的[固定复现](https://github.com/JH8459/serena-ts-rename-repro/blob/fcec4c654f279e4a94fb7159a9e133b20daee38b/README.md)（macOS arm64、typescript-language-server 5.1.3、TS 5.9.3）有定义＋12调用者：冷启动1/13、开一个调用者2/13、等15秒仍1/13、先查引用或打开全部调用者13/13；冷启动后类型检查12错误。[40911d1](https://github.com/oraios/serena/commit/40911d1ae0c94c23cdf0b45a9556dd4e8790e79b) 让 rename 沿用跨文件引用准备/等待，新增单测核 dummy 调用顺序；修复后13/13为作者实跑。截至核实时[最新稳定版](https://github.com/oraios/serena/releases/latest)仍v2.1.0，不含该修复；不能把一次先查引用当所有语言的保证。
+- **诊断版本不符：** [agent-lsp #84](https://github.com/blackwell-systems/agent-lsp/pull/84) 曾在重新打开文件后将旧版本诊断当作当前无错误。[v0.24.6 回归测试](https://github.com/blackwell-systems/agent-lsp/blob/v0.24.6/internal/tools/diagnostics_freshness_test.go#L15-L74) 用模拟服务重开同一小文件（非真实编辑），旧版通知在三种输出模式均须标未确认，当前错误须被报告，未变且已核实的静默缓存仍可用。无新通知不一定过期，当前版本或分析范围存疑时用现有相关类型检查验证实际保存树。
+- **静态全绿仍可能破坏动态契约：** [gopls 官方 rename 文档](https://github.com/golang/tools/blob/505531a880e04a94d70ff66774a4ddb40834e8db/gopls/doc/features/transformation.md#rename) 指出，具体类型方法改名经过 any 再做接口断言，仍可编译却运行失败；反射、JSON 与模板也有风险。核真正依赖该名称的动态消费者，不为每次重命名新建测试框架。
+
+**跨仓不是在第一个找到的包修好就结束。** MUI 的 WideSWE 题实际同时明确 TextField 与 Field.Control 的 SSR autofocus 目标，作者对照所选原生会话只修 base-ui 且4,865测试过，隐藏目标仅1/4过；图辅助会话修两仓4/4，整题2/10 vs12/12。已给线索仍可能漏覆盖，不一定需要更复杂的检索器；先查任务涉及的各实际仓库/包、生产消费依赖和并行实现，回归每个承诺的入口。真实[两仓冻结验收](https://github.com/ZJU-ACES-ISE/WideSWE/tree/1ed82442bfde7d7ca25d3fab69e074d318c2b783/cases/mui/mui_base_ui_material_ui_87e16da977ce)还保留没有 autoFocus 时不应误同步的护栏，不能只验启用路径。[联合精读](readings/symbol-navigation-and-cross-repo-scope.md)区分报告数字与实际公开上游测试、工具成本。
+
+来源2026-12-28核：前两为社区一手复现/固定变更和测试，第三为官方说明，MUI 为厂商报告与固定公开夹具静态核读；本仓未复跑。工具选择仍走[原生优先](../../decisions/skills-and-plugins.md#符号编辑与完整流程只为实际增量留下它们)。
 
 <a id="inherited-behavior"></a>
 
