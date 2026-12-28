@@ -1,29 +1,28 @@
 # 该装哪些 Skill 与插件
 
-**🟡 API 总写错版本，试 Context7；缺库的具体做法，读作者窄 Skill；需要按符号替换完整方法，试 Serena；需求未定才试 Superpowers。** 已有工具够用就不装，项目已有 Skill 就复用。
-
-**🧪 删旧流程先做一次单因素复跑。** 找最近一条导致多余操作的 AGENTS 指令或 Skill 步骤，从冻结的原仓库和原任务重跑两路：一份保留，一份仅删除或修正它；模型、观察工具、权限和完成标准不变。看是否减少到可接收的成本与返工，若遗漏真实验收则恢复，而不是为节省 token 删除检查。[OpenAI 维护建议](../research/frontier/readings/openai-maintenance.md)和 [Anthropic 客服对照反例](../research/frontier/readings/anthropic-unhobbling-harnesses.md)，2026-12-25 核（一手；客服数字不能套用到代码。本仓未试）。
+**🟡 先用已有能力；缺精确事实就给资料，缺执行能力才补工具，重复且有价值的流程才做 Skill。** 如果问题是已装的扩展没有生效，先修实际加载或执行，不靠再装一套解决。以下候选均按任务试用，不是统一必装清单。
 
 ## 现在选什么
 
-| 当前任务 | 推荐与第一步 | 何时不适用 |
+| 当前任务 | 先用的最小入口 | 何时值得增加能力 |
 |---|---|---|
-| Agent 总写旧 API | 🧪 Context7：先确认实际依赖，再查返回列表中的精确版本 | 目标版未收录，或查询要上传专有代码 |
-| 不知道怎样组合库 API 做功能 | 🧪 库作者的窄 Skill；已有 TanStack Router 就读下方 `search-params`，无需另装插件 | 没用该库，或对应版本官方示例已够用 |
-| 经常替换完整方法，宿主没有符号编辑 | 🧪 Serena：读取当前方法，再按文件＋符号编辑 | 原生 IDE／LSP 已够用，或多人同时写同一方法 |
-| 需求或架构未定 | 🧪 Superpowers：Claude Code 按下文 local scope 在当前仓库试用；已装者按任务分流 | 别只为清楚的小 bug 新装整套；⛔ 暂缓全局强制完整流程 |
-| 团队反复做项目检查、发布准备或迁移 | 先复用项目 Skill：按 `AGENTS.md` 的触发条件读对应 `SKILL.md`，选定流程入 Git | 一次性小修；别照搬其他项目整套规则 |
-| 跨客户端共用 Skill，安装成功却读不到 | 🧪 先核版本与实际路径；旧版父链接断链先试 1.9.0 修复 | 健康链接不改；copy 副本须另行更新 |
+| Agent 总写旧 API 或忽略依赖补丁 | [实际消费版本的包内源码、类型、说明](#先定位实际依赖再选文档或源码)；版本用法读官方原文 | 🧪 反复查精确版仍费力才试 [Context7](#版本-api用官方-context7-插件明确选版本)；缺目标版本或须外发专有代码则不用 |
+| 不清楚如何组合库 API 或缺产品质量依据 | [作者的具体入口／包内窄配方](#领域配方先读安装包不为一项知识装整套流程)，例如 TanStack Router `search-params` | 🧪 仅在原生查资料仍漏重要做法时试领域 Skill，不为一次阅读装插件 |
+| 反复定位定义、查调用者或需要编辑完整方法 | 原生搜索、IDE／LSP；跨文件修改核实际调用者 | 🧪 缺所需符号编辑才试 [Serena](#符号编辑与完整流程只为实际增量留下它们)；只要短文本修改不必替换整方法 |
+| 需求或架构确实未定 | [只读调查、澄清会改变行为的决定](planning-and-tests.md)，已有决定就直接做 | 🧪 需要复用组织化澄清时才在 Claude Code local scope 试 Superpowers；⛔ 不为明确小 bug 默认装整套或强制全局流程 |
+| 团队反复做检查、发布准备或迁移 | 项目已有命令、生成器、Skill 和触发条件 | 反复缺同类知识/执行顺序才试窄 Skill；机械规则交现有检查；确需共同分发多个组件才打包插件 |
+| 已安装却读不到、运行失败或结果不对 | [按实际断点找原因](#installed-skill-diagnosis)，先查宿主、来源/版本、实际正文和调用结果；共用 Skill 查[实际安装路径](#skills-linked-parent) | 不盲重装/再加流程；已生效但无收益时才比较保留、缩窄或撤回 |
 
-**先分清是在买什么能力。** 对已经能原生重放的小 bug，不因星数安装全流程；若需求确实不清，可先只用澄清环节。两组[同题研究及其相反结果](../13-frontier-radar.md#流程包还是原生)分别测试真实缺陷修复和定向复审，都不是 OpenSpec 或整个项目周期的结论。
-
-**第一步先查已有能力，避免重复安装。** 把方括号换成当前任务：
+**给 Agent 的起手提示（按实际问题替换方括号）：**
 
 ```text
-为 [具体任务] 检查当前已启用的相关 Skill／MCP 与实际依赖版本。
-已有能力够用就沿用；否则只建议一项补充，说明理由、来源、作用域及新增 MCP／Hook，先不安装。
-确定采用后，用 [项目原测试命令或操作] 验收任务结果。
+为 [具体任务] 保留 [真实完成条件]；当前缺口是 [错误、反复耗时或明确质量目标]。
+先查实际依赖版本与已有资料、原生工具、项目 Skill／MCP。
+够用就直接完成；否则只建议能补这个缺口的一项能力，说明来源、作用域及所需 MCP／Hook，先不安装。
+若已有工具未生效，定位第一处失效；用现有相关测试或真实操作验结果。
 ```
+
+**需要判断扩展值不值，先有真实验收，再谈比较。** 两组[同题研究及其相反结果](../13-frontier-radar.md#流程包还是原生)分别测试真实缺陷修复和定向复审，不是 OpenSpec 或整个项目周期的结论。若只是一次明确任务，直接给现有事实/工具即可；反复有实际失败或希望优化明确的成本、质量目标，才按[下面的增删对照](#adoption-by-observed-gap)评估。
 
 **装扩展前核分发来源，不能只看同名插件或版本号。** 保存取得包的市场／官方入口、版本与可核验标识，更新时也检查来源；遇到安全公告再比对其准确范围。已命中事故的机器不以“升级／卸载成功”结案，先按[分发事故核查](../10-security.md#extension-distribution-incident)处理。这个门槛不要求没有缺口的项目另装扫描器，也不把扫描无报警当安装许可。
 
@@ -177,6 +176,8 @@ Luca 9 月 iOS 实践保留 Superpowers、Context7、Serena，也清理闲置扩
 
 **依据**：[Superpowers 7.0.1 适用 Skill 入口](https://github.com/obra/superpowers/blob/v7.0.1/skills/using-superpowers/SKILL.md)、[设计入口](https://github.com/obra/superpowers/blob/v7.0.1/skills/brainstorming/SKILL.md)、[inline 执行](https://github.com/obra/superpowers/blob/v7.0.1/skills/executing-plans/SKILL.md)、[Luca 配置](https://www.lucavallin.com/blog/how-i-actually-use-claude-code)、[V2EX 正反反馈](https://v2ex.com/t/1227194)；2026-10-28 重核安装／作用域、适用 Skill／设计入口与反馈；inline 原核实 2026-10-26。详细分流见 [24](../24-community-workflows.md#2-superpowers重点看-skill-之间怎样衔接)。
 
+<a id="installed-skill-diagnosis"></a>
+
 ## 已安装却没用起来：先分客户端，再核正文
 
 | 客户端 | 显式入口与先查项 |
@@ -188,10 +189,22 @@ Luca 9 月 iOS 实践保留 Superpowers、Context7、Serena，也清理闲置扩
 
 Codex 官方扩展从 CLI `/plugins` 或桌面 Plugins → OpenAI 查详情，安装后开新会话；IDE 当前支持本地 Skill、尚不支持插件。Claude Code IDE 审文件时显式给文件与选区；2.1.311 修复过面板漏带输入，旧版尤其要核实际传入内容。
 
-**依次确认发现、正文加载、任务结果。** 名称只说明发现；本轮成功返回的正文或客户端明确加载记录才确认加载，证据不可见就记“加载未确认”；最后按原任务产物和测试接收。失败保留客户端／版本、技能名、来源／作用域与原始错误：缺 `description` 修元数据；Claude 的 `Shell command failed for pattern "..."` 表示该次正文未进入上下文，先查命令输出。写入失败先核副作用，权限拒绝先停该动作；修对应原因后再试，不先重装整包。
+**按[第一处缺证的环节](../research/frontier/task-and-context.md#effective-skill-release)修，不先重装。** 名称只证明发现；正确版本的必要正文/有效工具返回才证明本轮拿到对应知识或能力；宿主记录证明加载，真实任务与项目检查证明行为。证据不可见就记未确认，不把复述当启动加载。失败保留客户端／版本、技能名、来源／作用域与原始错误：缺 `description` 修元数据；Claude 的 `Shell command failed for pattern "..."` 表示该次正文未进入上下文，先查注入命令实际输出；调用失败先查宿主权限与真实进程结果。写入失败先核副作用，权限拒绝先停该动作。
 
 **Claude Code 的 linked worktree 更新报最新，分开核安装和使用。** 先核目标路径与 scope 对应的[登记和缓存中的变更文件](../../experiments/claude-plugin-worktree-update/README.md#核对自己的目标目录只读)，再在目标会话验原任务。不要靠 `plugin update` 或 `plugin details` 单独判定：2.1.330 只更新主 checkout，连未更新的独立仓库也能列出新版组件，登记和缓存仍旧。[实跑对照](../../experiments/claude-plugin-worktree-update/README.md#21330复验)核实 2026-11-22，未跑模型。
 
 **依据**：[Claude 调用与生命周期](https://code.claude.com/docs/en/skills#where-you-write-the-skills-name)、[动态命令失败](https://code.claude.com/docs/en/skills#when-an-injected-command-fails)、[OpenAI 客户端与发现](https://learn.chatgpt.com/docs/build-skills)、[插件范围](https://learn.chatgpt.com/docs/plugins)、[Codex 发现接口](https://learn.chatgpt.com/docs/app-server#skills)；2026-10-28 核实。Codex CLI 0.164.0 隔离探针仅验发现、元数据／文件缺失和刷新恢复；各 GUI／CLI 完整任务调用待验。Claude IDE [修复](https://github.com/anthropics/claude-code/blob/08c6a4f5121ae140d3c1b5c96e3e5ae53587b54b/CHANGELOG.md#L83)与[用户对照](https://github.com/anthropics/claude-code/issues/102799)（2026-10-27 核）。
+
+<a id="adoption-by-observed-gap"></a>
+
+## 已经能做完，还要留这个扩展吗
+
+**🧪 删旧流程先做一次单因素复跑。** 找最近一条冗余 AGENTS 指令或 Skill 步骤（新增工具则找它应解决的真实缺口），固定原任务、模型、客户端、权限及验收，一路原生／现行配置，一路只增删这一项。比较质量、必要行为、到接收的成本/返工/等待；旧能力或真实验收退化则恢复或缩窄，不能为了节省 token 删除必要检查。
+
+- 已有能力本来就能做成：先看总成本与人工投入，不能用工具使用次数、少搜索几次证明收益。
+- 新能力应该补漏：需要真实验收抓到原失败，也要确保已能做的邻近任务不变差。若候选没实际生效，保留该次结果并查有效输入，不把原生替代成功冒充采用。
+- 想测的是流程而非额外定位信息：两组给同样已经知道的事实，别让带 Skill 的组独享答案线索。
+
+[OpenAI 维护建议](../research/frontier/readings/openai-maintenance.md)和 [Anthropic 客服对照反例](../research/frontier/readings/anthropic-unhobbling-harnesses.md)支持先拆单项重复操作（2026-12-25 核，一手；客服数字不能套用于代码）。完整对照与正反证据：[实际输入](../research/frontier/models-and-evals.md#effective-eval-input)、[保留旧能力](../research/frontier/models-and-evals.md#cross-task-harness-retention)、[流程包/增审](../research/frontier/models-and-evals.md#process-package-comparison)。本段为待试选择，不改既有采用状态。
 
 Skill 提供做法，MCP 提供能力，插件打包分发。更多宿主差异看 [05](../05-skills-and-plugins.md)，浏览器、数据和运行能力看 [04](../04-mcp.md)。

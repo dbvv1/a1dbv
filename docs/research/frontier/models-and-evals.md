@@ -175,7 +175,7 @@ Freehand 的公开研究在同一 Terminal-Bench 4（63 题、5 轮）观察到�
 
 清华固定 DeepSeek-V4-Flash-0731 与 Mini-SWE-Agent，在修复50/测试50/新功能30题之间进化。同批反复、选择最优，不是保留集泛化。代表性回归消融：原修复96%/245.5s；移植仅允许测试产物的任务约定0%/415.7s；复合workflow变动66%/821.5s；budget变动96%/439.7s。不同任务约定通用化可彻底阻断交付，这不是解除安全/权限的依据。
 
-Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15差；隐藏通过62→56（240/臂，p=.21），无可测提升。**待试：** 在原真实失败恢复时固定模型/验收，只改一条有证据的候选；另测相似新任务与已能做的不同类型真实任务，分别计缺陷、耗时/成本及额外行为。未检出效果不代表等效。重复故障有效控制也不要求每个PR引入新流程。
+Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15差；隐藏通过62→56（240/臂，p=.21），无可测提升。**划定触发范围：** 原真实失败的恢复与新任务泛化分别测；特别把候选放到旧能力能完成的另一类任务里，避免一处有效的产物限制、预算或工作流跨情境变成阻断。未检出效果不代表等效。按[统一采用对照](#process-package-comparison)判断实际收益，不因一次有效控制要求每个 PR 使用。
 
 **一手依据（2026-12-26 核）：** [清华 11-02 §4.2/Table1](https://arxiv.org/html/2611.03219v1)、[固定配置](https://github.com/THU-Agent/continual-harness-evolution/blob/bb84e4a68fe0b51d7420ef4413c5061f4f074c04/agentic-harness-engineering/configs/mini_swe/evaluation_lock.yaml)（公开250步/1800s Agent wallclock，与文1h task/E2B lifetime口径分开），[Notary Table1](https://arxiv.org/html/2611.29727v1)（单一模型，非6.2/6.3；[精读](readings/self-evolution-regression-evidence.md)）。
 
@@ -199,7 +199,13 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）
 
-**统一方法对照：** 以 §1 的同题固定条件跑原生/候选，只改变待测流程，保留[明确未判及分母](#paired-verdict-missing)，按[完整计量](#cost-counterbalance)计算到接收成本。已有独立确定性验收覆盖真实需求时，不机械增加 Reviewer；若怀疑测试期待与实现共享错误，则先补独立规范、已知值及实际消费者证据，确有检查需求再用[独立复核](runtime-verification.md#4-独立裁判不能共享被测实现的错误)。测额外可复现缺陷及真实修复，不只测原本全能做的题。
+**统一采用对照（待试）：** 以 §1 的同题固定条件跑原生/现行与候选，先明确要回答的是什么：整个工具/流程包值不值，可以把整包作为处理；只测组织或某条规则是否有用，要让两臂已知的定位线索、验收事实相同。区别[实际输入和替代路径](#effective-eval-input)，候选未触发的运行仍归原分配，不能删掉来美化采用率；启动失败另记原因和已耗资源，保留[未判及实际分母](#paired-verdict-missing)。
+
+- **质量缺口：** 选能暴露曾经真实失败或已明确质量要求的题，核新增能力是否真的解决它，再查相似新任务及[原来能做的其他题](#cross-task-harness-retention)。额外 findings 要有真实缺陷/接收证据。
+- **已能做完：** 固定独立验收，按[完整计量](#cost-counterbalance)比较总资源、等待、返工和人工接收；不为展示新增能力而增加预先已够用的检查。
+- **验收本身可能错：** 先补独立规范、已知好坏值及实际消费者证据，确有必要才加[独立复核](runtime-verification.md#4-独立裁判不能共享被测实现的错误)。
+
+只有实际目标改善且仍保旧能力时才考虑采用；未能判定就继续观察。工具选择回到[读者答案](../../decisions/skills-and-plugins.md#adoption-by-observed-gap)，外部数字不替代本地同题验证。
 
 <a id="deployment-prompt-ablation"></a>
 
@@ -217,7 +223,7 @@ SWElsp 的300题 SWE Multilingual / Mini-SWE-Agent 四臂，V4-Flash 原生→�
 
 Foundational 的41跨仓真题、636次有判定运行（309/327），同 Claude Code 2.1.139 / Opus 5 high 加整套图+简报+工作区准备，按题平均全部隐藏验收通过44.7→52.9%，26个 TS/JS32.3→45.4%、15个 Python66.1→65.9%；每次请求167.5→130.5、模型成本$6.24→6.17、墙钟26.8→27.0分钟。首批12个基线缺共同结束检查；超请求限额3次（2/1）计资源但无判定，泄漏和 evaluator/额度失败另排除，非全尝试分母。图服务、准备成本不在模型账单。不是图单因素效果，也不是当前模型排名。
 
-**自己的对照（待试）**：固定真实任务和模型，短路径原生能力为基线；同时计普通搜索、符号工具、hook 添加的实际输入/输出、模型调用及总成本（含索引冷启动、失败重跑、外部服务）。独立核已知调用者/消费者完整性和实际结果；少 Bash 或总请求不代表省钱，少漏改也不代表更快。只有范围或结果确实改善才选择新增能力。[两项对照完整精读](readings/symbol-navigation-and-cross-repo-scope.md)（一手论文/厂商报告，2026-12-28 核，未重跑）。
+**导航的特有计量项：** 在[统一采用对照](#process-package-comparison)中，合计普通搜索、符号工具、Hook 注入的实际输入/输出及索引冷启动、外部服务代价；独立核已知调用者和真实消费者完整性。少 Bash 或总请求不代表省钱，少漏改也不代表更快。[两项对照完整精读](readings/symbol-navigation-and-cross-repo-scope.md)（一手论文/厂商报告，2026-12-28 核，未重跑）。
 
 <a id="architecture-rule-factorial"></a>
 
