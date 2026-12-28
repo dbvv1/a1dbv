@@ -6,7 +6,8 @@
 |---|---|---|
 | 产品目标、接口、共用写入尚未稳定 | 一个强模型持有上下文，先收敛并迭代；稳定后才拆独立交付。[并行取舍](#1-接口未定先收敛稳定后扩大并行) | 按文件数分代理、重复阅读同一代码并汇报 |
 | 真的可独立查证/交付 | 分配边界及产物，唯一写者；[最终实际合并态](#6-并发验收不能只有分支独立绿灯)复验 | 只收各分支 CI 或通过数 |
-| 长任务停下或收到异步通知 | 先核[有效结果/实际工作树](task-and-context.md#result-state-identity)，再核[恢复端](#resume-consumer-contract)能读状态、[事件/所有者/真实产物](#turn-vs-job)；接续原工作 | 仅凭线程存在、退出码0、旧通知或过期授权转派和放行 |
+| 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
+| 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；从实际结果继续 | 退出码0、旧通知或过期授权即放行 |
 | 重复的稳定交接阻塞人 | [复用 issue/PR/事件与现有 runtime](#4-稳定多次重复的状态机和开放式工程任务用不同-runtime)；开放工程仍用原生自主循环 | 为所有任务引入任务中枢、自动反思、定时催促 |
 | 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，真正新缺陷续修，同一死循环才换修法；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
 
@@ -26,7 +27,7 @@ Sierra 的两天百余 PR 对比的是团队估计的三个月，非同题对照
 
 Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任务和 PR 栈放不进去，启动环境导致首消息等待。后来分开 Agent 循环与实际环境，使模型能选择多个相关仓库；每项工作有统一频道，包含讨论、环境、diff、PR，方便协作者及时纠正。Sierra 直接复用 Codex app-server 的会话、工具、MCP 等能力；Boris 在日常改用 Projects 也因终端切换让人分神。
 
-**选择方式：** 现有 issue/PR 已能表示唯一工作和真实产物，就继续用它，不为统一 Agent 另建任务系统。确因跨仓环境选择受限、人工传递 review 和重复登录返工，再评估原生 Projects、云执行或 Agent runtime；真正依赖本机设备、浏览器或专属数据时，保留本地执行边界。切换会话时接手同一 checkout 的文件、待验项和明确决定，不假定完整聊天历史等同于正确状态。
+**选择方式：** 现有 issue/PR 已能表示唯一工作和真实产物，就继续用它，不为统一 Agent 另建任务系统。确因跨仓环境选择受限、人工传递 review 和重复登录返工，再评估原生 Projects、云执行或 Agent runtime；真正依赖本机设备、浏览器或专属数据时，保留本地执行边界。切换会话按下节选接续方式，既有任务记录承载[最小有效状态](task-and-context.md#result-state-identity)。
 
 **一手依据：** [Slack Speck](https://slack.engineering/speck-we-moved-the-agent-not-the-work/)（A+，其架构描述不要求读者自行搭建企业系统）、[Sierra](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（A+）、[Boris 原帖](https://x.com/bcherny/status/2135821781680509089)（[转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。相关：[上下文与接手](../../decisions/context-management.md)；[历史批次 Slack 证据](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#slack)。
 
@@ -34,9 +35,21 @@ Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任
 
 ### 跨版本接续：让真实接收端读到新状态，而不只验普通保存
 
+**先选择可恢复的工作，而不是选择最大历史量。** 三种情况（待试）：
+
+| 实际情况 | 最短接续方式 |
+|---|---|
+| 同一工具、之前的有效原生状态可读取 | 恢复后检查实际 checkout、当前有效结果和剩余工作，继续原任务 |
+| 跨工具或原生历史不可直接读，但有真实工件和任务记录 | 新会话接手同一 checkout（迁移则显式核实际新 checkout），打开[最小状态](task-and-context.md#result-state-identity)指向的 diff/决定/验收；确认旧写者已停或独立隔离，才重验必要行为并写入 |
+| 没有有效保存点、只有部分文件或相互冲突的记录 | 查实际变化、原任务与已有测试，补回缺失的决定性事实；未知意图留未知，不重造上轮总结。若确实无法决定且会改变用户承诺，再取得实质决定 |
+
+**恢复提示不是持久化证据。** Codex CLI 0.180.0 [#70935](https://github.com/openai/codex/issues/70935) 的空会话（无消息）退出后给 reconnect 命令，实际 resume 却无 rollout；[固定版本 exit_summary.rs](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/app/exit_summary.rs) 的 daemon/remote disconnect 按 thread ID 生成提示，输出优先走此分支。单个空会话的社区报告及版本源码（2026-12-28 核），不是已证实丢失工作。真实接收端须能读取有效保存点。
+
+**转换完整度也不等于当前工具可接续。** [T3 Code 固定 handoff 契约](https://github.com/pingdotgg/t3code/blob/f6b922e5383a8c98d84244bc12dee25e7f36d8cd/docs/user/portable-handoffs.md) 转移受预算约束的历史，旧消息可定向找回，原始工具状态、附件不复制，旧后台工作仍可能运行；[claude-codex-switch](https://github.com/redareda9/claude-codex-switch/blob/add5569577c555b7c20fd5d991297ecf5b26c5e2/README.md) 只生成当时快照，包装器测试使用假转换器；底层 [transession](https://github.com/inmzhang/transession/blob/45ae2353132a840286dc53a0f3320bb9aa21db04/README.md) 已归档，最近文档注明的实际双向 resume 验证是8-18的 Codex 0.147.0/Claude Code 2.1.234，子代理树/工具 sidecar、shell 快照、缓存和计量未转移。写入目标 CLI 的版本号不证明它能读入并用到关键状态。以上是固定项目文档静态核读（2026-12-28），无当前版本的实际接收对照，不推荐为交接安装转换器。
+
 OpenAI Agents Python SDK [v0.30.0 发布审查 #6911](https://github.com/openai/openai-agents-python/pull/6911)（12-24，批准针对 a995c9e）明确指出旧 v0.29.0 reader 仅认至 schema 1.28；新 writer 常态仍保存1.26，只有实际状态含特定能力才用较新格式。其固定 [v0.30.0 保存约定](https://github.com/openai/openai-agents-python/blob/v0.30.0/src/agents/run_state.py#L2350-L2358) 与 [1.29 判定](https://github.com/openai/openai-agents-python/blob/v0.30.0/src/agents/run_state.py#L4790-L4829) 包括 provider items、已保存的 reasoning effort 更新/turn 决策、checkpoint reason、等待首次 session 写入的审批和嵌套1.29 run；部分失败的 opt-in response 所需的所有者与未完成结果仍不可序列化。旧版[验证器](https://github.com/openai/openai-agents-python/blob/v0.29.0/src/agents/run_state.py#L4728-L4746) 拒未知 schema；新 [packaging tests](https://github.com/openai/openai-agents-python/blob/v0.30.0/integration_tests/packaging/test_run_state_compatibility.py) 除历史 fixture round-trip，还恢复实际历史审批场景的后续行为。
 
-**选择：** 仅普通同机交接沿用原工作环境；若确实跨版本保存中间状态给另一 worker，挑含真实新状态的最小样本，在目标 reader 上读回并继续合法后续操作，不用普通文本/1.26 round-trip 代替。部署先使 reader 兼容，再允许 writer 产生新格式；回滚时保留能读已写新状态的 reader 直至相关任务结束，不篡改 schema 或删除关键信息使旧 reader 勉强接收。跨环境同时核[实际工作树与工具](task-and-context.md#result-state-identity)。这是官方发布审查+源码/测试静态核读（2026-12-27），非本仓升级或运行，不能推断 Codex/Dot 使用同一 RunState。
+**自建 SDK/运行器的版本迁移：** 若确实跨版本保存中间状态给另一 worker，挑含真实新状态的最小样本，在目标 reader 上读回并继续合法后续操作，不用普通文本/1.26 round-trip 代替。部署先使 reader 兼容，再允许 writer 产生新格式；回滚时保留能读已写新状态的 reader 直至相关任务结束，不篡改 schema 或删除关键信息使旧 reader 勉强接收。跨环境同时核[实际工作树与工具](task-and-context.md#result-state-identity)。这是官方发布审查+源码/测试静态核读（2026-12-27），非本仓升级或运行，不能推断 Codex/Dot 使用同一 RunState。
 
 ## 3. 按真实事件运行，让修复后观察成为接收条件
 
