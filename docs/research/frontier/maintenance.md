@@ -40,6 +40,10 @@ Dave Barnwell 的风速数据迁移拆成扩展、切换、收缩三个 PR。Cod
 
 Henry 的实际维护在缺陷审查之外沿共享路径查调用者，列出主需求之外真实入口、输入条件、新旧结果，由有权决定的人确认范围。两处实现均正确也可能无意扩大另一页面的业务语义；已有行为差分能证明这一点时，不额外争论是否算 bug。PR 分割若只为阅读次序，保留一个 PR 分 commit 即可；若确需不同合入/发布时点，则单列依赖顺序与真实接收条件，不让堆叠分支反向决定产品发布。来源：[Henry 12-17](readings/henry-scope-and-evidence.md)（一手，2026-12-27 核，未对照）。
 
+**开放需求允许选择实现，不等于许可改变原消费者的默认行为（待试）。** 给现有 CLI 增加查找能力时，先确认旧调用的顺序、输出结构、退出码及其他实际依赖是否要保留；仅让使用新选项的调用进入新路径。若默认行为本来就是目标，则单列有意变化、消费者影响和验收。先用同一代表性输入记录旧调用结果，再验目标新入口以及不使用新功能的旧入口。只保护真正承诺的语义，不冻结整屏装饰或所有内部细节。
+
+AfterSWE 的 `basic-memory project list` 案例中，40/40 份候选均通过项目测试且改变无参数调用的行为；其中一次同时加过滤、JSON、排序和汇总。发布的 [1.0.0 参考补丁](https://github.com/Scalable-Worlds/afterswe/blob/4a65468d88a65c0fa546f54521deed2958e6be9a/tasks/basic-memory-list/solution/change.patch) 自身也将默认顺序改成按名称排序，只能证明一种设计选择，并未保护旧顺序。[实际 probe](https://github.com/Scalable-Worlds/afterswe/blob/4a65468d88a65c0fa546f54521deed2958e6be9a/tasks/basic-memory-list/tests/m/task/probes/probe.py) 用真实 CLI 入口、模拟 API 和无序十项目数据，能暴露这处行为差，但不是线上消费者验证。不假定原需求真的禁止排序，也不把多选项自动判过度工程。连续四次开放请求的研究即使全部256步测试通过，Haiku 5.5 与 GPT-6.1 Terra 仍平均分别每链新增4.7／5.7项接口（含之后移除项）；应从实际上一版检查新增长期承诺，而非每次只审本次 diff。来源：[AfterSWE §§2–3、附录 C](https://arxiv.org/html/2612.41689v1)（一手，2026-12-29 核；本仓静态核读，未重跑；[评分、对照与适用边界](models-and-evals.md#interface-surface-eval)）。
+
 <a id="semantic-edit-consumer"></a>
 
 ### 符号编辑成功之后，核实际调用者与本版结果
