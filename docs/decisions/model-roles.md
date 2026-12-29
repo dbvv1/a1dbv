@@ -45,6 +45,8 @@ claude --model claude-sonnet-5-6 --effort medium
 
 Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model` 核对完整型号与档位，不把旧 Astra 的 Light 或另一个客户端的默认值套进来。Luna 的 `high` 也是该型号的起步建议；同名 effort 不代表同等投入。
 
+**已有多 Agent 分档时，先试一个子运行的实际选择。** 若用第三方委派，按该宿主当前参数明确目标型号/档位，核真实子运行的提供方、型号和 effort；启动回执和配置值不是实际执行证明。T3 v0.1.18 的跨实例/型号默认仍可能落到目录档位而非目标 Codex 配置；12-27 修订已合入未入该稳定版。遇到异常优先定位参数或默认哪处变了，已有正常配置不全局调整。具体版本和[真实漏选、实际源码、执行回执边界](../research/frontier/models-and-evals.md#delegated-model-resolution)见评测知识（2026-12-29核，未跑模型）。
+
 **依据**：[官方任务定位与档位] [OpenAI Models](https://learn.chatgpt.com/docs/models#pick-a-reasoning-effort)、[子 Agent 模型选择](https://learn.chatgpt.com/docs/agent-configuration/subagents#choosing-models-and-reasoning)、[0.170.0 子线程配置实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/core/src/agent/child_config.rs#L222-L278)、[Claude effort](https://code.claude.com/docs/en/model-config#choose-an-effort-level)；[既有判断](../02-models-and-cost.md#1-从默认起步按缺口调整)，原核实 2026-10-22；官方入口重核 2026-10-26。GPT-6.2 与旧 Astra 的起步区别按官方模型指南复核于 2026-11-21；子 Agent 官方指南、固定源码和内置目录补核 2026-11-20。未跑 Work 或子线程模型。
 
 ## 先委派哪种小任务，何时收回
