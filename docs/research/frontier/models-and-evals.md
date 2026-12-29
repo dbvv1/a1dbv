@@ -205,6 +205,10 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）
 
+<a id="facts-tool-package-cost"></a>
+
+**替换流程的收益要和现行原生工具比较，不只和最重的 Skill 比。** Facts vs. Skills 固定 GPT-6.3 Astra/high，四种离线模拟工作流每臂13/13都成功；按四份公开 JSON 分组复算，短说明+专用工具相对长 Skill 输入−39.5%、墙钟−26.6%，相对 vanilla 仅−9.9%/−4.1%；PR 子组反而多5.4%输入、少11%墙钟。约95–97%为缓存 input，Codex 无 USD 列；工具实现/维护成本未计。三模型总体严格完整37/39对30/39，但原 Skill 未规定的后续同步行为若允许，后者34/39（p=.25）；叠加旧 Skill 有入口不匹配，不能把代价全归于长度。3–4 seed/cell、专用工具同时提供新状态和检查，用真正本地Git及 mock gh，不是生产项目贡献或单因子控制。更换/新增工具前先查本身是否有[事实缺失及机械绿但语义错](task-and-context.md#facts-vs-procedure)。来源：[完整精读、固定报告、数据和复算方法](readings/facts-tools-vs-procedural-skills.md)（社区一手，2026-12-29 核；聚合复算非重跑）。
+
 **统一采用对照（待试）：** 以 §1 的同题固定条件跑原生/现行与候选，先明确要回答的是什么：整个工具/流程包值不值，可以把整包作为处理；只测组织或某条规则是否有用，要让两臂已知的定位线索、验收事实相同。区别[实际输入和替代路径](#effective-eval-input)，候选未触发的运行仍归原分配，不能删掉来美化采用率；启动失败另记原因和已耗资源，保留[未判及实际分母](#paired-verdict-missing)。
 
 - **质量缺口：** 选能暴露曾经真实失败或已明确质量要求的题，核新增能力是否真的解决它，再查相似新任务及[原来能做的其他题](#cross-task-harness-retention)。额外 findings 要有真实缺陷/接收证据。

@@ -101,6 +101,10 @@ GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENT
 
 **架构规则不必一开始全部变成门禁。** ArchUnitTS 四臂同题研究的[真实 Hono 指令](https://github.com/LukasNiessen/ArchUnitTS-Agent-Study/blob/4e5594ee6a77066763acf833608ebbe334da0b68/projects/hono/overlays/prose/AGENTS.md) 用10条准确规则写明方向、目录、例外和共享代码应去哪里；两种宿主均每轮自动加载。短而准确的 prose 已在被测规则上获得与测试相同的零新增违例观察（[四臂实际结果](models-and-evals.md#architecture-rule-factorial)），不能据此证明长/过时指令也可靠。对已有良好结构的小项目先写真正会改变实现选择的稳定约定；确有反复跨边界缺陷或需所有作者一致执行的关键结构契约，再把明确可机械检查的部分放入现有快测试，错误提示具体违规位置及理由；不是给全部架构品味写断言。[实际边界与判据变更](maintenance.md#architecture-rule-boundary)。来源：[ArchUnitTS 原创精读](readings/archunit-prose-vs-executable.md)（社区维护者一手研究及固定源码，2026-12-28 核，未试用）。
 
+<a id="facts-vs-procedure"></a>
+
+**把重复操作说明交还给已有工具，不把决定或必要事实交掉。** Facts vs. Skills 的 PR/Git 模拟对照中，旧版状态查询遗漏正式 review，只提供普通 comments；早评论与晚 review 要求相反，机械项63/63仍只有5/9完整通过。修订查询后新种子7/9，另两次仍是代码语义错。对反复读取动态状态的任务，优先用现有命令直接取得会改变决定的完整事实（如 PR 两类意见及其时效/版本），区分确无结果与未查成功；确有重复缺口才做窄入口。短文字留真实目标、项目例外与取舍，确定契约复用可靠的现有检查，实际变更仍按当前状态和权限判定；工具检查错了应修检查器，不能解除有效约束。**检查遵循不等于代码正确。** 只有实际验收和[原生基线资源对照](models-and-evals.md#facts-tool-package-cost)能决定是否删除重复 Skill，不必把整套流程迁移成 CLI。来源：[12-27 社区四臂报告、固定源码及公开汇总复算](readings/facts-tools-vs-procedural-skills.md)（一手，2026-12-29 核；离线合成任务，未试用）。
+
 <a id="effective-skill-release"></a>
 
 ### 规则是实际运行所加载的版本，不只是哪份源文件被改过

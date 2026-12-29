@@ -51,6 +51,7 @@
 | S+ | [Agent 自我优化：规则增加不等于更好](readings/self-evolution-regression-evidence.md) | [任务](task-and-context.md#rule-admission-vs-effect)、[评测](models-and-evals.md#cross-task-harness-retention)：规则准入、实效和原能力保留 |
 | S | [Henry：契约正确不代表值得扩大修改](readings/henry-scope-and-evidence.md) | [任务](task-and-context.md#scope-necessity-vs-correctness)、[维护](maintenance.md#nondefective-behavior-delta)、[验证](runtime-verification.md#precondition-before-after)：必要性、合法但非目标的变化、真实前后证据 |
 | S | [Cloudinary：实际知识入口与源版本](readings/cloudinary-documentation-reach.md) | [上下文](task-and-context.md#effective-skill-release)、[评测](models-and-evals.md#effective-eval-input)：发现、获取版本、正文入输入与效果分离，包内版本文档实际核查 |
+| S | [Facts vs. Skills：重复操作说明与专用工具的真实取舍](readings/facts-tools-vs-procedural-skills.md) | [任务](task-and-context.md#facts-vs-procedure)、[评测](models-and-evals.md#facts-tool-package-cost)：实际事实遗漏、机械/语义分开、四臂相对原生基线的代价 |
 
 ### 真实结果、验收设计与产品工具
 
