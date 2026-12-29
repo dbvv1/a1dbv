@@ -20,6 +20,10 @@ Shopify Storefront Renderer 从 Ruby 到 Rust 的迁移把旧实现转为可执�
 
 **一手依据：** [Shopify 原文](https://shopify.engineering/rust) · [完整精读](readings/shopify-renderer.md)。相关：[迁移和重构](../../decisions/migrations.md)、[规划与测试](../../decisions/planning-and-tests.md)。
 
+<a id="target-platform-parity"></a>
+
+**跨平台迁移以用户契约为准，不照搬源端局部优化。** Grok Build Android 将 iOS 的聊天预取照搬后，团队报告目标 Android 已有本地持久层，预取反让启动变慢；旧端的交互惯例也不总适合新端。明确给源端行为及目标端现有架构，允许经确认的目标端差异；优化用目标平台同语义工作负载比较简单基线。长迁移若必须允许未做完的部件先合入开发树，可借已有 issue/测试保留真实占位与需求一一对应的记录，发布时核必须交付路径及实际标记而非关闭数。该团队7,354稳定 ID、gap五态，CI核占位位置/记录一致、失效引用与开关差异，发布零占位且高中影响缺口阻断，低影响仍记录；不能据记录推完整功能验收，也不强制新规格系统。来源：[Grok 12-22 精读](readings/grok-android-parity-gap.md)（团队一手，2026-12-29核，代码/实际性能账本私有）；早期[Sora Android](https://openai.com/index/shipping-sora-for-android-with-codex/) 同样停止盲复制并以目标架构/源端语义结合（2025-12-12，GPT-5.1-Codex历史个案）。采用待试。
+
 <a id="deploy-state-dependency"></a>
 
 ### 代码能并行开发，发布却要按真实状态切换
@@ -118,7 +122,7 @@ Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条�
 
 ## 4. 快门禁和慢验收解耦，错误就近给出可操作的事实
 
-开源跨平台框架 Expo Exact 的 README 公开了两种与 Agent 迭代相关的工程机制：编译器拒绝错误语法时提示正确惯用方式，CLI 可从当前 view 定位源码并观察操作；常驻仓库 gate 选择阻断性单元，目标 30 秒内，较长的跨平台及设备套件进 hourly。其他项目可借设计：已有快测试/构建失败时给出准确定位、预期契约和重跑入口；低成本真实回归先执行，耗时设备或全矩阵在对应最终接收前实际跑。慢门禁没有执行不能写成通过。
+开源跨平台框架 Expo Exact 的 README 公开了两种与 Agent 迭代相关的工程机制：编译器拒绝错误语法时提示正确惯用方式，CLI 可从当前 view 定位源码并观察操作；常驻仓库 gate 选择阻断性单元，目标 30 秒内，较长的跨平台及设备套件进 hourly。其他项目可借设计：已有快测试/构建失败时给出准确定位、预期契约和重跑入口；低成本真实回归先执行，耗时设备或全矩阵在对应最终接收前实际跑。慢门禁没有执行不能写成通过。**长回合还要测实际反馈等待。** Grok Android 自报大量 Agent 未察觉构建渐慢，人工小改才发现；团队改追构建与测试等待时间（未公布前后分布）。若这成为瓶颈，先测同一必要工作从发起到实际结果，分清排队、准备和执行，再改最慢环节；已有快反馈不增加额外量测流程。[原报告与适用范围](readings/grok-android-parity-gap.md)。
 
 **试用候选边界：** [Exact 当前 README](https://github.com/expo/exact) 和 [官方起步文档](https://exact.expo.dev/docs)（一手源码/文档，A，2026-12-25 核）描述 Agent-native 能力，尚无本仓多平台运行或迁移收益结果，不因其定位换应用框架。已读到的 [长采访网页](https://newsletter.pragmaticengineer.com/p/exact-deepdive) 是付费文章，不能据部分内容作全文精读。Exact feedback 是可能外发的单独动作，未获准不要提交诊断或日记。
 

@@ -71,6 +71,10 @@ OpenAI 性能团队由人工调查到 Codex 协作，再提炼可用调查 Skill
 
 **等待 PR 反馈时，事件只用于唤醒，当前 PR 状态才决定下一步。** GitHub Event Streams 已有原生 `gh event listen`（CLI 2.105.0+，预览且须账号已开通）。如现有授权和运行环境支持，可评估用于等待下一次 review、head 或 check suite 变化，不另造轮询器。流接通（stderr 出现 Listening 提示）后立即查当前 PR，重连也查：无历史重放，重复/乱序事件用对象身份去重，并读最新对象。每个 suite 的成功不代表全部 required checks 已完成，REST commit statuses 另核；普通 PR 对话评论的支持目前 CLI 手册列出、服务端限制说明却称尚未支持，不能假定事件覆盖全部反馈。继续使用已有通知或适当的读回，按[三个实际入口与处置](../../09-review-and-quality.md#pr-feedback-disposition)核意见；超时 exit 8 不表示 PR 无变化。监听退出不删除订阅，订阅会在24小时后过期；需要新增外部订阅仍按原授权。来源：[服务端官方契约](https://docs.github.com/en/integrations/how-tos/using-github-event-streams#known-limitations)、[CLI 手册](https://cli.github.com/manual/gh_event_listen)（一手，2026-12-29 核；两页普通评论契约不一致，未试用，不替换现有等待默认）。
 
+<a id="parity-gap-ownership"></a>
+
+**代码分开写，不等于同一个产品欠项不会重复做。** Grok Android 报告不同 lane 同时接手同一 gap，随后约定跨职责先协调；又曾在代码合入后紧跟一个基于旧事实的文档 PR，改为相关代码合入后按最新 main 重读该欠项。已有工单就保留清楚负责者和实际产物，更新状态以当前合入/验证事实为准，不把旧回执盖到新状态。只在确有并行工作碰撞时采用，非固定协调角色或按文件数拆分。来源：[Grok 12-22](readings/grok-android-parity-gap.md)（一手自报，2026-12-29核，未得原任务日志），[目标端规格和差异](maintenance.md#target-platform-parity)。
+
 <a id="pending-fix-identity"></a>
 
 ### 不重复制作尚未合入的修复，但保留原失败

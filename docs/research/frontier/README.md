@@ -100,6 +100,7 @@
 |---|---|---|
 | S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本拆解、失败优化、外部裁判和同机性能结果 |
 | S+ | [Shopify：90 天重写生产渲染器](readings/shopify-renderer.md) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
+| S | [Grok Android：真实跨平台契约与并行缺口](readings/grok-android-parity-gap.md) | [维护](maintenance.md#target-platform-parity)、[协调](coordination.md#parity-gap-ownership)：目标端行为、占位与发布、共享任务状态纠偏、构建等待 |
 | S | [OpenAI：维护任务的真实收益与代价](readings/openai-maintenance.md) | 有实际工程结果、同题模型差异和具体优化方法 |
 | S+ | [Dora：持续合入 Agent 代码仍保实际用户契约](readings/dora-agentic-engineering.md) | [验证](runtime-verification.md)、[维护](maintenance.md)、[评测](models-and-evals.md)、[协调](coordination.md)：组合冲突、无效回归、评审误报、实际发布包 |
 | S | [Codex/Copilot：开发与发布依赖](readings/d4b-migration-review.md) | [维护](maintenance.md#deploy-state-dependency)、[验证](runtime-verification.md#pinned-ci-review)：真实数据迁移、版本复审 |
