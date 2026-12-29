@@ -365,9 +365,11 @@ rsync 的已接收提交 a55ab05c 明确保留名称过滤语义，而非把过�
 
 **依据**： [Griffe 检查入口](https://mkdocstrings.github.io/griffe/guide/users/checking/)； [Microsoft #8271](https://github.com/microsoft/agent-framework/pull/8271)、[#8419](https://github.com/microsoft/agent-framework/pull/8419)、[#9614](https://github.com/microsoft/agent-framework/pull/9614)；[本次组件实跑] 固定 `3b725b3b` 的[7 项测试](https://github.com/microsoft/agent-framework/blob/3b725b3b0ffe09ff00d57b31cc179d20d12a1e49/.github/tests/test_python_api_compatibility.py)，未测模型收益；核实 2026-10-27。
 
+<a id="pr-feedback-disposition"></a>
+
 ### 把PR反馈交给修订Agent：先收齐三个入口
 
-**✅ 先读review正文、行内意见和普通评论，再按发现合并去重。** 只遍历未解决线程会漏掉无法挂在代码行上的发现；已解决也只是线程状态，不是全部反馈已处理。已有入口能收齐就复用；已有完整采集与处置记录时，只补新增及未决，不重复灌入全历史。
+**✅ 先读 review 正文、行内意见和普通评论，再按发现合并去重，以当前代码决定下一步。** 只遍历未解决线程会漏掉写在 review 正文的发现；只读普通评论又会漏正式 review。已有入口收齐就复用；已有完整采集与处置记录时，只补新增、未决及受改动影响的旧意见，不重复灌入全历史。
 
 dClimate的全球TESSERA管线交付中，自动reviewer已发现并发失败可能误删另一写入者的成果，但发现写在review正文，数轮只读行内线程的处理仍漏掉它。补读后，固定修订e9074c5补上冲突时不删除、普通失败仍清理的互补测试。
 
@@ -386,11 +388,13 @@ dClimate的全球TESSERA管线交付中，自动reviewer已发现并发失败可
 
 这三份分别包含review正文、行内评论与回复、PR对话评论；`--paginate`不能省略。任一步失败就不把已有部分文件当完整输入；本仓实际用已有只读连接器逐页取得三类集合，CLI 命令按官方分页契约整理。
 
-交给修订Agent：“按当前head核对三类反馈，合并重复发现，保留每项链接、涉及版本与已有处置；先交应修／不修／待证据及依据，再修改获准范围。相似告警先追实际调用路径，不机械套同一种补丁。”本例同轮拒绝了已有自动凭据刷新的staging告警，却修了走另一条读取路径的ROI遗漏；采纳与拒绝均有公开理由。
+交给修订 Agent：“按当前 head 核对三类反馈，合并重复发现，保留原链接、评审涉及的版本与已有处置。对未核或情况已变的发现，判断应修／不修／待证据；已回复但未验的，直接核当前实现和相关行为，不再重复修改；准入或维护承诺问题按项目规则处理。先说明依据，再修改获准范围；相似告警也要追实际调用路径。”本例同轮拒绝了已有自动凭据刷新的 staging 告警，却修了走另一条读取路径的 ROI 遗漏；采纳与拒绝均有公开理由。
 
-复核者核的是遗漏是否补齐、修补是否正确；不默认再跑一轮生成同类评论。材料仍是待核证据，不授予新操作权限。噪声过多时再沿 Crossplane 的实际收窄去掉重复状态信息，而不是漏掉整个反馈入口。
+复核者核的是遗漏是否补齐、当前产物是否真的解决问题；不默认再跑一轮生成同类评论。区分未查到、已读但未决定、已回复、补丁与实际验收、维护者接收；获取失败不能当作零意见。线程的 resolved/outdated 只是对话和 diff 定位状态，既不能用已解决代替行为证据，也不能按仍未解决就重改。噪声过多时沿 Crossplane 的实际收窄去掉重复状态，而非漏掉整个入口；材料不授予新操作权限。
 
-本例已合入，公开补丁带Claude协作署名，但没有公开完整生成会话；这里验证了意见所在入口与处置链，不证明Agent独立完成项目或当前模型净收益。
+**Goose #11322 有一个可以核到最终版本的例子。** Codex 的正式 [review](https://github.com/aaif-goose/goose/pull/11322#pullrequestreview-4961630138) 标明评审 `408915a9be`；[行内意见](https://github.com/aaif-goose/goose/pull/11322#discussion_r3804555002) 才指出窗口实际绑定的后端与新全局目录设置可能不一致。作者[回复并给出修订](https://github.com/aaif-goose/goose/pull/11322#discussion_r3804638837)，[实际提交 `3f3ce8c45`](https://github.com/aaif-goose/goose/commit/3f3ce8c4523121490cdbcddf7eef5bfe0c777ca1) 修改窗口绑定与目录选择并新增测试；最终合入版 `70bd9d79` [实现](https://github.com/aaif-goose/goose/blob/70bd9d79bc09236c8525df82096262d60ecc1796/ui/desktop/src/utils/workingDir.ts) 仍按实际绑定选择目录，[测试](https://github.com/aaif-goose/goose/blob/70bd9d79bc09236c8525df82096262d60ecc1796/ui/desktop/src/utils/__tests__/workingDir.test.ts) 仍覆盖本地窗口和不匹配后端。用只读 API 实查，最终 head `57c5803a` 的该线程仍未 resolved 且未 outdated，PR 已合并；不能由 flags 推断应再修，也不把源码中的测试当实际跑通。另有维护者[普通评论](https://github.com/aaif-goose/goose/pull/11322#issuecomment-5346816362) 在早期因缺 Ready issue 关闭 PR，属准入而非这项代码失败（[上游选路](decisions/upstream-contributions.md)）。一手公开评审、固定 diff、测试源码与线程状态核于2026-12-29；未运行 Goose、未操作 PR。
+
+dClimate 补丁已合入，公开补丁带Claude协作署名，但没有公开完整生成会话；这里验证了意见所在入口与处置链，不证明Agent独立完成项目或当前模型净收益。
 
 **跨仓修复后，按实际依赖版本复核，不只看本 PR 的 head。** 上游修复而目录 PR 未变时，增量评审可能跳过；全量完成也不证明实际分发版本已核实。分开记录机器人发现、作者确认、固定补丁与行为复测；缺产物或验证时保留人审，不以重复调用代核验。ComfyUI 目录 PR 的实际链条有确认与补丁，未随补丁新增所要求的回归测试，目录 PR 仍未合并；不提高评级。
 

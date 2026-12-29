@@ -200,7 +200,7 @@ Roblox 的 600+ 历史 PR 评测先重建 review 时精确版本，剔除必须�
 
 OpenAI 新版预置只读审查的官方契约要求核查目标分支当前 tip、待审 head 和完整变更文件数（包含分页），开始/结束均核；实际行为差分从 merge base 到 head 比较同一输入，查真实消费者及已有检查能否排除问题，报告未读路径。CI 诊断则固定 run ID、attempt、SHA，从首个相关故障查起，并仅与确实执行相同工作、条件接近的历史运行比较：缓存命中或跳过并不证明曾通过，单次重试成功也不能断定偶发失败。
 
-有了上述信息，再判断旧报告能不能用于当前候选，而不是照单全改。Barnwell 的真实维护个案中，CI 与复审同时启动，确定需修改后只取消对应旧提交的检查，最终待合入版仍需重验。第一方预置 Agent 默认只读、无执行环境，不替代实际跑测试；直接定制会话时覆盖 instructions 或 tools 会替换该项默认配置，不是附加。
+有了上述信息，再判断旧报告能不能用于当前候选，而不是照单全改。实际 PR 的反馈还需覆盖 review 正文、行内线程、普通评论三个来源；[Goose 的已合入未解决线程及实际补丁](../../09-review-and-quality.md#pr-feedback-disposition) 与 [Facts vs. Skills 的漏读正式 review 反例](task-and-context.md#facts-vs-procedure) 表明，反馈获取、真实代码修复及项目准入是不同事实。按当前版本的实际处置收敛，不把线程状态当通过或重修指令。Barnwell 的真实维护个案中，CI 与复审同时启动，确定需修改后只取消对应旧提交的检查，最终待合入版仍需重验。第一方预置 Agent 默认只读、无执行环境，不替代实际跑测试；直接定制会话时覆盖 instructions 或 tools 会替换该项默认配置，不是附加。
 
 **依据（2026-12-26 核）：** [OpenAI code review](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/code-review)、[CI diagnosis](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/ci-diagnosis)（一手官方契约，未实跑），[Barnwell](readings/d4b-migration-review.md)（社区一手）。不要求安装 Agents API。
 
