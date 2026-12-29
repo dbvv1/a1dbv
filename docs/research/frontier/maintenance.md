@@ -152,6 +152,12 @@ OpenAI Agents JS 12-27 的 [#3163](https://github.com/openai/openai-agents-js/pu
 
 **一手依据（2026-12-27 核）：** [合入的 3d03a88 两处修改](https://github.com/openai/openai-agents-js/commit/3d03a885ebfbfa627d103b0b373c1b7ef22fe02d)、[Vitest 迁移说明](https://vitest.dev/guide/migration/#removed-test-sequential-describe-sequential-and-sequential-options)。PR 原因来自维护者，实际源码静态核查，未运行 npm、测试或服务；不据此认定此前 CI 假绿。
 
+<a id="runtime-distribution-consumer"></a>
+
+**把自有 runtime 换成依赖分发时，按产品和真正的旧消费者验，而非只看删行数。** Code Puppy 的初版1.0.0／1.0.12 实际 wheel 分别35／48份 Python 文件与对应 tag 全部字节一致，METADATA 锁定 Pax0.75／1.0；同一产品主版本不代表底层能力一致。旧运行代码外移给依赖，不能据应用行数推全系统质量。实际 #1127 修掉旧 import 别名使 Pax 模块重复执行、插件基类身份不一致的故障；[固定测试](https://github.com/mpfaffenberger/code_puppy/blob/cade019b686a1619840f18dd7b3342c33a8715bb/tests/test_former_name.py) 用实际旧插件核同一对象身份，未知旧路径拒绝，非所有旧 API 均无损。
+
+**待试：** 旧扩展仍在使用时，验注册后的实际事件和消费结果、关键身份以及失败路径；把保留、部分兼容（接受但未触发）、明确退役分开报。该产品初版77种 hook 名称仅15种支持、55种接受但不触发、7种移除；最新核1.0.12为16／54／7（源码分类计数，不是动态覆盖数）。无声失效的旧 `stream_event` 测试要求启动和管理列表可见警告；旧 CLI 测试模型的 hook 序列不是完整 turn 成功。涉及持久数据／会话，先核实际新 reader 读取、无破坏迁移与不覆盖新值，再接续工作。应用仍缺的能力不因底层 SDK 已有就宣布可用。重写 #1124 合入仍被发布守门拒绝，#1127修正发布版和依赖，11-27才有正式产物。适合真正换 runtime／兼容层，不为普通改动增矩阵。来源：[Code Puppy → Pax 原报告、公开包与固定测试精读](readings/code-puppy-runtime-migration.md)（2026-12-30 核，一手与本仓包字节/AST离线核查，未跑模型、未安装）。
+
 Clawcut 的 [PR #47](https://github.com/nickytonline/clawcut/pull/47) 报告三平台从编译的 native helper 分别走开发版与打包版；后者在独立工作目录且开发服务关停时启动，真实完成导出、保存重开、退出。若只在开发目录运行打包版，很可能误用现有文件或进程；需验独立产物真正可以工作，分开未验的人工操作与发布渠道。来源：[作者 PR 及固定提交](readings/clawcut-executable-contracts.md)（一手，2026-12-27 核，未下载实跑）。
 
 Qiita 作者的 309 扩展组件环境中，曾要求核旧安装包兼容性，Agent 却用最新版验证后报告通过；少数扩展的简化性能测试亦不能代表实际重度组合。兼容性验证的身份应是所承诺的安装包/输入与消费者组合，而非单纯最新代码；构建、完整组合运行与目标环境性能各有不同证据。来源：[Qiita 12-23](readings/qiita-harness-reality.md)（个人一手，2026-12-26 核）。
