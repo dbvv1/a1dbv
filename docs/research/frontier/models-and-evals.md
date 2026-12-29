@@ -148,6 +148,12 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 - **本仓离线复算（2026-10-10）**：[pi-trim 原始十题](../2026-10-10-pi-trim.md#十题原始记录的账能对上但没有因果识别)中，总输入 63,903→50,699（−20.66%），作者估算费用却多 5.51%。未缓存输入增加、缓存读减少，缓存未受控且每题各一次，未重跑模型。比较裁剪要分别统计未缓存输入、缓存读取、输出与真实结果，不能由总 token 推订阅额度或断言裁剪破坏缓存。
 - **本仓离线复算（2026-10-13）**：[AGENTS 效率研究](../2026-10-13-context-study-reassessment.md#agents-效率耗时与正确性的边界)原 124 题中 11 对均 checkout 失败，剩 113 对；两组运行时间中位数比下降 28.6%，逐题相对降幅的中位数却为 13.65%。原研究未验证测试通过率或语义正确性，费用列还把缓存 token 重复计入总数。只可说观察到效率差异，不据此增删任意 AGENTS。
 
+<a id="swarm-adjusted-horizon"></a>
+
+**多 Agent 的等时对照，要区分真实墙钟、参考折算时间与总资源。** Salesforce §2.2 将每次模型请求实际耗时替换为无竞争请求估计的 prefill/decode 时间，保留工具执行及重叠工作，按 worker 数平均补偿；不重算缓存省益，不能消除服务压力对行为顺序或 CPU 等资源的竞争。主实验同折算时间不等价于等 token／同成本试验。ProgramBench 单 Agent 常提前停，框架能续做也是变量。既要比较原生单会话、框架单 worker 与多人实际结果，也要计从开始到验收的真实墙钟和所有资源，勿以框架内扩容倍数或理论参考时间当收益。
+
+附录 J 单独四 Luna/medium（Qwen27B 参考计时）对照默认／DOV／DOV+PS，TB2.1 96次/臂成功率68.8/66.7/64.6%，平均 total token 23.9/13.2/9.0M；NL2Repo 231次/臂平均测试通过率50.2/49.1/51.3%，81.6/52.8/53.0M token。仅8–10跑/臂 NL2Repo 全过；96–97% input 为缓存（已测子集），评审 token 不含。不显著不等于无损。14题消融将投票移除，token 12.8→22.7M，通过35→34/42；投票并非真实验收。[完整方法、负例、原始表与适用条件](readings/swarm-retained-contributions.md)（一手，2026-12-30 核，未重跑）。对比协调方式时固定同一任务、模型、权限及实际验收；若额外 worker 反复空转，不用 token 降幅代替正确性，先检查[是否独立产出与真实接收](coordination.md#swarm-retained-work)。
+
 <a id="cost-counterbalance"></a>
 
 ### 计量可靠之后，才比较哪种工具交互省钱
@@ -162,7 +168,7 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 
 ### 先确认计数范围，再判断恢复是否真的省钱
 
-**先问计量的是什么，再问值为什么变。** [恢复到正确工作树](task-and-context.md#result-state-identity)只验证实际执行环境；[匹配 turn 终态](coordination.md#turn-vs-job)只验证执行结束。计算本轮支出须另确定计数器归属和计费口径，不能从这两件事推缓存、计数范围或实际扣费。
+**先问计量的是什么，再问值为什么变。** [恢复到正确工作树](task-and-context.md#result-state-identity)只验证实际执行环境；[匹配 turn 终态](coordination.md#turn-vs-job)只验证执行结束。计算本轮支出须另确定计数器归属和计费口径，不能从这两件事推缓存、计数范围或实际扣费。 当前会话显示与逐轮延迟的原生入口另见[17：会话用量与速度](../../17-troubleshooting.md#会话用量与速度不能混算)。
 
 **计数器归属。** Codex 0.174.0 旧 [exec JSONL](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/exec/src/event_processor_with_jsonl_output.rs#L120-L130) 取 last total；[12-07 社区 SDK 实测](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)同一 resumed thread 的连续累计值为25,277→38,132→64,284→91,961，不能按四次独立花费相加。12-23 [SDK transport 迁移](https://github.com/openai/codex/pull/70271) 后的固定 [ed0e505 adapter](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L49-L68) 跳过 turn 前历史重放，却明确第一条 live 累计快照可含恢复会话历史，[累积实现](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L133-L146) 按每种 token 非负差维护本次 adapter 的累计，考虑 compact 后计数重置。不能据此保证跨进程新 turn 已扣除历史；也不能拿末次模型请求当整轮。若需要准确计量，先查实际版本和 transport、fresh/resume 的基线是否可比较，区分单次请求、同一 turn 各请求、历史累计及实际扣费。无可靠本轮基线或独立逐请求量时标未知，不盲加每个 turn.completed 的 usage。官方源码静态核读及旧版社区观察，2026-12-27 核，无本仓 SDK 运行。
 

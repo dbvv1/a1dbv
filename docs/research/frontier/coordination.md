@@ -23,6 +23,14 @@ Sierra 的两天百余 PR 对比的是团队估计的三个月，非同题对照
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)、[Sierra 客户自报](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（本批 A+）。相关：[多 Agent 条件](../../08-multi-agent.md)、[长任务](../../decisions/long-tasks.md)。
 
+<a id="swarm-retained-work"></a>
+
+### 并行的收益来自能被接收的剩余工作，不来自所有 worker 都活跃
+
+**在交付时间或质量目标下，还有可独立推进的工作才加并行。** 对照要看原生单会话，而非只比同 framework 的一人组。竞争实现要在选中后真正汇入并继续未解部分，核贡献后的真实行为与最终组合。Salesforce 四模型实测，特定任务高达77%有竞争文件，败方正式采用胜方并有进一步保留工作的任务至多21%；与另一人保留进展重叠的核验最多8.3%（非一般评审频率）。PR/文件归属不是质量：有持久评分增益的源码 PR 中54%没有最终整文件 credit。
+
+**按真实瓶颈选最少协作（待试）：** 单个问题与相互依赖写入由一个上下文持有；可独立交付者明确唯一写者和产物，现有 PR 足够就不加广播/板；待命者不必主动找事。在共享容器的独立 worktree 与各自容器间，按整合成本、真实资源争用及权限边界选择，而非共同编辑一份文件。§6.1 八人 Luna 程序复刻共享37.9 vs 隔离19.1，八人 GLM 终端题却共享61.5 vs 隔离69.8。对实际重复工作，先明确 owner，给其失败证据而不双重修复；终止要在当前真实合入态验收，不以群体同意放行。四位 Luna/medium 的委派组合有明显资源减少，但投票结束的 TB2.1 仍12/66、15/72失败；[量化对照和边界](models-and-evals.md#swarm-adjusted-horizon)。来源：[Salesforce 12-18研究精读](readings/swarm-retained-contributions.md)（一手，2026-12-30 核，未运行；非本仓默认，也不建议部署 swarm）。
+
 ## 2. 工作身份和环境，比对话身份更重要
 
 Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任务和 PR 栈放不进去，启动环境导致首消息等待。后来分开 Agent 循环与实际环境，使模型能选择多个相关仓库；每项工作有统一频道，包含讨论、环境、diff、PR，方便协作者及时纠正。Sierra 直接复用 Codex app-server 的会话、工具、MCP 等能力；Boris 在日常改用 Projects 也因终端切换让人分神。

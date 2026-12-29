@@ -115,6 +115,8 @@ claude --agents '{"focused-reviewer":{"description":"核对指定文件与验收
 
 并行加速 11–52%、耦合任务慢 5.8% 两个数字没有可核查出处，不采用。
 
+**工作树隔离与运行资源隔离是两个决定。** 同一环境的独立 worktree 有机会减少整合/准备成本；遇到共享状态、端口或设备冲突及权限隔离需求则使用实际独立环境。并行有收益时也让一个写者负责同一交付、其他人仅给需要的证据；没有独立工作就不加 worker，当前合入态未验收不凭集体同意结束。见[12-18 的对照、反例与成本边界](research/frontier/coordination.md#swarm-retained-work)（待试，不改变上面的默认）。
+
 **依据**： [Anthropic 多 Agent 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system)、[Agent Teams 对依赖与协调成本的限制](https://code.claude.com/docs/en/agent-teams#when-to-use-agent-teams)、[子 Agent 官方入口](https://code.claude.com/docs/en/sub-agents#what-loads-at-startup)； Cognition [2026-04 修订](https://cognition.com/blog/multi-agents-working)； 选择与采用建议；核实 2026-10-18。
 
 <a id="2-claude-code-的-5-种并行方式官方文档-一手"></a>
