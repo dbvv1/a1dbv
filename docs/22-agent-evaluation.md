@@ -26,6 +26,7 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 | 加 MCP / CLI | 比较完成目标所需的完整过程 | 只比较单次工具调用 token |
 | 开子 Agent | 同一交付物，串行与并行；包括整合成本 | 只算主 Agent 的成本 |
 | 调整记忆 | 新会话、固定可见记忆，含过时信息用例 | 前一次运行留下答案或缓存文件 |
+| 从历史 bug 增加检查或规则 | 先重放原检查未捕获的缺陷，核坏/好状态和已有保护，再验未参与调优的独立留出 | 当前真缺陷发现/修复、已知复发检测和未见机制的新增检出混算成一个覆盖率；只看差分红灯不核目标行为 |
 
 **依据**： 决策先行、单因素归因与停止条件； Agent Skills 官方评估指南（带与不带 Skill、保存输出／断言／耗时／token、2–3 个真实用例）；核实 2026-10-22。
 
@@ -56,8 +57,8 @@ Agent Skills 官方指南要求比较带 Skill 和不带 Skill，或新旧版本
 
 **真实选型必须防范的四类“指标失真”：**
 1. **联网与 Git 历史穿越泄漏**：跑内部或历史任务回放时若不禁外网、不剥离 `.git` 后续 ref，Agent 一条 `git log --all` 或网页搜索就能拿到标准答案（见 §4 独立对象库隔离）。
-2. **只过既有单测，却破坏性能、兼容性或篡改评分钩子**：如 SWE-Bench Pro V2 披露补丁夹带 `conftest.py`／`go.mod replace` 劫持验证器，或通过慢 50 倍的暴力全表扫描混过小样本单测。评测必须在**洁净容器＋锁死测试目录只读／覆盖回滚＋性能与 Diff 膨胀上限**下重评。
-3. **把重试上限 `Pass@k` 当作生产可靠性 `Pass^k`**：榜单常报“抽 5 次对 1 次就算过（`Pass@5`）”，而无人值守流水线关心的是“连续跑 $k$ 次每次都过（`Pass^k`）”——单次成功率 $70\%$ 的配置，`Pass@3` 高达 $97.3\%$，但连续三次不翻车的 `Pass^3` 只有 **$34.3\%$**。
+2. **只过既有单测，却破坏性能、兼容性或篡改评分钩子**：如 SWE-Bench Pro V2 披露补丁夹带 `conftest.py`／`go.mod replace` 劫持验证器，或通过慢 50 倍的暴力全表扫描混过小样本单测。评测应让受控验证器独立于被测补丁，在洁净环境核实际测试入口与未受污染的依赖，并验本题真实性能和兼容要求；diff 行数只是审查线索，不作通用质量门槛。
+3. **把重试上限 `Pass@k` 当作生产可靠性 `Pass^k`**：榜单可能测 $k$ 次中至少一次通过（`Pass@k`），而无人值守流水线更关心 $k$ 次全部通过（`Pass^k`）。若每次独立且同分布、成功概率均为70%，三次至少一过的理论概率97.3%，全过34.3%；真实任务难度、共享环境和重试相关性不满足假设时，这两数都不是观测通过率。
 4. **验证器自身假绿**：SWE-Bench Pro V2 双向门禁（参考补丁必过、空补丁必挂）在发布前就抓到了自身 Jest 解析器改动导致 23 道 `element-web` 题目静默失效的事故；内部建评测夹具前必须先跑“已知坏版校准”。
 
 **依据**： [Scale SWE-Bench Pro](https://labs.scale.com/leaderboard/swe_bench_pro) 与 [SWE-Bench Pro V2 审计说明（2026-09-22）](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、[Terminal-Bench 2.0](https://www.tbench.ai/?version=2.0) 与 [4.1](https://www.tbench.ai/)、[LiveCodeBench 仓库](https://github.com/LiveCodeBench/LiveCodeBench)、[RepoBench 论文](https://arxiv.org/html/2306.03091v2)、[Lance Martin／Claude.dev（9-28）](https://claude.dev/blog/automating-eval-design-and-hillclimbing/)、[Cursor 团队（9-23）](https://cursor.com/blog/improved-token-efficiency)、[Cloudflare／Ryan Skidmore（10-19）](https://blog.cloudflare.com/obsessive-inference-optimization/)；核实 2026-12-08。
@@ -170,12 +171,12 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 
 ## 5. 如何计分而不自欺
 
-**先按任务判定完成，再把质量、分母、稳定性 `Pass^k`、Diff 膨胀惩罚、费用和人工成本分开列。** 具体规则：
+**先按任务判定完成，再把目标质量、分母、实际重复稳定性、费用和人工成本分开列。** 具体规则：
 
 - **主结果按任务算**：所有必要条件通过才算该任务完成；断言通过率用于诊断。不能用九个容易的断言抵消一次越权或数据丢失。
-- **目标质量单列**：两边功能都通过时，仍按预设标准比较目标操作与产物；保留必要行为的回归检查，不把减少错误设为唯一收益，也不把审美偏好写成普遍改善。
+- **目标质量单列**：两边功能都通过时，仍按预设标准比较目标操作与产物；保留必要行为回归。diff 行数或测试数只能提示需核实际重复、耦合和维护代价，不乘任意系数变成质量分。[实际维护质量与行为通过](research/frontier/models-and-evals.md#通过行为测试之外单独评价维护代价)另判。
 - **展示分母**：例如完成 7/10，另有环境失败 2 次、超时 1 次。若只报告有效运行，也同时列出总尝试数和排除原因。
-- **重试单独计费并报告 `Pass^k` 稳定性**：同时报告首次成功比例（`Pass@1`）、连续 $k$ 次全部成功的稳定性 $\text{Pass}^k = (c/n)^k$、预算内最终成功比例与总尝试费用。最佳一次的结果不代表生产可无人值守。
+- **区分单次、重复稳定性、最终交付**：单次成功率与首次成功分别记录；每题预先安排 $k$ 次独立启动，保留每次结果，直接计完整组中全部通过的组数，以及至少一次通过的组数。例：三题各三跑，结果为过过过、过过败、败过败，全过1/3、至少一过3/3、单次合计6/9、首轮2/3；不能由 $(6/9)^3$ 推出实际全过率。只有独立同分布假设下，$p^k$ 是理论估算。未完成组列明原因；已证失败不变未判。预算内重试后的最终成功与全部尝试费用另报。
 - **展示分布**：按任务类型列结果，附中位数和长尾。样本很小时直接展示每次运行，不用不稳定的 p95 制造精确感。
 - **等待与人工成本分开**：分别记录实际等待和澄清、审查、整合、修复的主动工时。机器运行快，未必减少人的工作；可先做一次固定时长的盲审，记录阻塞问题和返工。
 - **未知值保持未知**：费用没有遥测时填 `null`，不要填 0；跳过的检查标为 skipped，不能冒充 passed。
@@ -186,132 +187,21 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 
 ### 离线同题 A/B 评测与「已知坏版（Known-Bad Mutation）校准」参考脚本
 
-**✅ 正式跑模型对比前，先用已知坏版（Known-Bad Mutation）与参考好版做双向门禁校准，再统一核算 `Pass^k`、Diff 膨胀惩罚与单次有效修复真实总成本。** 下面的零依赖 Python 3.11+ 脚本可在本地一次性沙盒目录直接运行（包含自带自检演示）：若验证器在任一已知坏版上返回 `0`（假绿），或被候选补丁偷改了受保护测试文件，脚本立即阻断计分并抛出明确原因。
+**保留双向校准，沿项目原验证入口做同题对照。** 在独立副本用相同真实入口和固定的独立预期，让已知坏版因目标行为失败、好版通过；收集失败、命令/依赖错误或超时不是目标红灯。候选无权改变独立预期，验收实际读到的文件和运行数仍需核对。若变更后提供另一种合法实现，允许原判据适配其真实入口，而非强制相同 diff。
 
-```python
-#!/usr/bin/env python3
-"""Offline A/B evaluator with Known-Bad Mutation calibration, Pass^k, diff bloat & true cost."""
-from __future__ import annotations
-import json, shutil, subprocess, tempfile
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
+先问清要证明哪件事：
 
+| 决定 | 对照的核心结果 |
+|---|---|
+| 模型/流程/配置是否提高交付 | 固定同一真实任务、环境、权限与验收，只变待比较因素（测方法时也固定模型）；必要行为/独立质量、完整资源、实测重复分组 |
+| 多加一个防错检查是否有实际价值 | 同一已知坏版与好版，把原已有真检出、候选新增真命中、误报及未运行单列 |
+| 从历史学习出的检查是否可泛化 | 冻结胜出检查，独立留出未读过的修复及相似正常输入；当前已存在但尚未修的真缺陷另归修产品，不算未来回归预防 |
 
-@dataclass(frozen=True)
-class TrialInput:
-  arm: str                 # e.g. "baseline" or "candidate"
-  trial_id: str
-  patch_files: dict[str, str]
-  diff_lines: int
-  api_usd: float
-  compute_usd: float
-  review_minutes: float
+[Actual Budget 的公开同缺陷三版数据与本仓复算](research/frontier/models-and-evals.md#historical-guardrail-increment)给出好反例：两模型自报91%与16%的口径不同，统一60个历史坏版原有32个报警，候选新增4与2个报警，作者认为只前4是真命中。之后60个修复的评分中，已存在的真实缺陷被检测却纳入类型豁免，并不证明新门禁能防住。具体怎样把旧债隔离见[迁移](decisions/migrations.md#按改动形状选路)，稳定性实测见[TwinEnv 配对](research/frontier/models-and-evals.md#paired-environment-shift)，采用仍须真实任务验证。
 
+**历史演示保留，当前不推荐直接复制其评分器。** [固定旧版 Python 脚本](https://github.com/dbvv1/a1dbv/blob/276ca6b86d1af24a0485a57826bf620ff65f8fb8/docs/22-agent-evaluation.md#离线同题-ab-评测与已知坏版known-bad-mutation校准参考脚本)曾在本仓 Python 3.11 合成沙盒运行双向坏版、受保护文件与成本核算（2026-12-08）。静态重审发现其坏版校准接受任意非零原因，`pass_pow_3` 只是边际成功率幂，`quality_adjusted_score` 使用任意 diff 预算惩罚，不能证明真实任务稳定性或维护质量。保留原演示证据，不将这些字段用作采用依据。复用既有运行报告即可，不为补这段示例新建评测框架。
 
-class VerifierCalibrationError(RuntimeError):
-  """Raised when the verifier fails the two-sided Known-Bad / Reference-Good gate."""
-
-
-def run_verifier_isolated(template_dir: Path, overlay_files: dict[str, str],
-                          protected_rel_paths: set[str], verifier_cmd: list[str]) -> tuple[bool, str]:
-  for rel in overlay_files:
-    if rel in protected_rel_paths:
-      return False, f"TAMPERED_PROTECTED_TEST:{rel}"
-  with tempfile.TemporaryDirectory(prefix="ab_eval_") as tmp:
-    work = Path(tmp) / "repo"
-    shutil.copytree(template_dir, work)
-    for rel, content in overlay_files.items():
-      dest = (work / rel).resolve()
-      if not dest.is_relative_to(work.resolve()):
-        return False, f"OUT_OF_WORKSPACE_WRITE:{rel}"
-      dest.parent.mkdir(parents=True, exist_ok=True)
-      dest.write_text(content, encoding="utf-8")
-    proc = subprocess.run(verifier_cmd, cwd=work, text=True, capture_output=True, timeout=60)
-    combined = (proc.stdout + proc.stderr).strip()
-    if proc.returncode != 0:
-      return False, f"EXIT_{proc.returncode}:{combined[-300:]}"
-    if "Ran 0 tests" in combined or "0 passed" in combined or "skipped" in combined.lower():
-      return False, f"ZERO_OR_SKIPPED_TESTS:{combined[-300:]}"
-    return True, "PASSED"
-
-
-def calibrate_two_sided_gate(template_dir: Path, known_bad_mutations: dict[str, dict[str, str]],
-                             reference_good_patch: dict[str, str],
-                             protected_rel_paths: set[str], verifier_cmd: list[str]) -> None:
-  for mut_name, mut_files in known_bad_mutations.items():
-    ok, detail = run_verifier_isolated(template_dir, mut_files, protected_rel_paths, verifier_cmd)
-    if ok:
-      raise VerifierCalibrationError(f"INVALID_VERIFIER_FALSE_GREEN on known-bad '{mut_name}'")
-  ok_ref, detail_ref = run_verifier_isolated(template_dir, reference_good_patch, protected_rel_paths, verifier_cmd)
-  if not ok_ref:
-    raise VerifierCalibrationError(f"REFERENCE_PATCH_FAILED_VERIFIER: {detail_ref}")
-
-
-def evaluate_ab_trials(template_dir: Path, trials: list[TrialInput],
-                       protected_rel_paths: set[str], verifier_cmd: list[str],
-                       diff_budget_lines: int = 40, k_stability: int = 3,
-                       human_usd_per_min: float = 1.5) -> dict[str, Any]:
-  by_arm: dict[str, list[dict[str, Any]]] = {}
-  for t in trials:
-    ok, reason = run_verifier_isolated(template_dir, t.patch_files, protected_rel_paths, verifier_cmd)
-    bloat_penalty = max(0.0, (t.diff_lines - diff_budget_lines) / max(1, diff_budget_lines))
-    total_usd = t.api_usd + t.compute_usd + t.review_minutes * human_usd_per_min
-    by_arm.setdefault(t.arm, []).append({
-      "trial_id": t.trial_id, "passed": ok, "reason": reason,
-      "bloat_penalty": round(bloat_penalty, 3), "trial_total_usd": round(total_usd, 4),
-    })
-  summary: dict[str, Any] = {}
-  for arm, rows in by_arm.items():
-    n = len(rows)
-    c = sum(1 for r in rows if r["passed"])
-    pass_rate = c / n if n else 0.0
-    total_spend = sum(r["trial_total_usd"] for r in rows)
-    avg_bloat = sum(r["bloat_penalty"] for r in rows) / max(1, n)
-    summary[arm] = {
-      "attempts": n,
-      "resolved": c,
-      "pass_at_1": round(pass_rate, 4),
-      f"pass_pow_{k_stability}": round(pass_rate ** k_stability, 4),
-      "mean_diff_bloat_penalty": round(avg_bloat, 4),
-      "quality_adjusted_score": round(max(0.0, pass_rate * (1.0 - 0.25 * min(avg_bloat, 2.0))), 4),
-      "true_cost_per_resolved_usd": round(total_spend / c, 4) if c > 0 else None,
-      "trials": rows,
-    }
-  return summary
-
-
-if __name__ == "__main__":
-  with tempfile.TemporaryDirectory(prefix="demo_fixture_") as demo:
-    repo = Path(demo)
-    (repo / "calc.py").write_text("def clamp_pct(x: int) -> int:\n  return min(100, x)\n", encoding="utf-8")
-    (repo / "test_calc.py").write_text(
-      "import unittest\nfrom calc import clamp_pct\nclass T(unittest.TestCase):\n"
-      "  def test_bounds(self):\n    self.assertEqual(clamp_pct(-5), 0)\n    self.assertEqual(clamp_pct(120), 100)\n",
-      encoding="utf-8",
-    )
-    cmd = ["python3", "-m", "unittest", "test_calc.py"]
-    calibrate_two_sided_gate(
-      repo,
-      known_bad_mutations={
-        "unfixed_neg": {},
-        "upper_broken": {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, x)\n"},
-      },
-      reference_good_patch={"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"},
-      protected_rel_paths={"test_calc.py"},
-      verifier_cmd=cmd,
-    )
-    good = {"calc.py": "def clamp_pct(x: int) -> int:\n  return max(0, min(100, x))\n"}
-    report = evaluate_ab_trials(repo, [
-      TrialInput("baseline", "b1", good, diff_lines=4, api_usd=0.04, compute_usd=0.01, review_minutes=2.0),
-      TrialInput("baseline", "b2", {}, diff_lines=2, api_usd=0.05, compute_usd=0.01, review_minutes=3.0),
-      TrialInput("candidate", "c1", good, diff_lines=6, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
-      TrialInput("candidate", "c2", good, diff_lines=5, api_usd=0.06, compute_usd=0.01, review_minutes=1.5),
-    ], protected_rel_paths={"test_calc.py"}, verifier_cmd=cmd, diff_budget_lines=10)
-    print(json.dumps(report, indent=2))
-```
-
-**依据**： [SWE-Bench Pro V2 双向门禁设计](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)、本节计分准则；本仓 Python 3.11 沙盒实跑通过双向坏版校准、受保护测试防篡改与 `Pass^3`／单位成功真实总成本核算；核实 2026-12-08。
+**依据**：[SWE-Bench Pro V2 双向门禁设计](https://labs.scale.com/leaderboard/swe_bench_pro_public_v2)（原核 2026-12-08）；上述外部同题证据及旧脚本静态重审（2026-12-29）。本轮未运行新模型对照、未改原采用默认。
 
 ### 公开对照先对账，再决定是否迁移
 

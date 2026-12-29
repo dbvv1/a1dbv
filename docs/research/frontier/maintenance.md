@@ -100,9 +100,13 @@ Rounda 一个主要页面随新增功能两个月膨胀逾十倍；作者把尺�
 
 ### 启用新检查时，历史债务基线不等于已确认可接受
 
-旧项目一次开启严格类型或 lint，若确有大量普通旧告警，可在不降低现行必要门禁的前提下比较逐步收紧方案。**先把与真实错误有关的告警挑出来修；只有明确暂缓的存量问题才允许进窄基线（待试）。** 计数式基线若只约束每文件每错误码数量，旧错误消失可抵销同组新错误（实现逻辑的潜在盲点，不是本例实测）；不能借统计未增加判定无新缺陷。固定有效基线、核实际变化和相关行为，避免所有既有严重问题因一个名单永久绿灯。
+旧项目一次开启严格类型或 lint，若确有大量普通旧告警，可在不降低现行必要门禁的前提下比较逐步收紧方案。**先把与真实错误有关的告警挑出来修；只有明确暂缓的存量问题才允许进窄基线（待试）。** 计数式基线若只约束每文件每错误码数量，旧错误消失可抵销同组新错误。修改已豁免的文件时，用同版本、同配置看旧树和候选的未过滤诊断，区分真正解决、新引入与位置移动，再核实际消费者；原 CI/门禁照跑，不把诊断视图当放宽验收。
 
 Caparas 公布的 Actual Budget Claude 候选补丁中四个 strict-baseline JSON 静态求和为3,488；其中实际后来修正的 API 缺 await、CAMT 缺金额两处所属文件和错误码在基线内。上游真实 [API 修复](https://github.com/actualbudget/actual/commit/6aa9dba614c8ea1799b926acfddd2245189e49b7)同时断言真实删除完成、双侧转账状态以及异常传播；[CAMT 修复](https://github.com/actualbudget/actual/commit/5be73c400d6d9ee8df6734abfdb07aa0b6057e0d)在缺明细金额时保整笔、全有才分拆，保留合法导入行为。类型报警提供定位，不决定上述业务结果。[精读含基线真实实现和实验边界](readings/past-bugs-guardrail-increment.md)（2026-12-29一手包/源码静态核读及计数复算，不宣称执行或通用门禁策略有效）。
+
+**本仓实测：计数相同仍会藏掉新问题。** [ESLint #21226](https://github.com/eslint/eslint/issues/21226) 报告 v10.9.1 的同文件、同规则交换；在云端临时合成夹具用 npm 官方 ESLint 10.17.0、Node 24.24.0 重现。在 `eslint.config.js` 启用 `no-unused-vars: "error"`（规则名加引号），一个文件有两个未用变量 alpha、beta，用 `eslint app.js --suppress-rule no-unused-vars` 建 count=2；修掉 alpha、引入 gamma，普通检查和 `--prune-suppressions` 均退出0、基线文件字节不变。增加至3个则全部3个报告、退出1；减少至1个则 prune 退出0、基线缩至1。对交换候选，读取 `eslint app.js --format json` 的 `messages` 与 `suppressedMessages` 能看到 beta、gamma；另指定独立内容为 `{}` 的诊断用 suppression 文件（`--suppressions-location <诊断文件>`），两条都进入普通诊断、退出1，原豁免文件不变。对项目仅用同版本真实配置核差异，不需要重建豁免。
+
+**依据（2026-12-29核）：** [官方 Bulk Suppressions](https://eslint.org/docs/latest/use/suppressions)、[v10.17.0 匹配代码](https://github.com/eslint/eslint/blob/v10.17.0/lib/services/suppressions-service.js#L151-L207)、[severity=2 计数](https://github.com/eslint/eslint/blob/v10.17.0/lib/services/suppressions-service.js#L277-L286)。这是合成 lint 文件的完整 CLI 实跑，证实计数机制的同类盲点；Actual Budget 原 ratchet 未重跑，未证明其真实项目出现同组抵销。不因提示误报增加任何豁免。
 
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
