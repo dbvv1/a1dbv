@@ -184,6 +184,17 @@ Dora [#3014](https://github.com/dora-rs/dora/pull/3014) 与 [#3012](https://gith
 
 同一台电脑上的多个 Codex/Claude Agent 都能继续写不同 worktree，却可能同时启动超出主机内存的重检查。**先分开实现并发与验证并发。** 量最重的实际命令、可用内存、CPU 和等待原因，优先复用已有队列、限制重检查并发或共用锁；已不够用、且确有重复或等待中编辑的任务，再试按输入固定的验证调度。DRESS CODE 的 devpool 将同输入的在途请求合流与同范围的旧排队请求替换分开，按实际资源防止大任务长期得不到执行；已运行任务保留独立结果。旧请求被替换不是绿灯，默认 inplace 也不能证明当时的输入内容相等。具体选路看[实际验证身份](runtime-verification.md#queued-verification-identity)，比较[从最新修改到相应反馈的时间](models-and-evals.md#local-verify-feedback-latency)，最终组合仍按上面的真实合入树验收。来源：[12-23 团队原文与固定源码精读](readings/devpool-local-verification-queue.md)（一手，2026-12-30 核；无日常提速对照，未本仓试用）。
 
+<a id="parallel-runtime-identity"></a>
+
+#### 两个 Agent 的代码独立，应用数据也要独立
+
+**给并行运行实例分配独立且稳定的身份，不能只取分支名或起始提交。** 当前 Codex 工作树默认是 detached HEAD；同一基线上的两棵树可同时返回 `HEAD` 和相同 SHA。需开两套服务时，为各 worktree/run 分配唯一 ID、独立宿主端口和测试数据库；Compose 可用不同 project name，但固定名、external volume 或同源 bind mount 仍可能共用数据。核实际监听端口和挂载，而非只看生成的配置。
+
+在一次性测试数据中，经两个应用入口各写一个不同标记并从各自入口读回，只能读到自己的标记才算隔离通过；有共享状态冲突时先修资源指向。不需要同时运行两套应用，就串行验证并恢复干净测试状态，不为并行写代码多启一套服务。
+
+- **一手：** TOKIUM 工程师在 Rails/Next.js/Postgres 的并行开发中采用不同 Compose project name 与端口，只有任务需要时才启动 DB；三套环境有时接近 20 GB 内存。旧文按分支名分配资源，不直接移植到 detached 工作树。[原文](https://zenn.dev/tokium_dev/articles/daacefb3a02610)；[Codex Worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees)、[Compose 项目名](https://docs.docker.com/compose/how-tos/project-name/)、[卷的实际命名及挂载](https://docs.docker.com/reference/compose-file/volumes/)。
+- **本仓隔离实测（2026-12-30，合成单次）：** 两棵真实 Git detached 工作树分支名与 SHA 均相同。启动两个不同 localhost 端口的 HTTP 服务，经各自入口写入 A/B；指向同一 SQLite 文件时两端均读到 A、B，改为各自独立 SQLite 文件后分别只读到 A/B。未运行 Docker 或 TOKIUM 应用，不是模型效果或真实项目采用证据。
+
 <a id="merge-vs-release-readiness"></a>
 
 ### 合并等待成了瓶颈，才考虑分离开发头与已验发布头
