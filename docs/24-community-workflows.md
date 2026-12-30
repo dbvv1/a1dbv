@@ -171,7 +171,7 @@
 
 ```mermaid
 flowchart TD
-  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + CI 显式 --trust + 禁混放冲突清单"]
+  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + CI 核真实授信 + 禁混放冲突清单"]
   G1 --> G2["2. 单命令离线门禁：零测试 / skip 必败 + 双向已知坏版校准"]
   G2 --> G3["3. 架构不变量即报错：把目录依赖禁令写进 Linter / 结构单测并给出修复提示"]
   G3 --> G4["4. 开发期 SDLC 可读化：暴露结构化日志、Schema 导出与 Playwright 四阶段脚本"]
@@ -181,7 +181,7 @@ flowchart TD
 
 | 改造层 | 立即可照做的仓库改造动作 | 验收判据（怎么确认改到位了） | 常见反例 |
 |---|---|---|---|
-| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 非交互运行 `codex exec` 显式确认 `--trust` | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
+| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 核项目来源、真实授信和实际加载（`--trust` 会保存状态，不通用加到启动器） | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
 | **2. 单命令确定性门禁** | 提供一条 60–120 秒内跑完的无外网依赖命令（如 `make check-agent` 或 `python3 scripts/check_offline.py`），**强制拦截 `testsRun == 0`、`skipped > 0` 与补丁空白错误（`git diff --check`）** | 故意注释掉一处核心边界或塞入 `test.skip`，门禁退出码**必须非 0**（防 Porcupine／Aider `#5898` 式假绿，见 [22 §5](22-agent-evaluation.md#passed-true也要读实际执行数)） | `pytest` 未收集到用例或 Jest 含 23 个 skip 仍返回 `0`，Agent 据此直接宣告修复完成 |
 | **3. 架构不变量转可执行报错** | 把经常在 Code Review 里重复口头纠正的规范（如“UI 层不得直连 DB”“新接口必配 schema 校验”“禁止明文厂商 API 密钥或本机绝对路径”）写成 AST／正则单测，**报错文本直接打印修复指引** | Agent 违规引入跨层 import 时，首次自检即收到带修复指引的精确 `file:line` 退出码 `1`，无需等到人工 PR 评审才打回 | 把 50 条代码风格禁令全塞进 Markdown 文档，长会话压缩后模型忘得一干二净 |
 | **4. 开发期 SDLC 状态可读化** | 提供一键导出当前 DB Schema、最近一次服务启动结构化错误日志（JSONL）、本地健康检查探针与 Playwright 四阶段回归脚本，让 Agent 看得见运行态真相 | Agent 排障时能直接通过只读命令读取精确栈帧、SQL 计划或水合前 DOM 状态，不再靠盲猜重写整个模块 | 日志藏在外部受限控制台或只有一张截屏，Agent 看不见真实报错就开始凭空捏造接口 |

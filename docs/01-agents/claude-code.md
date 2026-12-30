@@ -41,17 +41,12 @@
 
 ## 2. 模型与价格
 
-**一手 · 12-21**：[2.1.354 发布说明](https://code.claude.com/docs/en/changelog)中，多数入口已使用 Sonnet 5.6 或 Opus 5.6，对应基础输入／输出单价为 $2／$10、$4／$20（每百万 token）；从旧版迁移时检查实际型号与 effort。 下表为 Claude API Standard 基础价（2026-12-05 核实；长上下文、5m/1h 缓存写入与 Fast 模式详见 [02 统一价表](../02-models-and-cost.md#2-价格快照api-美元百万-token)）：
+**型号和实际 provider 先核再复跑。** [12-21 的 2.1.354 更新](https://code.claude.com/docs/en/changelog#2-1-354)加入 Opus 5.6/Sonnet 5.6；账号中保存的 5.5 选择在适用入口会迁到 5.6，写在 settings 的固定 ID 不自动迁；旧 per-model effort 和压缩设置不继承，新型号起点为 medium。企业初始关闭、部分 provider 不支持或需部署/配额、Fast 也有不同条件。原任务比较要记录实际型号、档位与速度，而不是只比较 alias 或旧固定配置。官方说明的 Opus 数据保留条件也可能改变适用性，需先核自身组织的数据政策。
 
-| 模型 | ID | 上下文 / 最大输出 | 价格（输入/输出，每百万 token） | 缓存读取 |
-|---|---|---|---|---|
-| **Fable 5.2**（默认 `fable`，v2.1.321+） | `claude-fable-5-2` | 1M / 128K | $8 / $40（较 5.1 的 $10/$50 下调 20%） | $0.20 |
-| **Opus 5.5**（固定旧 ID） | `claude-opus-5-5` | 1M / 128K | $4 / $20 | $0.20 |
-| **Sonnet 5.5**（固定旧 ID） | `claude-sonnet-5-5` | 1M / 64K | $2 / $10 | $0.10 |
-| **Haiku 5.5**（默认 `haiku`） | `claude-haiku-5-5` | 1M / 64K | $0.10 / $0.50（请求总输入 >100K：$0.50 / $2.50） | $0.01（>100K：$0.05） |
+价格与套餐统一看 [02 的价格/用量专题](../02-models-and-cost.md#2-价格快照api-美元百万-token)及[官方价格](https://platform.claude.com/docs/en/about-claude/pricing)，不要从旧 5.5 表或 API 价格推订阅能跑几天。旧价格表保留在[固定旧版](https://github.com/dbvv1/a1dbv/blob/9ecac6ecd7f001879e886213d2d3d841dfbb281f/docs/01-agents/claude-code.md#L42-L60)。模型迁移契约2026-12-30核，未确认个人账号。
 
 - `/model` 切换模型，`/effort` 调推理强度（low → max），`maxEffortLevel` 可设上限。
-- Pro／Max 有 5 小时与周额度；**Ultra（原 Max 20x）的已验证账户无 5 小时限制，仍有周限制**。按实际任务与账户用量判断是否够用，验证方式和档位比较见 [02](../02-models-and-cost.md#3-订阅额度与成本控制)。
+- Pro／Max 有 5 小时与周额度；旧核查中的 Ultra 账户没有显示 5 小时限制、仍有周限制（限定当时观测）。按实际任务与账户用量判断是否够用，验证方式和档位比较见 [02](../02-models-and-cost.md#3-订阅额度与成本控制)。
 - 用 `/usage` 的 Session 区查主会话缓存命中与重建原因（原因提示需 v2.1.260+），不代表子 Agent 合计；更多诊断见 §6。
 - **子 Agent 可以单独指定 effort**（v2.1.292，Agent 工具的 `effort` 参数）：目标清楚、结果可检查且有成本或等待缺口时，可试轻量模型；不因任务叫“检索”就固定低 effort。模型与 effort 按[02 的任务选择](../02-models-and-cost.md#1-原则按任务分档而不是追榜单)调整，跨文件代码质量审查可直接比较high；协调、实现与其他审查角色分别选档，复杂调查、漏约束或验证不足时保留较强配置。
 - Max／Ultra／Team 附带的 API 额度须领取并按运行入口核资格，不抵交互 Code 的订阅额度；金额与超额规则见 [18 成本治理](../18-team-adoption.md#5-成本治理)。
@@ -109,9 +104,9 @@
 
 **转云先核输入和取回路径**：CLI `--cloud` 新建云任务，不搬走当前终端会话；有 GitHub 连接也可能转为本地仓库打包。完整克隆的 bundle 可含所有分支历史与已跟踪文件的未提交修改，却不含未跟踪文件；部分平台的敏感文件排除不等于历史已脱敏。先确认允许上传的范围、让必要输入进入所选路径，再在云任务核分支／提交、必要文件与结果取回路径，之后才投入长执行。仅需从手机继续原本地工作时，用 Remote Control，电脑仍须在线。历史版本有意外打包、缺 remote 与取回失败的公开报告；它们不证明当前普遍故障，也不支持绕过权限或一律改用另一入口，详见[交接证据](../research/2026-10-12-development-conditions.md#claude-转云输入创建成功不等于输入齐全或成果可取回)。
 
-**短轮询和独立定时分开选**：当前会话短轮询用 `/loop`；需要电脑关闭后仍运行，选云端 Routines（定时间隔至少一小时）；定时任务必须访问本地文件／工具时，可选 Desktop scheduled tasks，但电脑仍须开机。`/loop` 后台化可脱离终端，不能脱离运行机器；恢复会话会还原部分未过期的 `CronCreate` 任务，但已错过的一次性任务和 self-paced loop 不恢复，不能把“可恢复”当作退出后仍在执行。
+**短轮询和独立定时分开选**：当前会话短轮询用 `/loop`；需要电脑关闭后仍运行，选云端 Scheduled Tasks（原 Routines；当前间隔与触发方式查官方文档）；定时任务必须访问本地文件／工具时，可选 Desktop scheduled tasks，但电脑仍须开机。`/loop` 后台化可脱离终端，不能脱离运行机器；恢复会话会还原部分未过期的 `CronCreate` 任务，但已错过的一次性任务和 self-paced loop 不恢复，不能把“可恢复”当作退出后仍在执行。
 
-**升级 Claude Code 2.1.329 后，先查当前终端会话的任务列表，再决定是否重排。** [发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.329)指出，开一个新的已登录会话时，多数旧版保存的终端定时需要重建；用 `--resume` 回原会话仍按已有恢复规则处理，先用 `/tasks` 或让 Claude 列出当前任务与下次运行时间，不重复建已有任务。这不适用于 Desktop scheduled tasks 或云端 Routines。（2026-11-20 核）
+**升级 Claude Code 2.1.329 后，先查当前终端会话的任务列表，再决定是否重排。** [发布说明](https://github.com/anthropics/claude-code/releases/tag/v2.1.329)指出，开一个新的已登录会话时，多数旧版保存的终端定时需要重建；用 `--resume` 回原会话仍按已有恢复规则处理，先用 `/tasks` 或让 Claude 列出当前任务与下次运行时间，不重复建已有任务。这不适用于 Desktop scheduled tasks 或云端 Scheduled Tasks（原 Routines）。（2026-11-20 核）
 
 **✅ 同任务默认续接，但先比较休眠恢复费用与重建代价。** 2.1.304 会在 Pro／Max 恢复会明显消耗五小时额度时警告，可继续或新开后引用旧会话。依赖未沉淀决策、失败尝试与细节时保留历史；只需少量背景且恢复成本明显时，再带目标、约束、已完成与未完成验证新开。若漏约束、重复调查或返工抵消节省，就撤回这次精简，不把“更短”当“更省”。Agent 整理交接，人核关键约束与实际文件；未测净节省，详见[续接证据](../research/2026-10-10-codex-continuity.md#有效配置与续接动作2026-10-20)。
 
@@ -234,22 +229,11 @@
 
 ## 7. 推荐起步：先原生，扩展按需选择
 
-**首个任务与 CI 无头调用这样配**：已有可靠配置不改；新项目在交互终端从可用的 `Sonnet 5.6 + medium` 起步，在 CI 或脚本中使用 `-p` 限定轮数、输出 JSON 并显式列出允许工具（注意 `v2.1.340+` 在 `acceptEdits` 模式下若需重命名移动文件，须显式加 `Bash(mv *)`）：
+**已有可靠配置不改；新起步按页首的日常模型条件，在真实项目中做一项可验修改。** 已确认可用型号与档位时单次 CLI 选择即可。需要无头执行时先核该仓库的实际权限和项目命令，不直接抄一组固定高档、轮数或自动放行参数。
 
-```bash
-# 1. 本地交互起步（单次覆盖，不污染全局配置）
-claude --model claude-sonnet-5-6 --effort medium
+[当前 CLI 参考](https://code.claude.com/docs/en/cli-reference)区分三件事：`--allowedTools` 是匹配工具调用免提示规则，并不是限定全部可用工具的白名单；`--tools` 限制内置工具，不等于关闭 MCP；`--disallowedTools` 是实际拒绝规则。无人能回应审批时 `--permission-prompts none` 使需新批准的请求被拒，而不是更广授权。对照自己的真实工具及许可，用合成正常/应拒输入验证有效边界，不能因有轮数上限就认定验收成功。2026-12-30核官方；旧固定 CLI 示例仅作[历史](https://github.com/dbvv1/a1dbv/blob/9ecac6ecd7f001879e886213d2d3d841dfbb281f/docs/01-agents/claude-code.md#L235-L256)。
 
-# 2. CI / 脚本无头定界执行（结构化 JSON 回执 + 显式工具白名单 + 轮数护栏）
-claude -p "复现并修复 tests/auth.test.ts 失败，保持公开导出兼容并跑通 npm test" \
-  --model claude-sonnet-5-6 \
-  --effort high \
-  --max-turns 20 \
-  --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test *),Bash(git diff *)" \
-  --output-format json
-```
-
-需要把常用安全边界固化进仓库时，先提交一份最小 `.claude/settings.json`（不预装多余插件，先把敏感文件读取拒绝掉）：
+如需复用固定项目权限规则，沿[权限与 Hooks 答案](../decisions/permissions-and-hooks.md)核实际宿主；下面仅为旧项目规则片段（不覆盖项目原权限，不是完整隔离或敏感数据防外发方案）：
 
 ```json
 {

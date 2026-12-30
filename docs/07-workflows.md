@@ -342,8 +342,8 @@ echo "[1/3] 基线健康快照 (Tree=$(git rev-parse 'HEAD^{tree}'))"
 eval "${TEST_CMD}"
 
 echo "[2/3] 启动无头/受控 Agent 执行切片任务..."
-# 示例：按团队所用 CLI 替换（确保在隔离目录内开启项目配置信任）
-# codex exec --trust --full-auto "完成 docs/slices/${SLICE_NAME}.md 中的验收目标并运行 ${TEST_CMD}"
+# 示例：按团队所用 CLI 替换；新工作树需核合法授信与实际加载，不自动放宽
+# codex exec "完成 docs/slices/${SLICE_NAME}.md 中的验收目标并运行 ${TEST_CMD}"
 
 echo "[3/3] 独立复跑最终门禁与改动膨胀审计..."
 eval "${TEST_CMD}"

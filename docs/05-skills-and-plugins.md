@@ -84,7 +84,7 @@ skill-name/            # 目录名必须与 name 字段一致
 
 - **规范**：`allowed-tools` 仍是实验字段，规范明确提示不同 agent 的支持可能不同。格式合法不能证明运行时实现了授权或限制。
 - **Claude Code 当前契约**：该字段给调用 Skill 的当前轮次免询问许可，下次用户消息到来后清除；它不移除未列出的工具，后者仍按权限设置处理，deny／ask 规则仍可覆盖它。项目 Skill 的此字段不受工作区信任闸门保护，未信任目录中的 `-p` 运行也可能应用它；应在运行前审查，而不是把“只列 Read”当成只读沙箱。组织的 `allowManagedPermissionRulesOnly` 从 v2.1.282 起可忽略项目／个人等来源的该字段。
-- **Codex 的宿主边界**：Skill 元数据解析器不把 `allowed-tools` 转为工具授权，`agents/openai.yaml` 的文件写权限声明也不扩大当前轮次的 `workspace-write` 沙箱（详见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)）。此外自 `0.169.0` 起，非交互 `codex exec`／`codex review` 在未信任目录默认跳过项目配置与 `AGENTS.md`，须显式传 `--trust`。
+- **Codex 的宿主边界**：Skill 元数据解析器不把 `allowed-tools` 转为工具授权，`agents/openai.yaml` 的文件写权限声明也不扩大当前轮次的 `workspace-write` 沙箱（详见[研究记录](research/2026-10-10-audit.md#s2a--2026-10-15-skill-采用与宿主执行边界)）。此外自 `0.169.0` 起，非交互 `codex exec`／`codex review` 在未信任目录默认跳过项目配置与 `AGENTS.md`，先核授权及实际加载；`--trust` 是保存项目授信而非临时安全开关，见[Codex 配置](01-agents/codex.md#36-从说明到可验证配置最小-configtoml-与非交互执行模板)。
 - **OpenCode 的宿主边界**：Skill 加载器仅读取名称、描述、位置与正文，不将 `allowed-tools` 映射为工具预授权；调用时以技能名请求 `skill` 权限后返回正文，后续工具调用仍走独立权限检查。
 
 **最小核对：固定客户端版本，分别记录“能发现 / 能加载 / 调用者是谁 / 工具实际允许或拒绝什么”。** 离线检查可列出模板中的权限字段、Hook 和动态命令，并核对目标版本的解析与调用路径；实际允许／拒绝行为仍需在目标版本的隔离环境中复核。

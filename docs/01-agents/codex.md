@@ -49,8 +49,10 @@
 | 在编辑器协作 | IDE 扩展；不提供 App／web 的内置浏览器 |
 | 用内置浏览器验页面 | web 或桌面 App；Work 也可从 web／mobile 继续符合条件的任务 |
 | 操作本机 GUI | 核 macOS／Windows Computer Use 插件与系统权限；Linux App 仍是预览，不能推定同等 GUI 能力 |
-| 不依赖本机在线的仓库任务 | **Codex Cloud**，先准备并发布可复用环境 |
+| 不依赖本机在线的仓库任务 | **Codex Cloud**：实际默认环境可用就直接开始；重复复用仓库和依赖再发布可复用环境 |
 | PR／MR 评审 | GitHub／GitLab（beta）的 `@codex review`；专门安全评审另核资格 |
+
+**云工作区不是本机的迁移镜像。** 当前 [Cloud 官方入口](https://learn.chatgpt.com/docs/cloud)明确有默认环境时可在 Web/桌面选择 Cloud 并直接开始（可不预选仓库），每项任务有独立工作区。发布环境用于复用相同安装与配置，不是首次任务必经。实际资源和模型以当前授权入口为准。2026-12-30核。
 
 **同一桌面 App 先按交付视图分流。** 需要 diff／review、Git／shell 细节或已启用的 PR 面板，选 Codex；主要接收报告、表格、演示文稿等成品，可选 ChatGPT Work。Work 也能运行代码和操作可访问的仓库，已有 Codex 工作流不必为知识工作迁移；两者共享用量限制，切换界面不增加额度。
 
@@ -167,11 +169,11 @@
 
 **只按当前任务采用云环境、持续 Agent 或安全扫描。** DevDay 的发布背景见官方记录；本地 Codex CLI 的模型配置见 §2，持续任务见 §6。
 
-- **云环境与脚本化直连（`0.174.0`–`0.175.0`）**：终端既可用 `codex --cloud`（配合 `--env <ENV_ID>`）交互发起、`codex resume --cloud` 恢复云端会话，也能在脚本中用 **`codex exec --cloud`** 触发或续跑云端线程并以 JSON 流式接收结果；`/rc` 开启本机终端远程控制；Python 自动化可通过 `pip install openai-codex` 复用本地登录态驱动线程
+- **云环境与终端入口**：优先使用当前 [Cloud 指南](https://learn.chatgpt.com/docs/cloud)核执行位置、输入与取回。此前版本已出现云端终端驱动能力，但具体 `--cloud` 等参数以已安装版本帮助与支持入口为准，不能把本地流退出当云任务完成（如 [#71581](https://github.com/openai/codex/issues/71581) 的流断开社区个例）。需要本机持续指导另看[远程与本机](#codex-remote-keep-or-transfer-host)。
 - **Dots**：有云端电脑、浏览器，也可连接本地电脑；先核套餐、地区、年龄和工作区资格，符合资格仍可能等待 rollout
 - **安全扫描**：先区分 PR Security Review 与 Security Cloud。后者另需扫描资格、GitHub 仓库及兼容云环境
 
-**模型设置按入口区分。** Codex Cloud 不支持修改默认模型；企业模型控件与默认设置不作用于主 dot，dot 委派的 Work／Codex 任务按各自产品的权限与控件核对。
+**模型设置按入口区分。** 官方企业工作区契约说 Cloud 不支持更改工作区起始默认模型；不要由此推所有账号的任务选择，也不要把本机配置当云端资格；企业模型控件与默认设置不作用于主 dot，dot 委派的 Work／Codex 任务按各自产品的权限与控件核对。
 
 **扫描前核费用。** PR Security Review 消耗所含 Codex 用量或 credits；新建 Security Cloud 仓库／连续扫描按 token 计费，不在套餐所含用量内，免费扫描另有条件；入口记录详见[入口记录](../research/2026-10-10-codex-continuity.md#8-客户端入口资格与安全评审边界)。
 
@@ -179,34 +181,11 @@
 
 ## 3.6 从说明到可验证配置：最小 `config.toml` 与非交互执行模板
 
-**需要固化团队或个人分档时，用 `.codex/config.toml` 的 `profiles` 区分日常实现与跨模块深审，避免把高消耗档设为全局默认；完整技能包见 [Codex 原生模板](../../templates/codex/README.md)，长任务恢复见 [20](../20-codex-long-horizon.md)。**
+**一次试模型只覆盖本次参数；真正需要反复切换配置时才用 profile。** 当前[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles)明确自0.134起不再读取旧 `[profiles.<name>]` 与顶层 profile selector；旧项目 TOML 里的 profile 既不会提供预期读写保护，也不是可运行的角色约定。当前用用户配置目录中的独立 `profile-name.config.toml`，顶层键覆盖用户基础层，项目层及命令行仍可能覆盖部分设置。实际只读边界以宿主有效沙箱而非 profile 名称判断。
 
-```toml
-# .codex/config.toml —— 保持日常轻量默认，按任务切 profile
-model = "gpt-6.2-sol"
-approval_policy = "on-request"
-sandbox_mode = "workspace-write"
+`--trust` 不是临时普通参数。[当前 CLI 参考](https://learn.chatgpt.com/docs/cli/reference)说明它会保存项目的信任状态供未来聊天使用，即使使用 ephemeral；review 同样涉及未来聊天和配置的 MCP。项目已合法授信时无需为复制模板额外添加该参数；状态未知或明确不受信任时保持原权限，查仓库来源、实际配置与[规则加载入口](../decisions/instruction-files.md)，不要在所有 CI 自动标记信任。非交互入口 `--json` 仅生成事件，验收仍查实际产物、退出及原检查结果。
 
-[profiles.deep-review]
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
-sandbox_mode = "read-only"
-```
-
-在 CI、脚本或云端批处理中调用 `codex exec` 时，务必注意 `0.169.0+` 的目录信任门禁与 `0.175.0+` 的云端 JSON 流入口：
-
-```bash
-# 1. 本地 / CI 非交互执行：显式传 --trust 才会加载仓库 AGENTS.md 与 .codex/config.toml
-codex exec --trust --sandbox workspace-write \
-  "修复 scripts/check_repo.py 报告的断链并运行 python3 -m unittest discover -s tests"
-
-# 2. 切换只读高阶 profile 做跨模块独立审查
-codex exec --trust --profile deep-review \
-  "审查 origin/main..HEAD 的权限边界与回归风险，仅输出会阻断合并的缺陷及文件行号"
-
-# 3. 触发云端隔离环境异步执行并以 JSON 流收回结果（rust-v0.175.0+）
-codex exec --cloud --json "在云端预置环境运行全量集成测试并回传失败根因"
-```
+已有项目配置先保留。可选组件看 [Codex 原生模板](../../templates/codex/README.md)；云任务不使用本机 profile，当流断开时另查任务状态。以上2026-12-30核官方文档；旧命令与 profile 示例见[固定历史版](https://github.com/dbvv1/a1dbv/blob/9ecac6ecd7f001879e886213d2d3d841dfbb281f/docs/01-agents/codex.md#L180-L209)，不按当前可运行命令推荐。
 
 ## 4. 优势与短板
 

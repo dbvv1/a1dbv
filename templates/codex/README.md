@@ -35,7 +35,7 @@
 - **单次尝鲜不改配置文件**：只试一次新模型用 `codex --model gpt-6.2-sol` 即可；注意 `.codex/config.toml` 里若显式写了 `default_subagent_model`，子 Agent 不会随主模型的命令行单次覆盖自动换代。
 - **固定深入审查档位**：模板四行模型／effort 默认保持注释；确需固定主／子审查档为 `gpt-6.2-sol` / `high` 时，先确认 CLI ≥ 0.166.0 且账号具备权限（见[官方升级说明](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-11-19 核实；日常任务起点仍见[模型与档位分工](../../docs/decisions/model-roles.md)）。
 - **并发线程上限**：示例 `max_concurrent_threads_per_session = 3` 不含主线程，是否值得开启并行应与单 Agent 耗时／返工对照。
-- **非交互目录信任门禁（`0.169.0+`）**：在 CI 或新建工作树通过 `codex exec`／`codex review` 使用本模板时，必须显式加 `--trust`（如 `codex exec --trust ...`），否则 CLI 默认跳过未信任目录的 `.codex/config.toml` 与 `AGENTS.md`。
+- **非交互目录信任门禁（`0.169.0+`）**：在 CI 或新建工作树通过 `codex exec`／`codex review` 使用模板前先核合法授信与实际加载。当前[CLI 参考](https://learn.chatgpt.com/docs/cli/reference)明确 `--trust` 会保存项目的信任状态供本次与未来会话使用，并非临时开关；不要作为通用启动参数或用于未获授权项目（2026-12-30核）。未信任时项目配置层不加载，保留真实边界。
 
 | 配置责任 | 采用方式 |
 |---|---|

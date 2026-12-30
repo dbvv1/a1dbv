@@ -10,9 +10,9 @@
 |---|---|---|
 | 本机仓库里的日常功能、补测试、小改动 | 在项目目录用已有 **Codex CLI／Claude Code**；需要新入口时，先确认能读项目规则、改文件、运行检查 | 实现目标、跑相关检查、交回 diff 和真实结果；补一个失败路径或边界用例 |
 | 困难跨模块重构、疑难 bug，或明确要求旧调用方兼容、边界覆盖 | 保留能跑原验收的本机入口；当前配置不能满足推理或验证深度时，按[任务角色](../decisions/model-roles.md#按任务分配而不是全员一起升档)换档或选更强模型 | 复现问题、查受影响调用方、保持旧契约；再做一次代表性的后续修改，检查改动是否仍局部可控 |
-| 不依赖本机资源，希望关机后继续的仓库任务 | **Codex Cloud**：选择已发布环境；没有就先准备仓库、依赖和检查并核结果后发布。模型可用性取决于托管工作流与登录身份；官方不支持更改 Cloud 的默认模型，本机 CLI 的单次参数不适用于 Cloud | 在云环境实际跑同一验收，再交回可审改动；本机 VPN、浏览器登录或设备是必要条件时，留本机入口 |
+| 不依赖本机资源，希望关机后继续的仓库任务 | **Codex Cloud** 或已可用的 Claude 云会话：从实际可用环境起步；需要多次复用相同依赖时再发布环境。Cloud 工作区起始模型设置与当前可选身份/模型分别核，本地 TOML 不授予云端资格 | 在云环境实际跑同一验收，再交回可审改动；本机 VPN、浏览器登录或设备是必要条件时，留本机入口 |
 
-**依据**：[Cloud 默认与可用性](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability)、[环境边界](https://learn.chatgpt.com/docs/environments/modes)。环境分流沿用 2026-10-20 的研究判断；Cloud 可用性原核实 2026-11-03（UTC+8），未核账号权限。已有 IDE、桌面或 Claude 云端路径能完整验收，就继续用。
+**依据**：[Codex Cloud 当前入口](https://learn.chatgpt.com/docs/cloud)（2026-12-30核：默认环境可用时不必预选仓库；复用环境非首次任务前置），[Cloud 默认与可用性](https://learn.chatgpt.com/docs/enterprise/workspace-model-availability)、[环境边界](https://learn.chatgpt.com/docs/environments/modes)。环境分流沿用 2026-10-20 的研究判断；Cloud 可用性原核实 2026-11-03（UTC+8），未核账号权限。已有 IDE、桌面或 Claude 云端路径能完整验收，就继续用。
 
 ### 第一步：在已有入口里交付一项真实修改
 
@@ -30,7 +30,7 @@
 
 **按任务结果决定去留。** 自己核 diff、重放原触发路径，确认合法输入仍可用；`--version`、模型回复或“已完成”标签只说明局部步骤。缺依赖且不能安装时保留未跑项，不能归因为模型弱；页面／交互任务还需实际运行反馈。只有当前入口无法完成必要操作，才按[缺口表](#当前最高水平补齐反馈再决定换哪一层)换环境、补工具或换 harness。
 
-**编辑器与执行 Agent 可以分开选。** 已在 Cursor 看代码、审 diff，就保留编辑器，在集成终端沿用原有 Codex／Claude Code。确需另一入口时，先让它读取同一份项目规则、跑同一验收，再比较结果与总投入。
+**编辑器与执行 Agent 可以分开选。** 已在 Grok Build（原 Cursor）等编辑器看代码、审 diff，就保留编辑器，在集成终端沿用原有 Codex／Claude Code。确需另一入口时，先让它读取同一份项目规则、跑同一验收，再比较结果与总投入。
 
 - **Claude 面板与终端表现不同**：扩展列表中的版本即面板内置 CLI 版本；终端已有独立 CLI 时，再用 `claude --version` 核终端版本。只装扩展不会把 `claude` 加到 PATH，不能把命令不存在当成模型不可用；缺 CLI 专属功能时先核独立 CLI、实际模型与权限。
 - **云端构建失败**：先核实际环境 build、配置与依赖，再重跑原验收。Cursor Cloud 10-19 当周变更：单仓库任务无环境时，新建环境读取仓库已提交的 `.cursor/environment.json`；指定 build 时用该 build 记录的配置，而非仓库当前文件或父 Agent 的更新配置。先查这一层，再决定是否换 Agent。
@@ -52,7 +52,7 @@ flowchart TD
   Start["现有 CLI / IDE 入口能跑通原验收吗？"] -->|"能，仅缺多会话整理或审阅视图"| UI["保留原 CLI，叠加 Zed Terminal Threads 或 IDE 集成终端"]
   Start -->|"缺页面渲染、DOM 交互或性能反馈"| Browser["保留原 harness，按需接入 Playwright / Chrome DevTools MCP（见 23）"]
   Start -->|"需要关机续跑或批量异步仓库任务"| Cloud["切 Codex Cloud（codex exec --cloud）或 Claude Projects 云端线程"]
-  Start -->|"必须自选模型端点、内网部署或改工具循环"| OSS["对比 OpenCode v2.4 / OpenHands v1.51 / Goose v1.62（先跑同题连续修改验收）"]
+  Start -->|"必须自选模型端点、内网部署或改工具循环"| OSS["对比 OpenCode / OpenHands Agent Canvas / Goose（先跑同题连续修改验收）"]
 ```
 
 | 同一修改缺什么 | 当前选择 | 比较理由、验收与撤回 |
@@ -84,7 +84,7 @@ flowchart TD
 | 高风险改动，需要第二意见 | 🧪 增加针对明确风险的新上下文评审 | 用新增有效发现与误报核查成本决定保留；同模型与跨模型均可能共享盲点，见 [09](../09-review-and-quality.md#2-评审手段) |
 | 需要自选服务商或本地模型 | 🧪 从 **OpenCode／Qwen Code／Goose** 中选能接所需协议的入口 | 先核工具调用与任务质量，再承担模型服务、适配和升级维护，见 [开源 Agent](open-source-agents.md)与[本地模型](../02-models-and-cost.md#5-本地--开源权重模型) |
 | 代码或任务数据必须留在内网 | 👀 先核模型端点、联网工具与扩展的数据路径 | 只有可部署、可约束且能验收的组合才进入试用；OpenCode 的具体反例见[下文](#本地模型与数据边界) |
-| 考虑 Google 编码入口 | 🧪 先核 **Gemini CLI** 认证／合同；个人入口另评估 **Antigravity CLI** | 迁移需验真实宿主、返回语义与续接，不只看配置导入；API／旧企业合同与迁移条件见 [接入选择](gemini-cli.md#1-基本情况)及[深页](gemini-cli.md) |
+| 考虑 Google 编码入口 | 🧪 个人旧订阅迁往 **Antigravity**；Gemini CLI 存量企业/API 先核合同和过渡支持 | 迁移需验真实宿主、返回语义与续接，不只看配置导入；API／旧企业合同与迁移条件见 [接入选择](gemini-cli.md#1-基本情况)及[深页](gemini-cli.md) |
 | 愿意自己定制 harness 并维护隔离 | 🧪 **Pi** | 默认启用 4 个工具，可扩展 MCP／codemode；按进程权限运行，隔离需另设，见 [固定来源](../research/2026-10-12-community-source-records.md#2026-10-15-选型补核默认工具不是成本或隔离边界) |
 | 新项目需要持续的模型／接口适配 | ⛔ 暂缓新采用 **Aider** | 既有核查中 main 末次提交为 2026-05-22；较新模型配置不等于稳定版发布。已有稳定工作流可继续用，见 [维护边界](../research/2026-10-12-community-source-records.md#2026-10-15-aider维护节奏与模型兼容分开判断) |
 
@@ -122,9 +122,9 @@ flowchart TD
 **需要内网处理时，把模型端点、联网工具和外部扩展分开约束。**
 
 - **模型在本机不等于离线**：OpenCode 支持[本地模型](https://opencode.ai/docs/models/)与[企业内部网关](https://opencode.ai/docs/enterprise/)，但其内置 [`webfetch`](https://opencode.ai/docs/tools/#webfetch)（[固定源码 `f40dc433`](https://github.com/anomalyco/opencode/blob/f40dc433cb52eeb3ff5ec7a755f0ba0162216a51/packages/core/src/tool/plugin/webfetch.ts)）仍可按工具权限独立发起外部 HTTP 请求。
-- **三层同时收敛**：用 [`enabled_providers`](https://opencode.ai/docs/config/#enabled-providers) 限定模型服务商，用[工具权限](https://opencode.ai/docs/tools/#configure)关闭未获准外联工具，并在部署层加网络出口控制；Qwen Code、Goose 等其他开源入口须各自单核离线与策略边界。
+- **三层同时收敛**：用[当前 OpenCode V2 provider.use 管理策略](https://opencode.ai/docs/policies)明确供应商范围（普通项目模型列表不是强制限制），用[工具权限](https://opencode.ai/docs/tools/#configure)关闭未获准外联工具，并在部署层加网络出口控制；Qwen Code、Goose 等其他开源入口须各自单核离线与策略边界。
 
-**依据**：OpenCode 官方文档与固定源码 `f40dc433`；内网数据边界；核实 2026-10-17。
+**依据**：OpenCode 固定源码 `f40dc433`，内网数据边界原核实2026-10-17；当前 V2 管理策略 2026-12-30 核，详见[OpenCode配置边界](open-source-agents.md#opencode)。
 
 ### 跨客户端混用先核指令加载与插件遮蔽
 
