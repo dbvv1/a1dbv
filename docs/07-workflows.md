@@ -211,7 +211,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 | 工具 | 风格 | 评级 |
 |---|---|---|
 | [GitHub Spec Kit](https://github.com/github/spec-kit) | 功能流程含 Constitution → Specify → Clarify → Plan → Tasks → Implement → Converge；另有 existing-project 指南与 bug／想法独立入口 | 🧪 按未决约束与维护需要试用 |
-| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 用 delta 更新当前规格；Agent 的 `/opsx:archive` 与原生 `openspec archive` 是不同入口，见下节 | 🧪 |
+| [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 用 delta 更新当前规格；2.x 的 `openspec-archive-change` Skill 与原生 `openspec archive` 是不同入口，见下节 | 🧪 |
 | [Kiro](https://kiro.dev) | 原生需求／设计／任务与显式修订；[Quick Spec](https://kiro.dev/docs/specs/quick-spec/) 可无审批门生成三件套，见[采用边界](research/2026-10-12-community-source-records.md#kiro规格修订能力与采用边界) | 🧪 按审阅与维护需要试用 |
 | [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) | 模拟敏捷团队的多个角色，产出物很多；小改也可直接 build，v7 仍为预览 | 👀 |
 
@@ -231,11 +231,13 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 **🧪 下一位先读当前规格，再读本次差量；归档成功不等于规格已同步。** 已有工作项和测试足够表达契约时沿用原位置。使用 OpenSpec 时按这条路接收：
 
+**先核实际入口。** 2.0 已移除旧 `/opsx:archive` 命令文件；在具备该 Skill 的 Codex 中用 `$openspec-archive-change`，Claude Code 用 `/openspec-archive-change`，或按宿主菜单选择。CLI 升级后还要查实际加载的 Skill，更新预览及安装范围见 [Skill 选路](decisions/skills-and-plugins.md#openspec-pi-discovery)。2.5 的 `instructions apply --json` 提供 `trackingFiles` 和 `progress`，旧 `tasks` 数组已弃用但仍返回；任务完成计数不代替行为验收。
+
 1. **归档前确认实际 delta。** 用 `openspec status --change <change> --json` 找 artifact 和输出，`openspec instructions apply --change <change>` 看剩余任务；`status.isComplete` 只说明规划材料就绪。核实现和测试；`MODIFIED` 保留仍有效的旧场景，也要读内容，不能只比标题。
 2. **Skill 查不到明明存在的 delta，就在副本验证原生 CLI。** 读当前规格和真实 delta，再跑 `openspec validate <change>`、`openspec archive <change>`，保留交互检查。不为迎合生成 Skill 改 artifact ID，不用 `--skip-specs` 留下旧规格；`--yes` 可跳过未完成任务确认。
 3. **归档后拿文件和实际消费者作证。** 核新旧要求都在当前规格、归档原件完整、`openspec list --json` 不再列该 change，另验受影响的实现入口。
 
-1.16.0 的公开夹具有自定义 `delta-specs`、标准 `specs/` 路径及单个 `ADDED`。相同输入下旧生成 Skill 安全停住；原生 CLI 增加一条，旧规格、五份归档文件均保留，规格验证 1/1、active 空。2026-11-21 又用正式 npm 版 1.16.0 复跑原生路线（隔离一次性夹具用了 `--yes`），结果相同；不代表复杂 `MODIFIED` 或新版生成 Skill。详见[实跑命令与文件验收](../experiments/openspec-apply-warning/README.md#可复用的窄接收步骤)、[旧场景遗漏反例与团队采用边界](research/2026-10-22-frontier-trials.md#openspec规格接力与协作落点)及[官方两条入口](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md#workflow-at-a-glance)。
+**历史 1.16.0（旧版 Skill）：** 公开夹具有自定义 `delta-specs`、标准 `specs/` 路径及单个 `ADDED`。相同输入下旧生成 Skill 安全停住；原生 CLI 增加一条，旧规格、五份归档文件均保留，规格验证 1/1、active 空。2026-11-21 又用正式 npm 版 1.16.0 复跑原生路线（隔离一次性夹具用了 `--yes`），结果相同；不代表复杂 `MODIFIED` 或新版生成 Skill。详见[实跑命令与文件验收](../experiments/openspec-apply-warning/README.md#可复用的窄接收步骤)、[旧场景遗漏反例与团队采用边界](research/2026-10-22-frontier-trials.md#openspec规格接力与协作落点)及[2.0 命令迁移](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.0.0)与[2.5 官方发布](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.5.0)。
 
 ### 从规格到实际消费者：原生 Agent 完成一次扩展及二改
 
@@ -247,7 +249,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 🧪 有既存 MDX 用途、愿意维护补丁时再采用；普通用户不为此迁移。该补丁未获上游接收，只覆盖 MDX＋现有标记，不完成任意格式支持；实际接收覆盖模块执行与静态组件渲染，浏览器交互和视觉品质另验。
 
-**依据**：(../experiments/openspec-mdx-adoption.md)]； 未获上游接收与浏览器交互未验。
+**依据**：[两次规格变更和真实 MDX／React 消费者验收（固定 1.15.0 源码＋本仓补丁）](../experiments/openspec-mdx-adoption.md)；未获上游接收与浏览器交互未验。
 
 ### 已有界面能跑，但还不像可交付的产品
 

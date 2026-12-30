@@ -129,6 +129,8 @@ Grab Scarlet 按需加载不可变 Skill bundle，明确运行版本；原 Slack
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
+OpenSpec 2.5 是当前可核反例：把低频说明下沉到参考文件的同时，恢复同名对象创建失败即停止的规则；精简不能丢掉对象身份和停止条件。[实际安装及生成文件核验](../../decisions/skills-and-plugins.md#openspec-pi-discovery)，未测模型效果。
+
 **文档入口问题的具体证据。** Cloudinary 在特定4,762次问答中仅3次打开两个 `llms.txt` 之一；64次见链接后未打开，26次已无后续工具、38次仍有调用，不能一概称忽略。另一个受指示使用索引的研究中，Claude Code 150次触及分段限制仅20次继续取，OpenCode 95次截断55次搜索完整文件。其测试副本因URL长度更易截断；实际版本串线另见评测。对已有依赖的行为，先读该版本包内源码/类型/说明；原产品 [Node SDK 2.12.1](https://github.com/cloudinary/cloudinary_npm/blob/363752d6263857e1dad2a4d868dc824a2dd7c940/docs/README.md) 实际官方 npm 归档包含14份 Markdown 文档，README 与固定源字节一致。跨产品/未知范围才扫总入口；实际 [插件1.6.0的 docs Skill1.2.2](https://github.com/cloudinary-devs/cloudinary-plugin/blob/f040ca838a6032b4fd835f8f9844862048e28ba8/skills/cloudinary-docs/SKILL.md#sub-file-index-overview) 让已知主题直接进入细分索引和具体正文。若已知正文可直接提供，不强制索引、插件或统一长度门槛。Markdown 若减少导航噪声可优先取原始正文；仍核所需片段而不从文件形式推收益。
 
 **一手依据（2026-12-27 核）：** [Cloudinary 12-23 与12-24作者追评](https://dev.to/cloudinary/measure-first-ai-agents-opened-our-llmstxt-in-3-of-4762-test-runs-kbk)（厂商报告，无 no-index arm，版本串线；[完整精读与实际归档核查](readings/cloudinary-documentation-reach.md)）。版本匹配和选择入口是待试，不建议安装或执行外部 Skill 的其他指示；对照的实际输入检查见[评测](models-and-evals.md#effective-eval-input)。

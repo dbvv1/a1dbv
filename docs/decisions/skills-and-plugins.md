@@ -71,6 +71,10 @@
 
 **OpenSpec 2.x 不沿用 Pi 的旧排除。** 2.0 起的项目安装统一用 `.agents/skills/`，不再生成 `/opsx:*`。从 1.x 升级先保全改过的内建 Skill 和附加文件，跑 `openspec update --dry-run` 看将改什么；需要两个客户端从项目读取就用 project scope。用实际客户端核 `openspec-propose`：Pi 用 `/skill:openspec-propose`，Codex 用 `$openspec-propose`。
 
+**2.5.0 实际安装：先决定项目还是全局范围。** 本仓用官方 npm 发布包在两个隔离 HOME 初始化 Codex＋Claude：未指定范围的初始化生成 7 个全局共享 Skills；在隔离配置显式设 `openspec config set skillsScope project` 后，新项目生成 7 个 `.agents/skills/` Skill 与 Claude 链接，没有旧命令文件。该命令会改 OpenSpec 的全局范围偏好；已有项目先核 `openspec/config.yaml` 的 `skillsScope`，`openspec update --dry-run --json` 的全局和项目计划都要读（项目范围的预览仍列出可能的 `globalSkills` 写入）。更新 CLI 不会自动更新已安装的 Skill；保全本地修改，再决定是否实际更新。
+
+**精简时保留决定性边界。** 2.5 的 Apply 将罕见路径改为按需参考（官方约 1900 → 850 词）；Explore 同时恢复此前被精简掉的同名 change 创建失败即停和按真实 artifact 路径取文件。实际 2.5 新建同名 change 第二次退出 1；生成的 Explore 参考明确要求失败即停，并从 `resolvedOutputPath` 取路径；Apply 合成任务文件返回 1/2 完成及 `trackingFiles`。这是工具契约和生成内容实测，不是模型遵从、提速或更优流程的对照。见[2.0](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.0.0)、[2.5](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.5.0)及[CLI 文档](https://github.com/Fission-AI/OpenSpec/blob/v2.5.0/docs/cli.md)（2026-12-31 核并运行，未启动 Codex/Claude 模型）。
+
 OpenSpec 1.16.0 → 2.1.1 的真实临时迁移保留 6 个共享 Skill，移除 6 个旧 Pi 命令与 6 个旧 Pi 技能副本。Pi 1.4.0 的 SDK 实际读取：留着旧排除是 0 个，撤掉后 6 个，冲突 0。仅仍用 1.15／1.16 且确认是同名双份的项目，保留[旧版窄排除](../../experiments/openspec-pi-discovery/README.md#哪种选择保留原入口)。见[升级边界](https://openspec.dev/docs/upgrade-to-2)、[2.1.1](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.1.1)及[迁移实测](../../experiments/openspec-pi-discovery/README.md#openspec-2-upgrade-recheck)。未执行模型工作流或 Codex 客户端。
 
 <a id="intent-pnpm-global"></a>
