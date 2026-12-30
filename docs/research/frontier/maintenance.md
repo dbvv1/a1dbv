@@ -86,7 +86,7 @@ RepoDiet 的 [164 个 Python 仓库清理任务研究](https://arxiv.org/html/26
 
 **证据边界：** [RepoDiet 精读](readings/repodiet-selective-deletion.md)（一手研究及官方文档/固定源码，2026-12-27 核，未复跑补丁）。仅 30 个多删标记被抽评，其中 4 个来自上述 336 补丁，无法推其总体错误率；研究是已知清理机会的 Python 样本、不同 native harness，不能替当前模型作排名。
 
-**一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
+**一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（[精读](readings/openai-maintenance.md)），[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
 
 <a id="architecture-size-reasons"></a>
 

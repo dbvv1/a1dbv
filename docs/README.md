@@ -6,6 +6,7 @@
 |---|---|---|
 | **操作答案层** | [`docs/decisions/`](decisions/README.md) · [`templates/`](../templates/README.md) | 针对具体工程痛点给出默认起点、可复制提示词／配置与撤回条件 |
 | **主干专题与领域层** | `docs/00`–`25` · [`domains/game-dev/`](../domains/game-dev/README.md) | 横向拆解机制原理、工具边界、成本结构与正反案例对比 |
+| **前沿综合层** | [五个核心知识模块与精选精读](research/frontier/README.md) | 近期一手工程实作、公开对照与反例提炼为工程判断；先查模块，再按必要性追精读，外部证据不自动升级默认 |
 | **原始证据与夹具层** | [`docs/research/`](research/README.md) · `experiments/` | 归档固定 SHA 源码核查、论文复算、失败反例与可离线重放的确定性夹具 |
 
 ## 阅读顺序
@@ -17,16 +18,16 @@
 | 答案不在代码库里，需要找现成方案或设计参照 | [25 AI 探索任务](25-ai-exploration.md) → [12 来源与待验证](12-resources.md)；先明确决定和硬约束，再按问题与团队来源名册检索 |
 | 已有失败，想知道先补什么 | [15 调试](15-task-playbooks.md#2-调试) → [05 最小能力补充](05-skills-and-plugins.md#25-codexskill-应补什么又可能增加什么) → [22 保留或撤回](22-agent-evaluation.md#7-何时推广何时停止) |
 | 功能正常，但有明确的质量目标 | [15 已有产品改进](15-task-playbooks.md#102-已有产品按问题选择改进) → [05 领域依据](05-skills-and-plugins.md#25-codexskill-应补什么又可能增加什么) → [22 质量比较](22-agent-evaluation.md#5-如何计分而不自欺)；不必先制造失败 |
-| 想看真实社区做法与失败案例 | [24 社区工作流](24-community-workflows.md) → [15 按任务类型的打法](15-task-playbooks.md) |
+| 想看真实团队做法与失败案例 | [按问题查前沿模块](research/frontier/README.md) → 对应精读与原文；历史社区工作流见 [24](24-community-workflows.md) |
 | 想评估配置、跑长任务或验收前端 | [22 评估](22-agent-evaluation.md) → [20 可靠性](20-codex-long-horizon.md) → [23 浏览器验证](23-browser-verification.md) |
-| 判断年初经验是否仍适用 | [00 五维快照](00-state-of-ai-coding.md#1-当前最高水平年初与-10-月到底变了什么) → [14 自主范围](14-synthesis.md#0-30-秒结论按任务选入口交付到可继续修改) |
+| 判断年初经验是否仍适用 | [00 当前实质进步](00-state-of-ai-coding.md#1-当前最高水平年初与-10-月到底变了什么) → [14 自主范围](14-synthesis.md#0-30-秒结论按任务选入口交付到可继续修改) |
 | 刚开始用 AI coding | 00 → 01 → 07 → **15** → 03 |
 | 已在用，想用得更好 | **15** → 03 → **19** → 07 → 06 → 05 → 09 |
 | 用 Codex 改善当前任务 | **[Codex 任务入口](01-agents/codex.md#6-使用建议从实际问题选择方法)** → [15 任务打法](15-task-playbooks.md)；出现跨会话恢复问题再看 [20](20-codex-long-horizon.md)，需要组件再选 [模板](../templates/codex/README.md) |
 | 想把 Agent 嵌进自己的产品或流水线 | **16** → 04 → 10 → 06 |
 | 要给团队落地 | 00 → **18** → 01 → 10 → 06 → 05 → 09 → 19 → 11 |
 | Agent 用得不顺、总跑偏 | **17** → 15 → 03 → 07 |
-| 前沿证据能否改变当前做法 | [**13 前沿雷达**](13-frontier-radar.md) → 00 → 11 → 08 → 04 |
+| 前沿证据能否改变当前做法 | [**前沿五模块**](research/frontier/README.md) → [真实任务采用对照](decisions/tool-adoption.md)；近期变化见 [13](13-frontier-radar.md) |
 | 想理解“为什么”、做判断和规划 | **14** → 07 → 09 → 10 → 13 |
 | 游戏开发 | 07 → **14** → [domains/game-dev](../domains/game-dev/README.md) |
 
@@ -153,9 +154,9 @@ AI coding 主干的 ✅／🟡 与[首页读者入口](../README.md#按目标开
 
 ## 维护流程
 
-**新结论先进 Backlog，验证后再进正文；过时内容直接删，保留 Git 历史即可：**
+**高价值的外部知识先按问题提炼入五模块，改变读者默认建议须经真实比较和接收；过时内容直接改，保留历史证据与入口。**
 1. **跟踪一手源**（[12-resources](12-resources.md#5-什么变化值得继续跟进)）：核对主流工具 changelog 与官方文档，同步改变建议的内容至正文与 [13 前沿雷达](13-frontier-radar.md)；
-2. **先入队列再吸收**：候选先记入 [研究队列](research/BACKLOG.md) 与 [12-resources](12-resources.md)，核实原文与反例后再入主干；
+2. **先核原文与真实增量**：旧[研究队列](research/BACKLOG.md)留历史证据；有独立机制、可核结果或改变选择的反例才进入[前沿模块](research/frontier/README.md)，整篇独特才精读。候选重复或低价值可直接结束；
 3. **结论配依据**：无来源不写，二手来源标明；
 4. **动态事实维护**：价格、许可与权限注明核实日期及触发重核的事件；
 5. **定期清理**：被取代的过时数字与多余声明直接删除。

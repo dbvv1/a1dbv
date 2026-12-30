@@ -95,7 +95,7 @@ Marsh 在真实 Broker WorkBench 项目中，用与产品物理分离的仓库�
 
 一个好测试是：给普通明确小改，Agent 是否为此加载了大段产品选型流程？再给确实需要产品判断的场景，能否定位原原则和使用它。如果首个问题失败，优先缩窄触发；如果第二个问题失败，补缺失的事实或资料入口。两个都过，才有理由保留复杂 Skill。
 
-**一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)，[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
+**一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)（[精读](readings/lydia-claude-code-practices.md)），[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[精读](readings/boris-workflow.md)）（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
 
 GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENTS.md](https://github.com/openai/jillclimb/blob/main/AGENTS.md) 将长期约束、局部外部规范、可执行不变量及操作 Skill 分离，增加自由格式文档需批准。解释器库的 Rust 约束与宿主工具、测试不同，按真实组件范围执行；不能从少量人类消息推断没有工程约束，亦不能证明现行规则均已存在于早期构建。依据：[官方及公开产物精读](readings/ada-jillclimb-long-horizon.md)（团队一手，2026-12-26 核）。
 
@@ -178,7 +178,7 @@ Anthropic 在 44 个客服任务中对照了重复查询、每工具调用 Revie
 
 只改发生冗余的那条指令，用[统一流程对照](models-and-evals.md#process-package-comparison)核验总成本与真实遗漏；如果必要行为退化则恢复或缩窄触发。
 
-**一手依据：** [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)，[OpenAI 维护文章的单规则对照建议](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。对照建议并无实跑分数；本仓现行[流程包与原生对照证据](../../13-frontier-radar.md#流程包还是原生)保留正反结果。
+**一手依据：** [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)（[精读](readings/anthropic-unhobbling-harnesses.md)），[OpenAI 维护文章的单规则对照建议](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。对照建议并无实跑分数；本仓现行[流程包与原生对照证据](../../13-frontier-radar.md#流程包还是原生)保留正反结果。
 
 <a id="process-witness"></a>
 
