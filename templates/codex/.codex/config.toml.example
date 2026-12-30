@@ -1,10 +1,11 @@
-# 核实时间：2026-10-10；🧪 示例，未进行 Codex 运行时实测。
+# 🧪 可选示例；CLI 0.180.0 已验配置解析，不代表已验证模型或角色。
 # [一手] https://learn.chatgpt.com/docs/config-file/config-reference
 # 2026-11-19 按官方更新 6.2 用法；先核 CLI ≥ 0.166.0 与账号权限。
 # 以下 4 行模型/effort 可选：仅需要示例的深入审查配置时取消注释，按需合并。
 # model = "gpt-6.2-sol"
 # model_reasoning_effort = "high"
 
+# 目标配置已有 [agents] 就只合并所需键；不要重复追加表头。
 [agents]
 # 已默认启用；保留客户端和项目现有选择，不为试用角色强制改值。
 # enabled = true

@@ -2,7 +2,17 @@
 
 **🧪 需要补中文平台、视频内容或站内读取时，把 Agent-Reach 放进候选；已有网页／GitHub工具能取得原文时，继续用原入口。** 它把渠道工具、动作、错误和后端选择统一起来，值得借的是“按动作验可用”，不是“装完就能搜全网”。本仓已运行公开 GitHub 搜索与 issue 读取：前者成功，后者被网络入口拒绝；没有获得超出原工具的决定性原文，因此暂不设为默认检索器。
 
+<a id="agent-reach-reader-boundary"></a>
+
+## 12-31 更新：把真实拒绝和阅读成功分开
+
+**若要重新试用，先核当前发行版，不照搬 1.6.0 安装或登录方式。** [v1.6.2](https://github.com/Panniantong/Agent-Reach/releases/tag/v1.6.2) 修复了 B 站短链安全边界与凭据读取范围；旧版行为不应作为现行做法。[v1.6.3](https://github.com/Panniantong/Agent-Reach/releases/tag/v1.6.3) 又修正 Jina 网页读取器的目标 404/410 识别、Reddit 网络拒绝页误作正文、单条 YouTube 链接误展开播放列表等。维护者发布前实际验通 25/40 动作，其他包括 X、Reddit 搜索/版块等受登录、网络或数据缺失所限；不是同一机器、任务的版本成功率对照，也不是本仓独立验证。
+
+**本仓实测：** 固定 v1.6.3 `aa2aaa64`，Linux／Python 3.12／pytest 9.2.0，独立临时 HOME；直接运行上游 `test_web_channel.py`、`test_dispatch_public_fallback.py`、`test_reddit_channel.py`、`test_private_file_writes.py` 与 `test_security_report_fixes.py`（102 项通过）。上游 fixture 模拟 HTTP 与权限失败，确认 404/410 报 NOT_FOUND，正常正文中引用 404 警告不被误拒，读取后端限流不使独立搜索失效；明确访问拒绝时停止，不切入口绕过。未读实际 Reddit、B 站或其他平台账户，没有测试安装浏览器或真实抓取覆盖率。对探索工作的直接启发是：状态码及正文下载成功不等于原文取得，先判正文、来源身份与拒绝状态；有价值的窄结果保留，未取到的原文标缺口。固定[网页回归](https://github.com/Panniantong/Agent-Reach/blob/aa2aaa64a20200087d14527c0c9c08c230847227/tests/test_web_channel.py)、[安全回归](https://github.com/Panniantong/Agent-Reach/blob/aa2aaa64a20200087d14527c0c9c08c230847227/tests/test_security_report_fixes.py)。没有新的真实原文增益验证，不改变原生搜索起步的选择。
+
 ## 怎么选、怎么试
+
+以下为 2026-10-29/30 的 1.6.0 历史核读与实际运行；版本行为以新版核验为准。
 
 | 所缺材料 | 当前选择 | 动作、依赖与不适用 |
 |---|---|---|

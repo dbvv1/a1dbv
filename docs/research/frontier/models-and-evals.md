@@ -258,6 +258,8 @@ PathGuided 固定路线同题比较中，503 对有99败转胜、14胜转败；�
 
 **一手研究 · 2026-12-17：[RELAI 原表](https://relai.ai/blog/1-2m-github-stars-6-skills-most-made-claude-code-codex-and-antigravity-worse)。** 15 个来自真实合入 PR 的修复题，每题每配置三跑。Codex / GPT-6.3 Astra medium 不装包有 20/45 次被判可合入，加 Superpowers 后为 18/45；Claude Code / Opus 5.5 对应 20/45、22/45。这里是评审判定，不是上游合入；同一流程在两个配置上方向相反，不能顺推到 OpenSpec、界面设计或下一代模型。
 
+**团队采用数字与任务级效果分开。** Asana 三个月规格工作流复盘观察 7 位工程师、524 个已合入 PR，首次明显使用前后每周 PR +38%、实现代码新增 2.66 倍（去异常高产窗口仍 +66%），显式 revert 为 1.2% 对 1.66%。这些都是非受控数据：任务组合、工具整体改进与使用者选择混在一起，代码量不是质量，回滚也不是全部缺陷。小规模同任务指导评估中，三道历史题 × 三档提示的九次有八次补出有用问题，在另外三题中两项计划明确改善；只验计划，未验实现或净节省。对自己的流程比较，应把额外问题转为真实补丁/风险的变化，再计总工时与复核成本。来源：[Asana 09-16 一手复盘](https://asana.com/inside-asana/spec-driven-development)；[联合精读](readings/asana-migration-reviewability.md)（2026-12-31 核，未复跑）。
+
 **相反结果也要留：**[MergeReady-Bench 的 Vue 试验 §6](https://arxiv.org/html/2612.02506v1#S6)在七道题的指定配置上，将自查换为只读子代理复审，判定可交付从 22/70 到 31/70，平均每跑从 $0.44 到 $0.81。复审与部分判分使用同一模型，未留出新任务。需要的是额外发现并修正真实问题，不是多一份审查报告。
 
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）

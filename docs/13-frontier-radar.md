@@ -36,7 +36,7 @@
 
 ## 以前的证据去哪里
 
-- <a id="agent-reach-public-trial"></a>**本仓实测 · 搜索工具**：[Agent-Reach 隔离试用](research/2026-10-29-agent-reach-trial.md)得到 5 条公开 GitHub 搜索结果，没有增加能改变选择的原文；被拒的读取没有绕过，中文平台未测。
+- <a id="agent-reach-public-trial"></a>**本仓实测 · 搜索工具**：[Agent-Reach 隔离试用](research/2026-10-29-agent-reach-trial.md)得到 5 条公开 GitHub 搜索结果，没有增加能改变选择的原文；12-31 固定新版 1.6.3 的 102 项模拟回归通过，确认目标 404 等错误状态边界；真实中文平台仍未测，不改检索默认。
 - <a id="test-protection-contract-change"></a>**社区 · 测试保护反例**：[作者固定任务](https://github.com/second-time-is-a-bug-book/book-companion/blob/b0a04d5b584b7d1c6afc8b9c365c19073929b570/experiment/tasks/BATCH-2.md)中 T4 要改旧契约；有规则的 30 跑中，23 次仍留旧单测失败。不能据此取消所有测试保护；规格确需改变时明确哪条断言应由谁接收。
 - **本仓实测（限定任务）**：[既有工具试用与反例](research/2026-10-22-frontier-trials.md)。要查某个插件在什么输入下有用、在哪一步失效，从试用记录找，不把清单当安装建议。
 - **本仓流程对照**：[早期短任务](../experiments/strong-short-task-20261117/README.md)与[长回合设计](../experiments/long-horizon-feedback-pair/README.md)。有部分运行记录不等于两个完整任务都已验收；方案也不是结果。

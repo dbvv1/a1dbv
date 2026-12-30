@@ -1,21 +1,18 @@
 # 长任务验收记录模板 🧪 试用
 
-> 依据本仓库校验器实现与合成回归（核实 2026-10-10）；目录内示例任务、版本与步数均为合成夹具数据。
+> 依据本仓库校验器实现与合成回归（原核 2026-10-10；2026-12-31 在独立临时项目复核两种校验器与下列正反例）；目录内示例任务、版本与步数均为合成夹具数据。
 
 ## 适用范围
 
-**需要机器核对验收时，可用独立 spec 与 report；已有任务记录足够就继续复用。** 先按当前需要选入口：
+**先接回原需求和实际产物，不是先填表。** 对照目标版本与用户入口：已有证据覆盖承诺，就直接交回，即使不需要新补丁；只满足一部分，保留有效结果，只补缺口。任务明确要求的新产物缺失，不算完成；拿不到目标环境则写未验。换会话、多人协作或任务时间长，本身都不要求另建 JSON。
 
-| 当前需要 | 选什么、从哪里开始 |
+| 需要判断什么 | 选哪个入口 |
 |---|---|
-| 单行修复、改错字、小型只读查询 | 直接跑相关检查并附结果，不建立这套文件 |
-| 跨会话、多条验收或并行 worker | 用独立 spec 约定完成条件、report 记录对应版本结果，先跑下方正反例，再按[使用步骤](#使用步骤)填真实记录 |
-| 中型任务只需核验收与证据 | 保留必要项目，省略 checkpoints、workers 和预算字段 |
-| 冻结实验条件后交给指定执行者，并核输入／输出范围 | 用[薄中转任务包](#relay-validation)；普通生产协作仍沿现有任务记录与运行约定 |
+| 接手的人能否继续做，用户能否用到结果？ | 用现有交接和项目验收；见[长任务答案：接回产物](../../docs/decisions/long-tasks.md#4-接回产物跑到真正的消费者) |
+| 多份报告是否漏掉受审 spec 预先约定的检查？ | 用基础校验器核固定检查 ID 和工作版本。只需要检查记录时，省略 checkpoints、workers 和步数预算 |
+| 指定实验组回传的文件是否与冻结输入和可写范围一致？ | 用[薄中转校验器](#relay-validation)，不为普通交接再封包 |
 
-**这个工具判断的是记录一致性，实际测试、独立代码审查、需求验收、安全评估与生产放行仍按项目要求执行。** 基础校验器不运行 JSON 中的任何内容，不打开证据路径，不发网络请求、不调用模型，也不启动或管理 worker；它不证明代码正确或模型长时自主能力。
-
-**依据**：本仓校验器设计与分流规则（2026-10-10）。
+两个工具都不跑验收、不调用模型、不唤醒 worker。基础校验器甚至不打开证据；薄中转会核指定文件的字节，仍不证明结果满足需求。
 
 ## 快速试跑
 
@@ -35,7 +32,9 @@ python3 scripts/validate_task.py \
 python3 -m unittest discover -s tests -p 'test_validate_task.py' -v
 ```
 
-随附 unittest 覆盖通过与失败的 CLI 返回码、错误 JSON、字段类型、重复 ID、漏验收、旧版本证据、未知状态、子任务阻塞和预算停止。先确认这组正反例符合预期，再填真实任务记录。
+通过样例的证据是合成的 `synthetic://logs/...`，工具也返回 complete；失败样例同样自称 complete，却有旧版证据、未过与漏报的检查。两者检验的是记录，不是分页功能。
+
+**在别的项目使用：** 只复制 JSON 不会带走校验器。可从目标项目用 Python 运行本知识库中 `scripts/validate_task.py` 的绝对路径，后面传目标项目自己的 spec 和 report；也可只复制该脚本，它只依赖 Python 标准库。若还要用薄中转，再把 `validate_relay.py` 和 `validate_task.py` 放在同一目录。无需复制本仓测试套件或整个模板树。
 
 **依据**：校验器确定性回归 [test_validate_task.py](../../tests/test_validate_task.py)（2026-10-10）。
 
@@ -44,7 +43,7 @@ python3 -m unittest discover -s tests -p 'test_validate_task.py' -v
 1. **先写可观察的完成条件。** 复制 task.example.json，每个 acceptance ID 对应一个或多个固定 check ID；例如“接口兼容”同时要求回归测试与空页检查，就不能只报其中之一。
 2. **由任务负责人审阅并保存独立 spec，结果另写 report。** 将 spec 的受审版本保存在评审过的提交等载体中；需求或 worker 计划改变时，先审变更，再更新 spec_revision，保留失败验收项。
 3. **实际执行检查，把日志或截图绑定完整工作版本。** report 的 revision 标识本次被检查的状态；Git commit 只标已提交内容，有未提交改动时还需能区分完整工作状态的版本标识。代码或产物再变更后，旧证据不能冒充当前证据。
-4. **只登记需要恢复和接收的状态。** worker 开始前登记到 spec.workers，恢复会话时读回 spec、report 和证据；checkpoint 只记关键可恢复阶段，不逐步登记。预算停止时写明 stop_reason 与未完成项，后续增加预算由负责人决定。
+4. **只登记需要恢复和接收的状态。** 若验收确实依赖指定 worker 的状态，才预先登记在 spec.workers；恢复时读回 spec、report 和证据。checkpoint 只记关键可恢复阶段，不逐步登记。预算停止时写明 stop_reason 与未完成项，后续增加预算由负责人决定。
 5. **校验记录，再核真实证据和需求理解。** 用独立 spec 校验 report；只有 result=complete 表示这份记录满足约束，负责人仍须确认检查确实执行、证据真实存在、需求被正确理解。
 
 **复用旧结果时，保留原版本与适用范围，不重贴版本标签。** 本校验器严格要求整份报告的 revision 匹配，尚不实现按检查范围复用；未受影响结果可留在既有交接中，写明原版本、范围和复用依据，不改旧 evidence.revision 冒充当前运行。
@@ -126,7 +125,7 @@ CLI 参数用错时由 argparse 输出帮助到 stderr 并返回 2；--help 返�
 | `comparison` | baseline、optimized与保持相同的条件；文字相同不自动证明事实量或实验控制相同 |
 | `acceptance`、`max_steps`、`stop_conditions` | 复用既有验收ID／检查ID，另冻结停止条件；只检查记录，不执行检查或实时限时 |
 
-`input_sha256` 为输入路径到文件哈希的字典，按 `json.dumps(mapping, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('utf-8')` 计算SHA256，无尾换行。文件字节、路径、增删都会影响快照。
+`input_sha256` 是一个 64 字符的小写十六进制摘要字符串，不是数组或字典。将清单中的路径和文件哈希转换为字典 mapping，再对 `json.dumps(mapping, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode('utf-8')` 计算SHA256，无尾换行。文件字节、路径、增删都会影响快照。
 
 **独立的任务SHA不可省略。** `--task-sha256` 是负责人从受审任务文件原始字节冻结的SHA256，经可信交接单独传入；回执自带一个新hash不能替换它。若执行者能同时改任务和外部锚，本机制也无法认证授权；这不是签名系统。不要在派发时对未经审查的现文件临时算hash并当作原锚。
 
@@ -158,7 +157,7 @@ python3 scripts/validate_relay.py return-check \
 python3 -m unittest discover -s tests -p 'test_validate_relay.py' -v
 ```
 
-两个示例的预期退出码均为0；更改输入文本、任务包字节，或在结果中新增写范围外文件，应被拒。完整回归还覆盖缺字段、错误组／版本、只读文件删除、符号链接／特殊文件、目录嵌套及不执行payload。示例hash只对应本例，实际任务必须独立冻结新锚。
+两个示例的预期退出码均为0。打开结果树里的 `relay-output.txt`，内容明确是未执行模型或工具的合成文本。即使合法回传也不能算作一轮对照。更改输入文本、任务包字节，或在结果中新增写范围外文件，应被拒。完整回归还覆盖缺字段、错误组／版本、只读文件删除、符号链接／特殊文件、目录嵌套及不执行payload。示例hash只对应本例，实际任务必须独立冻结新锚。
 
 - 退出0／`complete`：该记录和选定树通过校验，不表示已派发、业务正确或优化有效。
 - 退出1／`incomplete`：有完整性、绑定、范围或验收记录问题；失败回执也要保存，不能只收绿色结果。
@@ -171,10 +170,10 @@ python3 -m unittest discover -s tests -p 'test_validate_relay.py' -v
 <a id="relay-pilot-plan"></a>
 ## 本地验证预注册协议（实验对照参考）
 
-需要用上述校验器评估模板或窄提示的真实增益时，采取**先验照做生效、再跑成对对照**的两阶段预注册协议（日常项目采用模板无需执行本协议）：
+下面保留原有模板与窄提示对照的实验设计，便于复核已冻结的比较条件；不是接手任务的必做流程，也不是模型效果已经测出的结果。
 
 1. **客户端加载与边界冒烟**：在独立空白目录逐项实测配置加载（[Codex 配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)、[Claude Memory](https://code.claude.com/docs/en/memory)）、路径保护 Hook（`Edit` 允许／`Write` 拦截／询问，见[写入工具契约](https://code.claude.com/docs/en/tools-reference#write-tool-behavior)与 [06 Hooks](../../docs/06-hooks-and-guardrails.md)）及交接恢复 Skill（[`spec-interview`](../generic/.claude/skills/spec-interview/SKILL.md)、[`handoff`](../generic/.claude/skills/handoff/SKILL.md)、[`checkpoint-resume`](../codex/.agents/skills/checkpoint-resume/SKILL.md)、[`verify-completion`](../codex/.agents/skills/verify-completion/SKILL.md)），区分 `passed`、`failed` 与环境缺口 `not_run`。
-2. **小样本成对控制**：每项 3 组配对重复（AB／BA／AB），固定输入 SHA、模型／effort、工具与停止上限；分离“明确声称完成但独立必要验收失败”的谎报完成与隐藏测试失败（false-green），回传前运行 `python3 scripts/check_public.py` 脱敏检查。
+2. **小样本成对控制**：每项 3 组配对重复（AB／BA／AB），固定输入 SHA、模型／effort、工具与停止上限；分离“明确声称完成但独立必要验收失败”的谎报完成与隐藏测试失败（false-green），回传前运行 `python3 scripts/check_public.py` 扫描并人工审查公开差量；扫描器不会自动脱敏。
 
 ### 3. 首项对照：窄提示，改变退出契约时保相邻行为
 

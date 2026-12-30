@@ -59,6 +59,8 @@ SWElsp 四臂研究发现增加导航工具本身反而降低两模型通过率�
 
 **一手依据（2026-12-26 核）：** [32次 SDD 同题数据](readings/sdd-cost-and-spec-decay.md)（[原文](https://www.alekseialeinikov.com/en/blog/topics/programming/spec-kit-vs-openspec-vs-bmad)）；[成本对照与完整耗时](models-and-evals.md#sdd-unattended-cost)。本仓原[规划与测试路线](../../decisions/planning-and-tests.md)不变。
 
+**同样是大批迁移，先看信息缺在哪里。** Asana 移除 Enzyme 时已有目标测试范例和可执行检查，五句任务足以让 Codex 分目录推进；管理台迁移则连评审者也难判断不同客户应该看到什么，团队先把例外变成可核的共同规则，再分批实现。规格里的步骤更多，不能纠正错误假设：一次数据迁移正按计划推进，两个任务却可能创建重复字段。需要独立判断的是这个可导致返工的决定，而不是每个步骤。来源：[Asana 三篇一手复盘与实际代码图](readings/asana-migration-reviewability.md)（2026-12-31 核；不同任务，非效果对照）。
+
 <a id="running-design-vs-direct"></a>
 
 ### 设计只有运行才知道时，先做可接收的隔离试验

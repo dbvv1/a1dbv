@@ -47,6 +47,7 @@
 | S | [AdhereBench：过程规则是否真的起作用](readings/adherebench-process-evidence.md) | [任务](task-and-context.md#process-witness)：补丁正确与指令触发、行为见证分开 |
 | S | [GO Economy：把调查证据接回下一次开发](readings/go-investigation-memory.md) | [上下文](task-and-context.md#verified-investigation-memory)、[调查](coordination.md#investigation-evidence-routing)：核实与时效、规格偏差、证据选路 |
 | S | [SDD：同题成本与长期规格腐化](readings/sdd-cost-and-spec-decay.md) | [任务](task-and-context.md#sdd-resolve-intent)、[评测](models-and-evals.md#sdd-unattended-cost)、[维护](maintenance.md#spec-scenario-drift)：信息/流程/决定分开，全轮耗时，真实场景与测试链接 |
+| S | [Asana：两次真实迁移为何采用相反的流程](readings/asana-migration-reviewability.md) | [任务说明](task-and-context.md#sdd-resolve-intent)与[迁移评审](maintenance.md#reviewable-migration)：已有可验证范例时缩短提示，产品规则难判断时先改评审对象 |
 | S | [Rounda 半年真实开发：先挑路线](readings/rounda-route-before-process.md) | [任务](task-and-context.md#running-design-vs-direct)、评测、[维护](maintenance.md#architecture-size-reasons)、[验证](runtime-verification.md#mock-in-real-arrival-state)：运行限定的试做、前移成本、结构理由、真实到达状态 |
 | S+ | [Agent 自我优化：规则增加不等于更好](readings/self-evolution-regression-evidence.md) | [任务](task-and-context.md#rule-admission-vs-effect)、[评测](models-and-evals.md#cross-task-harness-retention)：规则准入、实效和原能力保留 |
 | S | [Henry：契约正确不代表值得扩大修改](readings/henry-scope-and-evidence.md) | [任务](task-and-context.md#scope-necessity-vs-correctness)、[维护](maintenance.md#nondefective-behavior-delta)、[验证](runtime-verification.md#precondition-before-after)：必要性、合法但非目标的变化、真实前后证据 |

@@ -1,13 +1,13 @@
 # 配置模板
 
-**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；只复制指令文件时去掉可选 task-decisions 入口，避免未安装引用；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。需要中断恢复或多项验收，再选 Codex Skill 或 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
+**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；只复制指令文件时去掉可选 task-decisions 入口，避免未安装引用；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。实际有恢复或验收遗漏才按需试 Codex Skill；需要机器核对多份报告或冻结输入的场合，再选 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
 
 | 目录 | 用途 | 拷贝到 |
 |---|---|---|
 | [`generic/`](generic/) | **任意项目通用**的 AI 协作配置 | 项目根目录 |
 | [`global/`](global/) | 个人全局偏好 | `~/.claude/CLAUDE.md` |
-| [`codex/`](codex/README.md) | Codex 配置、角色与两项窄触发 Skill；运行时未实测 | 按需合并，不覆盖已有配置 |
-| [`long-task/`](long-task/README.md) | 独立验收 spec、执行报告与合成正反例 | 需要恢复/多项验收的任务目录 |
+| [`codex/`](codex/README.md) | Codex 配置与角色；两项 Skill 已验 CLI 发现，执行效果未测 | 按需合并，不覆盖已有配置 |
+| [`long-task/`](long-task/README.md) | 独立验收 spec、执行报告与合成正反例 | 需要机器核验记录的任务目录 |
 | [`../domains/game-dev/unity/templates/`](../domains/game-dev/unity/templates/) | Unity 项目（在 generic 基础上增加的部分） | Unity 项目根目录 |
 | [`../domains/game-dev/unreal/templates/`](../domains/game-dev/unreal/templates/) | Unreal 项目（在 generic 基础上增加的部分） | UE 项目根目录（`.uproject` 所在目录） |
 

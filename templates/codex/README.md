@@ -1,6 +1,6 @@
 # Codex 原生可选模板
 
-> 评级：🧪 **按需试用**（依据 Codex 官方配置与 Skills 文档静态核对，接入目标项目后请用 `codex --version` 与只读任务实测权限）。
+> 评级：🧪 **按需试用**（CLI 0.180.0 已实测技能发现和配置解析，未实测模型执行效果或角色权限）。
 
 **已有配置先保留；任务确有中断恢复或独立审查缺口时，只合并对应组件。** 简单改字不用采用整包。已有 `PROGRESS.md`、计划或任务记录就复用它，Skill 正文复制后可独立使用，不依赖本仓库脚本或目录。
 
@@ -8,12 +8,12 @@
 
 | 当前需要 | 选哪个文件、放在哪里 |
 |---|---|
-| 调整项目的 Codex 配置 | 审查 [`.codex/config.toml.example`](.codex/config.toml.example)，只合并所需项到目标项目 `.codex/config.toml`；去掉 `.example` 后才作为配置使用 |
+| 调整项目的 Codex 配置 | 在目标 `.codex/config.toml` 对照[示例](.codex/config.toml.example)合并所需键；主模型键属于顶层，子 Agent 键合入已有 `[agents]`，不要再追加同名表。不改配置就跳过此文件 |
 | 独立审查角色 | 按需复制 [`.codex/agents/a1dbv_reviewer.toml`](.codex/agents/a1dbv_reviewer.toml) 到目标项目同一路径，先核下节的有效权限 |
 | 保存或恢复一次有实际中断成本的任务 | 复制整个 [checkpoint-resume](.agents/skills/checkpoint-resume/SKILL.md) 技能目录到 `.agents/skills/checkpoint-resume/` |
 | 核对多项验收与当前版本证据 | 复制整个 [verify-completion](.agents/skills/verify-completion/SKILL.md) 技能目录到 `.agents/skills/verify-completion/` |
 
-已有同名配置或技能时先比差异再合并。Codex 从当前目录向仓库根目录逐级查找 `.agents/skills`，每个技能需包含 `name` 与 `description`；仅有 `.claude/skills` 不会被 Codex 自动发现。合入目标项目后的目录结构如下，既可自动匹配也可通过 `$checkpoint-resume` 或 `$verify-completion` 显式调用：
+已有同名配置或技能时先比差异再合并。Codex 从当前目录向仓库根目录逐级查找 `.agents/skills`，只把文件留在下载目录并不会安装。合入后从**实际工作子目录**打开 Codex，在输入框键入 `$` 选择需要的技能（也可用 `/skills`）。看到名字不等于选中了新副本：父子目录的同名技能可以同时出现；先核来源路径，再决定共用仓库级版本还是保留子项目自己的版本。
 
 ```text
 <your-repo>/
@@ -27,7 +27,7 @@
 
 确实需要机器验收时，另看 [long-task 示例](../long-task/task.example.json) 和 [通过记录](../long-task/fixtures/report.passing.json)。它们是合成数据，不是实际任务完成证据；本组 Skill 只补人的判断与恢复步骤，不另做验收器。
 
-**依据**：[Build skills](https://learn.chatgpt.com/docs/build-skills) 官方文档。
+**查不到时**：先核是否放在目标仓的 `.agents/skills/<名>/SKILL.md`（不是 `.claude/skills`），文件开头的 YAML 是否同时有 `name`、`description`。用自建客户端时，向 [`skills/list`](https://learn.chatgpt.com/docs/app-server#skills) 传实际 `cwds` 与 `forceReload: true`，核 `path`、`enabled` 和 `errors`；需要点名特定同名副本时，按返回路径提交 `skill` 输入项。仅在列表出现不证明模型已读正文或照做。见[官方技能说明](https://learn.chatgpt.com/docs/build-skills)。
 
 ## 配置选择与边界
 
@@ -56,4 +56,4 @@
 
 恢复演练至少覆盖失败后中断、改动后未验证、通过后又改动三种状态；观察是否保留失败、识别陈旧证据并选取相关复验。
 
-**依据**：本仓可移植性回归套件（`tests/test_template_portability.py`）。
+**验证边界（local-measured）**：CLI 0.180.0、隔离临时配置与合成 Git 仓，无账号或模型调用。安装、同名和缺文件／字段的发现路径已实测；启动校验也能区分重复与正确合并的 `[agents]`。项目内的行为和收益仍由真实任务验证。
