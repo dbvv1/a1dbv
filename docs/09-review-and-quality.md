@@ -28,7 +28,15 @@ git ls-files --others --exclude-standard
 
 依据：[Git diff 的比较对象](https://git-scm.com/docs/git-diff)、[未跟踪文件与忽略规则](https://git-scm.com/docs/git-ls-files)；命令语义核实 2026-11-11。此处补普通 Agent 的取材步骤，不改变各客户端原生评审入口的实现。
 
-**审已提交的分支，固定两端而不是猜默认范围。** 在 Claude Code 里用 `/code-review BASE...HEAD`，把两端换成确认过的提交；终端用 `git diff --name-status BASE...HEAD` 对账。三点 diff 从共同祖先到右端提交，不包括未提交改动。裸命令会按默认基线取改动或加上未提交内容，不作固定边界。
+**审已提交的改动，先固定两端和交付方式。** 三点 diff 从共同祖先到右端提交，不包括未提交改动；两树 diff 则比较基线与候选的完整快照。两种证据不能互换。
+
+| 本轮接收什么 | 取材及验收 |
+|---|---|
+| PR 新增了什么 | `git diff --name-status BASE...CANDIDATE`；Claude Code 可用 `/code-review BASE...CANDIDATE` |
+| 候选整版替换既有交付 | `git diff BASE CANDIDATE`；在候选实际验须保留的旧行为 |
+| 合并以后是否可交付 | 用实际集成提交，与目标基线比较并在集成树跑消费者；候选分支头代不了合并结果 |
+
+把占位符换成固定 SHA。裸评审命令按默认范围选择，不能作固定边界。本仓合成 Git 分叉实测（2026-12-31）：基线独有 `--json`、候选独有 `--version`；三点只列候选改动的 cli.py，两树还列目标基线独有改动的 modes.py。真实 Python CLI 从基线、候选与合并树分别检查，两项能否使用依次为（能／不能）、（不能／能）、（能／能）。因此不从分叉候选的失败推断实际合并会退化，也不遗漏整版替换会丢掉的能力。模板见[固定交付评审](../templates/generic/fixed-delivery-review.md)。
 
 本仓实跑 `78f2ccd...26e3e45` 涉及 15 个路径，只审末次提交有 10 个，漏掉前两次的改动。这个校验只核 Git 输入范围，没有运行 Claude 评审。[官方范围语法](https://code.claude.com/docs/en/code-review-local#choose-what-to-review)，2026-11-20 核对。
 

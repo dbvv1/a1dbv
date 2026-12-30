@@ -7,9 +7,12 @@
 | 强模型拿短说明，是否胜过现行指南？ | [Sortable 单题两臂](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)：同模型同任务，核心补丁一致；三轮事件捕获可区分坏版与两个修复版 | 这个拖拽缺陷看事件就能判。未见模型读图，取消路径缺直接证据，实际费用未知；不推出短提示、截图或整套流程胜出 |
 | 还有第二题、长回合证据吗？ | [Click](../experiments/strong-short-task-20261117/results/click/README.md)确有两份首交，但未满足约定的隔离，属探索；[uv](../experiments/strong-short-task-20261117/README.md#任务卡)已复现问题，未见本机两臂回传；[综合长回合](../experiments/long-horizon-feedback-pair/README.md)仍是提案 | 不把已知问题的修复、任务预检或同项目两次不同需求算作第二道有效对照。长回合提案要比较的是**给不给选路指南**，两臂都能看真实反馈 |
 | 改项目指令、增派子代理会怎样？ | 下文 E2、E3 是同题分条件重复运行；E2 是单文件定位，E3 是同一注入缺陷 | 可以比较各自任务里的产物与历史 API 估值，不把一个任务重复很多次当成很多种任务，也不把 E3 的内容差异归因于字数 |
+| 验收阶段并行能否省等待？ | [离线验收双 worker 对照](../experiments/parallel-offline-validation/README.md#11-22-按现行检查重跑)：固定提交，同机四次交错执行，串行中位 74.56 秒，双 worker 43.03 秒；24 阶段、584 次测试执行均通过 | 该机验收等待约少 42%，不等于 Agent 交付提速；独立资源、完整历史与相同检查是前提 |
+| 读文档或换探索 Skill 是否让决策更好？ | [P79 吸取](../experiments/absorption/README.md)正式可比 0 对；[ECC search-first](../experiments/ecc-search-first/README.md)事后同题，两路选相同解析器路线 | 不给正文或 Skill 宣称收益；ECC 仅支持该题未发现额外可用候选，也没有计时或成本对照 |
+| effort、桌面协作有完整两臂结果吗？ | [platformdirs effort](../experiments/platformdirs-effort-pair/README.md)、[Joplin 两路诊断](../experiments/joplin-sidebar-delegation-pair/README.md)均为暂停提案；[模型对比查看器](../experiments/model-effort-comparison-20261027/README.md)是第三方历史静态快照 | 不以冻结题、第三方榜单或准备工作作本仓真实对照；不恢复旧派发 |
 | 绿色检查是在证明方法有效吗？ | E4/E6 与 [workflow-ablation](../experiments/workflow-ablation/README.md) 验证夹具／脚本；E5 复算外部 CSV；E1 量客户端输入 | 分别用于校准检查器、核分母或定位开销，不回答换了方法后交付是否更好。读者照做并在下一次真实任务采用，另看相应决策页的版本和回执 |
 
-依据：本仓实测记录（local-measured；核对公开产物与接收范围，非重跑模型）。E1–E6 的逐轮轨迹、审计修订与日期见[历史研究记录](research/2026-10-12-experiment-records.md)。
+依据：本仓历史运行、接收记录（local-measured）与明确未运行的提案分列；当前仅核对公开产物与接收范围，非重跑模型。E1–E6 的逐轮轨迹、审计修订与日期见[历史研究记录](research/2026-10-12-experiment-records.md)。
 
 <a id="复查状态2026-10-16-utc8"></a>
 
@@ -79,7 +82,7 @@
 
 ## 4. E3：指令文件长短
 
-**仓库指令文件优先写“猜不到的测试命令”与“修 bug 必补回归”两条硬约束。** 在 `tomli` 注入 `parse_hex_char` 的 off-by-one 缺陷（`"café"` 误解析为 `"café9"`），仅给用户症状提示，对比三种 `CLAUDE.md`（每种条件 Haiku 6 次 + Sonnet 3 次，共 27 轮）：
+**本题比较无文件、含测试命令与补回归约束的短文件，以及长项目说明。** 读者可借用真实测试入口与必要回归约定，是否新增测试按实际缺陷和已有覆盖决定。在 `tomli` 注入 `parse_hex_char` 的 off-by-one 缺陷（`"café"` 误解析为 `"café9"`），仅给用户症状提示，对比三种 `CLAUDE.md`（每种条件 Haiku 6 次 + Sonnet 3 次，共 27 轮）：
 
 | 指标 | A：无 `CLAUDE.md` | B：短指令（2 条，约 250B） | C：`/init` 式长文档（526 行，约 30KB） |
 |---|---|---|---|

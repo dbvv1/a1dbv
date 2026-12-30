@@ -20,6 +20,12 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](readings/uber-swe-benchmark.md)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
 
+<a id="chain-version-and-scoring"></a>
+
+**比较连续开发，要说清后续任务是“没修好”还是“根本没评分”。** ChainSWE 定稿的 Seq 在前一题失败后仍让后续题继续；现行[公开评分器](https://github.com/C-lister/SWE-Edit/blob/cdf49074401c801606e2203d5b1a96823643e1e9/evaluation/chainswe/evaluate.py#L588-L678)在顺序模式以前序实际补丁验每步，前一步未过时，后面的步骤标 `prior_step_failed`，不是各自都尝试后失败。报告整链是否交付时不能把阻塞算成功；分析模型解题能力时也别把这些未评分步骤当成观察到的解题失败。旧论文的分数不属于这个新判法。
+
+选样也要核计数单位：本仓读取[固定版发布数据](https://huggingface.co/datasets/C-lister/ChainSWE/tree/dcaa484eca5b38caca71420712b1b194c1235d6e/data)，三个长度分组合计 376 条链、1,504 次题目出现；另一个 `unique` 分组是 213 条不同序列、956 次出现，按“仓库＋issue 实例 ID”去重仅 661 题。有的同一题位于三条不同的 Matplotlib 序列，不能把出现次数当独立样本，也不能把 `unique` 另加到三组。对照[定稿表 2](https://aclanthology.org/2026.emnlp-main.371.pdf)为 100 条链、304 次出现；[作者与复测者的讨论](https://huggingface.co/datasets/C-lister/ChainSWE/discussions/2)区分了声明测试、实际被收集的测试与命令退出码。2026-12-31 核原文、发布表与评分代码，未重跑 Docker 或模型。参见[继承代码与旧对话的分开比较](coordination.md#inherited-acceptance)。
+
 **评分中的根因位置也要和被测代码版本绑定。** DistDebug-Bench 用120个真实分布式系统故障定位原因，评分主要核对应文件的行块是否靠近金标，不是执行修复；[固定评分实现](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/distdebug_bench/evaluate.py#L183-L205) 容许5行范围误差。11-07 修正13项标签/任务：有标签取修复分支行号而非实际题目版本，也有 checkout 已含修复、指定 commit 不属于目标仓。用公开已有轨迹重新评分，各配置覆盖率上升1.4–5.4个百分点，不是新模型变强。自己构造历史故障评测时先从实际 pin 版本读对应位置，并确认该版本确实有故障；只有原执行输入未变、仅标签/评分改动时才可重评旧轨迹；已改 pin 到修前版的任务必须在新输入重跑，不能用旧轨迹证明新任务表现。来源：[v1.1 更正 PR #4](https://github.com/OrderLab/distdebug-bench/pull/4)、[固定 README 版本记录](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/README.md#L510-L527)（一手，2026-12-30 核，未重评轨迹）。
 
 <a id="historical-guardrail-increment"></a>
