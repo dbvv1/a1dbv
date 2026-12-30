@@ -200,6 +200,14 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 
 **一手依据：** [Jamin 实践及 57 KB → 4 KB 反例](https://jaminlabs.com/blog/30-days-870-commits-46-repos/)（A+，2026-12-25 核）。相关：[上下文恢复与干净接手](../../decisions/context-management.md)。
 
+<a id="source-and-effective-state"></a>
+
+### 区分谁说的、何时生效，以及现在还能否使用
+
+**普通需求变更在发生时追加并说明替换哪条；已撤回的规则和过期状态则不应继续作为当前依据。** 同样一段文本，用户直接决定、协调者转述、仓库说明和工具输出的作用不同；不能因为被注入模型上下文就取得新的授权。当前依赖、接口或用户决定变了，保留历史原因但先核现行值；规则文件改后确认实际会话重新读到了该作用域。仍重复旧方案时按[干净接手](../../decisions/context-management.md#clean-handoff)，不用给所有交互加管理系统。
+
+Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/message-history/#what-each-rendering-gives-up)中，旧规则下九次回复后改变普通指令，追加 vs 回填开头：Gemini 3.8 Flash 12/12 vs 0/12，GPT-6 Luna 12/12 vs 9/12；GPT-6.2 Sol 在测量中持平。不是编码任务，也不能推所有模型任务。其 v2.85.0 公开回归进一步区分三处状态：实际发给模型的委派消息（由父 Agent 发出而非用户）、项目嵌套指令的读取时效（同一轮已读后变化，要等下一轮实际相关遍历）、历史搜索返回的当前状态（显式 rewrite 后旧值不应因只搜旧 run 又被取回）。降级指令作用时还需从当前投影撤回旧指令，而非仅追加一个会与旧指令冲突的说明。来源：[团队原文及固定源码回归精读](readings/pydantic-source-and-state.md)（一手，2026-12-30 核；静态核读，未运行模型、框架或实际恢复）。该框架的来源标记为尽力而为，不是身份认证、授权或安全边界。
+
 <a id="verified-investigation-memory"></a>
 
 ### 调查中确认的事实有有效期，修复后也要纠正旧诊断
