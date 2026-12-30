@@ -85,11 +85,15 @@
 
 **现场判定**：应用若只需会话与普通编码任务，用 SDK；需要自制 UI、精确 turn/item 事件或已有进程级控制再用 app-server。WebSocket 为实验性传输，不能假定公网自带鉴权。新目录的真实授信与审批配置必须按[Codex](01-agents/codex.md#36-从说明到可验证配置最小-configtoml-与非交互执行模板)核，`--trust` 会持久保存项目授信，不为 CI 一律开。OpenAI `SandboxAgent` 与 OpenHands Agent Server 是不同执行面，已有编码 SDK 足够不必替换。**Agent Skill 也不是 Managed Agents**：前者加载知识，后者运行会话。
 
+**接收 Codex TS 的结果：先判本轮是否结束，再判交付是否合格。** 在 0.180.0 的 `run()` 中，`finalResponse` 取最近一段 turn 中最后一条已完成的 Agent 消息，不区分进度解说与最终回答；`usage` 则可能来自此前已完成的 turn。不能用“有文本＋有 token”把作业置为成功。需要区分中断的应用可用 `runStreamed()` 消费同次执行的事件：每次 `turn.started` 后重新等待该段的终态；明确的失败与异常单列，只在流正常结束却缺少本段终态时记“结果未确认”，按原任务对账而非自动重跑。终态已到，再核当前候选的必需检查是否通过；`item.completed` 也可能携带失败的命令。
+
+本仓单次离线契约验证：真实 0.180.0 发布包配合合成 CLI 事件，第一段正常结束，第二段只输出进度消息后进程正常退出。`run()` 返回第二段的进度文本和第一段的用量，两者均非空；事件流能看出第二段未结束。对照中显式 `turn.failed`、子进程非零退出均抛错；命令失败而 turn 正常结束时，结果对象保留了失败退出码。只测调用方如何接收，不是线上 CLI 故障率或其他 SDK 版本的行为。[固定聚合实现](https://github.com/openai/codex/blob/rust-v0.180.0/sdk/typescript/src/thread.ts#L111-L145) · [事件类型](https://github.com/openai/codex/blob/rust-v0.180.0/sdk/typescript/src/events.ts) · [工具项状态](https://github.com/openai/codex/blob/rust-v0.180.0/sdk/typescript/src/items.ts#L3-L16)。
+
 **恢复与退出**：同样的 SDK 方法名并不保证恢复所有活动。查实际 thread/turn 与必要文件、最后有效事件和未完成工作；宿主已退出不能拿旧 ID 或累计 usage 当当前结果。Python Tool Runner 固定旧源码已自动续接 pause_turn，不照旧 Skill 重写循环；迭代耗尽仍需检查暂停/失败。Anthropic 自己的 issue-triage 曾因默认模型改变而失败，锁定有效组合优先于自建。
 
 **提交图像**：SDK 0.180.0 的 exec 路线会把数组中的文本拼为 prompt，图片另传；[旧 issue #60996](https://github.com/openai/codex/issues/60996) 中只传图片遭空提示错误。将明确的检查问题与截图组成同轮输入（text＋local_image），先核实际版本支持并看模型请求/结果，不把旧 exec 单图失败断言为所有 app-server 新版行为。
 
-**核验范围（2026-12-30）**：实际 npm registry 和 PyPI 元数据，下载/读取 TS 0.180.0 dist 与 Python wheel 元数据并核源；未安装或运行这些新 SDK／真实模型。其余旧实现见 [S6a](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)、现有 [Codex SDK](https://learn.chatgpt.com/docs/codex-sdk)、[Claude SDK](https://code.claude.com/docs/en/agent-sdk/overview)、[OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) 官方说明。
+**核验范围（2026-12-30）**：实际 npm registry 和 PyPI 元数据，下载/读取 TS 0.180.0 dist 与 Python wheel 元数据并核源；Codex TS 0.180.0 另已按上文运行离线事件接收对照，其余此处只核包与源码；未调用真实模型。其余旧实现见 [S6a](research/2026-10-10-audit.md#s6a--2026-10-15-sdk托管选型补核)、现有 [Codex SDK](https://learn.chatgpt.com/docs/codex-sdk)、[Claude SDK](https://code.claude.com/docs/en/agent-sdk/overview)、[OpenAI Agents SDK](https://openai.github.io/openai-agents-python/) 官方说明。
 
 ### 工具外派时，分别验证框架回传与服务端关联
 

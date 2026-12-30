@@ -6,7 +6,7 @@
 |---|---|---|
 | 产品目标、接口、共用写入尚未稳定 | 一个强模型持有上下文，先收敛并迭代；稳定后才拆独立交付。[并行取舍](#1-接口未定先收敛稳定后扩大并行) | 按文件数分代理、重复阅读同一代码并汇报 |
 | 真的可独立查证/交付 | 分配边界及产物，唯一写者；[最终实际合并态](#6-并发验收不能只有分支独立绿灯)复验 | 只收各分支 CI 或通过数 |
-| 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
+| 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续；前手称已完成时先[判断是否还要改](#inherited-acceptance)。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
 | 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；真正重开任务按当前授权接续 | 将已处理通知当新任务，或永久忽略同一 ID 后续的有效重开 |
 | 重复的稳定交接阻塞人 | [复用 issue/PR/事件与现有 runtime](#4-稳定多次重复的状态机和开放式工程任务用不同-runtime)；开放工程仍用原生自主循环 | 为所有任务引入任务中枢、自动反思、定时催促 |
 | 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，真正新缺陷续修，同一死循环才换修法；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
@@ -38,6 +38,12 @@ Slack 的 Speck 从单会话/单开发环境侧车遇到真实限制：跨仓任
 **选择方式：** 现有 issue/PR 已能表示唯一工作和真实产物，就继续用它，不为统一 Agent 另建任务系统。确因跨仓环境选择受限、人工传递 review 和重复登录返工，再评估原生 Projects、云执行或 Agent runtime；真正依赖本机设备、浏览器或专属数据时，保留本地执行边界。切换会话按下节选接续方式，既有任务记录承载[最小有效状态](task-and-context.md#result-state-identity)。
 
 **一手依据：** [Slack Speck](https://slack.engineering/speck-we-moved-the-agent-not-the-work/)（A+，其架构描述不要求读者自行搭建企业系统）、[Sierra](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（A+）、[Boris 原帖](https://x.com/bcherny/status/2135821781680509089)（[转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。相关：[上下文与接手](../../decisions/context-management.md)；[历史批次 Slack 证据](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#slack)。
+
+<a id="inherited-acceptance"></a>
+
+### 交接成功后，先判断还剩什么工作
+
+**前手留下的 diff 说明它做过什么，不定义需求边界。** 对其声称已完成的工作，从原请求挑能区分「已修好」与「只修了一部分」的实际行为，尤其是前手测试未触及的消费路径。证据充分就不再改实现；能重现差距就保留有效部分、修剩余缺口；环境没跑通则保留未验项。无需重写或另造一套测试。FixedBench 的同模型换提示对照显示，允许不改能减少已修代码上的多余修改，却增加半成品上的错误停手；SWE-Residual 显示同一模型换为继承错误成果的起点，其搜索范围和解决率也会变化。[两项研究、对照条件与实际接手示例](readings/inherited-patch-or-no-change.md)（一手，2026-12-30 核；选路待试）。
 
 <a id="resume-consumer-contract"></a>
 

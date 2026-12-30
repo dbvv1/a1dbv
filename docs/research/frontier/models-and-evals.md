@@ -32,6 +32,10 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **要比较环境适应能力，而不是新旧业务需求时，固定同一任务与判据，只变化待测运行条件。** TwinEnv-Bench 的93个短 Linux 工程任务来自事故机制重建，31种机制各3题，环境对照有13项一般探查及一项任务探查；86/93起始工作区字节一致。用原实现两侧都失败、只做正常路径的实现基线通过/目标失败、参考解两侧通过的三态六格先核题可解且变化真的影响任务。默认提示九模型×93题×2环境×3次=5,022跑，基线99.0%、目标48.3%、三次全通过33.6%（至少一次63.3%）。自动化运行若需要稳定产物，不以三次中挑一份成功代表稳定可靠；按同题三重复直接统计全过，不能用跨题均值的三次方冒充观测。迁移现有代码时还可冻结业务语义与同一候选，在旧/新支持的环境运行同一验收；这与重新让 Agent 在两边各解题回答不同问题。[研究 §2–4、固定实验与精读](readings/twinenv-environment-adaptation.md)（一手，2026-12-28 核；非多文件产品/Windows/线上通过率）。
 
+<a id="starting-state-robustness"></a>
+
+**评估接手续做要有三种起点，而不是只测从零写代码。** 同一真实需求、目标行为和环境，分别从未实现、实际完全修复、仍藏缺陷的前手产物开始。分开统计完整修复后的正确不改、半成品上的错误停手、真正消除的剩余缺陷及额外破坏；不以少 diff 或干净库成功率替代。FixedBench 的 GPT-5.4 mini 旧系统对照中，明确允许不改使已修任务无实现编辑率 60.5%→88.5%，却使错误补丁上的停手率 77.3%→93.6%；SWE-Residual 的旧 GPT-6-Sol 同题同验收 DeepSWE 从干净库 65.6% 到前手残留 33.5%，隐藏测试原先通过的中位数已达 98.4%。两研究不同时期、状态构造也不同，并非模型横评；[联合精读](readings/inherited-patch-or-no-change.md)（一手原始研究，2026-12-30 核，未本仓重跑模型）。真实交接应向新 Agent 提供原需求及实际仍未验项，而非仅交旧总结；不要只因某条样例没复现就宣告完成。
+
 <a id="paired-verdict-missing"></a>
 
 **配对成立，并不代表每个指标都有判定。** DAT 12-25 的 [#479 实际修改](https://github.com/s977043/dynamic-agent-topology/pull/479/files) 修掉一处偏差：未能判定的 run 即使旧必填布尔值是 true/false，也不该生成优劣翻转 ±1 或相同的 0。新 paired 比较中任一侧 verdict 为 inconclusive 时，成功差值为 null，原先成立的结构 PAIRED 仍成立、实际观测到的 token/时间也保留；已证实的 fail 仍为失败。条件均值按该指标实际观测分母计，左右可不同，不能将不含同一批 pair 的两均值相除冒充配对效果；两侧都有值的 pair 才计差值；资源的配对比使用共同观测 pair 的两侧均值之比，而非各 pair 的比值平均（保留实际的零，分母为零标不可计算）。另一冻结 summarizer 仍读取旧布尔值，可能产生不同结果。
@@ -185,6 +189,8 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 **先问计量的是什么，再问值为什么变。** [恢复到正确工作树](task-and-context.md#result-state-identity)只验证实际执行环境；[匹配 turn 终态](coordination.md#turn-vs-job)只验证执行结束。计算本轮支出须另确定计数器归属和计费口径，不能从这两件事推缓存、计数范围或实际扣费。 当前会话显示与逐轮延迟的原生入口另见[17：会话用量与速度](../../17-troubleshooting.md#会话用量与速度不能混算)。
 
 **计数器归属。** Codex 0.174.0 旧 [exec JSONL](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/exec/src/event_processor_with_jsonl_output.rs#L120-L130) 取 last total；[12-07 社区 SDK 实测](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)同一 resumed thread 的连续累计值为25,277→38,132→64,284→91,961，不能按四次独立花费相加。12-23 [SDK transport 迁移](https://github.com/openai/codex/pull/70271) 后的固定 [ed0e505 adapter](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L49-L68) 跳过 turn 前历史重放，却明确第一条 live 累计快照可含恢复会话历史，[累积实现](https://github.com/openai/codex/blob/ed0e50581f7affcbdeebfe377bfba1d5e7b308f9/sdk/typescript/src/appServerEvents.ts#L133-L146) 按每种 token 非负差维护本次 adapter 的累计，考虑 compact 后计数重置。不能据此保证跨进程新 turn 已扣除历史；也不能拿末次模型请求当整轮。若需要准确计量，先查实际版本和 transport、fresh/resume 的基线是否可比较，区分单次请求、同一 turn 各请求、历史累计及实际扣费。无可靠本轮基线或独立逐请求量时标未知，不盲加每个 turn.completed 的 usage。官方源码静态核读及旧版社区观察，2026-12-27 核，无本仓 SDK 运行。
+
+**连接恢复不能算新消费。** Codex app-server 0.180.0 attach 可向新连接重播持久化的 `thread/tokenUsage/updated`，其 turn ID 可属于较早轮次，也可属于已中断但确实记录了用量的轮次，不能一律分配给最后一个 turn；缺轮次归属或请求排除 turns 时可不重播。恢复快照用来恢复计数状态，不按到达次数累加，也不把没拿到基线当作零。用 [17 的客户端延迟口径](../../17-troubleshooting.md#会话用量与速度不能混算) 时，仅纳入实际发送后相匹配的正文事件与终态。依据：[固定 replay 实现](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/src/request_processors/token_usage_replay.rs#L28-L66)、[固定回归](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/tests/suite/v2/thread_resume.rs#L4910-L5260)（一手源码及测试静态核读，2026-12-30，未运行 SDK）。
 
 **同线程接续不等于首请求的缓存命中。** 社区 [#70700](https://github.com/openai/codex/issues/70700)（12-25，macOS Plus，23线程/3,128条 usage 记录，前次≥20k且缓存≥50%，miss 定义<50%）报告≥2h的首次请求28/29 miss，25个可核同轮下一请求全部恢复≥93.5%，短于5分钟仅1/149 miss。其同线程具体观察无记录的模型/effort/权限/cwd变化或 compaction：
 

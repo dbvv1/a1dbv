@@ -96,6 +96,7 @@
 | S | [Salesforce：多 Agent 的保留贡献与组织成本](readings/swarm-retained-contributions.md) | [协调](coordination.md#swarm-retained-work)、[评测](models-and-evals.md#swarm-adjusted-horizon)：真实独立交付、共享环境内的独立 worktree、投票失败反例、参考时间与真实支出 |
 | S | [GPT-Ada jillclimb：短指导和真实长任务](readings/ada-jillclimb-long-horizon.md) | 任务、[评测](models-and-evals.md#long-horizon-resource-accounting)、[协调](coordination.md#fixed-goal-progress)、[验证](runtime-verification.md#editable-output-acceptance)：工程约束与消息数分开，墙钟/累积资源，固定验收，可编辑真实产物 |
 | S | [Codex 长任务：旧事实导致错误接续](readings/codex-long-task-state-identity.md) | [上下文](task-and-context.md#result-state-identity)、[协调](coordination.md#separate-evaluation-budget)：结果身份、评估预算、证据支持 |
+| S | [FixedBench × SWE-Residual：该停手还是继续修](readings/inherited-patch-or-no-change.md) | [接手续写](coordination.md#inherited-acceptance)：已修状态的多余改动、半成品的错误停手与[干净基线对照](models-and-evals.md#starting-state-robustness) |
 | S | [DRESS CODE：多个 Agent 共享本机验证资源](readings/devpool-local-verification-queue.md) | [验证](runtime-verification.md#queued-verification-identity)、[评测](models-and-evals.md#local-verify-feedback-latency)：真实候选身份、重检查调度、旧请求替换与异步反馈、浏览器生命周期 |
 | S+ | [Uber / BizReach：合入更快，仍只发布已验证结果](readings/verified-integration-head.md) | [协调](coordination.md#merge-vs-release-readiness)、[验证](runtime-verification.md#verified-integration-head)：共享 CI 瓶颈、两种合入策略、真实集成态、晚到绿灯竞态与实际可发布吞吐 |
 
@@ -105,6 +106,7 @@
 |---|---|---|
 | S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本与失败优化；12-28 撤回原比测，校准实际入口和会话冷热 |
 | S+ | [Shopify：90 天重写生产渲染器](readings/shopify-renderer.md) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
+| S | [Anthropic：迁移 Messages API 的真实反馈闭环](readings/anthropic-api-migration-oracle.md) | [维护](maintenance.md#live-oracle-boundary)、[调查上下文](task-and-context.md#verified-investigation-memory)：同一模型输出回放、差分指纹与根因分离、旧契约演进 |
 | S | [Code Puppy → Pax：真实插件消费与 runtime 迁移](readings/code-puppy-runtime-migration.md) | [维护](maintenance.md#runtime-distribution-consumer)：旧 import 对象身份、hook 注册与触发、实际发布包与依赖、可恢复迁移 |
 | S | [Grok Android：真实跨平台契约与并行缺口](readings/grok-android-parity-gap.md) | [维护](maintenance.md#target-platform-parity)、[协调](coordination.md#parity-gap-ownership)：目标端行为、占位与发布、共享任务状态纠偏、构建等待 |
 | S | [OpenAI：维护任务的真实收益与代价](readings/openai-maintenance.md) | 有实际工程结果、同题模型差异和具体优化方法 |

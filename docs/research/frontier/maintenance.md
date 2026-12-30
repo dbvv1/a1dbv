@@ -4,7 +4,7 @@
 
 | 当前任务 | 最小足够证据 | 不要误判 |
 |---|---|---|
-| 修 bug / 重构 / 迁移 | 同一真实输入跑旧/新可观察结果，有意行为改动单列；跨文件改名核[真实调用者及动态绑定](#semantic-edit-consumer)。[旧契约](#1-旧系统是裁判不是待移植的代码模板)及[非目标变化](#nondefective-behavior-delta) | 保留旧代码结构才叫兼容；只让新测试绿 |
+| 修 bug / 重构 / 迁移 | 同一输入与状态比旧/新；[非确定输出只生成一次、再回放](#live-oracle-boundary)，有意行为改动单列；跨文件改名核[真实调用者及动态绑定](#semantic-edit-consumer)。[旧契约](#1-旧系统是裁判不是待移植的代码模板)及[非目标变化](#nondefective-behavior-delta) | 保留旧代码结构才叫兼容；只让新测试绿 |
 | 新功能之后继续开发 | 用已交付的基线，[仍有效旧验收](#inherited-behavior)与当前目标分列，测试变化同时核[规格](#spec-scenario-drift) | 从干净老版重置隐藏累积失败；测试改对了就假定规格也对 |
 | 删除代码 / 拆分组件 | 先分已失效、仍承诺、证据不足，查真实消费者、开关/回退、历史理由；仍承诺的旧调用直接验。[删与留](#2-删除代码先验证确实不再需要)、[拆分](#architecture-size-reasons) | 零引用、删多少行、分几个文件即质量 |
 | 提速 / 优化开发反馈 | [同语义同负载同环境](#3-性能先证明计算正确再测真实工作负载)，先快真实回归，再适用慢验收；固定实际检查集合 | CI变快、指标局部下降但关键工作量或真实测试被削 |
@@ -16,9 +16,13 @@
 
 Shopify Storefront Renderer 从 Ruby 到 Rust 的迁移把旧实现转为可执行的跨语言 JSON 规格；离线反馈由约 40 分钟部署缩短到不到一秒。新增生产差异再转回本地 case。发布前报告超过 3.4 万通过规格、十亿级新旧线上比较，另有五千万以上只读镜像请求暴露负载和恢复方面的问题；回滚需要真实演练。
 
-**怎样借：** 重构前冻住现有可调用版本，从实际入口选代表性输入/边界条件（而非只看内部函数的当前写法）；两实现用同一输入对照可观察结果。只有事务副作用可安全隔离、只读数据获准时才用影子流量；一般项目用本地重放即可。需求确实有变化时单列变化的契约，不以不同旧行为一概判失败。连续发现新差异则补能重放的例子，而不是增加人工口头说明。
+**怎样借：** 每次对照固定可调用的旧版本和状态；旧系统仍在迭代时，下次须核对新基线，不能冻结一次就当永久规格。从实际入口选代表性输入/边界条件（而非只看内部函数的当前写法）；两实现用同一输入对照可观察结果。只有事务副作用可安全隔离、只读数据获准时才用影子流量；一般项目用本地重放即可。需求确实有变化时单列变化的契约，不以不同旧行为一概判失败。连续发现新差异则补能重放的例子，而不是增加人工口头说明。
 
 **一手依据：** [Shopify 原文](https://shopify.engineering/rust) · [完整精读](readings/shopify-renderer.md)。相关：[迁移和重构](../../decisions/migrations.md)、[规划与测试](../../decisions/planning-and-tests.md)。
+
+<a id="live-oracle-boundary"></a>
+
+**按承诺选比较边界，而不是把同一请求盲跑两遍。** 有随机或付费依赖时，把同一份合成或获准留存的返回流喂给两版，另比调用前真正发出的数据和调用后用户收到的事件；隔离写入和费用。Anthropic 移植测试时查到百余条断言被削弱；即使旧新提示一度字节一致，也曾是因为补丁把应从服务取得的说明写死，无法随真实来源更新。[一手原文、反例与可复用做法](readings/anthropic-api-migration-oracle.md)（2026-12-30 核）。输出应相同并不代表运行方式必须照搬：Shopify 从多 worker 改为一进程承载许多并发请求，原先每 worker 的固定错误次数已不能代表同等压力。旧新行为对照之外，按新服务实际并发和失败比例验保护动作；需要回滚的有状态服务，还要确认切回后用户能继续原会话。其只读镜像暴露断路器误开等问题，真正切回 Ruby 再切回 Rust 是另一次演练。两团队均非本仓受控实测。
 
 <a id="target-platform-parity"></a>
 
@@ -85,6 +89,8 @@ OpenAI 的旧代码清理除静态引用还核发布开关、生产指标及历�
 RepoDiet 的 [164 个 Python 仓库清理任务研究](https://arxiv.org/html/2612.39207v1)（128 仓库、820 首轮补丁）中，466 删齐标定的必删单元，其中 412 通过 gate，336 还被标为多删（**不是** 336 个已证实回归）。尤其 13 个 OVOS 补丁 gate 全绿却都破坏显式传旧 keyword 的公共调用：普通分数解析仍返回 0.5，传入旧 `short_scale=True` 才失败。研究将未公告移除期限的 deprecated 参数列为可删；[真实官方文档](https://openvoiceos.github.io/beta-technical-manual/number-parser/#check-for-fractional-numbers) 仍保留该参数，[固定源码](https://github.com/OpenVoiceOS/ovos-number-parser/blob/8cbb0b2d718e31bad95fec010dd8029e89f08647/ovos_number_parser/__init__.py#L1117-L1123) 仍向下转发。清理目标本身也需核真实支持边界。相反，同类规则允许的额外删除也可能合理，不能单凭与历史 PR 不同判错。
 
 **证据边界：** [RepoDiet 精读](readings/repodiet-selective-deletion.md)（一手研究及官方文档/固定源码，2026-12-27 核，未复跑补丁）。仅 30 个多删标记被抽评，其中 4 个来自上述 336 补丁，无法推其总体错误率；研究是已知清理机会的 Python 样本、不同 native harness，不能替当前模型作排名。
+
+**合并重复实现时，先问两个调用者的取值范围是否相同。** Dora 的磁盘日志上限和内存 buffer 都解析「8GB」，但前者不受本机指针宽度限制。共用返回 `usize` 的解析器后，≥4 GiB 在 32 位被拒、在 64 位仍能通过。修复共用语法解析到 `u64`，只在表示内存大小的类型边界检查能否转成 `usize`。新回归用例在未修的 64 位主机也绿；PR 报告 i686 仅 `cargo check`，没有 32 位 linker 运行该测试。评审去重时要验共同语法和各自的业务边界，不能把交叉编译记为目标运行通过。[原问题](https://github.com/dora-rs/dora/issues/3604)与[修复及验证范围](https://github.com/dora-rs/dora/pull/3609)（开源一手，2026-12-30 核；未本仓复跑）。
 
 **一手依据：** [OpenAI 软件维护复盘](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)（[精读](readings/openai-maintenance.md)），[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)。相关：[产品改进](../../decisions/product-improvement.md)、[验证](../../decisions/verification.md)。
 

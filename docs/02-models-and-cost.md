@@ -292,7 +292,7 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 ### 3.1 查异常消耗：ccusage 只补历史诊断
 
-**🧪 原生状态无法解释历史异常时，再试 ccusage。** 当前会话先查 Codex `/status`、`/statusline`，实际结算看服务商；ccusage 补日/月/会话报告，已知 UUID 可用 `ccusage codex session --id <完整UUID> --json` 定位。只读获准的脱敏日志，能解释差异才保留；本地读取不授权上传。实验性适配无法补回缺失日志，token、估算成本、实扣与剩余额度不能互换；[计量复核](research/2026-10-13-session-usage-metrics.md)记录缓存分项与修复链，速度另见 [17](17-troubleshooting.md#会话用量与速度不能混算)。
+**🧪 原生状态无法解释历史异常时，再试 ccusage。** 当前会话先查 Codex `/status`、`/statusline`，实际结算看服务商。个人订阅的桌面 Codex 已提供 Settings → Usage & billing → Analytics（[官方说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)，2026-12-30 核）：按产品核 credits 历史、按模型核套餐与 credits 用量；若有 Top chats，可定位本设备近期高消耗聊天，但每条总量是完整聊天生命周期（含子 Agent），不随图表日期截断。原生数据够用就不必安装额外工具。ccusage 补本地日志日/月/会话报告，已知 UUID 可用 `ccusage codex session --id <完整UUID> --json` 定位。只读获准的脱敏日志，能解释差异才保留；本地读取不授权上传。实验性适配无法补回缺失日志，token、估算成本、实扣与剩余额度不能互换；[计量复核](research/2026-10-13-session-usage-metrics.md)记录缓存分项与修复链，速度另见 [17](17-troubleshooting.md#会话用量与速度不能混算)。
 
 ### 3.2 多账号与网关：先区分显式切换和请求调度
 

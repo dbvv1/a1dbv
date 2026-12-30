@@ -293,7 +293,7 @@ Charlie16 报告 GPT-6.3 Astra 对 Windows 桌面 Read Aloud 的273项离线测�
 
 ### 一批 E2E 失败时，先判失败归属，再决定修产品还是测试
 
-先核候选产物、实际运行版本与触发条件；若不明确归属，取同环境、同初始化数据的上一版及候选行为，关联[现行预期、历史步骤结果和缺陷状态](task-and-context.md#verified-investigation-memory)。不要一见红灯就重新写修复。
+先核候选产物、实际运行版本与触发条件；若不明确归属，取同环境、同初始化数据的上一版及候选行为，关联[现行预期、历史步骤结果和缺陷状态](task-and-context.md#verified-investigation-memory)。不要一见红灯就重新写修复。 旧 issue 已有补丁但真假未明时，验原请求中能区分完整修复和部分修复的行为，而不是要求无条件出补丁或无条件停手；见[继承补丁的两种相反错误](coordination.md#inherited-acceptance)。
 
 | 当前证据 | 应该处理什么 |
 |---|---|

@@ -219,6 +219,7 @@ Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/m
 - **需判断旧诊断还能否用：** GO Economy 保留验证入口、最近核实日期与确认状态，仅人工确认过的旧结论作依据；相关代码变化后标待重验；规格未纠正时查获准的实际数据。同类问题不一定共享症状关键词：其小型原因索引曾以共同结构找出关联，关键词无匹配不能直接判无历史，但也不必遍历全部调查原文。代码锚点会漂移，团队仍未定持续修订还是保留过期标记。来源：[GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（一手，2026-12-30 重核，半年报告；[精读](readings/go-investigation-memory.md)）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
 - **需比较一批失败：** Tabelog 按场景组＋行为观测条件 ID 连接测试设计、当次结果、执行历史和缺陷票；步骤按具体 scenario ID 关联，去参数文本只用于找共用操作，保留实际参数与前提。相似步骤、旧票不是原因本身，数据用于[决定修产品还是判据](runtime-verification.md#failure-attribution)。来源：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（一手，2026-12-27 核；[组合精读](readings/tabelog-qa-cause-loop.md)，无公开实际工具源码）。
 - **缺关键事实而不止缺检索：** SLAyer 保留假设与查询结果，列实际查过的观测源和缺失决定性信号，形成代理错误明细、容器事件等真实观测缺口；不反复加「再仔细查」。详见[独立预测验证](runtime-verification.md#falsifiable-cause-check)与[SLAyer 精读](readings/databricks-slayer-cause-evidence.md)（一手，2026-12-27 核）。
+- **同一批新告警要不要再派人修：** 差异指纹是分组线索，不是根因 ID。Anthropic 迁移中同一个未接入的说明服务因片段位置变化产生多个指纹；接手时传「缺哪条依赖、为何拒绝写死文本、由谁解决」，遇到新指纹先用合成输入核是否同因，再决定合并或另开。若旧服务或配置已变，保留分开的反例。见[原文、错修与内外两次验证](readings/anthropic-api-migration-oracle.md)（团队一手，2026-12-30 核）。
 
 已有 issue、测试 ID、CI 链接足够时直接复用；只在反复缺关联或缺数据才补实际入口，不新建日记、索引或全局规则。确认失效的旧判断在收尾纠正；等待已有修复不抹掉原失败，见[协作接续](coordination.md#pending-fix-identity)。以上为外部证据支持的待试选路。
 
