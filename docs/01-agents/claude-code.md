@@ -189,7 +189,7 @@
 | auto mode 的长会话处理（v2.1.289） | 会话太长、客户端安全分类器审不过来时，会先压缩而不是逐次弹出确认或失败 | — |
 | 自然语言写的 Hook 更可靠（v2.1.294） | 修复了写成指令（如“Block commands that…”）的 `prompt` / `agent` Hook 放行了本该拦截的操作；Stop Hook 写成“构建失败就继续”时，Claude 更少提前停下 | — |
 | 原生读取 AGENTS.md（v2.1.277） | 早期版本曾出现“只在开启遥测时才读 AGENTS.md”的 bug，已修复 | 早期 bug 已修复 |
-| **11–12 月关键安全与自动化更新**（v2.1.321–2.1.340） | `claude -p` 与 SDK 在 auto mode 无法审查某动作时默认退出 `1`；**`v2.1.340` 起 `acceptEdits` 模式对每次 `mv` 默认弹窗确认**（无头／定时运行须显式配置 `Bash(mv *)` 等放行规则），且 **auto mode 会拦截被安全分类器标记的浏览器／模拟器 MCP 动作（如 Playwright 点击），即使已有 allow 规则也不豁免**；项目或插件的 Skill／Command／Agent 若顶部 YAML frontmatter **超过 64 KB** 将拒绝加载（`/status` 会列出被拒文件）；托管设置新增 `lockedEffortLevel` 与网关 `managed.require_loaded_settings`；修复 Windows 本地 Python MCP 派生 `git` 子进程挂起；新增沙箱外实验性 **Code Mode** 与 **MCP 自带 Skills（beta）** | CI／无头流水线升级 `2.1.340+` 前先核 `mv` 放行规则与 Playwright MCP 权限模式；Code Mode 仅限隔离环境 |
+| **11–12 月关键安全与自动化更新**（v2.1.321–2.1.340） | `claude -p` 与 SDK 在 auto mode 无法审查某动作时默认退出 `1`；**`v2.1.340` 起 `acceptEdits` 模式对每次 `mv` 默认弹窗确认**（无头／定时运行须显式配置 `Bash(mv *)` 等放行规则），且 **auto mode 会拦截被安全分类器标记的浏览器／模拟器 MCP 动作（如 Playwright 点击），即使已有 allow 规则也不豁免**；项目或插件的 Skill／Command／Agent 若顶部 YAML frontmatter **超过 64 KB** 将拒绝加载（`/status` 会列出被拒文件）；托管设置新增 `lockedEffortLevel` 与网关 `managed.require_loaded_settings`；修复 Windows 本地 Python MCP 派生 `git` 子进程挂起；新增沙箱外实验性 **Code Mode** 与 **MCP 自带 Skills**（当前版本与会话支持见[真实使用边界](../05-skills-and-plugins.md#remote-skill-trust)） | CI／无头流水线升级 `2.1.340+` 前先核 `mv` 放行规则与 Playwright MCP 权限模式；Code Mode 仅限隔离环境 |
 
 **Opus 5.5 的官方用法建议**：
 - 一条消息给出完整任务、完成标准和停下来的条件；

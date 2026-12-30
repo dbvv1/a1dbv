@@ -86,15 +86,15 @@ OpenSpec 1.16.0 → 2.1.1 的真实临时迁移保留 6 个共享 Skill，移除
 
 ## 版本 API：用官方 Context7 插件，明确选版本
 
-**查版本文档仍费力时，Claude Code 交互终端打开官方插件详情，选择仅自己、仅当前仓库的 local scope。** 已有同名 MCP 就沿用；其他客户端看 [Context7 官方入口](https://github.com/upstash/context7)。
+**查版本文档仍费力时，先在 Claude Code 的插件市场确认来源与组件；若只给自己在当前仓库试用，到该仓库的 shell 显式指定 local scope。** 已有同名 MCP 就沿用；其他客户端看 [Context7 官方入口](https://github.com/upstash/context7)。
 
-```text
-/plugin install context7@claude-plugins-official
+```sh
+claude plugin install context7@claude-plugins-official --scope local
 ```
 
-确认新增组件后再安装。官方配置是远程 HTTP MCP，无需本地 Node.js；只传通用问题、库名和版本。沿 `resolve-library-id` → 返回列表中的完整版本 ID → `query-docs` → 核对 Source 原文 → 编译／测试；缺目标版就回官方原文或已安装源码。
+local 安装不等于云会话已安装；在实际工作的客户端检查连接。该市场条目的固定配置是远程 HTTP MCP，无需本地 Node.js；只传通用问题、库名和版本。沿 `resolve-library-id` → 返回列表中的完整版本 ID → `query-docs` → 核对 Source 原文 → 编译／测试；缺目标版就回官方原文或已安装源码。
 
-**依据**：[官方安装与作用域](https://code.claude.com/docs/en/discover-plugins)、[市场固定配置](https://raw.githubusercontent.com/anthropics/claude-plugins-official/ab024cdcfa7ca80be204acd4907656ba5a968589/external_plugins/context7/.mcp.json)，2026-10-28 重核。本仓 [10-23 精确版本查询](../research/2026-10-22-frontier-trials.md#context7精确版本查询实试)通过；10-27 用已完成的 [testmon 任务](../../experiments/testmon-outer-coverage/README.md)复核时，所需 coverage 6.5.0／7.8.2／7.17.0 未收录，沿用对应版源码。
+**依据**：[官方安装与作用域](https://code.claude.com/docs/en/plugins/install#choose-an-install-scope)（first-hand，2026-12-30 重核；未安装）、[市场固定配置](https://raw.githubusercontent.com/anthropics/claude-plugins-official/ab024cdcfa7ca80be204acd4907656ba5a968589/external_plugins/context7/.mcp.json)，2026-10-28 重核。本仓 [10-23 精确版本查询](../research/2026-10-22-frontier-trials.md#context7精确版本查询实试)通过；10-27 用已完成的 [testmon 任务](../../experiments/testmon-outer-coverage/README.md)复核时，所需 coverage 6.5.0／7.8.2／7.17.0 未收录，沿用对应版源码。
 
 ## 领域配方：先读安装包，不为一项知识装整套流程
 
@@ -182,10 +182,12 @@ Luca 9 月 iOS 实践保留 Superpowers、Context7、Serena，也清理闲置扩
 
 | 客户端 | 显式入口与先查项 |
 |---|---|
-| Claude Code | `/` 菜单选完整名称并放消息开头，如 `/插件名:技能名 @path/to/file`；核项目作用域、启用状态、是否允许手动调用 |
+| Claude Code | `/` 菜单选完整名称并放消息开头，如 `/插件名:技能名 @path/to/file`；核项目作用域、启用状态、是否允许手动调用；[远端 MCP Skill](../05-skills-and-plugins.md#remote-skill-trust) 要另查服务来源与会话支持 |
 | Codex CLI／IDE 本地 Skill | `/skills` 或 `$` 选择；核当前目录到仓库根的 `.agents/skills`、元数据和启用状态 |
 | ChatGPT 桌面 | `@` 选择独立或插件 Skill，核对应来源是否可用 |
 | ChatGPT 网页／手机 | `@` 选择启用插件内的 Skill，排除 `Desktop only`；只有本机独立文件则用桌面端，或打包为支持该客户端的插件 |
+
+Claude Code 在项目或插件里完全找不到某个 Skill，而文件又在：先看 `/status` 是否点名这个文件。[v2.1.340 发布说明](https://github.com/anthropics/claude-code/blob/v2.1.340/CHANGELOG.md#21340)记录了超过 64 KB 的 YAML 头会让宿主跳过整个文件；确认命中才缩短头部，把长资料移到引用文件。这个字节上限不是正文的任务预算。
 
 Codex 官方扩展从 CLI `/plugins` 或桌面 Plugins → OpenAI 查详情，安装后开新会话；IDE 当前支持本地 Skill、尚不支持插件。Claude Code IDE 审文件时显式给文件与选区；2.1.311 修复过面板漏带输入，旧版尤其要核实际传入内容。
 

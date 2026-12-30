@@ -64,25 +64,13 @@ flowchart LR
 
 ### 2.1 各工具的加载规则
 
-**✅ 共享内容可以只维护一份，但是否只留 `AGENTS.md`，要按实际加载入口决定。** Claude Code 的默认发现会被项目路径中的 `CLAUDE.local.md` 等文件抑制；需要兼容这些会话时，保留同目录 `CLAUDE.md` 的显式 `@AGENTS.md` 导入，比要求每位使用者改个人设置更易随仓库交付。没有这些条件、且已确认原生加载时，可只保留 `AGENTS.md`。
+**共享正文只维护一份；从哪个目录、用哪个客户端启动，决定读到哪一份。** 单包 Codex 任务在目标包启动；Claude Code 已明确加载共享规则时不再加入口，混用版本或需兼容已有 CLAUDE 文件时用显式导入。安装过某客户端、仓库里有同名文件，都不是本次运行的证据。
 
-| 工具 | 文件 | 会改变选择的加载条件 |
-|---|---|---|
-| Claude Code | `CLAUDE.md`、`AGENTS.md`、`.claude/rules/*.md` | 原生 AGENTS 入口从 v2.1.277 起提供，部分 provider／禁遥测会话到 v2.1.281 才支持。默认检查当前目录及祖先：有 `CLAUDE.md`、`.claude/CLAUDE.md` 或 `CLAUDE.local.md` 就不走 AGENTS 回退；用户级 `~/.claude/CLAUDE.md` 不触发这个抑制。子目录按需发现，不能假定所有指令已在开场加载 |
-| Codex | `AGENTS.md`、`AGENTS.override.md` | 单包任务用 `--cd` 在目标包启动，加载到该目录的指令链；根会话不会为兄弟包动态发现。覆盖优先级、空项目 override 与共享预算见[现行 Codex 排障](decisions/instruction-files.md#第二步核对加载入口与当前上下文)。0.154.0 夹具只核启动组装：根启动根 1／包 0，包内启动根 1／包 1 |
-| Gemini CLI | `GEMINI.md`（可配置文件名） | 未重核，按目标客户端文档确认 |
-| OpenCode V2 | `AGENTS.md`；v2.3.1 起回退 `CLAUDE.md` | 同目录优先 AGENTS，[回退和两种关闭方式已实跑](decisions/instruction-files.md#opencode-claude-fallback)。读文件或列目录还可按需发现 workspace 内嵌套指令，近处优先、去重；压缩／回退后可重新发现。嵌套动态刷新仍仅核文档 |
-| Cursor / Copilot 等 | 各自规则格式或 AGENTS 入口 | 文件同名不证明发现、合并和刷新规则相同，未重核 |
+- 排障查[客户端与工作目录对照](decisions/instruction-files.md#第二步核对加载入口与当前上下文)：分别确认规则在磁盘、被该次会话加载、在真实修改中起作用。手动读文件或模型回答正确，都不能单独证明启动自动加载。
+- 从根目录跨包工作时，根启动和包内启动不是同一试验。Codex 0.154.0 的固定夹具中，包内启动能看到包规则，根启动只见根规则。OpenCode V2 的同目录回退有[实际请求记录](decisions/instruction-files.md#opencode-claude-fallback)，嵌套动态发现仅核文档；不能据此把“换客户端”写成真实任务已获益。
+- 未核过的编辑器或版本先在目标入口验证，不复制所有客户端的配置文件。要生成多种格式时可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成成功只证明生成了文件。
 
-**✅ 已有 AGENTS 跨包需求且客户端可选时，优先采用现成的动态发现，不默认自研 Codex。** Claude Code 的既有原生规则仍保留；OpenCode V2 在读取文件／列目录时发现 workspace 内嵌套 AGENTS，是现成候选；单包任务沿用 Codex 原生 `--cd` 链。本仓当前没有真实跨包采用成果，不能把文档／源码契约写成已采用或模型已遵守。
-
-- **有抑制项时还想统一入口**：除仓库内显式导入，也可在支持的用户／托管设置中选 `claude-md-and-agents-md`；不能把该选项写进项目 settings 就当全队生效。共同加载是拼接上下文，不是权限规则的确定性覆盖。
-- **跨仓库时**：`--add-dir` 只增加可访问目录，不默认加载其指令；额外目录加载开关覆盖 CLAUDE 文件与 rules，不覆盖原生 AGENTS 发现。确实需要共享约定时，选择相应 CLAUDE 入口或显式导入，并核实外部导入批准状态，不能只看目录可读。
-- **验证加载时**：新版本用 `/memory` 核对原生 AGENTS 路径，导入入口用 `/context all` 展开 Memory files；`InstructionsLoaded` 不报告原生 AGENTS，但会报告 CLAUDE 导入（`include`）。没有该事件不能证明 AGENTS 没读，事件存在也不证明模型遵守了规则。
-
-详细优先级、版本差异及反例见[共享指令加载证据](research/2026-10-13-context-tool-choice.md#共享指令发现导入与加载证据)；多工具生成配置可评估 [rulesync](https://github.com/dyoshikawa/rulesync)，生成后仍须在目标客户端核对加载。
-
-**依据**： [Claude Code memory](https://code.claude.com/docs/en/memory)、[Codex AGENTS.md 官方文档](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[OpenCode V2 instructions](https://opencode.ai/v2/docs/instructions/)、Claude Code／Codex 官方加载契约与发布记录、rulesync README； [A-CODING-ADOPTION-001 固定产物](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)（2026-10-25，复用其已核事实，含 Codex 固定源码 970111f6 与 fixture 结果）； 建议；核实 2026-10-24。
+依据：first-hand，[Codex 发现顺序](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Claude Code 项目指令](https://code.claude.com/docs/en/memory)；local-measured，[2026-10-25 固定夹具与适用范围](https://github.com/dbvv1/a1dbv/commit/b36de7dcac07b183dba7c5cf3fac41991ca5bef3)。2026-12-30 复核文档，未重跑客户端。
 
 ### 2.2 指令文件到底有没有用？（研究证据）
 
@@ -431,56 +419,20 @@ PR #4565 核实时未合并；作者真实模型失败报告针对旧 commit，�
 
 **依据**： VibeMemBench 直接 coding 对照、MemTrace 质量结果与恢复实验、公开产物比较（2026-10-21）；核实 2026-10-24。
 
-### 4.7 静态审计工作区常驻上下文体积与跨压缩交接清单
+<a id="47-静态审计工作区常驻上下文体积与跨压缩交接清单"></a>
+<a id="startup-context"></a>
 
-**还没发第一句提示词就慢或贵，先量常驻上下文固定税（根／子目录指令链 + 已启用 Skill 描述面 + `.mcp.json` 连接数）。** 下述脚本按目录统计工作区启动即加载与按需触发两层的精确字节分布，帮你在超限前把低频长表迁入按需参考页：
+### 4.7 还没开始编码就占了很多上下文，先看哪一项？
 
-```python
-#!/usr/bin/env python3
-"""量化工作区常驻指令链与 Skill 描述面的上下文启动开销。"""
-import json
-from pathlib import Path
-import re
-import sys
+**先看当前客户端实际加载了什么，再决定删哪里。** 同一仓库可以同时有 Codex 和 Claude 的入口，子目录、示例模板、未启用插件也可能各有一份。把磁盘文件相加再除以固定字节数，既不是启动 token，也不是账单。
 
+| 现象 | 最小检查 | 如何处理 |
+|---|---|---|
+| 启动即占了大量空间 | 在实际工作目录开新会话；Claude Code 用 `/context all` 展开逐项用量；Codex 指令缺失先查[目录链与字节截断警告](decisions/instruction-files.md#第二步核对加载入口与当前上下文) | 只处理确实被加载且占用显著的项目。无法观测逐项用量就记未知，不用文件大小代替 |
+| 插件列表很长 | 区分列出名称／说明、调用后读到正文、脚本或工具实际运行；按[当前会话的加载链](research/frontier/task-and-context.md#effective-skill-release)定位 | 不因仓库里能搜到很多 Skill 就全删；先查一次具体任务用到了哪项内容 |
+| 想知道删规则是否真的省钱 | 固定任务、模型、工作目录与验收，只改一组规则；比较可接收产物、总用时和实际费用 | 启动空间变小只说明这一层变化，不说明返工变少；缓存输入与实付分开记 |
 
-def measure_context_footprint(root: Path) -> dict:
-    always_on = {}
-    for fname in ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "GEMINI.md", ".cursorrules"):
-        p = root / fname
-        if p.is_file():
-            always_on[fname] = p.stat().st_size
-
-    nested_docs = [
-        p.relative_to(root).as_posix()
-        for p in sorted(root.rglob("AGENTS.md"))
-        if p != root / "AGENTS.md" and ".git" not in p.parts and "node_modules" not in p.parts
-    ]
-
-    skill_desc_bytes = 0
-    skill_count = 0
-    for sdir in (root / ".claude" / "skills", root / ".agents" / "skills"):
-        if sdir.is_dir():
-            for smd in sorted(sdir.glob("*/SKILL.md")):
-                skill_count += 1
-                m = re.match(r"^---\n(.*?)\n---\n", smd.read_text(encoding="utf-8", errors="ignore"), re.S)
-                if m:
-                    skill_desc_bytes += len(m.group(1).encode("utf-8"))
-
-    always_bytes = sum(always_on.values()) + skill_desc_bytes
-    return {
-        "always_on_files_bytes": always_on,
-        "skill_discovery_count": skill_count,
-        "skill_frontmatter_total_bytes": skill_desc_bytes,
-        "estimated_startup_tokens": round(always_bytes / 3.6),
-        "nested_on_demand_agents_md_count": len(nested_docs),
-    }
-
-
-if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
-    print(json.dumps(measure_context_footprint(target), ensure_ascii=False, indent=2))
-```
+依据（first-hand，2026-12-30）：[Claude Code 命令说明](https://code.claude.com/docs/en/commands)、[Codex 0.171.0 指令加载实现](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs)。这是排障入口，未据此做删规则的本地模型对照。
 
 ## Codex 续接：压缩后保留目标，不等于目标继续支配行动
 

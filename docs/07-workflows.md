@@ -195,7 +195,7 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 
 必要权限缺失、关键决定无依据或有不可逆操作时，停相应动作，其他可独立推进的工作继续。交付先说阻塞，再交改动、实际证据和未验项，不强制三段标题；任务专有这次写在任务里，确需跨会话再用[现有接续记录](decisions/context-management.md#跨压缩或新会话保留下一步需要的事实)。
 
-短说明与当前起手提示哪套在同题更好，仍待[有效对照](../experiments/strong-short-task-20261117/README.md)。不要用模型代际或一次 demo 宣布胜负。
+**本仓实测：** [54 分钟的视觉 demo](collaboration/demo-trial-20261117.md)展示了强模型能用真实画面持续改；它与三周产物的范围、执行条件不同，不是流程对照。[Sortable 同题两臂](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)则得到相同核心补丁：事件顺序用日志能判错，未见模型读图，取消操作未验，实付未知。可带走的是**按缺陷选反馈**，不是“提示越短越好”。对于综合任务，[同题只改变是否给选路指南](../experiments/long-horizon-feedback-pair/README.md)仍是提案。
 
 ## 4. 测试驱动（TDD）🧪
 
@@ -303,53 +303,13 @@ Anthropic 的两篇历史工程报告应连着读：2025-11 的方案逐功能�
 
 **依据**： [部署事实与匿名访问](research/2026-10-12-development-conditions.md#公网交付部署事实匿名访问与数据隔离)； 第二次修改复验； 能力收窄与授权范围。
 
-### 端到端闭环图谱与隔离 Worktree 垂直切片验证脚本
+<a id="端到端闭环图谱与隔离-worktree-垂直切片验证脚本"></a>
 
-**把「先解决哪种不确定性 → 隔离改动 → 已知坏版校准 → 验收收据」落成固定脚本，能把人为遗忘率压到最低。** 下图汇总本章从任务接收到沉淀复利的最小分流路径：
+### 并行切片：工作树能隔开编辑，不能证明实现了目标
 
-```mermaid
-flowchart TD
-    A["收到需求或缺陷"] --> B{"关键业务/接口契约清晰吗?"}
-    B -- "否: 契约有歧义" --> C["访谈式短 Spec: 只问改变架构的 1-3 个问题"]
-    B -- "是: 目标可观察" --> D{"当前有能击穿缺陷的确定性检查吗?"}
-    C --> D
-    D -- "否: 检查过弱或缺失" --> E["先在未修基线写失败断言 (确认必红)"]
-    D -- "是: 已有可靠门禁" --> F["独立 Worktree 最小实现与自验"]
-    E --> F
-    F --> G{"同版本全量门禁 + 真实体验通过?"}
-    G -- "未过且同错 >= 2 次" --> H["停止盲改: 核对诊断阶段或重置污染上下文"]
-    H --> F
-    G -- "通过" --> I["审查测试 Diff -> 原子提交 -> 按需沉淀窄规则/Hook"]
-```
+已有主会话能看到真实反馈，就让它做完整个可验收改动。两个独立改动会争写时，再分工作树。各自走完受影响的真实入口，合并后重验共享接口；两条支线都绿也可能在一起失效。[协调模块的实际合并态反例](research/frontier/coordination.md#6-并发验收不能只有分支独立绿灯)。
 
-当你在既有生产仓库上让 Agent 跑一轮较大重构或二改切片时，建议在独立 `git worktree` 中执行并产出绑定 Git Tree 的验证收据，主工作区始终保持干净可随时切换：
-
-```bash
-#!/usr/bin/env bash
-# scripts/run_isolated_slice.sh — 隔离工作树切片执行与干净验收闭环
-set -euo pipefail
-
-SLICE_NAME="${1:?用法: ./scripts/run_isolated_slice.sh <slice-name> <test-cmd>}"
-TEST_CMD="${2:?请传入确定性验收命令，如 'pytest -q'}"
-WT_DIR="../.worktrees/${SLICE_NAME}"
-BRANCH="slice/${SLICE_NAME}"
-
-git worktree add -b "${BRANCH}" "${WT_DIR}" HEAD
-trap 'echo "保留隔离工作树供审阅: ${WT_DIR}"' EXIT
-
-pushd "${WT_DIR}" >/dev/null
-echo "[1/3] 基线健康快照 (Tree=$(git rev-parse 'HEAD^{tree}'))"
-eval "${TEST_CMD}"
-
-echo "[2/3] 启动无头/受控 Agent 执行切片任务..."
-# 示例：按团队所用 CLI 替换；新工作树需核合法授信与实际加载，不自动放宽
-# codex exec "完成 docs/slices/${SLICE_NAME}.md 中的验收目标并运行 ${TEST_CMD}"
-
-echo "[3/3] 独立复跑最终门禁与改动膨胀审计..."
-eval "${TEST_CMD}"
-git diff --stat main...HEAD
-popd >/dev/null
-```
+**本仓实测（2026-12-30，合成反例）：** 在仅有 README 的临时仓中，给[旧脚本](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/07-workflows.md#L326-L351)一条能确认该文件受 Git 跟踪的检查。脚本打印“启动…Agent”、两遍检查均退出成功，但 Agent 调用实际被注释，切片与基线的 Git 树相同。它不再作为可复制的执行器。若目标是修缺陷，用同一触发操作在修前重现、修后消失来验收；工作树和成功退出码都不能代替这一步。
 
 ## 8. 把纠错沉淀下来（复利工程）
 

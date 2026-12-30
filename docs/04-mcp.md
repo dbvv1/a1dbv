@@ -8,15 +8,7 @@
 
 插件打包同一 MCP 时不重复接入；带 Skills、Hook 或 LSP 时按[组件与权限](https://code.claude.com/docs/en/plugins-reference#mcpservers)评审；任务选择见第 3 节。
 
-起步：先看文件／CLI／有效 typed 工具是否够用；要接入 MCP 时先在 `/mcp` 查已有连接，接入与撤回见 §5。MCP／CLI 四层选择见 §2。
-
-`2026-07-28` 仍是当前最新正式规范（官方下一版定于 `2027-03-30`），新接入或升级 SDK（TS `1.32+` / Python `2.3+`）时重点关注四项底层机制变更：
-- **无状态 Streamable HTTP 与显式句柄**：移除 `GET` 长流端点与传输层协议会话，跨调用状态改由工具显式签发业务句柄并由模型回传；HTTP 请求携带 [`Mcp-Method`／`Mcp-Name`](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http) 头（`SEP-2243`）供网关／限流器免解析 JSON 路由，但服务端仍须校验请求体一致性。
-- **多轮往返请求 MRTR（`SEP-2322`）**：取代原本依赖长连接反向推送的 `elicitation/create`、`sampling/createMessage` 与 `roots/list`；服务端在缺参或需确认时直接返回 `resultType: "input_required"`，客户端附带 `inputResponses` 重试原调用。
-- **元数据缓存契约（`SEP-2549`）**：`tools/list`、`prompts/list`、`resources/list` 与 `resources/read` 支持携带 `ttlMs` 与 `cacheScope`，减少大工具集每轮重拉 schema 的延迟。
-- **OAuth 混用防护（`SEP-2468` / RFC 9207）**：[HTTP 授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)要求授权服务器返回 `iss` 且客户端在兑现授权码前强制校验（CIMD 推荐、DCR 兼容；stdio 仍从隔离环境变量取窄凭证，见[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)与 [GA 发布说明](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/blog/content/posts/2026-07-28-spec-ga/index.md)）。
-
-**依据**： [Claude 插件清单](https://code.claude.com/docs/en/plugins-reference#mcpservers)、[固定规范](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)、[传输规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[授权规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)； 插件组件评审、认证与注入头边界； 动作与接入选择；核实 2026-10-21。
+已有连接能用就不重复安装；只看到了服务名但任务仍走不通，到[接入验收](#mcp-reader-acceptance)分清发现、调用和结果。维护协议实现时再查[固定规范与版本差异](research/2026-10-10-audit.md#s5--mcp-2026-07-28-规范)，不以规范发布日期推断两端已经支持。
 
 ## 当前最高水平：先比较能力面，再决定接口
 
@@ -172,126 +164,21 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 
 ## 5. 在 Claude Code 中接入与撤回
 
-**✅ 先在 `/mcp` 看已有连接；已有插件提供同一服务时不要再手工加一份。** 确有缺口再按[官方 MCP 配置](https://code.claude.com/docs/en/mcp)选择远程 HTTP 或本地 stdio。项目级 `.mcp.json` 可入库共享，但**只提交环境变量占位引用、绝不硬编码凭据**，并固定可审计的包版本（参考 [`templates/generic/.mcp.json.example`](../templates/generic/.mcp.json.example)）：
+<a id="mcp-reader-acceptance"></a>
 
-```json
-{
-  "mcpServers": {
-    "context7": {
-      "command": "npx",
-      "args": ["-y", "@upstash/context7-mcp@1.0.14"]
-    },
-    "github-readonly": {
-      "command": "docker",
-      "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server", "--read-only"],
-      "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_READONLY_TOKEN}"
-      }
-    }
-  }
-}
-```
+**先在目标会话的 `/mcp` 看已有连接。** 已有 CLI、插件或服务能读到所需信息时不再添加。确有缺口，再审查服务来源、实际版本、端点和权限：远程 HTTP 核接收数据的一方；本地 stdio 核对实际要运行的程序与依赖。项目级 [配置骨架](../templates/generic/.mcp.json.example) 默认不启用服务；共享配置不放凭据，也不把自动下载浮动包当成可复现安装。
 
-安装命令、远端地址和工具权限在入库前逐项评审；插件可自启其打包的服务器，审查时不能只看插件名称。
+**用一件知道答案的只读小事验收。** 例如已有项目文档服务时，选一条已知版本的公开 API，查一个该版可核字段：
 
-接入后用窄任务确认拿到所需数据、范围正确、结果与权威来源相符。交互/非交互审批不同，不能依赖“启动时总会弹确认”；按[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)核对。
+1. 在生产任务将使用的客户端看连接与目标工具，不只看服务“已启动”。工具缺失时查启用范围、审批和服务实际公布的工具；大集合还要确认列表是否翻页。
+2. 用该客户端调用该工具，核返回的是指定项目、指定版本和需要的字段，再去对应版本原文核对。登录成功不等于可读目标资源，`tools/list` 成功也不等于 `tools/call` 可用。
+3. 同一调用在 [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) 能通而客户端不通时，保留两边的协议版本、参数形状与错误，先分清传输、参数校验和权限。若生产任务用非交互会话，须在该入口复核，不能拿桌面交互结果代替。
 
-**撤回条件**：后续反复越权、结果不完整，或维护负担超过省下的查找，就在 `/mcp` 禁用连接，回到已有 CLI／资料。
+仅在维护该能力时扩展检查：工具允许省略参数才测省略；需要大整数就用有区分力的输入到消费者回读；业务分多次返回就等最终结果。输出太大则选更窄查询、分页或裁字段，不存在统一的 KB 数能判定缓存失效。超出任务权限或无法核对结果，停用这一连接，沿用原来的可靠入口。
 
-**依据**： [官方 MCP 配置](https://code.claude.com/docs/en/mcp)、[项目审批与托管配置](https://code.claude.com/docs/en/mcp#project-server-approvals-and-workspace-trust)； 接入与撤回条件；核实 2026-10-21。
+依据（first-hand，2026-12-30）：[Claude Code 项目审批与工具可用性](https://code.claude.com/docs/en/mcp)、[MCP 工具契约](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)、[Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)（该修订允许单 JSON 或请求内 SSE 响应）。此处未运行远程服务，下方保留实际客户端案例。
 
-### Streamable HTTP（`2026-07-28` GA）端到端契约自检脚本
-
-**自维护或新接入远端 HTTP MCP 服务前，先用确定性探针跑完「全分页拉取 + Schema 省略契约 + MRTR `input_required` 区分 + 53 位大整数往返」四项检查，不靠人工交互点两次算验收通过。** 依据 [MCP 2026-07-28 工具与分页规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool)与 [SEP-2243 / SEP-2322 GA 公告](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/blog/content/posts/2026-07-28-spec-ga/index.md)，下述零依赖 Python 探针可直接放入仓库 `scripts/` 或 CI 预检：
-
-```python
-#!/usr/bin/env python3
-"""MCP 2026-07-28 Streamable HTTP 端到端契约探针（无第三方依赖）。"""
-import json
-import sys
-import urllib.request
-
-MAX_SAFE_JS_INT = (1 << 53) - 1  # 9007199254740991
-
-
-def mcp_post(endpoint: str, method: str, params: dict, name: str = "", token: str = "") -> dict:
-    headers = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "Mcp-Protocol-Version": "2026-07-28",
-        "Mcp-Method": method,
-    }
-    if name:
-        headers["Mcp-Name"] = name
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode("utf-8")
-    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=15) as resp:
-        raw = resp.read().decode("utf-8")
-        return json.loads(raw)
-
-
-def drain_tools_list(endpoint: str, token: str = "") -> list[dict]:
-    tools, cursor = [], None
-    seen_cursors = set()
-    while True:
-        params = {"cursor": cursor} if cursor else {}
-        res = mcp_post(endpoint, "tools/list", params, token=token)
-        if "error" in res:
-            raise RuntimeError(f"tools/list failed: {res['error']}")
-        result = res.get("result", {})
-        tools.extend(result.get("tools", []))
-        cursor = result.get("nextCursor")
-        if not cursor:
-            break
-        if cursor in seen_cursors:
-            raise RuntimeError(f"Infinite pagination loop on cursor={cursor}")
-        seen_cursors.add(cursor)
-    return tools
-
-
-def audit_schema_nullable_vs_required(tools: list[dict]) -> list[str]:
-    findings = []
-    for tool in tools:
-        schema = tool.get("inputSchema") or {}
-        req = set(schema.get("required") or [])
-        props = schema.get("properties") or {}
-        for field_name in req:
-            prop = props.get(field_name) or {}
-            types = prop.get("type")
-            has_null = (types == "null") or (isinstance(types, list) and "null" in types)
-            any_of_null = any((x.get("type") == "null") for x in (prop.get("anyOf") or []))
-            if has_null or any_of_null or "default" in prop:
-                findings.append(
-                    f"{tool.get('name')}.{field_name}: listed in required[] despite nullable/default (triggers client omission rejection)"
-                )
-    return findings
-
-
-def classify_tool_outcome(rpc_response: dict) -> str:
-    if "error" in rpc_response:
-        return "PROTOCOL_ERROR"
-    result = rpc_response.get("result") or {}
-    if result.get("resultType") == "input_required":
-        # SEP-2322 MRTR: 服务端显式请求补充缺失字段，绝不能记为工具崩溃或盲目重试原参数
-        return "INPUT_REQUIRED"
-    if result.get("isError") is True:
-        return "TOOL_EXECUTION_ERROR"
-    return "OK"
-
-
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python3 mcp_contract_probe.py <https://mcp.example.com/mcp>", file=sys.stderr)
-        sys.exit(2)
-    all_tools = drain_tools_list(sys.argv[1])
-    issues = audit_schema_nullable_vs_required(all_tools)
-    print(json.dumps({"tool_count": len(all_tools), "schema_findings": issues}, ensure_ascii=False, indent=2))
-    sys.exit(1 if issues else 0)
-```
-
-**服务端输出防撑爆红线**：工具单次返回超过 `16–32 KB` 的未过滤 JSON（如完整 Issue 评论流或全表查询）会直接击穿主上下文缓存并挤占推理窗口。写工具时应在服务端强制默认 `limit`（如 `20` 条）、返回结构化 `has_more` + `next_cursor` 及精简字段投影，并在报错文本中直接给出下一步合法参数示例。
+<a id="streamable-http2026-07-28-ga端到端契约自检脚本"></a>
 
 ### 裸 stdio 可用，客户端却拒绝参数
 

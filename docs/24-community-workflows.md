@@ -2,11 +2,10 @@
 
 ## 当前最高水平
 
-**按实际产物决定加减流程：清楚修复先原生，把工程精力花在“仓库级 Agent 就绪度（Harness & SDLC Legibility）”而非套叠流程提示词，交付一律保留回归保护。** 推进至 2026 年 12 月，一线工程师的高效工作流已形成清晰共识：
-- **小改动做流程减法，留确定性回归**：Krupa 的 2026-09-29 小任务消融比较原生与整包，Huntley 的 10-13 实践与 Mitchell Hashimoto 的 [Engineer the Harness](https://mitchellh.com/writing/my-ai-adoption-journey)（02-05）都把重复违例直接转化为仓库内确定性脚本与测试反馈，而非堆砌全局指令（小修复对照见[小修复消融比较](research/2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)，`v7.0.1` 分流见 [§2](#2-superpowers重点看-skill-之间怎样衔接)）；
-- **向 Agent 暴露完整开发生命周期（SDLC Legibility）并索要硬证据**：OpenAI [Harness Engineering](https://openai.com/index/harness-engineering/)（Ryan Lopopolo，02-11）、Thorsten Ball 的 [How I work with Agents（10-25）](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/) 与 Simon Willison 的 [Agentic Engineering Patterns](https://simonwillison.net/guides/agentic-engineering-patterns/) 一致强调——“Agent 看不见的状态就会自己瞎编”，给它只读日志、本地复现夹具与单命令验证入口，再把人的审查算力集中到核心高爆炸半径文件与迁移脚本上。
+**先看交回的产物，别先选工作流品牌。** 一个小修复做对了、却没有留下能抓住原错误的回归，与一个 Agent 连目标产品都没跑过，是两个不同问题：
 
-**依据**： Krupa 2026-09-29 小任务消融、Huntley 10-13 实践、[OpenAI Harness Engineering](https://openai.com/index/harness-engineering/)、[Mitchell Hashimoto 采用复盘](https://mitchellh.com/writing/my-ai-adoption-journey)、[Thorsten Ball 10-25 实战对照](https://www.swarm-ai.org/research/how-i-work-with-agents-lessons/)、[Simon Willison 模式指南](https://simonwillison.net/guides/agentic-engineering-patterns/)；核实 2026-12-08。
+- **缺的是回归保护**：Krupa 的负金额格式小题里，两组实现都对，整包组更常交测试；轨迹里也有红因不对的测试。先核断言是否会因原错误失败，不从单题推广“每次装整套”。[社区作者消融与轨迹](research/2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)。
+- **缺的是可见结果**：先让 Agent 获得能说明这次成败的日志、运行入口或实际画面，见[按缺口改善现有仓库](#仓库级-agent-就绪度改造清单repo-readiness-for-agents)。[OpenAI 工程团队](https://openai.com/index/harness-engineering/)、[Mitchell Hashimoto](https://mitchellh.com/writing/my-ai-adoption-journey) 和 [Simon Willison](https://simonwillison.net/guides/agentic-engineering-patterns/)是一手实践，不是同一真实任务上对所有框架的排名。历史来源与范围见[固定版](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/24-community-workflows.md#L3-L10)（原核实 2026-12-08）。
 
 ## 1. 先看分歧：不存在一种适合所有人的工作流
 
@@ -165,109 +164,23 @@
 
 **依据**： Ghostty #8289 维护者反馈、CodexIsland 用户反馈与作者报告、Immich #26070 作者披露、中文产品 BaoCut／Mole 用户与作者报告、DSPy／Datasette AI 生成研究报告、h3o 作者反馈、alchemy-utils 作者耗时、2026-10-12 Codex 项目自述；核实 2026-10-22。
 
-## 仓库级 Agent 就绪度改造清单（Repo Readiness for Agents）
+<a id="仓库级-agent-就绪度改造清单repo-readiness-for-agents"></a>
 
-**✅ 把任何存量仓库交给 Coding Agent 提速前，先花 30–60 分钟按这 6 层清单做一次确定性改造——收益远高于反复微调个人系统提示词。** 清单综合自 OpenAI Harness Engineering、Shopify River、Mitchell Hashimoto、Thorsten Ball 与本仓 E1–E6 实证：
+## 第一次把现有仓库交给 Agent，需要改造什么？
 
-```mermaid
-flowchart TD
-  Repo["存量代码仓库准备大规模接入 Coding Agent"] --> G1["1. 指令与信任加载：AGENTS.md <= 8KB + CI 核真实授信 + 禁混放冲突清单"]
-  G1 --> G2["2. 单命令离线门禁：零测试 / skip 必败 + 双向已知坏版校准"]
-  G2 --> G3["3. 架构不变量即报错：把目录依赖禁令写进 Linter / 结构单测并给出修复提示"]
-  G3 --> G4["4. 开发期 SDLC 可读化：暴露结构化日志、Schema 导出与 Playwright 四阶段脚本"]
-  G4 --> G5["5. 并发隔离夹具：支持动态端口 / 独立 SQLite 或临时 DB 命名空间，兼容 git worktree"]
-  G5 --> G6["6. 高爆炸半径围栏：PreToolUse Hook 锁死迁移与密钥路径 + 人工接管标记退让"]
-```
+**先试已有入口，不先改造仓库。** 给一个真实且可逆的任务：目标、已有症状或必须保留的行为，以及要交什么。让 Agent 从项目原入口执行并观察结果。若它已经能交付，不为了“就绪度”新增文件；否则只修实际暴露的缺口。
 
-| 改造层 | 立即可照做的仓库改造动作 | 验收判据（怎么确认改到位了） | 常见反例 |
-|---|---|---|---|
-| **1. 指令预算与客户端加载** | 根目录保留精简 `AGENTS.md`（建议 `<= 8 KiB`，远低于 Codex 默认 `32 KiB` 上限；`CLAUDE.md` 按需引用或写增量），**只写猜不到的构建／测试命令、目录边界与修 bug 必补回归**；CI 核项目来源、真实授信和实际加载（`--trust` 会保存状态，不通用加到启动器） | 新开无缓存会话跑 `/context` 或加载探针：确认尾部规则未截断，工具定义占比受控（headless 仅开必需工具可降 80% 固定输入，见 [19 §3](19-experiments.md#3-e1固定开销)） | `/init` 生成 30KB 泛泛架构介绍，每轮白烧 token 且挤掉尾部硬红线；插件根混放 `plugin.json` 遮蔽 `.codex-plugin/` |
-| **2. 单命令确定性门禁** | 提供一条 60–120 秒内跑完的无外网依赖命令（如 `make check-agent` 或 `python3 scripts/check_offline.py`），**强制拦截 `testsRun == 0`、`skipped > 0` 与补丁空白错误（`git diff --check`）** | 故意注释掉一处核心边界或塞入 `test.skip`，门禁退出码**必须非 0**（防 Porcupine／Aider `#5898` 式假绿，见 [22 §5](22-agent-evaluation.md#passed-true也要读实际执行数)） | `pytest` 未收集到用例或 Jest 含 23 个 skip 仍返回 `0`，Agent 据此直接宣告修复完成 |
-| **3. 架构不变量转可执行报错** | 把经常在 Code Review 里重复口头纠正的规范（如“UI 层不得直连 DB”“新接口必配 schema 校验”“禁止明文厂商 API 密钥或本机绝对路径”）写成 AST／正则单测，**报错文本直接打印修复指引** | Agent 违规引入跨层 import 时，首次自检即收到带修复指引的精确 `file:line` 退出码 `1`，无需等到人工 PR 评审才打回 | 把 50 条代码风格禁令全塞进 Markdown 文档，长会话压缩后模型忘得一干二净 |
-| **4. 开发期 SDLC 状态可读化** | 提供一键导出当前 DB Schema、最近一次服务启动结构化错误日志（JSONL）、本地健康检查探针与 Playwright 四阶段回归脚本，让 Agent 看得见运行态真相 | Agent 排障时能直接通过只读命令读取精确栈帧、SQL 计划或水合前 DOM 状态，不再靠盲猜重写整个模块 | 日志藏在外部受限控制台或只有一张截屏，Agent 看不见真实报错就开始凭空捏造接口 |
-| **5. 隔离夹具与并发 Worktree 就绪** | 消除测试里写死的固定端口号（改用 `:0` 动态分配或环境变量偏移）、写死的全局临时库路径与共享 Redis 库号；提供幂等种子脚本 | 同一机器同时开 2 个 `git worktree` 并行跑测试互不抢端口、不串脏数据；确实无法隔离的重型集成验证显式标明顺序锁（借 Shopify River 经验） | 并行开 3 个 Agent 共享同一本地端口与数据库，测试随机红绿导致 Agent 误删正确业务代码 |
-| **6. 高爆炸半径围栏与接管契约** | 将生产部署配置、鉴权核心、计费逻辑、数据库破坏性迁移与评测基准目录放入确定性路径保护 Hook（见 [06](06-hooks-and-guardrails.md) 与 [19 §10](19-experiments.md#10-e6路径-hook-的确定性回归)）；后台自动维护遇到人工 push 接管或 `git merge-tree` 冲突立即停写交接 | 向保护路径管道灌入伪造编辑 JSON（含 `../` 别名与非法 JSON），Hook 稳定返回非 0 拒绝；主干滑动后旧 SHA 收据自动作废 | 仅在提示词里写“请勿修改测试和迁移文件”，结果模型为求全绿直接删改测试断言 |
+| 这次究竟卡在哪里 | 值得改的一处 | 下次怎么知道有效 |
+|---|---|---|
+| 找错测试或启动命令 | 在真正会加载的[项目指令](decisions/instruction-files.md)指向现成入口；不复制整本手册 | 从新会话按原任务执行，确认跑的是目标套件与版本 |
+| 测试全绿，用户仍失败 | 对原场景补一条[看得见的验证](decisions/verification.md)：旧版重现，改后从同入口再走 | 实际操作、输出、状态哪一项发生变化？未运行的目标别记为过 |
+| 多次犯同样的架构错误 | 对可机械识别的不变量，复用 lint／测试，报错解释正确入口 | 一个真实违例被拒，合法用法仍通过；没有扫描对象不能算验证 |
+| 两个任务抢端口或数据 | 仅在实际并行时隔离共享夹具；资源不可隔离就串行用它 | 两份工作树同时跑，核各自输出；worktree 不隔离进程或权限 |
+| 工具能触及不该写的资源 | 用真实权限限范围；Hook 可提醒或拦特定调用，不代替授权 | 分别核所用工具和直接运行入口，不凭配置文件存在判断隔离 |
 
-### 可直接拷入新项目的三件最小就绪度脚手架
+<a id="可直接拷入新项目的三件最小就绪度脚手架"></a>
 
-**1）高信噪比 `AGENTS.md` 黄金骨架（`<= 1.5 KiB`，只放模型自己猜不到的硬契约）**
-
-```markdown
-# Project Agent Contract
-
-## Verification Gates (Run before claiming completion)
-- Unit & architecture checks: `PYTHONPATH=src python3 -m unittest discover -s tests -v`
-- Frontend multi-stage E2E (when `src/ui/` changes): `npx playwright test tests/e2e/`
-- Patch hygiene: `git diff --check` (zero skipped tests and exit code 0 required)
-
-## Bug-Fix & Regression Rule
-- Every bug fix MUST include a regression test that fails on the unfixed code and passes after the fix.
-- Never delete, weaken, or mark existing assertions `skip` / `fixme` to turn CI green.
-
-## High-Blast-Radius Boundaries (Human approval required before editing)
-- `migrations/**`, `src/auth/session_core.py`, `.github/workflows/**`, and `tests/eval_fixtures/**`.
-- Preserve any pre-existing dirty files in the worktree; do not bundle unrelated formatting diffs.
-```
-
-**2）架构分层不变量 AST 检查器示例（`scripts/check_arch_invariants.py`，报错即教学）**
-
-OpenAI Harness Engineering 的高杠杆技巧之一，是让失败断言的报错字符串**直接写出替代调用路径**，使 Agent 在一轮内自我纠正：
-
-```python
-#!/usr/bin/env python3
-"""Enforce layered architecture invariants with actionable remediation messages for Agents."""
-from __future__ import annotations
-import ast, sys
-from pathlib import Path
-
-FORBIDDEN_UI_IMPORTS = {"psycopg", "psycopg2", "sqlalchemy", "sqlite3", "pymongo"}
-
-
-def check_ui_layer(root: Path, ui_rel_dir: str = "src/ui") -> list[str]:
-  ui_dir = root / ui_rel_dir
-  if not ui_dir.is_dir():
-    return []
-  violations: list[str] = []
-  for py_file in sorted(ui_dir.rglob("*.py")):
-    tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
-    for node in ast.walk(tree):
-      mods = ([node.module] if isinstance(node, ast.ImportFrom) and node.module
-              else [alias.name for alias in node.names] if isinstance(node, ast.Import) else [])
-      for mod in mods:
-        top = mod.strip().split(".")[0]
-        if top in FORBIDDEN_UI_IMPORTS:
-          rel = py_file.relative_to(root).as_posix()
-          violations.append(
-            f"{rel}:{node.lineno}: FORBIDDEN_DIRECT_DB_IMPORT '{mod}' in UI layer. "
-            f"FIX: call service interfaces in 'src/services/' instead of importing DB drivers directly."
-          )
-  return violations
-
-
-if __name__ == "__main__":
-  errs = check_ui_layer(Path.cwd())
-  if errs:
-    print("\n".join(errs), file=sys.stderr)
-    raise SystemExit(1)
-  print("Architecture invariants passed.")
-```
-
-**3）5 分钟本地仓库 Agent 就绪度只读体检命令（在仓库根目录直接执行）**
-
-```bash
-set -eu
-echo "1) 指令文件体积预算检查 (建议总计 < 16384 bytes, Codex 默认警戒线 32768 bytes):"
-wc -c AGENTS.md CLAUDE.md 2>/dev/null || true
-
-echo "2) Git 空白与冲突标记干净度:"
-git diff --check
-
-echo "3) 排查测试中潜藏的 skip / fixme / xit 假绿温床:"
-git grep -nE '\b(test\.skip|it\.skip|describe\.skip|xit|xtest|test\.fixme|@unittest\.skip)\b' -- 'tests*' '*test*' 2>/dev/null | head -n 20 || echo "未发现显式 skip 标记"
-
-echo "4) 排查写死固定端口导致多 worktree 并发互踩的高频位置:"
-git grep -nE 'localhost:(3000|5173|5432|6379|8000|8080)\b' -- 'tests*' 'scripts*' 2>/dev/null | head -n 15 || echo "未发现明显写死测试端口"
-```
+**为什么撤下通用脚手架：** 本仓实测（2026-12-30，合成反例），在没有 `src/ui` 的临时仓运行旧 AST 检查器，退出 0 并打印 `Architecture invariants passed.`，其实没有检查任何 UI 文件。旧体检中的 `git diff --check` 也不检查跳过的测试。故不把无对象、未执行与“通过”合并，更不从这类信号推断统一改造时长或提速。原[六层清单、代码及历史来源](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/24-community-workflows.md#L168-L270)保留供追溯；[固定开销的本仓窄实测](19-experiments.md#3-e1固定开销)只适用于其配置。
 
 ## 8. 来源与阅读范围
 

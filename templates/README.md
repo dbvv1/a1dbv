@@ -58,7 +58,7 @@ generic/
 ├── AGENTS.md                      # 跨工具项目指令骨架（填 TODO）
 ├── CLAUDE.md                      # 导入 AGENTS.md，加上 Claude Code 专属约定
 ├── REVIEW.md                      # 给 AI 评审者的规则：严重度、证据门槛、Nit 上限、复审收敛
-├── .mcp.json.example              # 项目级 MCP 示例（Context7、Playwright）
+├── .mcp.json.example              # 项目级 MCP 空骨架；不下载、不启用服务
 └── .claude/
     ├── settings.json              # 权限（push 需确认；受覆盖入口拒读密钥和生成物）+ 编辑 Hook 注册
     ├── protected-paths.txt        # 受保护路径规则：deny / ask + glob + 原因

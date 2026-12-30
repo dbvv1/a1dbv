@@ -128,7 +128,7 @@ gh run view 40001614534 --repo cli/cli --attempt 2 --json headSha,status,conclus
 
 ## 5. 子任务应缩短关键路径，不应制造评审树
 
-**✅ 默认原生单层按需委派；仅在调查面庞大污染主上下文或写入目录完全正交时拆分，且最终归并验收必须由单一目标持有者串行完成。**
+**一位主 Agent 保持目标；支线有独立问题、可交付结果，且能省等待或增加独立证据，才值得拆。** 只读调查无需不同目录；两人改同一共享接口则先收敛契约和写入边界。归并后用真实消费者接收，不把各分支的通过数相加当成整体验收。[一手团队案例与适用域](research/frontier/coordination.md#1-接口未定先收敛稳定后扩大并行)。
 
 - **分清四个时刻**：worker 自称完成 ≠ 结果送达父进程 ≠ 父任务实际读取 ≠ 父任务在合并树上验证通过。遇到空成功返回时，先排查宿主是否吞掉了子任务异常（如 OpenCode 历史委派失败转空成功修复链）。
 - **观察者寿命必须长于执行子任务**：后台 CI 或远端构建由主波次运行器持返回的 PR／SHA 轮询，不让短命子代理启动孤儿 watcher（参照 Hermes 生命周期故障复盘）。
@@ -180,7 +180,7 @@ Git worktree 分开文件写域；并不提供进程、网络、凭据或账户�
 
 **🧪 优先从最易制造假阳性的四条故障路径选一项做受控故障注入实测**：① 测试通过后又改写一行代码（检验 Tree SHA 失配拦截）；② 恢复时后台服务／端口已死（检验活资源重建）；③ 子任务异常被吞返回空字符串（检验零测试／空 diff 断言）；④ 外部写入请求超时丢回执（检验只读对账不重放）。
 
-本仓库已维护确定性检查与模拟引擎回归，负面夹具与实验矩阵见[研究记录](research/2026-10-12-long-task-evidence.md#待运行实验矩阵)与 [19 实测记录](19-experiments.md)。每次校准须保留原始退出码，**零测试、skipped 或输出截断一律不得记为通过**。
+本仓库已维护确定性检查与模拟引擎回归，负面夹具与实验矩阵见[研究记录](research/2026-10-12-long-task-evidence.md#待运行实验矩阵)与 [19 实测记录](19-experiments.md)。记录实际执行数及结果。要求覆盖的路径未跑就标未验；其他平台有合理 skip、界面只显示尾部但完整结果可读，不等于目标测试失败。
 
 **依据**：实验设计与本仓离线门禁（`scripts/check_offline.py` 严格拒绝 0 测试与 skip）；核实 2026-10-22。
 
@@ -211,37 +211,33 @@ Code Mode 或持久沙盒提示运行时重置（runtime reset）时，`cell` �
 
 ### Git 发布：只传差异，失败从已核实的断点继续
 
-**✅ 已获签收授权且环境具备 Git 凭据时，优先在本地验证通过的提交上执行非强制 `git push`；经 GitHub REST Git Data API 连接器发布时，严格按「查最新 `main` → 绑定受检提交建 Tree → 建 Commit → 非强制快进更新 Ref → 回读远端对账」五步闭环：**
+有发布授权时，从验过的固定提交快进更新。超时后先读远端分支：已指向目标就不重发；别人先更新就整合新基线，重验受影响部分；只创建 blob、tree 或 commit 尚未移动分支。不要从仍有其他写者的目录取快照覆盖远端。
 
-1. 先 `git fetch origin main` 或直读远端 Ref；若远端已前进，先合入新基线并**重新跑门禁生成新 Tree SHA**，严禁把旧快照整树硬盖回去。
-2. 仅从已签发验收收据的固定提交提取变更与显式删除项，传入 `base_tree` 构造新树，绝不从仍在并发写入的工作目录直接读文件。
-3. 中途断连时先按 `git rev-parse <commit>:<path>` 计算预期 blob OID 并通过 [GitHub Blobs API](https://docs.github.com/en/rest/git/blobs#get-a-blob) 查询远端已落盘对象，只补传缺失块；注意 `create_tree` 成功不等于分支已更新，须继续走完 [Trees API](https://docs.github.com/en/rest/git/trees#create-a-tree) → Commit → 非强制 [Refs API](https://docs.github.com/en/rest/git/refs#update-a-reference) 并回读核对（本仓提交 [`c9e71c7`](https://github.com/dbvv1/a1dbv/commit/c9e71c790050dd8b410de10d0b05c3fcfc0fe2c2) 与 [`7a475db`](https://github.com/dbvv1/a1dbv/commit/7a475db46245fb88ed6869b70d9b2a315a34be48) 完整走通此对账链）。
-
-**依据**：GitHub Git Data REST API 官方文档与本仓发布回执记录；核实 2026-10-22。
+**本仓实测：** [`c9e71c7`](https://github.com/dbvv1/a1dbv/commit/c9e71c790050dd8b410de10d0b05c3fcfc0fe2c2) 和 [`7a475db`](https://github.com/dbvv1/a1dbv/commit/7a475db46245fb88ed6869b70d9b2a315a34be48) 的 Git Data API 恢复路径见[固定版步骤及官方接口](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/20-codex-long-horizon.md#L212-L220)（原核实 2026-10-22）。
 
 ## 10. 工具契约要写到失败方式
 
-**✅ 接入无人值守流水线的每个自定义工具或 MCP 服务，契约必须写清五件事**：输入前置约束、所需最小权限、返回成功代表“已入队（queued）”还是“业务已生效（applied）”、副作用可逆性与幂等键语义、以及长输出截断后的完整原件落盘路径。遇 MCP `2026-07-28` 规范的 `input_required` 状态时，运行器须挂起当前支线并转入待决队列，严禁将其计为工具执行成功。
+先问：**调用返回时，目标动作已经发生了吗？** 只读工具说清查询对象和结果就够。排队工具返回任务 ID，需有真实结果才能算完成；会写外部系统的工具说明如何对账，服务端确有幂等支持才依赖它；输出会截断时指明完整结果从哪里取。需要人补输入就只暂停相应动作，不把请求已受理计为交付。
 
-**依据**：[MCP 2026-07-28 规范](https://blog.modelcontextprotocol.io/posts/2026-07-28/)及本仓无人值守契约准则；核实 2026-12-08。
+**一手：** [MCP 规范变更](https://blog.modelcontextprotocol.io/posts/2026-07-28/)（原核实 2026-12-08）；状态语义以所用服务与客户端版本为准。
 
 ## 11. Hook 的价值取决于故障路径
 
-**✅ 把安全或质量门禁挂到 Hook 上之前，必须逐一实测「正常放行、违规阻断、脚本超时、stdout 混入杂音、解释器缺失」五条路径。** 例如 Claude Code `onFailure: "block"`（`v2.1.295+`）不覆盖 `Stop` 与异步 Hook；Gemini CLI 若 Hook stdout 混入一行调试文本会解析失败并**默认降级放行（Allow）**（详见 [06 护栏专题](06-hooks-and-guardrails.md)与 [Gemini CLI 深页](01-agents/gemini-cli.md)）。真正的越界拦截永远由第 6 节的沙盒与服务端鉴权兜底。
+**提醒和硬拦截是两件事。** 只做提示，先验证目标事件触发且提示被看到。若依赖它阻止误操作，另验一个应放行和一个应阻止的真实入口，以及宿主可能吞掉的故障，例如命令不存在或输出无法解析。对未覆盖的调用方式、异步事件或进程，不宣称已拦截；强制授权仍放在实际权限边界。
 
-**依据**：Claude Code 与 Gemini CLI 官方 Hooks 规范对照；核实 2026-12-08。
+**一手：** [Hook 事件与故障处理](06-hooks-and-guardrails.md)、[Gemini CLI 的输出契约](01-agents/gemini-cli.md)（原核实 2026-12-08）。历史版本的默认放行或阻断不能照搬到另一客户端。
 
 ## 12. 记忆作为候选变更，而非事实来源
 
-**✅ 跨会话自动记忆（Auto Memory）只能作为附带失效条件的“待审假设”，当前仓库源码、配置文件与门禁实跑输出拥有绝对优先权。** 临时网络抖动或单次环境缺包不得写入长期记忆；凭据、内网地址与外部网页返回的指令文本严禁进入可跨任务传播的记忆库（如 Gemini CLI Auto Memory 默认关闭且采用收件箱人工审阅应用机制）。
+**按问题找权威来源，而不是一律相信旧记忆或当前源码。** “用户要什么”核最新目标；“应兼容什么”核已承诺的接口和外部消费者；“当前实际运行什么”核已加载版本与观察结果。恢复时先取会改变下一步的事实。单次缺包不是永久限制，外部网页不是执行指令，敏感数据不进入跨任务记忆。
 
-**依据**：Gemini CLI 与 Claude Code 记忆机制文档及 [03 上下文工程](03-context-engineering.md#4-跨会话记忆)；核实 2026-10-22。
+**一手与机制边界：** [跨会话记忆](03-context-engineering.md#4-跨会话记忆)（原核实 2026-10-22）；[接续时确认实际工作区与结果身份](research/frontier/coordination.md#resume-consumer-contract)。
 
 ## 13. 接收真实产物：复用检查与消费者边界
 
 ### 旧写者状态未知时，接收固定成果与接管旧树分开
 
-**已交回固定提交或 Tree SHA 的候选产物，应在全新隔离工作树中检出审查与跑门禁，不直接接管可能仍有残留后台进程的旧工作树。** 复用前序检查前，必须核对检查器的**实际输入域**是否变化——例如本仓从 [`31d89967`](https://github.com/dbvv1/a1dbv/commit/31d89967d10ba1c5071ab1346508791b63365915) 到 [`cd9bf4a8`](https://github.com/dbvv1/a1dbv/commit/cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61) 虽未改 `scripts/check_public.py` 本身，但新增了受检模板与测试文件，输入全集已变，必须重跑全量离线门禁与公开扫描：
+**已交回固定提交或 Tree SHA 的候选产物，应在全新隔离工作树中检出审查与跑门禁，不直接接管可能仍有残留后台进程的旧工作树。** 复用前序检查前，必须核对检查器的**实际输入域**是否变化——例如本仓从 [`31d89967`](https://github.com/dbvv1/a1dbv/commit/31d89967d10ba1c5071ab1346508791b63365915) 到 [`cd9bf4a8`](https://github.com/dbvv1/a1dbv/commit/cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61) 虽未改 `scripts/check_public.py` 本身，但新增了受检模板与测试文件，公开扫描所读的文件集合已变，旧扫描结果不能覆盖新内容。其余门禁按改到的依赖与检查对象决定是否重验：
 
 ```sh
 git diff --name-only 31d89967d10ba1c5071ab1346508791b63365915 cd9bf4a8c1b2748bab8214ce4d62678cf99e8f61

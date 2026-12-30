@@ -93,6 +93,10 @@ g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每�
 
 **一手依据：** [Uber 原表](https://www.uber.com/us/en/blog/uber-swe-benchmark/)，[OpenAI 维护对照](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)，[Anthropic 去冗余对照](https://claude.dev/blog/unhobbling-agent-harnesses/)。相关：[模型与 effort 分工](../../decisions/model-roles.md)。
 
+**首轮成功、原产物上的纠错、独立重抽择优不是一个指标。** Databricks 12-03 的一手[Try Again 对照](https://www.databricks.com/blog/one-attempt-isnt-enough-letting-coding-agents-try-again-changes-leaderboard)用原生 Codex/Claude Code、同为 high，在 97 道参考补丁独立三次通过的公开 issue 和 100 道内部真实任务上比较：每次失败只告知通过检查数／总数，留在同一工作区继续，至多五次、成功即停。公开题 Sonnet 5 首次领先 GPT-6 Sol 近10个百分点，第五次累计解决率反落后约5个百分点；公开组规避已发现的较新模型题目污染，不能当现役 6.3 排名。其一个文件格式识别任务五次均加强 CSV 路径，但真正未通过的是非法输入。该研究未给独立重抽等预算臂或逐轮账单；内部题及评判不能独立复验。
+
+**待试：** 若目标是长回合的真实完成能力，冻结验收，分别记首次通过、同一产物继续后的累计通过、独立重抽（如实际需要比较），全程记录等待、人工复核与总费用。不把五次续改的累计率同单次模型排名直接对比，也不规定五次；同一错误假设反复无效时先打开真实失败路径。无独立判据的生产任务也没有免费的通过计数。2026-12-30 核原一手报告，未重跑。
+
 <a id="routing-crossover"></a>
 
 ### 同一工程师轮流开关路由，和同一任务重跑，各能回答什么？
@@ -233,6 +237,8 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 **相反结果也要留：**[MergeReady-Bench 的 Vue 试验 §6](https://arxiv.org/html/2612.02506v1#S6)在七道题的指定配置上，将自查换为只读子代理复审，判定可交付从 22/70 到 31/70，平均每跑从 $0.44 到 $0.81。复审与部分判分使用同一模型，未留出新任务。需要的是额外发现并修正真实问题，不是多一份审查报告。
 
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）
+
+**两道关卡各抓全，不等于第二道有新收益。** Fora Soft 12-19 [固定实验](https://github.com/forasoft/agentic-engineering/blob/480061f529fdf41b755e8d324f9e2733f2c35996/articles/agentic-coding-multi-agent-pipeline/experiment/README.md) 中，代码审查与看需求独立写测试均检出同样的9/9植入缺陷；两道关卡净新增为0。9次开发请求只有8份代码，均通过人写的验收；两关均接受这8份，但 QA 误拒1/8合法参考解（对允许的标签顺序作了额外限制），审查未评分这组参考解。34次角色调用自报约196万 token，主要是固定上下文。小样本、已知错误、单次、执行型号未独立核实，未证明生产收益或第二关永远无用。对照时按实际缺陷身份计交集和净新增，加入合法替代实现、未交付以及总资源，不只比较100%柱子。来源：[逐案记录](https://github.com/forasoft/agentic-engineering/blob/480061f529fdf41b755e8d324f9e2733f2c35996/articles/agentic-coding-multi-agent-pipeline/experiment/results.json)（一手，2026-12-30 核，未重跑）。
 
 <a id="facts-tool-package-cost"></a>
 

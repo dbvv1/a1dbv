@@ -114,7 +114,7 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 用发布版 Linux CLI 在五个独立临时 HOME 实跑（2026-11-20），本地假端点分别看到了每层的回退、同目录优先和两种关闭结果；只核带编码任务的请求，不拿自动标题请求作证。`debug config` 不是实际发送内容；需复验时可参照[上游模拟端点复现](https://github.com/anomalyco/opencode/issues/53402#issuecomment-6454157922)。这证明请求装载，不证明模型遵守或会话内动态刷新。依据：[v2.3.1 发布记录](https://github.com/anomalyco/opencode/releases/tag/v2.3.1)、[加载与关闭选项](https://opencode.ai/docs/instructions/#claudemd-fallback)。
 
-更多排障见 [03：加载规则](../03-context-engineering.md#21-各工具的加载规则一手)。
+跨客户端切换时，上面的证据只对原客户端、启动目录和当时版本成立。换到支持的另一个客户端后，用该客户端自己的入口核对；不为补证把同一正文复制一遍。
 
 **依据**： [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。
 

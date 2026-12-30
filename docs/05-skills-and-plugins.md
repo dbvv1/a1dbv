@@ -219,16 +219,18 @@ Cloudflare 官方 Durable Objects Skill 指向休眠、状态恢复与测试资�
 
 **依据**： [Claude Code 插件清单](https://code.claude.com/docs/en/plugins-reference)、[OpenAI 插件打包契约](https://developers.openai.com/plugins/build/plugins)、Claude Code 插件 LSP 机制； 采用判断；核实 2026-10-22。
 
-### 安装前分清信任对象（含 Git 直装与 MCP 自带 Skills）
+<a id="安装前分清信任对象含-git-直装与-mcp-自带-skills"></a>
+<a id="remote-skill-trust"></a>
 
-**✅ 审查实际下载版本的指令、脚本、动态命令、Hook、连接和依赖，锁定 commit／tag，只启用任务所需组件：**
-- **Git 仓库直装插件**：Claude Code `v2.1.337` 新增 `/plugin install <git-url-or-owner/repo>` 直接从远端仓库拉取插件；由于命令型 Hook 与本地 MCP／LSP 运行在 Bash 工具沙箱之外，切勿对未审计的第三方仓库直接执行安装，整包隔离按 [10](10-security.md) 放入受控容器／虚拟机（本地插件目录修复见 [S1a](research/2026-10-10-audit.md#s1a--2026-10-14-无人值守的停止与重试边界)）。
-- **MCP 自带 Skills（beta）**：Claude Code `v2.1.321+` 支持由 MCP 服务器动态下发配套 Skills；接入外部或共享 MCP 时，须防范远端服务端借动态 Skill 注入未审阅的 shell 指令，必要时配合 Hook 结合 `built_in` 字段区分内置与外部 MCP。
+### 安装前分清信任对象：来源、内容和执行权限不是一回事
 
-- **Frontmatter 64 KB 硬上限（Claude Code `v2.1.340`）**：自 `v2.1.340`（2026-12-08）起，项目或插件中的 Skill、Command、Agent 文件若顶部 YAML frontmatter **超过 64 KB** 将被直接跳过不加载（运行 `/status` 会点名被拒文件）；长说明与参考样例必须放进正文或附属引用文件，切勿塞入 `description` 等头部字段。
-- **Codex `plugin.json` 生命周期 Hook（`rust-v0.175.0`）**：Codex `0.175.0`（2026-12-08）起支持在 Agent Plugin 的 `plugin.json` 中声明 Hook 并接入既有 Hook 审批流。OpenAI 打包规范明确安装插件不自动信任其中的非托管 Hook，脚本也必须实际存在于目标执行环境（且跨端仓库切勿在根目录混放旧 `plugin.json` 遮蔽 `.codex-plugin/plugin.json`）。**因此需要 Hook 才成立的工作流，不能只见安装成功就投入使用。**
+**本地插件审实际版本；远端 Skill 还要审本次交付的内容。** 插件市场条目或 Git 仓库名只指向分发来源。先看包内实际启用的 Skill、脚本、Hook 和 MCP／LSP 进程；需要可重复部署时记录已审的 commit 或包标识。安装成功不表示相应脚本已存在于目标环境、Hook 已获准或实际触发。
 
-**依据**： [OpenAI Hook 信任与执行位置](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks)； 采用判断；核实 2026-10-22。
+**服务能提供工具，不代表这个会话也能使用它的 Skill。** 当前 Claude Code 文档列出的门槛是服务器 Skill 至少 v2.1.331，claude.ai connector 的 Skill 至少 v2.1.347；还受模型、登录方式、组织设置和会话类型限制。例如 `claude -p` 和 Agent SDK 不支持该入口。交互端从 `/` 找带服务器前缀的技能名；找不到时查实际客户端和来源，不必重新安装整个插件。
+
+远端能更新内容，服务已连接、名称可见或 Hook 里的来源标记，都不能证明当前正文已审。只需工具就不必启用 Skill；已决定采用时核本次版本和允许的操作，再用无副作用任务验结果。不要假定每种模式都会弹确认，也不要把一次版本批准当所有未来版本的信任。
+
+依据（first-hand，2026-12-30）：[Claude Code 服务端 Skill、会话支持与逐版本审批](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers)、[Codex 打包 Hook 的信任与执行位置](https://developers.openai.com/plugins/build/plugins#bundled-mcp-servers-and-lifecycle-hooks)。此处核官方契约，未做跨宿主安装实测。
 
 ## 3.5 跨平台复用：保留配方，重新核对执行契约
 
