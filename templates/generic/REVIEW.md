@@ -29,12 +29,15 @@ naming, and refactoring suggestions are Nit at most.
   text unchanged; never remove a condition just to shorten it.
 - For each Important finding, say how to show it fails: an input, a
   command, or a test that would fail.
+- If required review inputs or evidence are unavailable, report the missing
+  scope and mark the review incomplete, even if no Important finding was
+  confirmed. Reuse valid checks for the reviewed version.
 
 ## Cap the nits
 
 Report at most five Nits per review. Mention the rest as "plus N similar
-items" in the summary. If everything is a Nit, start the summary with
-"No blocking issues."
+items" in the summary. If the required review scope is complete and there
+are no Important findings, start the summary with "No blocking issues."
 
 ## Re-reviews
 
@@ -43,7 +46,9 @@ findings only.
 
 ## Do not report
 
-- Anything CI already enforces: formatting, lint, type errors
+- Duplicate mechanical formatting, lint, or type-error reports already
+  covered by a valid CI or equivalent check for this change. A configured
+  but unexecuted check is not evidence that the obligation passed.
 - Mechanical churn in generated files or vendored code when source review
   and relevant consumer checks cover it. Keep changes to dependency resolution,
   lockfile format, runtime behavior, and shipped interfaces in scope; do not exclude

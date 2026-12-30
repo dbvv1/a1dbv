@@ -20,6 +20,8 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](readings/uber-swe-benchmark.md)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
 
+**评分中的根因位置也要和被测代码版本绑定。** DistDebug-Bench 用120个真实分布式系统故障定位原因，评分主要核对应文件的行块是否靠近金标，不是执行修复；[固定评分实现](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/distdebug_bench/evaluate.py#L183-L205) 容许5行范围误差。11-07 修正13项标签/任务：有标签取修复分支行号而非实际题目版本，也有 checkout 已含修复、指定 commit 不属于目标仓。用公开已有轨迹重新评分，各配置覆盖率上升1.4–5.4个百分点，不是新模型变强。自己构造历史故障评测时先从实际 pin 版本读对应位置，并确认该版本确实有故障；判据变更后保留并重评可比结果。来源：[v1.1 更正 PR #4](https://github.com/OrderLab/distdebug-bench/pull/4)、[固定 README 版本记录](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/README.md#L510-L527)（一手，2026-12-30 核，未重评轨迹）。
+
 <a id="historical-guardrail-increment"></a>
 
 **让 Agent 从所有历史 bug 写 guardrail，先算相对现有 checks 的增量，再测未读过的历史。** Sulat 12-28 对 Actual Budget 固定10-31快照，同一短提示各单跑 GPT-6.3 Astra / Opus5.6。Agent 自报84/92与55/347不是同分母；作者公开三版同一60个可逆历史修复，原始差分报警32→36/34（本仓读取 JSONL 复算，旧32均保留），作者人工判定新增真命中4/0。另60个截止后修复，原始报警1/8；一个 Codex 已发现并写测试，Claude 两个是截止时已存在并被放进旧类型告警基线的真缺陷，其余六个旁支。按作者未观察到对先前未认识缺陷的有效新检测；不是未来所有缺陷均不可测。
@@ -126,6 +128,8 @@ Cognition 在 Devin 的非企业流量观察 Neon 相对 Opus 5.5 已合并 PR �
 ### 运行质量的综合分与开发成本是两套量
 
 Modal-Bench 16云工作负载成绩：6.3 Astra low 84.0/$3.75/8min，6.2 Sol medium 83.6/$4.28/15min，Fable 5.2 high 91.7/$29.28/156min，均属统计同tier，未检出显著差别并非等效。综合分合并功能/实际时延/恢复/运行成本；开发成本另计tokens+开发计算，非长期账单。每题通常5轮（两配置2轮），各任务内平均再跨任务平均；不同harness、默认effort、Codex版本不同，同SDK Skill但live references未固定，私有运行轨迹未公开。明确与自身实际任务相似才可作外部选路信号，不据此改默认。来源：[Modal 12-21](https://modal.com/blog/modal-bench-measuring-coding-agent-performance-on-production-cloud-workloads)、[官方成绩](https://modal.com/benchmark)、[固定设置](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/EVAL_SETTINGS.md)（厂商一手，2026-12-26 核，[精读](readings/modal-bench-production-score.md)）。
+
+**自动完成率与自动结果正确率要一起看。** 12-29 独立开发者 foc 使用 Codex、Claude Code 开发账单应用，自检分类准确94.4%，人工抽查发现测试集混入规则样本，清除泄漏后自报82.5%。另一次提高自动分类门槛，自动覆盖40.9%→32.0%，自动归类准确74.6%→95.5%，不确定项留用户确认。两组是分开的自报比较，未披露样本数量、是否同测试集及上线前后口径。值得借的是测评方式：隔离规则调试和验收数据，同时统计自动处理比例、条件正确率及转人工负担，不因拒绝一切输出就得出质量提升，也不把减少人工处理当作准确。来源：[少数派一手复盘](https://sspai.com/post/121829)（2026-12-30 核；非本仓采用，原始测试/数据未公开）。
 
 ## 3. 把会话账单、验证计算与人力放在不同栏
 

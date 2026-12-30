@@ -1,11 +1,16 @@
 # 24 · 社区开发者怎样使用 AI：工作流、分歧与失败案例
 
-## 当前最高水平
+<a id="当前最高水平"></a>
 
-**先看交回的产物，别先选工作流品牌。** 一个小修复做对了、却没有留下能抓住原错误的回归，与一个 Agent 连目标产品都没跑过，是两个不同问题：
+## 按实际缺口看社区实践
 
-- **缺的是回归保护**：Krupa 的负金额格式小题里，两组实现都对，整包组更常交测试；轨迹里也有红因不对的测试。先核断言是否会因原错误失败，不从单题推广“每次装整套”。[社区作者消融与轨迹](research/2026-10-12-community-source-records.md#p59小修复的流程选择与回归交付)。
-- **缺的是可见结果**：先让 Agent 获得能说明这次成败的日志、运行入口或实际画面，见[按缺口改善现有仓库](#仓库级-agent-就绪度改造清单repo-readiness-for-agents)。[OpenAI 工程团队](https://openai.com/index/harness-engineering/)、[Mitchell Hashimoto](https://mitchellh.com/writing/my-ai-adoption-journey) 和 [Simon Willison](https://simonwillison.net/guides/agentic-engineering-patterns/)是一手实践，不是同一真实任务上对所有框架的排名。历史来源与范围见[固定版](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/24-community-workflows.md#L3-L10)（原核实 2026-12-08）。
+**先看交回的产物，别先选工作流品牌。** Agent 修对代码却没留下能捕获旧缺陷的检查，和连目标产品都没跑过，是两种不同问题。
+
+- 缺可靠回归，先核[小修复真实产物与评分的差别](#本仓库判断强-agent-的默认基线应更轻)，再补目标断言。
+- 缺真实运行反馈，先[按缺口改善现有仓库](#仓库级-agent-就绪度改造清单repo-readiness-for-agents)，不整包重构工作流。
+- 在比较整包或增加复审时，直接查[近期同题正反证据](research/frontier/models-and-evals.md#process-package-comparison)：固定任务、工具与模型后，用新增实际发现与接收成本决定是否保留。
+
+早期参照：[OpenAI 工程团队](https://openai.com/index/harness-engineering/)、[Mitchell Hashimoto](https://mitchellh.com/writing/my-ai-adoption-journey)、[Simon Willison](https://simonwillison.net/guides/agentic-engineering-patterns/)；[历史范围](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/24-community-workflows.md#L3-L10)（原核实 2026-12-08）。工程经验不等于同一真实任务上的统一框架排名。
 
 ## 1. 先看分歧：不存在一种适合所有人的工作流
 
@@ -13,7 +18,7 @@
 
 | 路线 | 代表 | 人主要做什么 | 值得借鉴 | 代价与适用边界 | 评级 |
 |---|---|---|---|---|---|
-| 仓库 Harness 与 SDLC 可读化 | OpenAI Harness / Hashimoto / Thorsten Ball | 建架构单测、暴露只读日志、严审核心高风险文件 | 每次 Agent 犯错补一条环境护栏；只给目标与可验证度量 | 初期改造测试夹具需投入；未经坏版校准的幽灵门禁仍会假绿 | ✅ 2026 生产仓库首选基线 |
+| 仓库 Harness 与 SDLC 可读化 | OpenAI Harness / Hashimoto / Thorsten Ball | 建架构单测、暴露只读日志、严审核心高风险文件 | 反复出现且可机械判断的错误补实际检查；给目标与可验证度量 | 初期改造测试夹具需投入；未经坏版校准的幽灵门禁仍会假绿 | ✅ 借鉴按缺口补反馈，不强制完整 Harness |
 | 流程完整的开发方法 | Superpowers v7.0.1 | 选择直做／设计路径与评审粒度 | 清楚小任务直做；计划可 inline，或逐任务派发／评审 | 完整设计路径仍需批准；inline 不等于裸原生 | ⛔ 暂缓全局强制；🧪 按任务分流试用 |
 | 小而可组合的 Skills | Matt Pocock Skills | 选择过程、定义领域语言与测试边界 | 访谈、术语表、ADR、公共接口测试 | 需要使用者判断何时调用，约定可能与现有团队冲突 | 🧪 按需试用 |
 | 复杂仓库的上下文工程 | HumanLayer | 审研究、计划、架构与切片 | 先研究依赖再实现，有意识压缩和交接 | 前期阅读成本高；收益为作者案例，非普遍倍数 | ✅ 借鉴方法 |
@@ -28,7 +33,7 @@
 
 ## 2. Superpowers：重点看 Skill 之间怎样衔接
 
-**🧪 已装 Superpowers 的人，先按任务选入口，不必在“全套流程”和“卸载”之间二选一。** Superpowers v7.0.1（10-21）针对 v7.0.0 问题公式化、令人厌烦的反馈，改为先读已有上下文再问；下面按固定源码选路径，不把修订声明当提效实测。
+**🧪 已装 Superpowers 的人，先按任务选入口，不必在“全套流程”和“卸载”之间二选一。** 固定考察版 Superpowers v7.0.1（10-21）针对 v7.0.0 问题公式化、令人厌烦的反馈，改为先读已有上下文再问；下面按固定源码选路径，不把修订声明当提效实测。
 
 | 现在的任务 | 具体选择 | 留下什么 |
 |---|---|---|
@@ -73,7 +78,7 @@
 
 ## 5. Pi：少预设流程，开放可组合能力
 
-**🧪 适合愿意维护扩展与隔离的人。** Pi 的 minimal/extensible 路线不内置子 Agent 或 plan mode，当前文档已有 MCP 与 codemode；脚本可组合工具、并行读取、过滤大结果，开发者需检查每项错误与截断。
+**🧪 适合愿意维护扩展与隔离的人。** 2026-10-21 核读的 Pi minimal/extensible 路线不内置子 Agent 或 plan mode，当时文档已有 MCP 与 codemode；脚本可组合工具、并行读取、过滤大结果，开发者需检查每项错误与截断。
 
 注意 codemode 失败不会回滚已发生的副作用，Pi 也不内置文件、进程、网络或凭证权限隔离，部署边界须另设（见[机制记录](research/2026-10-12-community-source-records.md#5-pi少预设流程开放可组合能力)）。
 
@@ -158,7 +163,9 @@
 
 **✅ 跨内存管理模型移植时沿“分配 → 返回 → 最后消费 → 清理”检查一条完整路径。** 公开快照返回已释放的字符串切片；外部贡献者修为 arena 后，还需绑定到真正负责清理的对象。无 upstream 仓库的失败条件成为回归，外部 session/IPC 契约仍可保留；注意精确 head CI 的 Node/Mac/iOS 均 skipped，完整时间线见[原研究页](research/2026-10-12-vibetunnel-maintenance.md)。
 
-### 2026-10-12：当前 Codex 的交付与使用案例
+<a id="2026-10-12当前-codex-的交付与使用案例"></a>
+
+### 2026-10-12：Codex 的历史交付与使用案例
 
 **✅ 将产品承诺变成对应运行状态；🧪 交付失控时先恢复一个可追踪闭环。** Ra & Apep 用原生锚点替代按钮后，对端六场景记录显示无 JS 路径恢复导航；KPI 项目作者却自述做了三四个月仍无可靠应用、不清楚哪个版本权威，宜先核部署提交、走一条跨角色业务路径，再判断修复或平台选择；具体场景与 12 项自检见[案例研究](research/2026-10-12-codex-delivery-cases.md)。
 

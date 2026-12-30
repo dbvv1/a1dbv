@@ -1,6 +1,6 @@
 # 测试驱动、规格驱动、计划模式怎么选
 
-**✅ 需求、必须保留的行为和验收方式已清楚，就让原生 Agent 直接实现；缺决定才澄清，缺判错检查才补测试，需要跨次共享契约才留规格。** Plan 帮你先审做法，Spec 保存系统应有的行为，测试负责执行检查；三者可以组合，但不用每次从头走一遍。
+**🟡 需求、必须保留的行为和验收方式已清楚，就让原生 Agent 直接实现；缺决定才澄清，缺判错检查才补测试，需要跨次共享契约才留规格。** Plan 帮你先审做法，Spec 保存系统应有的行为，测试负责执行检查；三者可以组合，但不用每次从头走一遍。
 
 | 眼前缺什么 | 当前推荐 | 最小交付与完成信号 |
 |---|---|---|
@@ -73,15 +73,20 @@ GitHub Spec Kit 自己的 `AGENTS.md` 对可执行行为写得很直接：
 
 **本仓可重放的例子：Oil UI 合法 CSS 字符串续行打包失败。** 三个行为回归在旧实现上暴露问题；局部修复后，58 个非浏览器测试通过，真实 CLI 生成内嵌资源的 HTML，缺资源时仍保留旧产物。新增参数的 `TypeError` 单独只能说明 API 尚未实现，证明原 bug 要看行为回归与 CLI。这比只写“tests failed → passed”多一个关键判断。
 
-已有 Python 3.10+、Git、Node 和固定上游 checkout 时，可从本仓根目录运行：
+已有 Python 3.10+、Git、Node 时，从本仓根目录运行。下面在 Git 仓库之外准备一个新临时检出，不改变日常工作的检出：
 
 ```sh
-python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
+upstream="$(mktemp -d)"
+pin=7002e1a3b3e3bc19d4159e2a37917456dafd5ad4
+git clone --depth=1 --no-checkout https://github.com/oil-oil/oil-ui "$upstream" &&
+git -C "$upstream" fetch --depth=1 origin "$pin" &&
+git -C "$upstream" checkout --detach "$pin" &&
+python3 experiments/replay_oil_ui_css.py "$upstream"
 ```
 
-固定版本与准备方法见[完整示范](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)。入口会创建隔离副本；本页重新跑过上述结果，3 个浏览器测试与 1 个 Windows 测试未运行。
+**要实际检出固定 SHA，不只 fetch 到 FETCH_HEAD。** 回放会再次 clone 输入；旧提交仅在 FETCH_HEAD 可读而当前浅检出仍指向新 main 时，实际回放报 `Pinned upstream commit unavailable`（底层 `unable to read tree`）。本次换到固定 HEAD 后重放通过：旧版三个行为用例及一个新参数用例失败，保护裸 URL 的用例已通过；修后 58 个非浏览器测试通过、真实 CLI 5 项验收成立。仍未运行 3 个浏览器和 1 个 Windows 测试，不代表已完成上游采用。
 
-**依据**：[Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
+**依据（local-measured）**：[固定版本、原补丁和真实产物](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)，原采用 2026-10-23、重放 2026-10-26；2026-12-30 独立重放上述旧补丁（Linux / Python 3.12.16 / Node 24.24.0，含输入准备故障及修正），不是新读者在另一项真实需求上实施方法。旧采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。[Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26。
 
 ## 留 Spec：下一次修改还需要这份契约
 

@@ -18,10 +18,10 @@
 | 该接哪些 MCP | [04 MCP](docs/04-mcp.md) | 🟡 公开 REST 查 CI 已实做 |
 | Codex 过度防御、过度工程怎么治 | [按触发输入与契约收敛改动](docs/decisions/codex-overengineering.md) | ✅ 新读者实做 JSON 语法修复 |
 | 子代理怎么组织，长任务怎么无人值守 | [委派、整合验收与中断续接](docs/decisions/long-tasks.md) | 🟡 接续与 Windows 路径已验 |
-| 怎么审 AI 写的代码 | [按真实差异与原需求审查、逐条接收](docs/09-review-and-quality.md#现在就审一份改动)、[托管 GitHub REVIEW 模板](templates/generic/REVIEW.md) | ✅ 真实补丁评审 |
+| 怎么审 AI 写的代码 | [按真实差异与原需求审查、逐条接收](docs/09-review-and-quality.md#现在就审一份改动)、[托管 GitHub REVIEW 模板](templates/generic/REVIEW.md) | ✅ 09 的真实补丁评审；托管模板待验 |
 | 权限、沙箱与 Hooks 怎么配 | [工作区自主执行与必要边界](docs/decisions/permissions-and-hooks.md) | 🟡 |
 | 调试、Agent 跑偏或谎报完成 | [17 排障](docs/17-troubleshooting.md)、[15 调试](docs/15-task-playbooks.md) | 🟡 CLI 因果定位与修复已实做 |
-| 测试驱动、规格驱动、计划模式 | [按缺口选计划、测试与规格](docs/decisions/planning-and-tests.md) | ✅ Oil UI 失败先行／回归 |
+| 测试驱动、规格驱动、计划模式 | [按缺口选计划、测试与规格](docs/decisions/planning-and-tests.md) | 🟡 Oil UI 原补丁独立重放 |
 | 遗留代码与大迁移 | [先核平台与行为契约，再迁移和验消费者](docs/decisions/migrations.md) | 🟡 局部消费者已验 |
 | 新模型、工具或流程值得换吗 | [用真实任务比较质量与总投入](docs/decisions/tool-adoption.md) | 🟡 窄修复已采用 |
 | 已有产品正常工作，还应怎样改 | [按具体问题选择后续改进](docs/decisions/product-improvement.md) | 🟡 exporter 输入校验改进已实做 |

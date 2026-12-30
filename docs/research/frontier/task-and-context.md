@@ -17,7 +17,7 @@
 
 ## 1. 简短不等于省掉目标和不变量
 
-开发者可以只交付三类信息：要做成的产品结果、会改变实现的少量事实（真实入口/兼容/重要边界）、可验的交付物。无需预先替强模型选择框架并枚举执行步骤。但工作本身存在需求歧义时，先确认目标而不是强行延长回合。Claire Vo 让模型从用户访谈中挑产品，研究阶段很有用，执行时却把使用示例做成了整项产品；她明确提出在此类情况加一次产品目的确认。Berkeley 也观察到模型假设未经披露，后继会话误以为用户已同意。
+开发者可以只交付三类信息：要做成的产品结果、会改变实现的少量事实（真实入口/兼容/重要边界）、可验的交付物。无需预先替强模型选择框架并枚举执行步骤。但工作本身存在需求歧义时，先确认目标而不是强行延长回合。Claire Vo 的访谈分析很有用，执行却把说明性示例做成了产品；她复盘提出 research→build 之间确认目标用户与验收（未实测该步骤）。Berkeley 也观察到未披露假设在后继会话中被当作用户决定。
 
 **可直接给模型的简报（未试）**：
 
@@ -80,6 +80,8 @@ JAPAN AI 的真实经验有三层：Figma MCP 改善设计上下文读取，但�
 **可采用的区别（未试）：** 新功能需求不清，先生成能切换关键产品选择的轻量原型，不把尚未决定的变体联动实现进生产；记录选定方向、暂缓项和行为验收。已有功能只改体验，基于获准的当前测试页面和真实组件对比，不重搭过期 UI。原型、批准的需求和生产实现三者分开，实施后重放原型选定的真实动作。浏览器连接带有实际访问权限，页面级视觉编辑不是安全隔离，优先用测试账号和环境。
 
 CodeRabbit 的设计师也以 Codex 建实时预览并迭代，最终 GIF 要适配 GitHub Markdown 的真实展示限制；动画方向反转时部分 ASCII 字符不能简单镜像。若任务目标是交互或视觉产品，最终宿主约束和用户眼中的结果应进入简报，而非只给一张美图。
+
+Loom 原生 Mac 团队进一步区分了**设计参照与决策工具**：已有可运行界面时，设计师不先重画全部 Figma，而把实际宿主组件、其他 App 截图或精确几何参考给 Cursor，在真实应用里调整；需要精确控制相机吸附的形状与位置时仍在 Figma 手工确定。需要比较视觉参数时可用[真实可调入口](runtime-verification.md#live-parameter-feedback)交懂产品的人挑值。它的六周目标是交可评估投资的原型，不是生产替换。来源：[Loom 12-28 精读及原访谈](readings/loom-live-design-feedback.md#prototype-investment)（一手，2026-12-30 核，未做同题成本对照）。
 
 **一手依据（2026-12-25 核）：** [JAPAN AI 12/05 工程复盘](https://engineering.japan-ai.co.jp/en/blog/advent-20261205-ai-coding-design-bottleneck)（S，[完整精读](readings/japan-ai-prototype-decisions.md)）；[CodeRabbit 12/14 客户案例](https://openai.com/business/customer-stories/coderabbit-design-production-codex/)（A+，厂商刊载自报）。相关：[规划与产品决定](../../decisions/planning-and-tests.md)、[实际 UI 验证](runtime-verification.md)。
 
@@ -214,7 +216,7 @@ Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/m
 
 **只复用本次诊断真正需要的历史。** 关联当前症状、受检对象/版本、真实触发与现行期望、相关历史结果、已有故障或决定；证据要能追溯到原运行和人决定，而不是一份常驻经验摘要。
 
-- **需判断旧诊断还能否用：** GO Economy 保留验证入口、最近核实日期与确认状态，仅人工确认过的旧结论作依据；相关代码变化后标待重验；未修正的规格偏差时查获准的实际数据。代码锚点仍会漂移，旧结论已确认不等于对新版本成立。来源：[GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（一手，2026-12-26 核，半年报告；[精读](readings/go-investigation-memory.md)）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
+- **需判断旧诊断还能否用：** GO Economy 保留验证入口、最近核实日期与确认状态，仅人工确认过的旧结论作依据；相关代码变化后标待重验；规格未纠正时查获准的实际数据。同类问题不一定共享症状关键词：其小型原因索引曾以共同结构找出关联，关键词无匹配不能直接判无历史，但也不必遍历全部调查原文。代码锚点会漂移，团队仍未定持续修订还是保留过期标记。来源：[GO 12-11](https://techblog.goinc.jp/entry/2026/12/11/144030)（一手，2026-12-30 重核，半年报告；[精读](readings/go-investigation-memory.md)）；[调查入口的选择](coordination.md#investigation-evidence-routing)。
 - **需比较一批失败：** Tabelog 按场景组＋行为观测条件 ID 连接测试设计、当次结果、执行历史和缺陷票；步骤按具体 scenario ID 关联，去参数文本只用于找共用操作，保留实际参数与前提。相似步骤、旧票不是原因本身，数据用于[决定修产品还是判据](runtime-verification.md#failure-attribution)。来源：[Tabelog 11-04](https://tech-blog.tabelog.com/entry/connecting-qa-data-for-ai-driven-test-repair)（一手，2026-12-27 核；[组合精读](readings/tabelog-qa-cause-loop.md)，无公开实际工具源码）。
 - **缺关键事实而不止缺检索：** SLAyer 保留假设与查询结果，列实际查过的观测源和缺失决定性信号，形成代理错误明细、容器事件等真实观测缺口；不反复加「再仔细查」。详见[独立预测验证](runtime-verification.md#falsifiable-cause-check)与[SLAyer 精读](readings/databricks-slayer-cause-evidence.md)（一手，2026-12-27 核）。
 
@@ -243,10 +245,10 @@ Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/m
 
 **接收方先核实际代码与决定性证据再写：** 同一线程 ID、相同 SHA 或最后一段摘要都不能证明正确工作树、依赖和结果仍有效。缺一项旧事实，只从获准原记录找这一项；没有原记录的意图不要补写成事实。接续方式与真实读取见[协调](coordination.md#resume-consumer-contract)，回合和交付见[完成事件](coordination.md#turn-vs-job)，用量另核[计数器归属](models-and-evals.md#resumed-usage-boundary)。
 
-Codex #70398 中14例的安装配置1秒为5/4/5，新试验3秒为9/4/1（完整/部分/空）；新结果后52秒压缩，再7秒首答拿旧5个空当本次结果。建议（待试）在已有测试输出中保留结果ID、受检配置/版本、时间与被替换关系，恢复后找所问配置仍有效的记录，不能仅取最后一行；已处理事项保留完成状态。原始压缩内容未知，非已确定的内部缺陷。
+Codex #70398 中14例的安装配置1秒为5/4/5，新试验3秒为9/4/1（完整/部分/空）；新结果后52秒压缩，再7秒首答拿旧5个空当本次结果。建议（待试）在已有测试输出中保留结果ID、受检配置/版本、时间与被替换关系，恢复后找所问配置仍有效的记录，不能仅取最后一行；收尾事项保留当前状态，明确重开仍应接续。若在修这个接续机制，可用“两种配置是否重提旧数字”×“已处理事项是否真正重开”的四组测试：同一历史里旧结果仍可查、重提不改变最新结果、真正重开才恢复待办。先测状态判定本身，再测真实客户端压缩。该例的公开评论仅提供合成测试建议（AI Agent 署名），非实际修复。原始压缩内容未知，非已确定的内部缺陷。
 
 开源 ruagent 提供另一种可以核实的实现：原记录不删除，生成给模型的投影压缩部分历史，按ID召回；可变 goal/todo 独立于历史摘要。固定源码可见[投影](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/project.rs)、[工作状态](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/working_state.rs)及[压缩边界测试](https://github.com/Yaoylx/ruagent/blob/48647cbbc854dd15ba6dedb08f7b03612cb4737a/src/context/compress_tests.rs)拒绝部分覆盖活跃块或拆开调用对。即使不采用该工具，也可优先利用已有 Git/任务记录保存当前状态和必要原文入口。未经实际效果验证的框架设计不等同更少偏题。
 
-**一手依据（2026-12-26 核）：** [Codex #70398](https://github.com/openai/codex/issues/70398)（单次失败与评论建议；[组合精读](readings/codex-long-task-state-identity.md)），[ruagent 12-18](https://linux.do/t/topic/3386492)（社区作者自述+固定代码静态核读；未安装，12-18 文称Windows适配待做，后续状态未核）。
+**一手依据（2026-12-30 重核该 issue）：** [Codex #70398](https://github.com/openai/codex/issues/70398)（单次失败与评论建议；[组合精读](readings/codex-long-task-state-identity.md)），[ruagent 12-18](https://linux.do/t/topic/3386492)（社区作者自述+固定代码静态核读；未安装，12-18 文称Windows适配待做，后续状态未核）。
 
 同样的 thread ID 与 Git SHA，并不足以确定恢复的是原执行环境。Hive Mind [#4293](https://github.com/link-assistant/hive-mind/issues/4293)/[#4296](https://github.com/link-assistant/hive-mind/pull/4296) 的恢复个案中新容器有正确 checkout，launcher 的 Playwright 检查已就绪，实际 resume 却使用已不存在的旧路径，shell 和 MCP 失败；另 [Codex #41835](https://github.com/openai/codex/issues/41835) 同一线程和 SHA 却从工作树切换到主 checkout。[0.172.0 release](https://github.com/openai/codex/releases/tag/rust-v0.172.0) 记录恢复保存的目录及 workspace roots，除非显式覆盖，[0.177.4](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/exec/src/lib.rs#L1883-L1912) 可核选择条件。**原环境可用时保留实际正确工作树；迁移后从合法检查点定位新工作树，由恢复后的实际工具核路径、分支、HEAD、未提交变化及一项必要操作（而非只查启动器）。** 不把强制换目录设为通用恢复方式；授权与沙箱保持真实边界。社区报告+官方版本源码静态核读2026-12-27，未证明所有当前客户端机制或用户实际问题；跨版本 reader 见[协调](coordination.md#resume-consumer-contract)。

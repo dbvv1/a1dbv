@@ -54,6 +54,10 @@ Afterlight 的光照与材质修正来自游玩中看到的墙体、庭院及地
 
 **一手依据：** [Afterlight 原文](https://developers.openai.com/blog/building-afterlight-with-astra) · [可玩结果](https://afterlight-piscine-des-ormes.openai.chatgpt.site/) · [完整精读](readings/afterlight.md)。相关：[UI 路径与证据](../../decisions/verification.md)。
 
+<a id="live-parameter-feedback"></a>
+
+**稳定反复调参数时，让合适的人直接看真结果、选值并复制回实现。** Loom 的工程师让 Claude 写开发版摄像头遮罩调节面板，设计师无需等待每次重编译就能观察真实画面；PM 用自己设备试。最初用截图传参数，再让 AI 读取，后来新增复制数值功能。生产需要将已选值对应到 diff 并复验实际效果，不让调试入口自动随发布。一键触发修改只是采访主持人的建议；没有公开效率或采用率对照。适用于视觉、动画、玩法等确需反复主观取舍的少量参数，已有实时反馈无需另写工具。来源：[Loom 12-28 一手采访与精读](readings/loom-live-design-feedback.md#live-tuning-panel)（2026-12-30 核，未本仓试用）。
+
 <a id="mock-in-real-arrival-state"></a>
 
 ### 现有页面改造：以真实进入后的状态作为设计底图
@@ -71,6 +75,8 @@ Taste Skill 2.6 的作者报告两个页面已通过高密度检查，作者复�
 [固定 frame.mjs](https://github.com/Leonxlnx/taste-skill/blob/7de35f0ae302b709f3d3e402d637288bd0298632/tests/frame.mjs#L557-L570) 在九个视口记录文字间距和字号（实际间距断言按视口缩放，[计算](https://github.com/Leonxlnx/taste-skill/blob/7de35f0ae302b709f3d3e402d637288bd0298632/tests/frame.mjs#L212-L230)），作者的 Chrome/Windows 83 对布局夹具在1440×900时，超300px 间距19→0、低于18px 字号80→0。它只校准特定生成物的几何代理量，不证明产品更好、用户更理解或模型更强；这两个报告阈值也不是普适合格标准。若已有浏览器观察就不为几何提示安装 Skill。独立评审者能先看当前画面、指出具体错误或潜在摩擦，但真正的用户理解与偏好仍用真实任务/目标人群反馈接收；不把模型的解释或美学打分当成用户行为。
 
 **依据：** [作者 v2.6.0 两例复盘及夹具数据](https://github.com/Leonxlnx/taste-skill/blob/7de35f0ae302b709f3d3e402d637288bd0298632/tests/field/hero.md)、[同材料比较设计](https://github.com/Leonxlnx/taste-skill/blob/7de35f0ae302b709f3d3e402d637288bd0298632/tests/field/compare.md)（一手，2026-12-29 核；固定源码静态核读、未运行，后者为方法说明非已完成人群对照）。[读者入口](../../decisions/product-improvement.md#使用反馈怎样决定保留再改或撤回)。
+
+**先验证真实使用者能进入有价值的动作，再解释转化。** 使用 Codex 与 Claude Code 做独立应用的 foc 12-29 自报：5款 App 共226次首次下载、0付费；某款101次下载中98次在上线会员前，旧用户保留免费权益，作者称真正看到付费页的新用户仅3人。另一款的60台真实设备中，据作者仅1例耗尽免费额度并主动进入付费流程，恰遇服务端409扣点错误后卸载；作者也发现空书架要求用户先自行导PDF，使不少人尚未触达核心功能就退出。已有功能全绿也不能证明付费、首次使用等真实承诺可达。发现使用少时应先从真实新用户路径确认关键功能到达率、成功和退出原因，再决定改价格、入口还是修缺陷，不优先让 Agent 增加更多功能。来源：[少数派实际开发者复盘 §三](https://sspai.com/post/121829)、[真实 App Store 页面](https://apps.apple.com/cn/app/%E8%80%83%E6%88%91-%E8%80%83%E7%A0%94%E5%88%B7%E9%A2%98%E4%B8%8Eai%E6%89%B9%E6%94%B9/id6805894558)（一手社区、2026-12-30 核；产品上架可核，事件与运营账本私有，不能验证真实付费页曝光人数、卸载原因或后续改进效果）。
 
 <a id="editable-output-acceptance"></a>
 
@@ -308,3 +314,5 @@ Databricks SLAyer 的调查单位是**坏 endpoint-minute**：一个有系统错
 该团队保护系统错误/用户错误分类器免于靠改指标伪造可用性收益，除非实际问题是误分类；与上表判据分流一致。其修复测试采用[冻结的红绿回归](#9-regression-断言必须触及使用者实际执行的代码)。证据不够则指出[实际缺失信号](task-and-context.md#verified-investigation-memory)，而不是持续生成同类根因解释。
 
 一手：[Databricks SLAyer 12-18](https://www.databricks.com/blog/using-lakebase-make-lakebase-more-reliable)（2026-12-27 核，[精读](readings/databricks-slayer-cause-evidence.md)；厂商生产实践自报，无原始调查数据或受控对照）。如何避免重做已知故障及交给人审核见[协作](coordination.md#pending-fix-identity)。
+
+**前置诊断不可信时，宁可让修复者从原始证据重新调查。** DistDebug-Bench 选了6个故障，各有同诊断模型/宿主的高、低覆盖诊断（事后用金标选出的好/坏样本，生产当下并不知道标签）；固定下游修复模型、仓库、工具与预算，各条件每题3次。不给诊断、给低覆盖、给高覆盖，触及金标原因代码块分别为2/18、0/18、9/18，单次平均API价$2.02/$1.54/$1.34。错误诊断能减少表面搜索费用却更少命中因果位置；触及参考块也不证明修复正确。交接调查结果时应保留原日志、实际版本、可证伪检查和未排除的竞争原因，未验证的诊断不作为确定事实缩小下一个执行者的搜索范围。来源：[论文 v2 附录 G.1/Table21](https://arxiv.org/html/2611.03523v2)（一手，2026-12-30 核；小规模事后选取的试验，未按实际产品行为验修复，未做本仓试用）。

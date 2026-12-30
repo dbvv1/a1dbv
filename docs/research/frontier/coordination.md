@@ -7,7 +7,7 @@
 | 产品目标、接口、共用写入尚未稳定 | 一个强模型持有上下文，先收敛并迭代；稳定后才拆独立交付。[并行取舍](#1-接口未定先收敛稳定后扩大并行) | 按文件数分代理、重复阅读同一代码并汇报 |
 | 真的可独立查证/交付 | 分配边界及产物，唯一写者；[最终实际合并态](#6-并发验收不能只有分支独立绿灯)复验 | 只收各分支 CI 或通过数 |
 | 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
-| 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；从实际结果继续 | 退出码0、旧通知或过期授权即放行 |
+| 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；真正重开任务按当前授权接续 | 将已处理通知当新任务，或永久忽略同一 ID 后续的有效重开 |
 | 重复的稳定交接阻塞人 | [复用 issue/PR/事件与现有 runtime](#4-稳定多次重复的状态机和开放式工程任务用不同-runtime)；开放工程仍用原生自主循环 | 为所有任务引入任务中枢、自动反思、定时催促 |
 | 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，真正新缺陷续修，同一死循环才换修法；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
 
@@ -122,7 +122,7 @@ Cognition 对一次多 PR Bot 任务的合并事件各重放六次：仍有一�
 
 **一手依据（2026-12-26 核）：** [Cognition 12-17](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。单事件重放与其自身产品流量，未比较当前 Codex。
 
-Codex [#70037](https://github.com/openai/codex/issues/70037) 的四个迟到通知已被处理，当前未读为空仍产生重复答复；此前只读审计范围被错误延伸到后续任务，未先确认新工作的归属就等待7小时。另 [#70398](https://github.com/openai/codex/issues/70398) 同一已处理批注出现10次（6次压缩后首答）。这是同一恢复原则在过期通知和旧约束上的两个反例，不能从等待文字推定已启动。两起社区报告未证根因（2026-12-26 核，[精读](readings/codex-long-task-state-identity.md)）。
+Codex [#70037](https://github.com/openai/codex/issues/70037) 的四个迟到通知已被处理，当前未读为空仍产生重复答复；此前只读审计范围被错误延伸到后续任务，未先确认新工作的归属就等待7小时。另 [#70398](https://github.com/openai/codex/issues/70398) 同一已处理批注出现10次（6次压缩后首答）。这是同一恢复原则在过期通知和旧约束上的两个反例，不能从等待文字推定已启动。两起社区报告未证根因（2026-12-30 重核，公开待办，[精读](readings/codex-long-task-state-identity.md)）。按当前状态去重，不把同一批注 ID 永久禁用：明确重开属于新状态。最小反例矩阵见[结果与任务状态](task-and-context.md#result-state-identity)。
 
 **SDK 的完成事件同样有边界：** Codex TypeScript SDK [#70271 12-23](https://github.com/openai/codex/pull/70271) 保留 run/runStreamed API，在该合入版本改为每次启动 app-server、按 thread 和实际 turn 识别事件；这是当时实现，并非所有发布包的现行行为。旧 [0.174.0 run](https://github.com/openai/codex/blob/rust-v0.174.0/sdk/typescript/src/thread.ts#L120-L141) 与 [exec EOF](https://github.com/openai/codex/blob/rust-v0.174.0/sdk/typescript/src/exec.ts#L230-L257) 允许子进程正常退出却未见 turn.completed 时返回 null usage；[12-07 社区 fake binary probe](https://github.com/conanjs/agent-knowledge/blob/main/knowledge/ai-agents/codex-usage-reference.md#driving-codex-exec-from-a-script)验证此窄情形，非正常生产行为。新 [be9cc5f 实现](https://github.com/openai/codex/blob/be9cc5f43a790b08b6fcc6cb6b96c09ca18fcb21/sdk/typescript/src/appServer.ts#L315-L353) 用请求匹配终态，缺完成的 stdout EOF/进程结束会拒绝；[测试](https://github.com/openai/codex/blob/be9cc5f43a790b08b6fcc6cb6b96c09ca18fcb21/sdk/typescript/tests/appServer.test.ts#L383-L447) 区分可重试 error、turn.failed 后抛错、提前关闭。自建调用端只有需要接续时才分清进程结束、实际目标 turn 终态、真实任务产物与验收三层；不能因 API 名相同就沿用旧约定，也不因工具完成事件推定已交付或把合法暂停当失败。源码静态核读2026-12-27，未升级运行；相关[计量边界](models-and-evals.md#resumed-usage-boundary)。
 
@@ -132,7 +132,7 @@ Codex [#70037](https://github.com/openai/codex/issues/70037) 的四个迟到通�
 
 ### 自建路由检查的适用范围也会随实际模型配置变化
 
-Kaz.H 统计4个外部 worker 214次/72失败，其中52是自己的额度预检停止、20为误判；中继更换为不再依赖该额度的模型后，旧按名称判断的预检连续9日20/20误停，纠正后仅2/2通过。已有合法替代入口使工作继续，反而遮住主路失败。自有诊断策略应从当前生效的模型/依赖及调用覆写核适用对象，并以真实定义验证；涉及任何实际权限、服务额度限制或安全门禁均保留，不能把误判诊断当作绕过授权途径。数据只证明调用状态、非交付质量。若是多个子任务耗费异常或变弱，另核[实际委派型号/effort 的省略、解码和默认](models-and-evals.md#delegated-model-resolution)，别把调用配置差异当能力退步或额度门禁问题。来源：[Kaz.H 12-21/22](https://zenn.dev/kaz_hira/articles/subagent-failures-30days)（社区个人一手，2026-12-26 核；未运行其脚本）。
+Kaz.H 统计4个外部 worker 214次/72失败，其中52是自己的额度预检停止、20为误判；中继更换为不再依赖该额度的模型后，旧按名称判断的预检连续9日20/20误停，纠正后仅2/2通过。已有合法替代入口使工作继续，反而遮住主路失败。自有诊断策略应从当前生效的模型/依赖及调用覆写核适用对象，并以真实定义验证；涉及任何实际权限、服务额度限制或安全门禁均保留，不能把误判诊断当作绕过授权途径。数据只证明调用状态、非交付质量。另一位[开发者的复盘](https://sspai.com/post/121829)中，确定性的工作目录错误被误判网络抖动，原样重试98次、停18小时；后续还收窄巡检衍生根任务的授权入口（社区作者自报，2026-12-30 核读，无公开原始运行记录）。这提示先纠正失败身份和根任务归属，再决定重试，不把巡检发现自动转成无边界新工作，也不禁止已获准目标内独立推进。若是多个子任务耗费异常或变弱，另核[实际委派型号/effort 的省略、解码和默认](models-and-evals.md#delegated-model-resolution)，别把调用配置差异当能力退步或额度门禁问题。来源：[Kaz.H 12-21/22](https://zenn.dev/kaz_hira/articles/subagent-failures-30days)（社区个人一手，2026-12-26 核；未运行其脚本）。
 
 <a id="investigation-evidence-routing"></a>
 
@@ -144,7 +144,9 @@ GO Economy 将单次异常、统计趋势、算法输出偏差分开：分别以
 
 Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。
 
-**不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。其大规模采用和每工程师部署增加是团队自报的前后比较，非独立对照。
+**不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。Careem 的大规模采用和每工程师部署增加是团队自报的前后比较，非独立对照。
+
+Loom 的原型阶段由小型建设组在聊天中分享运行录像和直接反馈，另一路收内部试用反馈；贡献者增加后才引入固定同步并接现有 Jira。角色间先交真实可运行结果及会改变决定的差异，不因编码变快就增加同一进度的重复汇报。[团队原访谈与边界](readings/loom-live-design-feedback.md#prototype-investment)（一手，2026-12-30 核，未对照沟通成本）。
 
 **一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-25 核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。
 
@@ -152,9 +154,9 @@ Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交�
 
 Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一次问题等待超过五小时。查原因后，对已有行为可决定、易撤回的小选择允许自行推进；两个 spec 的设备 ID 要求冲突且会破坏已有兼容性，仍由人决定。维护者还发现 23 次因复审上限停下的案例中 8 次没有需要人决定的事项；同一缺陷反复未关闭和修旧缺陷后发现一个新的缺陷，被次数上限当成同类。对 263 份历史 PR 报告回放规则，旧规则停 11 次，新规则停 2 次；未证明活跑额外收益。
 
-**下一步怎么选：** 首先查当前任务具体停在哪。已有真实进展（上一缺陷经过重验关闭，下一缺陷独立存在）时，可以在预算/风险允许下续做；同一证据及缺陷重复出现、需要授权、或需求兼容冲突，就应切换修法或留下有上下文的决定。另据该团队估算，协调约占交付模型花费的 1/4–1/3；它把明确的下一步映射及报告格式写成脚本，仍要计量后续真实耗时与接收质量。不要从一次启动成功推导固定比例节省。
+**下一步怎么选：** 首先查当前任务具体停在哪。上一缺陷经重验关闭、出现新独立缺陷时，才在预算/风险允许下续做；同一失败反复、需要授权或兼容冲突就换修法/交决定。反过来，已达同一验收就收尾：Claire 误开持久模式做简单练习题，得到不需要的额外材料。Callstack 后来为节省费用缩短多数改动的审查序列，高风险留更多空间；没有公开最终最优次数。协调费用估占 1/4–1/3，把明确映射写脚本后一次启动均成功，但协调者每次启动工具调用量仍近似旧值。先查真实瓶颈，不把少停止或成功启动当省钱。
 
-**一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)（2026-12-25 核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
+**一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)、[Claire 的短任务反例](readings/claire-vo-persistent.md)（2026-12-30 重核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
 
 <a id="separate-evaluation-budget"></a>
 

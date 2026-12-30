@@ -17,26 +17,22 @@
 
 只有授权、反馈或恢复不够时才收紧对应动作，不必把整项拆成人工审批。要判断一次成功能否延续到维护，再给一次真正的后续修改，核旧行为是否仍能用。详见[自主权与接收](#71-这个任务该给-agent-多大自主权)和[按任务验收](15-task-playbooks.md)。
 
-## 当前最高水平与本页修订
+<a id="当前最高水平与本页修订"></a>
 
-以下是 2026 年 10 月收录的团队与个人实践，可用来理解各自的接收边界；没有同预算、同任务的完整后续维护对照。当前研究与新例证见[五个问题模块](research/frontier/README.md)。
+## 比较依据：按缺口接具体做法
 
-这批案例中，整轮自主实现和按风险验收是两种不同的选择：Willison（10-20）检验完整玩法，Anthropic 团队（10-15）按变更风险自动接收。主流做法的参照路径是实现后读 PR、跑既有测试（非普及率统计）；可行基线是功能在开发环境可用。本仓推荐属于**比较前沿后的条件默认**，具体取舍见下表；当前代际的跨任务最优仍未知。
+前沿证据已按开发问题汇入[五个知识模块](research/frontier/README.md)。整轮自主实现、额外检查和扩大授权是三个不同决定；不能由其中一项成功推导另两项也应扩大。
 
-| 本页主要判断 | 近期领先做法与第二独立来源 | 比较后保留什么 |
-|---|---|---|
-| §1／§3／§7：扩大实现不等于取消接收 | Anthropic 10-15 的可信低风险变更可免人工批准；Monzo 的 Chip（Deshayes／Haley，08-13）让非工程师委托修改，仍由工程师接收 | 不强制微任务或逐行人读；让检查与接收者覆盖实际后果，银行平台也不是所有团队默认 |
-| §2／§4：知识说明与执行边界分开 | Anthropic 把反复缺陷落到检查／短评审规则；Monzo 把执行隔离、网络与凭据边界放在运行平台 | 保留必要项目知识，不用提示代替强制边界；上下文长度的效果沿用 §2 的独立研究限定，不推出统一最短模板 |
-| §5／§6：工程资产按后续用途保留 | Willison 10-09 的公开合入后修改连带旧记录回填；Shopify Quick（Beauchamp／Pilon，06-10）把内部原型限制在固定能力，批量写入后补限流，随后调整实现 | 用途、规模、消费者变了就重核旧资产；不把“AI 放大工程能力”当已证普遍因果 |
-| 首屏／§8—§10：选入口与补能力，不按等级升级 | 以上不同接收策略，加上 §3 的独立生产力／多 Agent 研究，不能排出统一模型或流程胜者 | 具体起点由当前任务与实际可用模型决定；新质量目标可预先升档，不必先失败；官方支持某配置不等于领先证据 |
+| 本页判断 | 实际选择与可追溯证据 |
+|---|---|
+| §1、§3：实现可以连续，接收看真实后果 | 项目已有可靠反馈就不拆人为关卡；测试全绿却漏实际操作时，查[自测与真实交付的反例](research/frontier/runtime-verification.md#actual-output-rechecks)，不要加同类自检凑数量。 |
+| §2、§4：知识、检查和执行边界分开 | 保留会改变行动的项目事实；删冗余规则要同题验证，不凭更短承诺省钱，见[提示裁剪与费用复算](research/frontier/models-and-evals.md#prompt-cost-reanalysis)。涉及实际权限仍由运行环境落实。 |
+| §5、§6：资产价值由后续消费者决定 | 迁移不能只看新实现测试通过。Shopify 以旧生产实现作为外部裁判，并把线上差异转回离线规格，见[迁移与兼容](research/frontier/maintenance.md#1-旧系统是裁判不是待移植的代码模板)。这是 12 月团队报告，不是模型效率对照或本仓新默认。 |
+| §7—§10：选择流程看额外成功 | [同题流程包与独立复审对照](research/frontier/models-and-evals.md#process-package-comparison)中的结果随模型与任务变化，比较到接收的实际质量、时间与成本，不设通用成熟度等级。 |
 
-Monzo、Shopify 是独立于模型厂商的团队自报，支持对应的边界取舍，不是同预算实验。游戏应用沿用游戏专题证据，不借本表认证游戏效果；原文与固定代码范围见[证据记录](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核)。
+**历史证据仍有效于其特定场景（2026-10-22 原核实）：** Willison 的 Battle Drones 把玩法改进和 Three.js 迁移分别交过夜实现，音频问题仍需本人试玩；同一作者的生产博客功能则经人工修订、读 PR 后部署。Anthropic 团队的可信低风险变更可免人工批准，但保留验证与回滚；Monzo Chip 的非工程师委托仍由工程师接收；Shopify Quick 在固定能力内提供原型，遇批量写入问题后补限流并调整实现。各例均是作者／团队自报，不是同任务比较或全生命周期无人负责证明。
 
-Willison 的 Battle Drones（10-20）使用 Opus 5.5／Claude Code Web Ultracode，把玩法改进和 Three.js 迁移各交给一轮过夜执行，自己大量试玩并继续改目标；这支持撤回按体量一刀切的禁令。Claude Code 团队（10-15）则把低风险可信变更的人工批准降到零，保留风险分层、验证与回滚。前者支持整轮实现，后者支持变更审批，不能拼成全生命周期无人负责。
-
-同一实践者用 Astra 实现生产博客功能（10-9）仍人工修订、读 PR 后部署；Battle Drones 的音频不适也靠试玩暴露。因此推荐属于**比较前沿后的条件默认**：扩大自主实现，按真实后果接收；当前跨任务最优与商业发行质量仍未知。详细比较与年初反例见[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
-
-**依据**： Willison [Battle Drones（10-20）](https://simonwillison.net/2026/Oct/20/battledrones/)、[Astra 生产博客功能（10-9）](https://simonwillison.net/2026/Oct/9/built-using-my-voice/)； [Claude Code 团队 10-15 的代码评审实践](https://claude.dev/blog/solving-code-review-at-anthropic/)、[Monzo 的 Chip](https://monzo.com/blog/building-agent-chip)、[Shopify Quick](https://shopify.engineering/quick)； 迁移判断与[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)；核实 2026-10-22。
+原文：[Willison Battle Drones](https://simonwillison.net/2026/Oct/20/battledrones/) · [生产博客功能](https://simonwillison.net/2026/Oct/9/built-using-my-voice/) · [Anthropic 代码评审](https://claude.dev/blog/solving-code-review-at-anthropic/) · [Monzo Chip](https://monzo.com/blog/building-agent-chip) · [Shopify Quick](https://shopify.engineering/quick)。[当时比较与范围](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核) · [代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
 
 ## 1. 规律一：验证覆盖与自主权分开判断
 
@@ -44,7 +40,7 @@ Willison 的 Battle Drones（10-20）使用 Opus 5.5／Claude Code Web Ultracode
 
 ### 现象
 - Anthropic 的 16 Agent 编译器实验强调可靠验证，并以 GCC 作对照；高测试通过率仍伴随兼容、性能与回归问题 → [07](07-workflows.md#1-核心验证闭环-)。
-- HumanLayer 的 Dex 复盘自动软件工厂：长期不读代码后遇到 Agent 修不了的问题，最终重写 → [13](13-frontier-radar.md#4-争议与反思)。
+- HumanLayer 的 Dex 复盘自动软件工厂：长期不读代码后遇到 Agent 修不了的问题，最终重写 → [Dex 的软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)。
 - 游戏的手感、乐趣和美术一致性仍需人验收 → [game-dev/02](../domains/game-dev/02-verification-and-playtesting.md)。
 - Lilian Weng 认为自我改进循环在指标客观、可测量时效果最好；模糊评估器仍是瓶颈。
 

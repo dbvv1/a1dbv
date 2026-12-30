@@ -61,6 +61,7 @@
 | S+ | [Afterlight：让模型观察真实画面后继续改](readings/afterlight.md) | 可玩产物、精确的视觉反馈和光照技术取舍 |
 | S+ | [Berkeley：三个方法都绿，仍共享错误](readings/berkeley-independent-verification.md) | 真错误、独立裁判、故意缺陷和未披露假设，直接改变验收策略 |
 | S+ | [Addy Osmani：让 Agent 自己玩应用](readings/addy-observable-apps.md) | 可控制的真实产品状态、模拟发现、时序反例与真浏览器复验 |
+| S | [Loom：让设计者在真实产品里自己调](readings/loom-live-design-feedback.md) | [反馈](runtime-verification.md#live-parameter-feedback)：可复制的实时参数、原型与生产接收分离、真实故障入口 |
 | S+ | [Claude Code 团队：怎样验证代码和验证者本身](readings/claude-code-verification.md) | [验证](runtime-verification.md)：diff 触发、固定提交、独立裁判、观察模式、检出/核验/上报漏报定位 |
 | S | [Senior SWE-bench：开放式任务的真实验收与设计质量](readings/senior-swe-bench.md) | [任务](task-and-context.md#useful-guidance)、[验证](runtime-verification.md#adaptive-verifier)、[评测](models-and-evals.md)：有效指导、允许多种正确设计、维护代价独立判断 |
 | S | [Grab Scarlet：怎样验真正生成的数据](readings/grab-scarlet-data-validation.md) | [任务](task-and-context.md#effective-skill-release)、[验证](runtime-verification.md#commit-output-manifest)、维护、协调：不可变知识版本、实际产物身份、固定结构生成器、等待接续 |

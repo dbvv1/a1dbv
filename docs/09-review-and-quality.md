@@ -54,7 +54,7 @@ git ls-files --others --exclude-standard
 
 **“未确认缺陷”只回答本次审查，不代表可以跳过原验收。** 大 diff 被裁掉的文件仍须补审；检查未运行、原用户路径未走通的欠项不能用空评论抵销。详见[范围补齐](#当前最高水平与默认的变化)、[本地评审入口](#本地--会话内)和[发现到接收](#从实现产物到可接收交付)。
 
-**已有实做可以对照两种结果。** [Memos](../experiments/memos-reading-adoption.md) 的独审找出普通 Markdown 列表漏过滤，修后再验组件与真实匿名阅读路径；[LLM #1841](../experiments/addy-code-review/README.md) 的两条评审路线都没有确认阻断缺陷，仍保留了测试及真实 CLI 观察，不为“必须抓到 bug”制造改动。两例支持按目标、证据和消费者接收，不证明某个模型或 Skill 更强。
+**已验证的采用范围（local-measured）：** [Memos](../experiments/memos-reading-adoption.md) 的独审找出普通 Markdown 列表漏过滤，修后再验组件与真实匿名阅读路径；[LLM #1841](../experiments/addy-code-review/README.md) 的两条评审路线都没有确认阻断缺陷，仍保留了测试及真实 CLI 观察，不为“必须抓到 bug”制造改动。LLM 的现行路线由独立新上下文使用固定 `840b177e` 的 09 和 code-reviewer 审尚未接收的实际 PR，负责人另复核真实 CLI 26 项。本次 ✅ 对应仍有效的目标、调用方、证据及逐条接收步骤，不包括后来增加的测试判错条件或托管 `REVIEW.md` 的实际加载／执行。两例也不证明某个模型或 Skill 更强。
 
 **依据与范围**：[实际接收](#从实现产物到可接收交付)、[Addy 评审试用](#addy-review-skill)和[原生入口说明](#本地--会话内)，日期与实测范围见各节。
 
@@ -248,6 +248,8 @@ git ls-files --others --exclude-standard
 - **严重度与证据**：例如约定行为破坏、泄露或阻碍回滚才算 Important；行为断言引用 `file:line`，不从命名推断
 - **检查范围**：按需约定跳过哪些生成代码、lockfile、vendor 或 CI 已管的问题；补仓库特有的 API 测试、日志隐私、租户隔离要求
 - **报告与收敛**：限制 Nit 数量，先报事实／风格统计；复审只报 Important，无阻塞直接说明
+
+**没有可接受的评审材料时，直接报告评审未完成。** 例如 Memos 的精确 head 托管 CI 是 `action_required`，不可凭 CI 配置当作本轮检查结果。已确认的机械问题不必重复审；若所需 diff 或消费者证据未获得，列缺项，不能用零 Important 或全是 Nit 宣称无阻塞。已有可信本地结果可复用，不强制等整套 CI。
 
 保持简短，避免稀释关键规则；起点见 [REVIEW.md 模板](../templates/generic/REVIEW.md)。
 
