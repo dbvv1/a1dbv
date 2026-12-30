@@ -95,9 +95,9 @@ Marsh 在真实 Broker WorkBench 项目中，用与产品物理分离的仓库�
 
 项目根指令最值得保存的是代码里找不出的事实：为何不能改存档键、哪些兼容行为必须保留、产品接受标准。**不用给 Agent 重述代码已能推导的普通架构和所有工具的使用方法。** 缺领域知识时使用窄 Skill；规则能依赖输入/输出机械判断时放到已有 lint、测试、Hook、权限或运行环境。检测器绿灯不能代替授权边界；反过来，auto mode 也不能代替沙箱。Boris 的个人工作方式将产品、设计、安全原则和真实工具交给模型，Lydia 则把原来提示里的强制要求移到运行环境和项目检查。
 
-一个好测试是：给普通明确小改，Agent 是否为此加载了大段产品选型流程？再给确实需要产品判断的场景，能否定位原原则和使用它。如果首个问题失败，优先缩窄触发；如果第二个问题失败，补缺失的事实或资料入口。两个都过，才有理由保留复杂 Skill。
+判断一条规则是否冗余，先收窄适用条件：Lydia 举出认证辅助函数被强模型用进无关模块的例子，保留真实使用范围与理由，而不是加重语气。机械强制和简短理由可以并存，前者约束执行，后者提示何时选择它。给明确小改不应加载无关流程，给真正的产品判断应能定位并用上原原则；两者都过只证明范围/内容可用，还须与原生对照才知道复杂 Skill 的净贡献。较弱模型或不熟悉的复杂任务可能确需更多定位和执行知识，不能直接沿用强模型删减结果。
 
-**一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)（[精读](readings/lydia-claude-code-practices.md)），[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[精读](readings/boris-workflow.md)）（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
+**一手依据：** [OpenAI Skills 迁移指南](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)（本批 A+，只借具体机制），[Lydia 的新版实践](https://claude.dev/blog/rethinking-claude-code-best-practices/)（2026-12-30 重核，[精读](readings/lydia-claude-code-practices.md)），[Boris 十二项经验](https://x.com/bcherny/status/2135821781680509089)（[精读](readings/boris-workflow.md)）（[可读转录](https://www.nitter.cf/bcherny/status/2135821781680509089)）。采用入口：[Skill/插件取舍](../../decisions/skills-and-plugins.md)、[指令文件](../../decisions/instruction-files.md)。
 
 GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENTS.md](https://github.com/openai/jillclimb/blob/main/AGENTS.md) 将长期约束、局部外部规范、可执行不变量及操作 Skill 分离，增加自由格式文档需批准。解释器库的 Rust 约束与宿主工具、测试不同，按真实组件范围执行；不能从少量人类消息推断没有工程约束，亦不能证明现行规则均已存在于早期构建。依据：[官方及公开产物精读](readings/ada-jillclimb-long-horizon.md)（团队一手，2026-12-26 核）。
 
@@ -125,7 +125,7 @@ GPT-Ada 的 jillclimb 案例也给出一个具体界限：其现行公开 [AGENT
 
 例如客户端有资料入口却反复用错 API，若实际拿错版本，先修版本；已正确读入却遗漏确定的操作，是另一类缺口，都不靠加更多通用提示。权限与安全仍由真实宿主约束。
 
-Grab Scarlet 把团队和仓库知识拆成按需加载的 Skill，修改需审查及构建不可变 bundle；启动选择具体 bundle 版本并写入上下文，便于追溯有效规则。类似独立问题出现在 GMO 的同机 Codex/Claude 工作流：源文已经更新、新会话仍读到旧安装副本，作者随后增加生成物与安装物的比对及实际读取版本检查。对需跨会话复用的规则，优先记录真实生效版本或源与安装一致性，改动后从新会话验证一个实际消费者；不用记录每次普通对话的全部上下文。
+Grab Scarlet 按需加载不可变 Skill bundle，明确运行版本；原 Slack 答复评级不能反映实际 MR 接收，改用来源、加载能力、动作、耗时与结果等元数据，默认不保存会话内容。已有精简记录足够时不要另建全量历史系统。核这几个实际信号才能分清知识错、未生效与有效但无收益。类似独立问题出现在 GMO 的同机 Codex/Claude 工作流：源文已经更新、新会话仍读到旧安装副本，作者随后增加生成物与安装物的比对及实际读取版本检查。对需跨会话复用的规则，优先记录真实生效版本或源与安装一致性，改动后从新会话验证一个实际消费者；不用记录每次普通对话的全部上下文。
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
@@ -188,7 +188,7 @@ Anthropic 在 44 个客服任务中对照了重复查询、每工具调用 Revie
 
 如果目的是留下能抓住旧错误的测试，旧版因目标缺陷失败、新版通过，就可验证产物；如果要判断“先复现再改”是否减少返工，才需要知道失败发生在首次改动之前。最终 diff 不能回答第二问。对“出现 X 时做 Y”，分开记**已触发且执行、已触发但遗漏、未触发、证据不足**。最后两项不算成功。遇到删了规则仍执行的情况，先看运行环境是否已强制该行为，再决定提示里是否要保留。
 
-**一手研究（2026-12-25 核）：** [AdhereBench，§5 与附录 G/H](https://arxiv.org/html/2612.12229v1#S5)（[为何两张表不能直接相减](readings/adherebench-process-evidence.md)）。研究未发现补丁通过组有显著更高的规则遵循率；其宿主、四款执行模型和评分口径都有限定。上面的四类记录是本仓待试方法，不将论文数字推作 Codex/Claude Code 的通用成功率。
+**一手研究（2026-12-30 重核，仍为 v1）：** [AdhereBench，§4.3/5 与附录 G/H](https://arxiv.org/html/2612.12229v1#S5)（[为何两张表不能直接相减](readings/adherebench-process-evidence.md)）。研究未发现补丁通过组有显著更高的规则遵循率。同题删一条规则的局部遵循降4.8–38.2pp；新增轨迹结束动作要求时其余规则遵循降0.7–8.9pp（表5，未报告该行显著性）。因此既不能一律删旧规则，也不能仅核新规则执行率；比较目标模型的真实验收与原能力保留。其宿主、四款非当前强模型及评分口径有限。上面的四类记录是本仓待试方法，不将论文数字推作 Codex/Claude Code 的通用成功率。
 
 Cognition 的实际合并事件重放有个反例：原权限说明下，一个模型十次都将获 review 批准的 PR 入合并队列，另一个十次都没有；更明确地说明 review 批准并非合并授权后，两个模型都先询问。与已获授权的临时验证应自行继续并不冲突。**把工具的同意对象与实际可执行边界说准确**，不以模型习惯代替授权和宿主防护，也不把必要询问当冗余。（[一手原文及重放](https://devin.ai/blog/neon-vs-opus)，2026-12-26 核；[精读](readings/cognition-working-style.md)。）
 

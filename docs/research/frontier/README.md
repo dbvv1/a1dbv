@@ -96,6 +96,7 @@
 | S | [Salesforce：多 Agent 的保留贡献与组织成本](readings/swarm-retained-contributions.md) | [协调](coordination.md#swarm-retained-work)、[评测](models-and-evals.md#swarm-adjusted-horizon)：真实独立交付、共享环境内的独立 worktree、投票失败反例、参考时间与真实支出 |
 | S | [GPT-Ada jillclimb：短指导和真实长任务](readings/ada-jillclimb-long-horizon.md) | 任务、[评测](models-and-evals.md#long-horizon-resource-accounting)、[协调](coordination.md#fixed-goal-progress)、[验证](runtime-verification.md#editable-output-acceptance)：工程约束与消息数分开，墙钟/累积资源，固定验收，可编辑真实产物 |
 | S | [Codex 长任务：旧事实导致错误接续](readings/codex-long-task-state-identity.md) | [上下文](task-and-context.md#result-state-identity)、[协调](coordination.md#separate-evaluation-budget)：结果身份、评估预算、证据支持 |
+| S | [DRESS CODE：多个 Agent 共享本机验证资源](readings/devpool-local-verification-queue.md) | [验证](runtime-verification.md#queued-verification-identity)、[评测](models-and-evals.md#local-verify-feedback-latency)：真实候选身份、重检查调度、旧请求替换与异步反馈、浏览器生命周期 |
 | S+ | [Uber / BizReach：合入更快，仍只发布已验证结果](readings/verified-integration-head.md) | [协调](coordination.md#merge-vs-release-readiness)、[验证](runtime-verification.md#verified-integration-head)：共享 CI 瓶颈、两种合入策略、真实集成态、晚到绿灯竞态与实际可发布吞吐 |
 
 ### 旧系统维护、迁移与真实发布

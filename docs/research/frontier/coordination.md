@@ -142,13 +142,13 @@ GO Economy 将单次异常、统计趋势、算法输出偏差分开：分别以
 
 ## 4. 稳定、多次重复的状态机和开放式工程任务用不同 runtime
 
-Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互和事件触发运行的批准边界相同。
+Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交接的长期状态流程与开放研究/开发分开使用 LangGraph 和 Claude SDK。当任务需要跨角色输出时，其团队报告最常见接口问题是缺字段、自由文本和未约定假设，因此给每个职责写必需输入、固定输出与明确失败状态。交互与事件触发运行的批准边界同源；团队仅把低风险层级的常规修复列为可自动合并的例外（须 AI reviewer 通过），始终由人执行部署。前置安全建议不具有正式安全评审的阻断权。
 
-**不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。Careem 的大规模采用和每工程师部署增加是团队自报的前后比较，非独立对照。
+**不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。自动推送一项工作、评审意见、正式批准与部署是不同信号，只有既有授权定义的真实接收条件才可推进；常规任务的显式放行范围不能套给别处。该团队报告 AI 参与逾90% PR、同比每工程师部署逾80%增长，非独立对照。
 
 Loom 的原型阶段由小型建设组在聊天中分享运行录像和直接反馈，另一路收内部试用反馈；贡献者增加后才引入固定同步并接现有 Jira。角色间先交真实可运行结果及会改变决定的差异，不因编码变快就增加同一进度的重复汇报。[团队原访谈与边界](readings/loom-live-design-feedback.md#prototype-investment)（一手，2026-12-30 核，未对照沟通成本）。
 
-**一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-25 核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。
+**一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-30 重核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。
 
 ## 5. 根据可解决性决定是否继续，而非统一回合上限
 
@@ -177,6 +177,12 @@ Dora [#3014](https://github.com/dora-rs/dora/pull/3014) 与 [#3012](https://gith
 已有 CI 足够时，至少在最终候选合入的实际树运行适用的构建/消费者与关键生产行为，不凭各分支先前执行结果放行。对编译过但行为互相退化，Dora 另复核近期合入组合（例如重放模式和传输路径变化共同引起性能退步）；[真实案例 #3448](https://github.com/dora-rs/dora/issues/3448)说明接口独立还要看实际语义。
 
 **一手依据：** [Dora 维护原文](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[S+ 精读](readings/dora-agentic-engineering.md)）。
+
+<a id="local-shared-verification-resources"></a>
+
+### 工作树独立不等于构建、测试资源也独立
+
+同一台电脑上的多个 Codex/Claude Agent 都能继续写不同 worktree，却可能同时启动超出主机内存的重检查。**先分开实现并发与验证并发。** 量最重的实际命令、可用内存、CPU 和等待原因，优先复用已有队列、限制重检查并发或共用锁；已不够用、且确有重复或等待中编辑的任务，再试按输入固定的验证调度。DRESS CODE 的 devpool 将同输入的在途请求合流与同范围的旧排队请求替换分开，按实际资源防止大任务长期得不到执行；已运行任务保留独立结果。旧请求被替换不是绿灯，默认 inplace 也不能证明当时的输入内容相等。具体选路看[实际验证身份](runtime-verification.md#queued-verification-identity)，比较[从最新修改到相应反馈的时间](models-and-evals.md#local-verify-feedback-latency)，最终组合仍按上面的真实合入树验收。来源：[12-23 团队原文与固定源码精读](readings/devpool-local-verification-queue.md)（一手，2026-12-30 核；无日常提速对照，未本仓试用）。
 
 <a id="merge-vs-release-readiness"></a>
 

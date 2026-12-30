@@ -20,7 +20,7 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **一手依据：** [Uber SWE Benchmark](https://www.uber.com/us/en/blog/uber-swe-benchmark/)；[完整精读](readings/uber-swe-benchmark.md)。相关：[评测设计](../../22-agent-evaluation.md)、[已有主线对照提案](../../../experiments/long-horizon-feedback-pair/README.md)。
 
-**评分中的根因位置也要和被测代码版本绑定。** DistDebug-Bench 用120个真实分布式系统故障定位原因，评分主要核对应文件的行块是否靠近金标，不是执行修复；[固定评分实现](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/distdebug_bench/evaluate.py#L183-L205) 容许5行范围误差。11-07 修正13项标签/任务：有标签取修复分支行号而非实际题目版本，也有 checkout 已含修复、指定 commit 不属于目标仓。用公开已有轨迹重新评分，各配置覆盖率上升1.4–5.4个百分点，不是新模型变强。自己构造历史故障评测时先从实际 pin 版本读对应位置，并确认该版本确实有故障；判据变更后保留并重评可比结果。来源：[v1.1 更正 PR #4](https://github.com/OrderLab/distdebug-bench/pull/4)、[固定 README 版本记录](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/README.md#L510-L527)（一手，2026-12-30 核，未重评轨迹）。
+**评分中的根因位置也要和被测代码版本绑定。** DistDebug-Bench 用120个真实分布式系统故障定位原因，评分主要核对应文件的行块是否靠近金标，不是执行修复；[固定评分实现](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/distdebug_bench/evaluate.py#L183-L205) 容许5行范围误差。11-07 修正13项标签/任务：有标签取修复分支行号而非实际题目版本，也有 checkout 已含修复、指定 commit 不属于目标仓。用公开已有轨迹重新评分，各配置覆盖率上升1.4–5.4个百分点，不是新模型变强。自己构造历史故障评测时先从实际 pin 版本读对应位置，并确认该版本确实有故障；只有原执行输入未变、仅标签/评分改动时才可重评旧轨迹；已改 pin 到修前版的任务必须在新输入重跑，不能用旧轨迹证明新任务表现。来源：[v1.1 更正 PR #4](https://github.com/OrderLab/distdebug-bench/pull/4)、[固定 README 版本记录](https://github.com/OrderLab/distdebug-bench/blob/c3e929b9ee0082345337358e352ae37fc472df4c/README.md#L510-L527)（一手，2026-12-30 核，未重评轨迹）。
 
 <a id="historical-guardrail-increment"></a>
 
@@ -148,6 +148,10 @@ Rounda 另一个具体前移成本反例：试做被放到规划环节，强 Fab
 OpenAI jillclimb 报告 >98% 选定一致性测试时人类共88条/2,130词；约70路并发、3,000 agent-hours、逾12,000 vCPU-hours。人类消息数、墙钟、累积机器/模型工作分栏记，未公布账单/同题对照不能推导省费或相比工程师倍数。已公开代码仍为实验项目。此规模不能作为个人默认配置。[一手原文及 artifact 精读](readings/ada-jillclimb-long-horizon.md)（2026-12-26 核，非普通 Codex 当前默认能力）。
 
 Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运行消耗周表约57个百分点，下一阶段3h12min约6pp；两阶段任务不等同，不能将差值归因于压缩或会话长度，周额度也不是账单。若关键事实不断混淆或旧上下文重读确实耗费，应先确认可干净接手再考虑分阶段开新会话；不按时长强制重开。来源：[12-18 一手日志汇总](readings/codex-long-task-state-identity.md)（2026-12-26 核）。
+
+<a id="local-verify-feedback-latency"></a>
+
+**并行之余测最新候选的实际反馈延迟，而不只是检查数。** DRESS CODE 工程师在 24 GB Mac 上遇到 Codex、Claude Code 跨 worktree 共享内存争用，后端一次全量类型检查峰值15.6 GB。他把重检查入口统一调度，分开已用与未兑现预约，窄测试的一组历史预约从6,044降至2,957 MiB，不是实际内存或等待降低一半；双小页面 MCP 浏览器共享292–296→252–263 MB（另有守护进程及不变的 MCP 进程）。若确有这种瓶颈，先比较低并发重检查/共用锁与调度方案，核最新修改到其真实验收的时间、内存峰值和交换速率、同一候选实际结果，分列被替换/取消/失败；作者尚未测日常提速。来源：[devpool 精读与固定实现](readings/devpool-local-verification-queue.md)（一手，2026-12-30 核，未运行）。
 
 <a id="prompt-cost-reanalysis"></a>
 

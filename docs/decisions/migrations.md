@@ -63,6 +63,10 @@ Hermes 的 [SDK 2 候选](../../experiments/anthropic-sdk-migration/README.md#sd
 
 依据：[官方跨版本升级](https://github.com/anthropics/anthropic-sdk-python/blob/v2.3.0/MIGRATION.md)、[API 支持范围与参数变化](https://platform.claude.com/docs/en/api/migration-2026-10-21)、[真实需求 #142796](https://github.com/NousResearch/hermes-agent/issues/142796)、[Bedrock 原帖与后续对照](https://github.com/anthropics/anthropic-sdk-python/issues/2031#issuecomment-6796169642)（2026-11-13 源码与内存请求实测）。依赖的所有消费者都只有单一平台/简单类型变化时，不额外搭多平台矩阵。
 
+**运行库改名、插件迁移：包能导入还要确认调用方拿到的是同一个对象。** 若新旧 import 名称继续兼容且共享类、注册表或 singleton，在真正消费进程里断言对应对象身份（Python 例如 `old.Plugin is new.Plugin`），再用旧插件走一次实际注册、事件触发及预期结果。旧 hook 注册成功但不再触发，需要按实际支持范围区分兼容与已退役，不让静默 no-op 充当功能保留。
+
+Code Puppy 1.0.0 的 [固定 alias 实现](https://github.com/mpfaffenberger/code_puppy/blob/cade019b686a1619840f18dd7b3342c33a8715bb/code_puppy/former_name.py)修复旧名和新名各运行一次相同文件导致的插件类身份分裂。2026-12-30 独立取该实现，在两棵内容逐字相同的合成 Python 插件包上分别实跑：未启用 alias 时旧插件不是新 `Plugin` 的实例；启用后身份和实例判断均相同。该窄实测（local-measured）不安装真实 Pax；旧 hook 的支持、仅接受和退役状态及真实上游回归见[版本与消费者精读](../research/frontier/readings/code-puppy-runtime-migration.md)（一手源码）。对不涉及对象身份的普通函数迁移，不增设这项检查。
+
 ## 接收旧迁移 PR：从当前主干接差量
 
 **先固定当前主干与 PR head 两个提交，不把旧 PR 整棵树当新版。** 把两者分别记作 `base`、`candidate`（下列是占位 ref，先换成已核对的引用）。先查历史，再算分叉：

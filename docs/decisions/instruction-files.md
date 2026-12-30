@@ -114,6 +114,10 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 
 用发布版 Linux CLI 在五个独立临时 HOME 实跑（2026-11-20），本地假端点分别看到了每层的回退、同目录优先和两种关闭结果；只核带编码任务的请求，不拿自动标题请求作证。`debug config` 不是实际发送内容；需复验时可参照[上游模拟端点复现](https://github.com/anomalyco/opencode/issues/53402#issuecomment-6454157922)。这证明请求装载，不证明模型遵守或会话内动态刷新。依据：[v2.3.1 发布记录](https://github.com/anomalyco/opencode/releases/tag/v2.3.1)、[加载与关闭选项](https://opencode.ai/docs/instructions/#claudemd-fallback)。
 
+**任务中改了已读的规则，先处理它的生效时间。** 当前 Agent 正准备编辑或执行受变更影响的步骤时，明确哪条已经替换／撤回，让它实际读当前文件（删除则核当前目录里已不存在），按新要求核下一步；同一宿主未必动态刷新。仍出现旧行为时，保存现有产物，从带正确目录和当前要求的新会话接回，不为每个文件修改重启长任务。
+
+一手反例：[Pydantic AI v2.85.0 的嵌套规则回归](https://github.com/pydantic/pydantic-ai/blob/56cf3e81c8e0e9b37edaa43547492c9cde8c7a43/tests/harness/repo_context/test_repo_context.py#L2215-L2301) 中，在该轮已经检查目录后改文件，本轮未发送新注记，下一轮实际遍历才更新；删除文件也须经过相关检查才撤回旧状态（2026-12-30 核源码，未重跑该宿主；不据此推断 Claude/Codex 的刷新时机）。并见[旧决定再次通过检索进入上下文](../research/frontier/readings/pydantic-source-and-state.md)。
+
 跨客户端切换时，上面的证据只对原客户端、启动目录和当时版本成立。换到支持的另一个客户端后，用该客户端自己的入口核对；不为补证把同一正文复制一遍。
 
 **依据**： [Claude 导入、原生加载与去重](https://code.claude.com/docs/en/memory)、[2.1.281 条目的后续发布记录](https://github.com/anthropics/claude-code/blob/v2.1.285/CHANGELOG.md#21281)、[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)与[项目根配置](https://learn.chatgpt.com/docs/config-file/config-advanced#project-root-detection)；文档／源码重核 2026-11-03，未据此重跑客户端。项目信任状态也会影响 Codex 加载：[0.166.0 源码](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/core/src/agents_md.rs)保留跳过未信任项目的逻辑，但 [0.150.1 相反报告](https://github.com/openai/codex/issues/41499)仍未关闭，当前运行行为待验，不把它当访问控制。

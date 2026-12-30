@@ -212,6 +212,10 @@ OpenAI 新版预置只读审查的官方契约要求核查目标分支当前 tip
 
 **依据（2026-12-26 核）：** [OpenAI code review](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/code-review)、[CI diagnosis](https://developers.openai.com/api/docs/guides/agents-api/prebuilt-agents/ci-diagnosis)（一手官方契约，未实跑），[Barnwell](readings/d4b-migration-review.md)（社区一手）。不要求安装 Agents API。
 
+<a id="queued-verification-identity"></a>
+
+**本地排队验证也有版本归属。** 同时开多个 Agent 时，若请求后仍编辑，晚启动的原地测试不能证明原来的内容。应在提交检查时固定实际工作树（含相关未提交变更）、参数和会影响结果的环境；只有同一有效输入的尚在运行/排队检查才共享。新版替换同范围的不再需要的旧排队请求时，旧请求标记被替换而非通过；副作用须独立执行。DRESS CODE 的 devpool sandbox 快照支持该机制，但默认 inplace 中 singleflight 只核工作树身份、环境指纹只核选定变量，故不能据此认定实际输入一致；sandbox 也只是工作副本而非权限隔离。无需为无竞争项目增加调度服务。来源：[团队原文及固定实现精读](readings/devpool-local-verification-queue.md#job-identity)（一手，2026-12-30 核，未运行）。
+
 <a id="verified-integration-head"></a>
 
 ### 异步集成的绿灯必须属于实际合并态
