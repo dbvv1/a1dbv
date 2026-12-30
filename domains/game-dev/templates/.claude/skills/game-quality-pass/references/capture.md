@@ -17,7 +17,11 @@
 
 一次 Godot 4.8 Web Compatibility／SwiftShader 实验中，普通截图超时，而两版相机就绪后的 640×360 起点实画在角色姿态与相机变换上完全对齐，揭示高光抹掉细节并否决候选；初始化的过早帧无效。实际 W 键输入也引起角色移动。若从成包加观察器，逐条核原内容不变，仅增加测试入口；这仍是测试副本的真实软件关键帧，不是连续录像、帧耗或真人手感。依赖渲染历史的效果需要正常连画复验。
 
-**依据**：[Godot 4.8 RenderingServer](https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html)（暂停绘制、强制绘制、post-draw 信号）、[Viewport.get_texture](https://docs.godotengine.org/en/4.8/classes/class_viewport.html#class-viewport-method-get-texture)（过早读取会返回黑帧或旧帧）、[Texture2D.get_image](https://docs.godotengine.org/en/4.8/classes/class_texture2d.html#class-texture2d-method-get-image)（读回有开销）；核实 2026-12-30。
+**换光向后，先验投影位置，再选图。** 同一静止机位实测，改方向光后第一次强制绘制已变色，柱影却仍在旧位置。对改动的光节点调用 `force_update_transform()`，让场景处理变换，完成一次真实预热绘制，再在下一次 `frame_post_draw` 读图。选一处已知遮挡物核影子落点；若仍不符，检查光路和后续帧，不以属性回读或固定等待帧数代替验证。
+
+**地面出现细环，先分开查纹理、投影和环境遮蔽。** 固定机位与姿态，只关方向光阴影：细环消失说明与阴影渲染路径有关，不能直接判为贴图或自阴影错误；Compatibility 开关阴影还会改变光照混合方式。恢复阴影后，只增大 `shadow_normal_bias` 在本例就减轻了细环；换机位还要看投影是否脱离物体。测 SSAO 时也只切开关，比较接触点、远处受光平面和原阴影区：一次 4.8 Web 实测中远处平面比脚边暗得更多，只看整图变暗会高估接触改善。
+
+**依据**：[Godot 4.8 RenderingServer](https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html)（暂停绘制、强制绘制、post-draw 信号）、[Viewport.get_texture](https://docs.godotengine.org/en/4.8/classes/class_viewport.html#class-viewport-method-get-texture)（过早读取会返回黑帧或旧帧）、[Texture2D.get_image](https://docs.godotengine.org/en/4.8/classes/class_texture2d.html#class-texture2d-method-get-image)（读回有开销），核实 2026-12-30；[Node3D.force_update_transform](https://docs.godotengine.org/en/4.8/classes/class_node3d.html#class-node3d-method-force-update-transform)、[阴影偏移与 Compatibility 混合](https://docs.godotengine.org/en/4.8/tutorials/3d/lights_and_shadows.html#tweaking-shadow-bias)、[SSAO](https://docs.godotengine.org/en/4.8/tutorials/3d/environment_and_post_processing.html#screen-space-ambient-occlusion-ssao)，结合上述软件 Web 对照核实 2026-12-31。
 
 ## 游戏侧契约
 
