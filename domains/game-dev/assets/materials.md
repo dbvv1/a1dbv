@@ -294,6 +294,12 @@ Blender 4.3.2 CPU 实跑：整图修改污染邻岛 **36/36** 像素；受控合
 
 **跨 Blender 与 Three 对色，先核材质输入，不从棚拍截图反推底色。** glTF 的 `baseColorFactor` 是线性乘数，`baseColorTexture` 的 RGB 按 sRGB 解码后再乘；没有 factor 时乘白色。实读检修站 V3 原始 GLB：`satin_aluminium` 的线性 `(0.26, 0.29, 0.29)` 对应 sRGB 色票 `#8b9393`。若把三个线性数直接乘 255 拼成 `#424a4a` 再交给 Three 的十六进制颜色接口，默认色彩管理会将其解码成约 `(0.0545, 0.0685, 0.0685)`。保留导入器的线性值，或只在写 sRGB 色票时编码一次。同件的 `printed_atlas` 只导出了基色图；不要把已连图的 Blender 插槽原默认灰 `0.2` 再乘回去。以上是 CPU 读包与色票换算，不是 AgX 棚拍或游戏受光后的像素值。 [作者源与 GLB](https://github.com/dbvv1/FPS-Like/tree/7b7065bb935f9261a41e3b0d45f7988eb50d362d/assets/environment/relay-panels-v3) · [glTF 材质约定](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metallic-roughness-material) · [Three r186 实际导入](https://github.com/mrdoob/three.js/blob/r186/examples/jsm/loaders/GLTFLoader.js#L3435-L3451)。2026-12-26。
 
+**✅ 贴图已绑定却像纯色模型，先核实际 UV 采样，再换图或加细分。** glTF 的每个纹理槽按 `texCoord`（缺省 0）引用对应 primitive 的 `TEXCOORD_n`，不能只检查有 UV 或有纹理。先对照作者源意图，再从导入后的网格按材质 surface 读取 UV、索引和贴图尺寸；Godot 可用 `Mesh.surface_get_arrays()`，按各槽实际使用的 UV 集核非恒定坐标数、范围及索引三角的 UV 面积（二维叉积绝对值的一半）。对依赖 UV 纹理的非退化几何，恒定坐标或接近零的 UV 面积会丢失纹样；纯色、故意点采样或世界坐标投影不适用这项判据。面积门槛随 UV 尺度与纹理密度设，不要求任意资产所有三角都非零。优先修正确的采样层，保留已正确槽、几何、骨权及动画，再按真导入结果和固定玩家机位比较。
+
+一次内部 Godot 4.8 原生角色实测中，五个材质表面各只采一个 UV 坐标，贴图仍成功加载；将各面恢复到已有正确坐标层后，非退化 UV 三角由 14,336 增至 34,036（总数 34,568），672 次骨姿态对照无变化，几何三角数不变；顶点增加来自切线拆点。另一个曲线金属装饰的 1,872 个受纹理影响的三角原先全部 UV 退化，沿路径参数生成 U/V 后同拓扑消除退化。固定游戏机位的离线 DCC 对照仅表明局部纹样恢复，仍需目标引擎动态画面验收，不是全场景画质升级的证明。
+
+依据：[glTF 2.0 textureInfo.texCoord](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#reference-textureinfo) · [Godot Mesh 的 surface 数组](https://docs.godotengine.org/en/stable/classes/class_mesh.html#class-mesh-method-surface-get-arrays)。2026-12-30 原生导入与离线对照实测，实际 GPU 未验。
+
 同一材质换灯向、视角和明暗环境，检查固定阴影、凸凹方向、涂层边界和高光。2026 Substance 推进 OpenPBR 改善材质语义交换，也不保证导入 Unity／Unreal 后同像素；复杂层降到简单 Lit 模型时仍须检查表达能力。
 
 **Material Maker 图编辑可采用，1.8 无人值守 CLI 仍先🧪验证再批产。** 1.8 已发布并修正旧 `--size` 参数接线，不能继续把 1.7 的缺陷当当前版本事实；目标环境还须实际核输出尺寸、失败退出和缺目录。旧 #1506 是另一组崩溃报告，不由参数修复推定关闭。本仓 Linux 容器此次未得到 CLI 纹理，免费可运行作者起点先用上面的 Blender CPU 例；[版本、固定源码与试运行范围](../../../docs/research/2026-10-14-game-wp5-material-effects.md#material-maker-18与本仓作者源试运行)集中见 WP5。
