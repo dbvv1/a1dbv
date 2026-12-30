@@ -4,7 +4,7 @@
 
 ## 1. 先决定是否需要新增连接
 
-**✅ 先选所需动作与权限，再选接入方式：已有文件、CLI 或有效的 typed 工具能完成任务，就沿用。** 可隔离且已授权的开放执行用 shell；只允许固定业务动作时用窄接口；确有当前数据／应用状态缺口，或有依据预期改善质量与总投入时，再试新增。⛔ 不为“强模型只需 Bash”删工具，也不把 MCP 当沙箱。
+**🟡 先选所需动作与权限，再选接入方式：已有文件、CLI 或有效的 typed 工具能完成任务，就沿用。** 可隔离且已授权的开放执行用 shell；只允许固定业务动作时用窄接口；确有当前数据／应用状态缺口，或有依据预期改善质量与总投入时，再试新增。⛔ 不为“强模型只需 Bash”删工具，也不把 MCP 当沙箱。
 
 插件打包同一 MCP 时不重复接入；带 Skills、Hook 或 LSP 时按[组件与权限](https://code.claude.com/docs/en/plugins-reference#mcpservers)评审；任务选择见第 3 节。
 
@@ -42,6 +42,8 @@ Ramp 的 [Tools](https://builders.ramp.com/post/building-laminar/tools) 从预�
 代码侧过滤也能减少输入，[Anthropic 的 MCP 代码执行方案](https://www.anthropic.com/engineering/code-execution-with-mcp)是例子。参数 schema 只校验形状，CLI 同样须核参数、结构化输出和退出码；都不要把秘密拼入命令或返回值。
 
 **核 CI 时先保契约字段，再裁仓库元数据。** 本仓已在真实发布上用[三来源 JSON 投影](../experiments/ci-result-projection/README.md)：保留精确 SHA、状态及说明、数量和分页缺口，把一份 4,203 字符的响应缩到 924 字符。`pending` 且 statuses 总数为零表示尚无记录；`success` 的说明也可能写着跳过审核。片段与 46 项回归可复用，未测 token 或总耗时收益。
+
+**没有已授权的 `gh`，查公开仓库时可用正常公开 REST 读取，不必为此安装 MCP。** [2026-10-27 的 CI 读者](../reader-tests/A-CI-PROJECTION-READER-20261027-u1.md)实际没有 `gh` 或 token，改用匿名 GET 取得同一 SHA 的三份响应并运行 46 项回归；严格新读者验收未通过，处理依据见[接收记录](collaboration/local-jobs/A-CI-PROJECTION-READER-20261027.md#当前结果)。这是公开 REST 任务的实做证据（local-measured），不是 GitHub MCP 已在目标客户端接入的证据；私有资源需已有获准入口，拒绝访问不切换通道绕过。
 
 **本仓库的判断**：
 - ✅ 强模型已有 shell 且任务在授权范围内：先缩小查询、分块返回或合并读取，原生能力够用就不追加 Skill。验收要区分裁剪与丢失：先存完整报告和退出码，再提取字段；提高显示预算不能恢复已丢内容。无完整报告且重跑可能有副作用时，先查权威结果，不自动重跑。见[固定输出链路与回归](research/2026-10-13-context-tool-choice.md#工具输出显示裁剪与采集丢失)。

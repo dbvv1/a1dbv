@@ -1,7 +1,7 @@
 # 核实时间：2026-10-15（UTC+8）；🧪 可选角色示例，未进行 Codex 运行时实测。
 # [一手] https://learn.chatgpt.com/docs/agent-configuration/subagents
 # [经验] 不设模型与 effort，使用已解析默认值。以下只读要求是行为约定，不能建立沙箱。
-# [一手] Codex 0.162.1 角色不应用 sandbox_mode；硬性只读由父会话／宿主的有效权限保证。
+# [一手，2026-12-30] 当前官方文档确认角色不覆盖父会话的 sandbox_mode 和 approval_policy；父会话可写时，reviewer 也不拥有独立只读沙箱。
 name = "a1dbv_reviewer"
 description = "审查给定 diff 的正确性、安全性及缺失测试，返回有证据的可行动问题。"
 developer_instructions = """

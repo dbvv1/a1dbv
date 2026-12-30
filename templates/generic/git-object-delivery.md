@@ -16,7 +16,7 @@ python3 scripts/prepare_git_delivery.py \
 
 默认输出最终 commit／tree、目标条目总数、base 是否为 target 祖先、路径差量和变更 blob；`--full` 另给完整目标清单。不要把完整树倒进模型上下文，只读本次差量和待核对象。退出 2 表示输入／Git 读取失败，不会留下半份 JSON；输出文件应使用本次独立文件名，不覆盖上次可用备料。
 
-`base_is_ancestor=false` 时不能把 target 当作该基线的快进交付；先按既有流程整合主干，再重新生成。两个提交 SHA 不同但 `head.tree` 相同，只说明文件树相等，不说明提交身份、父链或远端发布状态相同。
+`base_is_ancestor=false` 时不能把 target 当作该基线的快进交付；先按既有流程整合主干，再重新生成。两个提交 SHA 不同但 `head.tree` 相同，只说明文件树相等，不说明提交身份、父链或远端发布状态相同。清单忽略本地 Git replace／grafts 对提交与父链的改写；真实浅克隆可能缺少父链，此时 false 不等于已证实两者分叉，应在已有完整历史的检出中重新核对。
 
 ## Agent 怎样使用变更 blob
 
@@ -53,5 +53,7 @@ python3 scripts/prepare_git_delivery.py \
 用远端父提交 `8876065e` 作 base、最终本地提交作 head、`019c889` 作旧快照，清单列出 10 个变更 blob：8 个与旧快照逐 SHA 相同，TASKS 与清理卡另 2 个不在这些快照中。完整清单 859 条，在新临时仓库用原生 `git mktree --missing -z` 重建的 97 棵树逐一相等，根树也等于远端根树；没有对源仓库写对象。这里复核的是实际 Git 内容与身份，历史 422 的原始工具日志未归档，不称重放了 API 失败或证明远端已上传。
 
 回归入口：`python3 -m unittest discover -s tests -p test_prepare_git_delivery.py -v`。合成临时 Git 仓库覆盖合并后新 blob、复用同 SHA、删除／mode／链接／二进制／路径、空树／gitlink、缺输入与失败；这些是 helper 回归，不冒充生产日志或模型收益。
+
+本仓实测（2026-12-30，Git 2.56.1）：同一对独立根提交，添加本地 graft 后原 helper 将非祖先误报为祖先；修后保持 false，普通祖先路径仍为 true，原 graft 文件不变。已有 replace 处理仍通过。没有连接远端，也没有实际更新 ref。
 
 依据：[Git ls-tree](https://git-scm.com/docs/git-ls-tree)、[Git cat-file](https://git-scm.com/docs/git-cat-file)、[GitHub Git trees](https://docs.github.com/en/rest/git/trees#create-a-tree) 官方契约与上述固定 Git 对象；核实 2026-10-26 UTC。

@@ -73,7 +73,7 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 **合法 JSON 是已有契约，所以非法数字常量值得拒绝，合法但很大的指数不应一并封掉。** 本仓随后用 `parse_constant` 补齐 `NaN`、`Infinity`、`-Infinity` 的入口检查：真实 `stage` 命令原来接收 6/6 份非法配置，修后为 0/6；8/8 份合法对照仍能完成 `stage → promote`。正常字符串、空设置与合法大指数照常保留。
 
-**新读者也按本页完成了另一处真实修复。** Claude Code＋DeepSeek 读者修正文档检查器的 JSON 语法漏检，未新增依赖或校验框架；负责人独立重放，12 个非法输入从全过变为全拒，13 个合法 JSON／TOML 输入仍通过。读者无页面卡点，保留原操作步骤；[任务与全文输入](../collaboration/local-jobs/A-JSON-SYNTAX-READER-001.md)、[结果](../collaboration/local-jobs/artifacts/A-JSON-SYNTAX-READER-001/reader-friction.md)，2026-10-27。
+**✅ 已采用（local-measured）：按输入契约做窄修复。** 新读者按 2026-10-27 的页面完成了另一处真实修复；其保留行为、原生回归和交付步骤与当前起手提示一致。Claude Code＋DeepSeek 读者修正文档检查器的 JSON 语法漏检，未新增依赖或校验框架；负责人独立重放，12 个非法输入从全过变为全拒，13 个合法 JSON／TOML 输入仍通过。读者无页面卡点，保留原操作步骤；[任务与全文输入](../collaboration/local-jobs/A-JSON-SYNTAX-READER-001.md)、[结果](../collaboration/local-jobs/artifacts/A-JSON-SYNTAX-READER-001/reader-friction.md)，[接收提交](https://github.com/dbvv1/a1dbv/commit/8fe28c9d73e8df900715a5f09251f6f5bc0dfe04)，2026-10-27。后加的公开接口删除反例仍不能据此视作读者已实做。
 
 **先辨清输入语言，再复用原生校验，并从公开入口验收。** JSON token 与“有限的 Python 浮点数”不是同一契约；同样，`owner/repo@ref` 接收单个仓库 ref，不是 `git fetch` 的 refspec：
 
@@ -81,7 +81,7 @@ python3 -m unittest discover -s tests -p test_config_export.py -v
 
 最终补丁保留选项边界，支持完整 SHA 与 `+main`。回归还让非法输入经过已有缓存的 `opensrc path` 入口，确认它在返回路径前失败；只测 clone helper 会漏掉缓存绕过。
 
-**依据**： [实现](../../scripts/export_ai_config.py)、[21 项回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
+**依据**： [实现](../../scripts/export_ai_config.py)、[当前回归](../../tests/test_config_export.py)；[上游源码／本地修复与回归] [opensrc 补丁](../../experiments/opensrc-ref-integrity/source-ref-integrity.patch)与[复用说明](../../experiments/opensrc-ref-integrity/README.md)；[官方语义] [Python JSON](https://docs.python.org/3.12/library/json.html#json.load)、[Git ref](https://git-scm.com/docs/git-check-ref-format)、[fetch refspec](https://git-scm.com/docs/git-fetch#Documentation/git-fetch.txt-ltrefspecgt)；2026-10-26 核实。
 
 ### 过度防御自检分流：在提交前砍掉无消费方的抽象层
 

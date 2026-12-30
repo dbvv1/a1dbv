@@ -1,6 +1,6 @@
 # 配置模板
 
-**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。需要中断恢复或多项验收，再选 Codex Skill 或 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
+**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；只复制指令文件时去掉可选 task-decisions 入口，避免未安装引用；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。需要中断恢复或多项验收，再选 Codex Skill 或 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
 
 | 目录 | 用途 | 拷贝到 |
 |---|---|---|
@@ -14,7 +14,7 @@
 ## 使用步骤
 
 1. **先看目标项目已有配置**。已有 `AGENTS.md`、`CLAUDE.md`、`.claude/settings.json` 时逐项合并；不要整包 `cp -r` 复制覆盖，否则会冲掉原项目的既有指令与拒绝规则。
-2. **从一个指令入口开始**。按 [generic/AGENTS.md](generic/AGENTS.md) 填项目特有命令和约定，删除 TODO；Claude Code 用户按需加导入入口。不默认复制整套 `.claude`。模板已写入按任务复用项目 Skill 的入口：开工先按项目指令与当前启用能力查已有相关 Skill／MCP，有匹配配方就读取正文及必要引用，复用其入口、命令与检查；没有匹配项照常用现有工具完成，只在具体缺口处补一项并说明来源、版本与作用域。缺领域知识再取作者 Skill，缺操作能力再补 MCP，插件按实际组件选择。
+2. **从一个指令入口开始**。按 [generic/AGENTS.md](generic/AGENTS.md) 填项目特有命令和约定，删除 TODO；Claude Code 用户按需加 `CLAUDE.md` 导入。若不选 task-decisions，删除 AGENTS “已复制此可选组件”整条入口；如果使用该 Skill 就复制三文件最小包。不默认复制整套 `.claude`，普通任务直接使用已有工具。
 3. **出现具体缺口再加组件**。需要事件路径检查才审查、合并 Hook 注册与规则，并给已选择的脚本执行权限；需要独立验收才加 reviewer/verifier；现有搜索不足再评估 LSP。角色默认 `inherit`，不因复制模板静默改成 Sonnet。
 4. 在目标客户端确认实际加载的指令、所选 Skill/角色及有效权限；再用该组件针对的任务验证允许、拒绝和失败情况。只在列表中看见名称不代表行为已经有效。
 5. 保留能改善任务的内容，删除重复或无收益配置。独立审查和访谈都是可选组件，不是采用本模板的前提。
@@ -25,7 +25,9 @@
 
 不要只在本知识库中检查链接。将下述三文件最小包或单个 Codex Skill 复制到目标项目后，确认所需本地引用仍随包存在；指向知识库内部的相对路径在原仓可通过，移走后却可能失效。已有配置仍逐项合并，不为检查覆盖目标文件。
 
-本仓回归实际复制到空的临时项目，再从该项目调用现有链接检查器：三文件最小包、两个 Codex Skill 的单独复制通过；移除最小包中的 Skill 或注入仓内相对引用均被拒绝。重跑：`python3 -m unittest discover -s tests -p test_template_portability.py -v`。2026-11-04，云端 POSIX／Python 3.12.14，4 项测试通过。[回归实现](../tests/test_template_portability.py)只查本地 Markdown 链接路径；不验证外链、锚点、任意文字路径、客户端发现／实际加载或模型效果。部署到真实项目后仍按上方第 4 步验目标客户端行为。
+本仓回归实际复制到空的临时项目，再从该项目调用现有链接检查器：三文件最小包、两个 Codex Skill 的单独复制通过；移除最小包中的 Skill 或注入仓内相对引用均被拒绝。最小包中保留该引用；若只取 AGENTS，按上文删可选入口。探索与写指南两项 Skill 可分别复制，不依赖另一项的文件。重跑：`python3 -m unittest discover -s tests -p test_template_portability.py -v`。2026-11-04，云端 POSIX／Python 3.12.14，4 项测试通过。[回归实现](../tests/test_template_portability.py)只查本地 Markdown 链接路径；不验证外链、锚点、任意文字路径、客户端发现／实际加载或模型效果。部署到真实项目后仍按上方第 4 步验目标客户端行为。
+
+2026-12-30 本仓云端复制复核：现行可移植性 5 项回归通过；另把单独 AGENTS、AGENTS+CLAUDE（均按上文删可选入口）、Claude 三文件包、Codex 两文件包、两项探索 Skill 各单独及组合、handoff 和 spec-interview 各单独共九种组合复制到空项目，链接检查全部通过。未运行真实 Agent 或启用组件。
 
 ## 核心决策最小包
 
@@ -67,10 +69,10 @@ generic/
     │   ├── code-reviewer.md       # 只报告正确性问题的评审者（避免过度挑刺）
     │   └── verifier.md            # 尝试推翻“已完成”的独立验证者
     └── skills/
-        ├── spec-interview/        # /spec-interview：访谈式整理需求，输出 SPEC.md
+        ├── spec-interview/        # /spec-interview：补需求契约，优先更新已有说明
         ├── task-decisions/        # /task-decisions：按当前缺口选择默认与撤回点（显式调用）
-        ├── handoff/               # /handoff：写 PROGRESS.md，方便清空上下文后继续
-        ├── explore-frontier/      # /explore-frontier：先写决定，去最强做法所在处找，再转化成可用做法
+        ├── handoff/               # /handoff：按需保存或恢复实际任务记录
+        ├── explore-frontier/      # /explore-frontier：选型或广扫，提炼可用知识、查反例
         └── write-task-guide/      # /write-task-guide：从真实任务写出照着就能做成的答案页
 ```
 

@@ -10,7 +10,9 @@
 
 **已知失败先重放；根因未知才比较可证伪的假设。** 如果是新旧版本、构建、权限、采集或检查器不同，先修该事实，不先换模型。已有可核结果与待合修复应复用，不让另一 Agent 重做同一调查。实际工程例子见[归因与验收](research/frontier/runtime-verification.md#failure-attribution)、[接续](research/frontier/coordination.md#pending-fix-identity)。旧 Scale/Islo 研究与限制见[原比较](research/2026-10-13-browser-healing-outcomes.md#p84整页故障诊断与修后接收比较)，核实2026-10-22。
 
-### 真实采用：先看写入值，再追读回转换
+<a id="真实采用先看写入值再追读回转换"></a>
+
+### 真实案例：先看写入值，再追读回转换
 
 **“保存成功，重新打开却不对”时，先对照输入、落盘值与读回值，再让 Agent 修最先偏离语义的一层。** 这比直接换库或改提示更能排除错误假设；有字段语义争议时，人先确认应保存的是绝对时刻还是本地显示。
 
@@ -18,7 +20,7 @@ jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent �
 
 本次无需额外诊断平台，没有做工具效率排名。修复还暴露了一条旧测试把 Stockholm 的 UTC 日期显示错一小时，核过夹具与独立系统转换后才改期望，而不是机械保留旧绿灯或随补丁改答案。
 
-**依据**： [jrnl #1422](https://github.com/jrnl-org/jrnl/issues/1422)；[实测] [固定版本、三文件补丁、原生 trace 与 CLI 接收](../experiments/jrnl-dayone-runtime-diagnosis.md)； [UTC 转当地与 fold](https://docs.python.org/3.12/library/zoneinfo.html#using-zoneinfo)；核实 2026-10-26。局限：仅验 jrnl CLI，上游接收与跨平台 CI 待完成。
+**依据**： [jrnl #1422](https://github.com/jrnl-org/jrnl/issues/1422)；[实测] [固定版本、三文件补丁、原生 trace 与 CLI 接收](../experiments/jrnl-dayone-runtime-diagnosis.md)； [UTC 转当地与 fold](https://docs.python.org/3.12/library/zoneinfo.html#using-zoneinfo)；核实 2026-10-26。范围：真实 jrnl CLI、独立审查与 fork 发布（local-measured，[接收记录](collaboration/local-jobs/A-RUNTIME-DIAGNOSIS-ADOPTION-001.md#接收与停止条件)）。当前答案页的新读者实做未验；上游投稿已停止，不等待它来判定当前诊断路线。跨平台 CI 未验。
 
 ## 0. 先看诊断工具
 

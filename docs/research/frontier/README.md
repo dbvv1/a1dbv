@@ -101,7 +101,7 @@
 
 | 推荐度 | 中文精读 | 独有阅读价值／对应知识 |
 |---|---|---|
-| S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本拆解、失败优化、外部裁判和同机性能结果 |
+| S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本与失败优化；12-28 撤回原比测，校准实际入口和会话冷热 |
 | S+ | [Shopify：90 天重写生产渲染器](readings/shopify-renderer.md) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
 | S | [Code Puppy → Pax：真实插件消费与 runtime 迁移](readings/code-puppy-runtime-migration.md) | [维护](maintenance.md#runtime-distribution-consumer)：旧 import 对象身份、hook 注册与触发、实际发布包与依赖、可恢复迁移 |
 | S | [Grok Android：真实跨平台契约与并行缺口](readings/grok-android-parity-gap.md) | [维护](maintenance.md#target-platform-parity)、[协调](coordination.md#parity-gap-ownership)：目标端行为、占位与发布、共享任务状态纠偏、构建等待 |

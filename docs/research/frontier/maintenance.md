@@ -118,11 +118,13 @@ Caparas 公布的 Actual Budget Claude 候选补丁中四个 strict-baseline JSO
 
 ## 3. 性能：先证明计算正确，再测真实工作负载
 
-Quixote 在同一 64 核 EPYC、预热页缓存、TPC-H SF100 数据的 22 条标准 SQL 上，自报 13.01s、DuckDB 30.15s。没有将手写计算计划和原 SQL 当同一工作。其 JIT 实验遇到编译代价、缓冲区复用虽然减少分配却使真实吞吐退步；实际性能不总与局部代理指标同向。
+**先审测量入口，而不只验答案正确。** Quixote 12-16 声称领先 DuckDB 的倍率已由作者于 12-28 撤回：末端正确且计时可重复，脚本却触发 DuckDB 两次规划；减少为一次从约30.2s到24.2s，开启 metadata cache 到18.6s、改 V2 文件到13.7s，后两步分别改变条件。原比测还只有 Quixote 得到主键信息。不要只固定 SQL/硬件，要核实际规划次数与各方信息；优先让熟悉另一方实现的维护者校对测量方法。新进程但页缓存已热与同进程反复执行分栏，ClickHouse Q9 甚至由首轮7.5s变为93.4s、88.0s。其后续 26.12 补测仍偶发慢会话，未记录计划的样本根因未知。Quixote 自身也遇到 JIT 编译代价和缓冲区复用降低分配却拖慢吞吐，不能当局部代理指标必然代表产品效果。
+
+**先校准测量器，再据热点改产品。** Android 兼容层 Aether 作者用 Codex 与 Claude 等重构时，发现自家的历史 profiler 错归函数。其12-28离线分析在106份历史采样中发现，折叠堆栈权重和全部超过原线程树总数（1.75–11.76倍，中位6.83）。对比独立按字符位置重建树的裁判：只修已识别行的深度即可在106份里让总和全部正确，但只有41份保留了所有正确叶位置；仍漏掉大量叶子。本仓另以固定解析函数做窄复现：合成线程树根权重10、两子叶6与4，独立运行解析函数（名称解析和分类用替身），结果总数10而折叠列表求和20，父节点被误当成第三个叶。校准应同时验原始样本总量守恒、实际叶/调用身份、缺测与丢失数据，不能把总数能对上当归因已经正确。固定原始源还可见报告的冷/暖分组缺数据时会退回全集，因此应该标缺测而不是替换分母。不要据未经校准的排行榜指挥 Agent 批量优化。来源：[实际维护者自述](https://www.reddit.com/r/codex/comments/1ywu6is/instead_of_asking_codex_to_write_more_code_im/)、[106份诊断](https://github.com/DIMAAGR/Aether/blob/9be7b0c4d476e0801975b389b677db8bd3094ef6/docs/research/reconstrucao/coleta.md)、[采样解析器](https://github.com/DIMAAGR/Aether/blob/9be7b0c4d476e0801975b389b677db8bd3094ef6/tools/profile/collect.py#L340-L406)、[报告冷热选择](https://github.com/DIMAAGR/Aether/blob/9be7b0c4d476e0801975b389b677db8bd3094ef6/tools/profile/zephyr_z00.py#L539-L543)（社区一手、固定源码与合成输入窄实测，2026-12-30 核；历史原始样本未公开，未复跑真实 profiler 或重构，整体收益未知）。
 
 本仓使用时先确定产品真正的负载。例如数据库固定 SQL、数据分布、缓存冷热和工作机，界面固定同机、同视口和真实动作。两版本先对外部参照获得同样正确结果，再记录墙钟时间、峰值资源和必要的分布。不能为了优化让原竞态消失的失败路径或工作量消失；更改任务语义应另作比较。CI 提速也要核保留的测试集合，OpenAI 曾将一个 63 项测试套件由 592.6 秒减至 29.8 秒而保留所有 63 项，这种可检查的等价性比绿灯时间缩短更有意义。
 
-**一手依据：** [Quixote 和测试数据](https://kenn.io/blog/building-quixote/) · [公开代码](https://github.com/kenn-io/quixote) · [OpenAI CI 维护](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。相关：[真实评测](models-and-evals.md)、[成本与工时](../../02-models-and-cost.md)。
+**一手依据：** [Quixote 12-28 更正、固定比测与反例](readings/quixote.md)（2026-12-30 核，未复跑） · [OpenAI CI 维护](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)。相关：[真实评测](models-and-evals.md)、[成本与工时](../../02-models-and-cost.md)。
 
 ## 4. 快门禁和慢验收解耦，错误就近给出可操作的事实
 

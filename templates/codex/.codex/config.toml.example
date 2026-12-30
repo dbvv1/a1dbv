@@ -6,8 +6,9 @@
 # model_reasoning_effort = "high"
 
 [agents]
-enabled = true
-# 上限不含主线程；3 是本示例选择，不是官方默认值。
-max_concurrent_threads_per_session = 3
+# 已默认启用；保留客户端和项目现有选择，不为试用角色强制改值。
+# enabled = true
+# 上限不含主线程；3 是可选示例，不是官方默认值。
+# max_concurrent_threads_per_session = 3
 # default_subagent_model = "gpt-6.2-sol"
 # default_subagent_reasoning_effort = "high"

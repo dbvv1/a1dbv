@@ -175,6 +175,31 @@ class DeliveryManifestTests(unittest.TestCase):
     result = module.prepare(self.root, newer, self.base)
     self.assertFalse(result['base_is_ancestor'])
 
+  def test_fixed_ancestry_ignores_local_history_overrides(self):
+    # Both commits are real objects, with no common ancestry. Git's local
+    # replacement/graft mechanisms can make a parent appear without changing
+    # the selected commit SHA, but cannot make its remote update a fast-forward.
+    tree = self.git('rev-parse', self.base + '^{tree}').decode().strip()
+    other_root = self.git('commit-tree', tree, '-m', 'independent root').decode().strip()
+    self.assertFalse(self.prepare(other_root)['base_is_ancestor'])
+    self.git('replace', '--graft', other_root, self.base)
+    self.git('merge-base', '--is-ancestor', self.base, other_root)
+    self.assertFalse(self.prepare(other_root)['base_is_ancestor'])
+    self.git('replace', '-d', other_root)
+    graft = self.root / '.git/info/grafts'
+    graft_bytes = f'{other_root} {self.base}\n'.encode()
+    graft.write_bytes(graft_bytes)
+    # Ordinary Git now believes the independent root is a descendant.
+    self.git('merge-base', '--is-ancestor', self.base, other_root)
+    result = self.cli('--base', self.base, '--head', other_root)
+    self.assertEqual(0, result.returncode, result.stderr)
+    manifest = json.loads(result.stdout)
+    self.assertEqual(other_root, manifest['head']['commit'])
+    self.assertEqual(tree, manifest['head']['tree'])
+    self.assertFalse(manifest['base_is_ancestor'])
+    self.assertTrue(self.prepare()['base_is_ancestor'])
+    self.assertEqual(graft_bytes, graft.read_bytes())
+
   def test_cli_ascii_manifest_parses_under_non_utf8_output_encoding(self):
     expected = self.fixture_entries('HEAD', ('old.txt', 'tasks.md'))
     for encoding in ('utf-8', 'gbk', 'ascii'):

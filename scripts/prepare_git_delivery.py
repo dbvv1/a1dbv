@@ -15,10 +15,12 @@ class InvalidInput(ValueError):
 
 def git(repo, *args, allow_one=False):
   # Inspect only the selected repository. Do not inherit another Git directory,
-  # load global credentials/config, replace objects, or lazily fetch missing data.
+  # load global credentials/config, replace objects, graft fake parents, or
+  # lazily fetch missing data.
   env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
   env.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
-             GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1',
+             GIT_NO_REPLACE_OBJECTS='1', GIT_GRAFT_FILE=os.devnull,
+             GIT_NO_LAZY_FETCH='1',
              GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
   try:
     result = subprocess.run(['git', '-C', str(repo), *args], env=env,
