@@ -9,6 +9,16 @@
 - **拍技能要对齐事件，不只对齐秒数**：先从原回放或模拟日志定位“谁、哪招、哪次施法、哪一 tick”，再用同一输入与机位拍两版。不要只搜 `castResolved`，MOBA-Like 的普攻也发这个事件；需核技能槽与技能 ID。[固定例](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/capture/session.ts#L24-L35)：seed 1、`input=march` 只给玩家一次移动命令，敌方机器人仍会行动。用原模拟和生产导航从 CPU 事件定位到敌方 Veyra Q 在 tick 653（60Hz 拍摄 frame 1306，`t=21.766667`），W 在 tick 517（frame 1034，`t=17.233333`）。要对照 v24 森林走道，两边都在独立拍摄页显式传 `lighting=forest-light-v1&materials=quiet-family-v1&scene=forest-lane-v1`，并保存完整 URL：拍摄页不继承主页默认，逐帧元数据也不记录场景开关。[入口解析](https://github.com/dbvv1/MOBA-Like/blob/fa3076ffc8d1304bd64e74f8dc1a6f2a5167d939/src/capture/client.ts#L61-L85)。这是双方各一名英雄、只含世界血条的两个独立候选取帧点，不是玩家施法、完整 HUD 或技能重叠画面；是否入镜、特效是否已经可见，要看两版实际截图，必要时补同段邻帧。
 - **看图回路要快**：改一处到看到同机位前后图，一轮应在几分钟内。超过约半小时就先修回路：在项目允许的 headless 环境用固定档验证，拍摄做成一条可重复执行的命令，不把日常看图变成要排队、等独占 GPU 的任务。
 
+### Godot Web：连续截图超时时，从玩家视口取关键帧
+
+**游戏能启动、连续截图却超时时，先从实际玩家视口取关键帧，核构图、落点和动作姿态。** 确认实际运行的是项目 Web 导出并取得 WebGL 2 和渲染器；Godot 原生 `--headless` 的空渲染不能出图。在独立测试副本加观察器，保存 `RenderingServer.render_loop_enabled` 原值，暂设为 `false`，让原游戏继续处理输入和物理，不改变角色或相机姿势。
+
+等玩家相机真正生效、角色达到指定支撑或动作状态后，**先连接一次性的 `RenderingServer.frame_post_draw` 回调，再调用 `RenderingServer.force_draw()`**；在回调内从实际玩家视口 `get_texture().get_image()` 保存 PNG，结束后恢复原开关。对照记录场景、分辨率、渲染器、物理 tick、姿态及相机完整变换和 FOV。比外观用重合的状态；比输入反馈另存按下、松开的 tick 和实测运动，不能将相差一拍的动作帧当严格同姿对照。
+
+一次 Godot 4.8 Web Compatibility／SwiftShader 实验中，普通截图超时，而两版相机就绪后的 640×360 起点实画在角色姿态与相机变换上完全对齐，揭示高光抹掉细节并否决候选；初始化的过早帧无效。实际 W 键输入也引起角色移动。若从成包加观察器，逐条核原内容不变，仅增加测试入口；这仍是测试副本的真实软件关键帧，不是连续录像、帧耗或真人手感。依赖渲染历史的效果需要正常连画复验。
+
+**依据**：[Godot 4.8 RenderingServer](https://docs.godotengine.org/en/4.8/classes/class_renderingserver.html)（暂停绘制、强制绘制、post-draw 信号）、[Viewport.get_texture](https://docs.godotengine.org/en/4.8/classes/class_viewport.html#class-viewport-method-get-texture)（过早读取会返回黑帧或旧帧）、[Texture2D.get_image](https://docs.godotengine.org/en/4.8/classes/class_texture2d.html#class-texture2d-method-get-image)（读回有开销）；核实 2026-12-30。
+
 ## 游戏侧契约
 
 拍摄模式只换时钟和相机、不改玩法；正常游玩路径不受影响。
@@ -62,7 +72,7 @@ await browser.close();
 ```
 
 - 对比只用 manifest 里同一 `class` 的结果。`outRoot` 要先存在。
-- 软件渲染参数按环境已有授权启用；固定画质、关闭按帧率降级后，软件渲染图（本机或云端）可用于迭代、盲评和默认版本验收，完整 smoke 与同机位对比要求见 [SKILL §4](../SKILL.md#4-同机位对比非作者判定)。
+- 软件渲染参数按环境已有授权启用；固定画质、关闭按帧率降级后，软件渲染图（本机或云端）可用于软件档内迭代和同机位预审；真 GPU 换默认与完整 smoke 要求见 [SKILL §4](../SKILL.md#4-同机位对比非作者判定)。
 - 录像：循环“等 `frame` 递增 → `screenshot` → `__shotNext()`”写进同一个运行目录，再 `ffmpeg -framerate 60 -i %05d.png -c:v libx264 -pix_fmt yuv420p out.mp4`。
 - 拍摄模式由虚拟时钟推进，不依赖帧率，也不需要窗口在前台。
 
