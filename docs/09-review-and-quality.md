@@ -112,15 +112,20 @@ git ls-files --others --exclude-standard
 
 ### 按风险选择评审层
 
-**从确定性检查和作者自查开始，按实际漏项逐层增加。**
+**从确定性检查和作者自查开始，按实际漏项增加独立观察；不是必须逐层走完。** 要不要多一道评审，先问它能发现前一道没发现的什么，且修正后有实际质量增益。
+
+- Fora Soft 两道关卡分别检出同样的 9/9 植入缺陷，第二道净新增为 0；独立写测试还误拒 1/8 合法参考解。DAT 三类小题，两臂各 9/9 通过，额外 Verifier 总 token 为约 2.21 倍（含缓存，不是账单）。
+- 明确相反的例子：MergeReady 的七题指定配置将自查换为只读复审，判定可交付 22/70→31/70，平均每跑 $0.44→$0.81，裁判与复审部分共享模型。
+
+因此评审分支应按**实际缺陷身份算交集和净新增，并记录误报、修正后仍有效的产物与人力／资源**。不是评价每个关卡能不能单独抓全。上述均一手外部小样本、非本仓运行；各自边界见[原数据与流程贡献](research/frontier/models-and-evals.md#6-控制流程是否带来真正额外发现)（2026-12-28~30 核）。
 
 | 层 | 什么时候 | 用什么 | 拦什么 |
 |---|---|---|---|
-| 0. 确定性检查 | 按项目规定的时机与改动范围 | 已有格式化、lint、类型检查、单元测试入口 | 机器能判定的问题；增量运行另核[相关测试是否被选中](15-task-playbooks.md#6-补测试)。**不要让 AI 评审去报这些** |
+| 0. 确定性检查 | 按项目规定的时机与改动范围 | 已有格式化、lint、类型检查、单元测试入口 | 机器能判定的问题；增量运行另核[相关测试是否被选中](15-task-playbooks.md#6-补测试)。已有机器结果不必重复抄报；核是否覆盖实际缺陷 |
 | 1. 作者自查 | 推送前 | 先对照需求、diff 和现有测试；仍有具体风险时调用原生评审 | 实现遗漏与尚未覆盖的行为 |
 | 2. 额外 Agent 评审 | 已有检查仍漏掉某类问题，且新增发现值得人的核查投入时 | 先比较单 Agent 的提示调整／原生能力，再试独立或多模型评审 | 目标风险上的新增有效发现；不重复 CI 已报问题 |
 | 3. 人工评审 | 按项目准入与变更风险，合并前 | 按 [第 1 节](#1-质量数据ai-代码的真实代价)看设计、重复、错误处理及测试；先自行确认关键路径，再核对 AI 意见 | 需求取舍、设计与未被建议覆盖的风险，不只批准 AI 列出的项目 |
-| 4. 抽样复盘 | 每周或每月 | 抽查已合并的 AI PR、AI 评审漏掉的线上问题 | 校准前三层：把漏网的问题写进实际入口读取的规则文件或测试 |
+| 4. 抽样复盘 | 有疑似漏审、误报或改评审策略时 | 抽查已合并的 AI PR、AI 评审漏掉的线上问题 | 校准前三层：把漏网的问题写进实际入口读取的规则文件或测试 |
 
 **存量安全漏项先写清支持模式、信任边界和不算漏洞的情形，再让 Agent 交可复核候选。** 🧪 Pion 维护者反馈，泛化报告中的 panic 不自动计为 CVE；其已合入的 DetachedConn 修补把普通应用数据留到握手完成后交付，却保留明确接受的 0-RTT。照此检查：修补是否既阻止错误路径，又保住项目承诺的正常模式，而不是删功能求通过。已有检查和人审保留，接收与发行沿项目原流程；只有重复告警、无法复核或核查负担过高就收窄，不据模型的 confirmed 自动接收。
 
@@ -426,21 +431,13 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 
 ### 3.2 最小可靠设计
 
-**先锁任务和判据，再控制变量、独立验证并完整计账。** 以下七步结合上述研究与官方评估指南，作为方法建议：
-
-1. **先锁任务和判据**：从真实失败取样，也放入普通任务、反例、无需修改与仅部分修复的任务，分别检查不必要的修改和仍有缺陷却提前停止；不要只以补丁更少判断改进。双向失败的选样依据见依据行。5–10 个用于先导检查；小差异不能靠这个规模定论。扩展到 20–50 个独立任务后，仍按方差与目标差异决定样本量。
-2. **一次只改一项**：同一任务配对，固定模型/版本、effort、工具、权限、环境和总预算；随机交错 A/B，使用干净快照与新会话。对比不同 harness 不能归因给其中某个 Skill。
-3. **独立验证**：隐藏验收测试不进入 agent 工作区；参考补丁证明可解；新增回归测试须在旧代码上失败。模型自评和“读过 Skill”都不能代替验收。多 Agent 要测合并后的行为。
-4. **完整计账**：保留所有尝试，区分基础设施错误、agent 超时和语义失败；预先规定重试和同一单元的取舍。记录首试与重试后结果，包含协调、记忆生成、人工修复/评审时间。
-5. **避免假独立**：按任务汇总配对差异和不确定区间；29 个检查点不是 29 个任务，重复三次也不保证有统计把握。全过/全失败只能说明量表饱和，不能临时挑有利任务。
-6. **明确指标**：严格通过、部分得分、流程合规、人工可合并性分开；pass@k 是多次中至少一次，实际交付还需要可执行的选择器；pass^k 是多次都过。不显著不等于等效。
-7. **保留可复核记录**：固定输入、补丁/配置 hash、任务×条件×重复编号、模型版本、测试日志、失败类别、重试关系和分析脚本。公开前去除凭据、私人信息与内部路径。
+**复用统一的[评估设计](22-agent-evaluation.md#1-要回答的是一个决策)。** 对评审的真实目标，任务集中同时放无需修改与仅部分修复的题：前者检验不必要的修改，后者检验提前停止。不只以少发评论或更小补丁判改进。初期小样本只能发现机制，不能靠固定样本数宣称等效。29 个检查点不是 29 个独立任务；按任务配对比较，不把一题的多个断言当作多份证据。独立验证还应区分判据、读取和执行环境，见下节。
 
 [19 的 E5](19-experiments.md#8-e5公开结果表的离线复核)给出真实 CSV 的取舍敏感性核对；[工作流消融夹具](../experiments/workflow-ablation/)只验证评估器机制，不提供模型效果数据。E1–E3 已补交精简轨迹与汇总（支持算术复核，模型运行未独立重现，边界见 [19](19-experiments.md)）。
 
 **按评估对象选工具**：测 Claude Code 插件／Skill 行为可评估 `claude plugin eval` 的有／无插件对照；它不加载项目 `CLAUDE.md` 等配置，不能直接替代整个工作流的配对评估。运行及模型裁判均耗额度／API 费用，先核预算与报告发布选项；语法、调用次数和评分不等于可交付。范围核对见依据行。
 
-**依据**：七步评估设计；[双向失败的选样依据](research/2026-10-12-baml-and-review.md#无需修改与部分修复要一起评估)；[官方评估指南](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)、[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals)、[范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；E5 与工作流消融夹具（见正文）；核实 2026-10-24。
+**依据**：评审选样及独立验证；[双向失败的选样依据](research/2026-10-12-baml-and-review.md#无需修改与部分修复要一起评估)；[官方评估指南](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)、[`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals)、[范围核对](research/2026-10-12-baml-and-review.md#配置诊断插件评估与第三方集成的范围)；E5 与工作流消融夹具（见正文）；核实 2026-10-24。
 
 ### 将配置评估变成可复查的记录
 
@@ -456,63 +453,9 @@ Anthropic 内部实践也强调：评审 Agent 职责要窄，**必须证明自�
 
 ### 3.3 改动风险自动分级与「改测试凑绿灯／抑制告警」静态抓手
 
-**人工评审注意力是最稀缺的瓶颈：把机械可查的「同时改了实现与旧断言」「偷偷塞入 `# type: ignore` / `eslint-disable` / 空 `except`」「触碰迁移／鉴权高危目录」用亚秒级脚本先筛出来，把人眼留给业务语义与跨模块副作用。**
+**按这些信号选择审查重点，不把“未命中模式”变成合并许可。** 在 diff 里出现测试删改、断言范围缩小、异常被吞、告警抑制、公共接口变动时，核是否仍满足真实业务和兼容契约。允许合法测试迁移、合理抑制和多个正确实现。实际覆盖授权、持久数据或业务关键路径的变化，即使文件名没有这些词，也须按相应后果判断。
 
-```mermaid
-flowchart TD
-    A["收到 Agent 提交或 PR Diff"] --> B["运行 score_diff_review_risk.py 静态风险分流"]
-    B --> C{"触碰旧测试断言 / 抑制注释 / 鉴权迁移?"}
-    C -- "是: 高风险信号" --> D["强制先审测试 Diff 与边界契约, 再跑独立验证"]
-    C -- "否: 纯局部实现且既有测试覆盖" --> E["核同 SHA 门禁回执 + 抽查关键路径即可合入"]
-```
-
-```python
-#!/usr/bin/env python3
-"""扫描 git diff 自动标记高风险评审信号：改旧测试、静默吞异常、告警抑制注释与敏感边界改动。"""
-import json
-import re
-import subprocess
-import sys
-
-SUPPRESSION_RE = re.compile(
-    r"^\+.*(?:#\s*type:\s*ignore|#\s*noqa|eslint-disable|@ts-ignore|@ts-expect-error|except\s+Exception:\s*pass)",
-    re.M,
-)
-HIGH_RISK_PATH_RE = re.compile(r"(?:^|/)(?:auth|security|migrations|billing|permissions|schema)(?:/|_|\.)")
-
-
-def analyze_diff(diff_range: str = "HEAD~1..HEAD") -> dict:
-    changed = subprocess.check_output(["git", "diff", "--name-status", diff_range], text=True).splitlines()
-    modified_existing_tests, added_tests, high_risk_files = [], [], []
-    for row in changed:
-        parts = row.split("\t")
-        st, path = parts[0], parts[-1]
-        is_test = ("test" in path.lower() or path.startswith("tests/"))
-        if is_test:
-            if st.startswith("M") or st.startswith("D"):
-                modified_existing_tests.append(path)
-            elif st.startswith("A"):
-                added_tests.append(path)
-        if HIGH_RISK_PATH_RE.search(path):
-            high_risk_files.append(path)
-
-    patch = subprocess.check_output(["git", "diff", "-U0", diff_range], text=True, errors="ignore")
-    suppressions = [m.strip() for m in SUPPRESSION_RE.findall(patch)]
-
-    tier = "HIGH_HUMAN_SCRUTINY" if (modified_existing_tests or high_risk_files or suppressions) else "STANDARD_RECEIPT_REVIEW"
-    return {
-        "review_tier": tier,
-        "modified_or_deleted_existing_tests": modified_existing_tests,
-        "newly_added_tests": added_tests,
-        "high_risk_surface_files": high_risk_files,
-        "injected_lint_or_error_suppressions": suppressions[:20],
-    }
-
-
-if __name__ == "__main__":
-    rng = sys.argv[1] if len(sys.argv) > 1 else "HEAD~1..HEAD"
-    print(json.dumps(analyze_diff(rng), ensure_ascii=False, indent=2))
-```
+**本仓实测（2026-12-30，合成反例）：** 取[旧版风险分流脚本](https://github.com/dbvv1/a1dbv/blob/da399abce825ac134df7bc5375d43b5ba39f9f85/docs/09-review-and-quality.md#L457-L516)，在临时仓重命名一份已存在测试、给另一个普通文件加常见的多行 `except Exception:`／`pass`。Git 的 rename 状态为 R100；旧脚本却返回 `STANDARD_RECEIPT_REVIEW`，四个风险列表为空。正则不识别真实控制流，文件名模式也不能确定风险。撤下它作为通用评审准入脚本。项目确有稳定误报/漏报时，从真实例子提炼窄检查，按[已知缺陷、合法实现、留出对照](22-agent-evaluation.md#离线同题-ab-评测与已知坏版known-bad-mutation校准参考脚本)验证净贡献，不为“亚秒级扫描”本身增加一道关卡。
 
 ## 4. 实践清单
 

@@ -152,64 +152,20 @@ TeamRetro 五人团队自报的反例很具体：仓库基线 lint 未清干净�
 
 **依据**： [server-managed settings](https://code.claude.com/docs/en/server-managed-settings)、Claude Code／Codex 托管配置契约； [Ruff、Firefox 与 Prettier 的取舍](research/2026-10-12-development-conditions.md#配置迁移保留作用阶段与设备边界)的实践反馈； 配置迁移与维护边界、托管下发边界； 三层治理与配置迁移判断；核实 2026-10-15（UTC+8，托管边界）。
 
-### 仓库级 AI 配置准入 CI 门禁（防规则超预算截断与明文凭据入库）
+<a id="仓库级-ai-配置准入-ci-门禁防规则超预算截断与明文凭据入库"></a>
 
-**团队把 `.claude/`、`.codex/`、`AGENTS.md` 与 `.mcp.json` 纳入版本控制后，应在 PR CI 中加一道亚秒级静态准入检查，防止成员在合并共享规则时悄悄冲破 Codex `32 KiB` 指令预算、触发 Claude `64 KB` 头部拒载，或把硬编码 Token 提交进 `.mcp.json`。**
+### 共享 AI 配置变更：让下一个实际使用者验到更新，不默认加整套门禁
 
-```mermaid
-flowchart LR
-    A["组织托管层 (Managed Policy)"] -->|"锁定上限: lockedEffortLevel / 禁危命令 / 沙箱"| B["仓库共享层 (Git 版本控制)"]
-    B -->|"PR CI 静态门禁: 字节预算 + 零明文凭据 + Hook 可执行"| C["开发者个人层 (local.json)"]
-    C -->|"仅改显示偏好/快捷键, 不可突破上层 deny"| D["受控运行与同 SHA 验收回执"]
-```
+**优先复用现有项目检查与安全扫描；只有发现重复配置问题且能确定性检查时，才考虑加 CI 检查。** 上面的 Ruler 真实接收证明生成件完整不保证客户端完整读入。先在目标宿主和实际工作目录核对规则、执行入口与版本。
 
-可直接放入团队 CI 的配置治理门禁脚本（`scripts/check_team_ai_governance.py`）：
+| 变更 | 先验什么 |
+|---|---|
+| 共享指令、目录结构 | 从团队惯用入口核加载范围及末段是否实际可见，参照[指令排障](decisions/instruction-files.md#第二步核对加载入口与当前上下文)；Codex 的默认项目指导预算不是 AGENTS.md、CLAUDE.md 与全仓所有规则的统一合计预算 |
+| Skill 或插件新增／迁移 | 核目标会话发现、版本和调用；文件过大或不发现时先看宿主报错，参照[已安装却未实际使用](decisions/skills-and-plugins.md#installed-skill-diagnosis) |
+| MCP、Hook 或权限变更 | 审真实运行代码、目的与批准范围；已有秘密扫描继续覆盖配置文档及变更内容，不以少数字段名的匹配作为凭据审查证明。[权限与 Hook](decisions/permissions-and-hooks.md) |
+| 上游生成配置更新 | 保住旧工作，再从真实入口核更新、失败与恢复；重复生成不误覆盖个人选择 |
 
-```python
-#!/usr/bin/env python3
-"""团队 PR CI 门禁：校验共享 AI 配置文件的字节预算、JSON 语法与明文凭据泄漏。"""
-import json
-from pathlib import Path
-import re
-import sys
-
-MAX_AGENTS_CHAIN_BYTES = 32 * 1024
-ENV_PLACEHOLDER_RE = re.compile(r"^\$\{[A-Z0-9_]+\}$")
-SENSITIVE_ENV_KEY_RE = re.compile(r"(TOKEN|KEY|SECRET|PASSWORD|PAT)", re.I)
-
-
-def check_mcp_env_safety(mcp_file: Path) -> list[str]:
-    errs = []
-    data = json.loads(mcp_file.read_text(encoding="utf-8"))
-    for srv_name, srv in (data.get("mcpServers") or {}).items():
-        for k, v in (srv.get("env") or {}).items():
-            if SENSITIVE_ENV_KEY_RE.search(k) and isinstance(v, str) and v and not ENV_PLACEHOLDER_RE.match(v):
-                errs.append(f"{mcp_file.name} -> {srv_name}.env.{k} must use ${{ENV_VAR}} placeholder, not literal value")
-    return errs
-
-
-def main() -> int:
-    root = Path(".").resolve()
-    errors = []
-    agents_chain = sum((root / f).stat().st_size for f in ("AGENTS.md", "CLAUDE.md") if (root / f).is_file())
-    if agents_chain > MAX_AGENTS_CHAIN_BYTES:
-        errors.append(f"AGENTS.md + CLAUDE.md = {agents_chain} B exceeds 32 KiB cross-tool safe budget")
-
-    for mcp_name in (".mcp.json", ".claude/settings.json"):
-        p = root / mcp_name
-        if p.is_file():
-            errors.extend(check_mcp_env_safety(p))
-
-    if errors:
-        print(json.dumps({"governance_errors": errors}, ensure_ascii=False, indent=2), file=sys.stderr)
-        return 1
-    print(json.dumps({"status": "ok", "agents_chain_bytes": agents_chain}))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
+依据（local-measured）：上面的 Ruler 接收记录；first-hand：[Codex 指令发现](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Claude Skill 文件限制](https://github.com/anthropics/claude-code/blob/v2.1.340/CHANGELOG.md#21340)（2026-12-30 复核）。这些观察支持核实实际配置，不能证明全员强制增加一层 CI 的成本收益。未新增默认门禁。
 
 ## 5. 成本治理
 

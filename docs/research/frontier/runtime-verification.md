@@ -147,6 +147,8 @@ Dora [#2929](https://github.com/dora-rs/dora/pull/2929) 修复日志筛选与截
 
 **针对这个盲点：** 查测试是否重造了生产算法或直接调用理想化 helper，而实际使用者走另一条路径。如果新函数在基线不存在，从两版共同可调用的入口比较，或用受控变异验证测试真触达；编译失败不能当作目标缺陷的红灯。若能稳定复现，Databricks SLAyer 先单独提交失败测试，记版本，再修复并让同一测试不变而通过，便于审查；[来源及边界](readings/databricks-slayer-cause-evidence.md)。Dora 一次 mutation testing 后补 22 项测试，检出比例 37%→43%，仍漏过半。定向变异适合发现盲区，不要求每次提交都跑 10–18 小时的全套变异。
 
+PathGuided 观测 Opus 5.5 自行在隔离副本做变异时发现，本该只令串行化判据失败的变体使三个测试红灯；实际原因是替换打坏了语法。它重新制作语法有效的变体，在预期行为上观察失败后才认定检出。**记录可解释的红灯，不能仅记录变异前绿、变异后红。** [作者轨迹与边界](readings/workhorses-review-profile.md#frontier-observed-behaviors)（一手，2026-12-30 核）。
+
 **一手依据：** [Dora 11/11 维护复盘](https://github.com/dora-rs/dora/blob/main/docs/blog/2026-11-11-maintaining-dora-with-agentic-engineering.md)（2026-12-25 核，[完整精读](readings/dora-agentic-engineering.md)）；相关：[独立裁判 §4](#4-独立裁判不能共享被测实现的错误)。
 
 <a id="校准裁判时从原始输入进入完整生产路径"></a>

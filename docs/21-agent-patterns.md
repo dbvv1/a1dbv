@@ -4,234 +4,47 @@
 
 ## 30 秒结论
 
-**✅ 先借跨次接收机制与确定性门禁，不先搬整套重型框架。** 对重复代码／CI／依赖维护，让单主循环 Agent 核当前状态、改代码和收集检查；用薄确定性代码守住主干滑动冲突预检、树哈希收据、压缩溯源与人工接管边界；人决定业务取舍和风险。
-
-**第一步：用同一个维护请求核对现成 SDK 与原生委派能否覆盖，只为覆盖不了的跨次责任补自有控制层。** 核对三项：现成 SDK 能否完整交付；原生委派能否覆盖批量目标；哪些跨次责任才需要自有控制层。详见 [16](16-building-agents.md#同一个维护请求三种实现怎么接收)；候选与评级见第 1 节表格。
-
-**⛔ 不靠提示词承诺“全检查了”，不搞 PM／Architect／QA 空谈传话，也不让旧绿灯跟着新提交走。** 原生能力已覆盖就删重复层；新增层若漏项、阻塞无关任务或把维护负担转回人，停对应自动动作并收窄覆盖。
+**✅ 已有 CLI／SDK＋仓库测试能完成，就不增加流程包。** 需要多次交付、原生能力不足时，先找真实缺口：版本漂移、任务漏项、实际原生工具限制、接续丢事实、检查器假绿、运行时权限。只借能解决该问题的机制，先核当前入口与版本。同题如何比较见[16](16-building-agents.md#同一个维护请求三种实现怎么接收)，外部机制未做本仓同题时不晋升默认。
 
 ## 当前最高水平
 
-**优先复用“跨次版本接收”“单主循环＋只读探索隔离＋确定性验证器”与“持久执行环境”三项机制，而非照搬多角色编排框架。** 2026 下半年的五组一线工程与开源参照指向同一收敛方向：
-- **Shopify River 维护复盘**（Erin Son、Kaiyi Li，2026-09-02）：比较的是仓库主干继续滑动后的补丁重放、相邻 lockfile 保留与接收，而非一次性生成补丁；
-- **Cursor Cloud Agent 复盘**（Josh Ma，2026-06-02）：撤去早期硬编码的任务步骤编排，把自主规划还给模型，系统只守持久容器环境与验收边界；
-- **`mini-swe-agent`（`v2.4.6`）与 OpenCode（`v2.4`）**：前者用约 100 行核心 Python 单循环配纯 shell 工具在 SWE-bench Verified 拿到 `>74%`，证明循环本身无需复杂图状态机；后者用默认全权限 `build` 主代理配只读 `plan`／`@general` 搜索子代理，隔离高噪探索而不拆碎写权限；
-- **OpenHands（`v1.51.0` / Software Agent SDK）**：将动作提议、确认策略、容器执行与 EventStream 压缩解耦为独立类型契约，支撑批量 CVE 修复流水线。
-
-**可行基线是现成 Agent＋仓库 CI；以下开源与生产实现用于按缺口借用跨次控制机制。**
-
-**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[Cursor 云端 Agent 复盘](https://cursor.com/blog/cloud-agent-lessons)、[mini-swe-agent 仓库](https://github.com/SWE-agent/mini-swe-agent)、[OpenCode 仓库](https://github.com/anomalyco/opencode)与 [v2.4.0 更新日志](https://opencode.ai/changelog/v2.4.0)、[OpenHands Software Agent SDK](https://github.com/OpenHands/software-agent-sdk)；核实 2026-12-08。
+近期跨团队实例已归入[协调](research/frontier/coordination.md)、[运行验收](research/frontier/runtime-verification.md)、[维护](research/frontier/maintenance.md)；尤其是真实任务目标是否还有效、合并/发布对象身份、错误归属和实际接收，而不是加一个复杂工作流来声明完成。本页保留可移植源码机制与独立失败，产品入口回[01](01-agents/README.md)。
 
 ## 1. 选择依据
 
-**按缺口借机制，不按功能多少选整包。** 上节核对项覆盖不了的部分，才从下表选择对应机制；下表是源码候选，不是安装清单。
+| 已有实际缺口 | 源码参照（观察版本，不是当前最优名单） | 采用边界 |
+|---|---|---|
+| 需要自有最小循环来跑任务 | mini-swe-agent v2.4.6 的同步循环和 shell | 可读源码参照，不由旧 benchmark 推断当前提交质量，不能把裸 Bash 当安全执行层 |
+| 需要自己的执行环境和会话控制 | OpenHands SDK c4b9329 的动作/确认/环境/事件分离 | 风险评分不能证明审批开启；旧 CLI 停止维护，SDK 与 Agent Canvas 分别核，[16](16-building-agents.md) |
+| 需要只读探索或隔离上下文 | OpenCode V2 的独立子会话；当前 Explore 只读，General 有广泛工具，Plan 许可写计划文件且 shell 另受控 | 目标角色权限须实核，选择 agent 不自动换当前模型；不按名称推断只读。其他客户端原生能力够用不安装 |
+| 需要拆已授权写入与既有脏树 | Aider 固定5dc9490 的 Git 检查点 | 用户未委托的更改不可自动提交/回滚；源代码回退不是外部业务回滚 |
+| 规格、交接或复审失效 | 旧 Superpowers v7.0.1、Spec Kit 0443760、OpenSpec 9111a76、GSD 651bd2f 的局部设计 | 真实失败与实际维护逻辑见下节；不把模板绿灯当运行成果，不机械叠计划、状态或角色 |
 
-| 项目 / 观察版本 | 值得借鉴 | 不应直接照搬 | 评级 |
-|---|---|---|---|
-| **mini-swe-agent**（`v2.4.6`） | 约 100 行同步单主循环、无有状态工具包装、纯进程输出截断与独立容器部署（Docker／Podman／Bubblewrap） | 把纯 Bash 无结构化权限拦截直接搬进含生产凭证的宿主机 | ✅ 自建最小循环与评测基线首选参照 |
-| **OpenHands**（`v1.51.0` / SDK） | 把动作提议、授权、容器执行、观察结果分开；事件流压缩与会话转项目；联动 Trivy／Grype 自动提 CVE 修复 PR | 风险分类器等于已开启审批（默认含 `NeverConfirm`）；事件回放等于外部动作 exactly-once | 🧪 容器化流水线与自建执行器强参照 |
-| **OpenCode**（`v2.4` / `@opencode/cli`） | `build`（主写循环）与 `plan`（默认禁写只读探索）一键切换、`@general` 搜索子代理隔离上下文、Git 会话级 diff 审阅树 | 未鉴权暴露本地 HTTP／mDNS 服务（早期 `opencode-ai < 1.0.216` 曾爆出 [`CVE-2026-22812`](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh) 驱动式 RCE）；盲信限时免费模型的数据留存条款 | ✅ 借鉴主写＋只读子代理分层；自托管须锁本地端口鉴权 |
-| **Aider**（2026-05-22 commit） | 小而可审阅的 Git 变更、检查点、严格区分用户既有脏文件与 Agent 修改 | 自动提交用户原有改动；把 `git undo` 当作数据库／外部 API 副作用回滚 | ✅ 借鉴其原子 Git 提交与脏工作区隔离 |
-| **Superpowers**（`v7.0.1` / 10-21） | 有范围的实现／评审交接、RED／GREEN 证据、批处理同形改动、小任务直做分流 | 每个小改都冷启动多个 reviewer；计划、测试与评审共享同一错误假设（`#2470`） | 🧪 机制级按需分流试用 |
-| **Spec Kit**（2026-10-10 commit） | 稳定需求／场景 ID、实现后 converge、不改需求来适配错误结果；独立 bug 流程 | 让自然语言总结自己决定验收分母；对机械任务套全部 SDD | 🧪 中大型需求 |
-| **OpenSpec**（`1.14.3` / 10-06 commit） | 增量 change 包、按实际 artifact 身份核对、严格区分 `not-applicable` / `not-verified` / `passed` | 文本模板测试通过就宣称真实模型遵循；为小改新增多份重复真相源 | 🧪 存量系统跨角色变更 |
-| **GSD Core**（2026-10-10 commit） | 机器可读 handoff 与简短人工摘要、pending job、未提交改动、只读诊断再恢复 | 全套状态机直接移植、写死窗口／压缩阈值、旧状态阻塞无关阶段（`#5291`） | 🧪 长程恢复与压缩账本思想 |
-
-**评级是本仓库的设计判断，不按关注度或 star 排名选型。**
-
-**依据**： 已读取的源码／文档（[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)、[OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9)、[OpenCode](https://github.com/anomalyco/opencode)与 [GHSA-vxw4-wv6m-9hhh](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)、[Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c)、[Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3)、[Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095)、[OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e)、[GSD Core](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)）；核实 2026-12-08。
+源码参照原核 2026-12-08：[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) · [OpenHands SDK](https://github.com/OpenHands/software-agent-sdk/tree/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9) · [Aider](https://github.com/Aider-AI/aider/commit/5dc9490bb35f9729ef2c95d00a19ccd30c26339c) · [Superpowers](https://github.com/obra/superpowers/tree/bb92a77741419a4ab5f06e711a283343f1ada0c3) · [Spec Kit](https://github.com/github/spec-kit/tree/0443760542e7e5269724744a2ac55c4bd386d095) · [OpenSpec](https://github.com/Fission-AI/OpenSpec/tree/9111a7654d7800391459431fff4eaf66e33a3d2e) · [GSD Core](https://github.com/open-gsd/gsd-core/tree/651bd2f5ee100bb32118ab7e429bdfb1649b0f41)。OpenCode 当前[官方角色契约](https://opencode.ai/docs/agents)2026-12-30 核。
 
 ## 2. 有用的机制与反例
 
-**从上述开源源码与一线生产复盘提炼，真正决定长程交付质量的不是提示词修辞，而是以下 6 条跨次控制机制与 4 条高频反模式。**
-
 ### 下一次提交：先核目标，再接收结果
 
-**机制 ①（主干滑动后的补丁重放与冲突预检）：接收结果前先核需求仍有效、谁在接管、检查绑定当前主干合并后的最新 Tree SHA。** 异步后台 Agent（如夜间 CVE 修复、依赖升级或长程 PR 修改）跑完时，`origin/main` 往往已经向前推进了数十个提交。
+**异步补丁完成后先查目标是否还有效、实际责任人及当前主干。** Shopify River 生产案例曾保住相邻 lockfile 升级、丢弃旧版本 CI 绿灯、避开人工接管，遇业务反证撤回；一条提示让它复查全部任务时只复查了最老的一项。目标清单和已知接收版本有缺口才补薄代码，不以这一自述证明所有自动化已实现。见[River 原文](https://shopify.engineering/river-vulnerability-remediation)（原核2026-12-08）和[协调知识](research/frontier/coordination.md)。
 
-Shopify 的 River 报告在过期依赖 PR 上保住相邻 lockfile 升级、丢弃旧 SHA 的 CI 绿灯；有人接管的分支不动，新业务证据也曾使它撤回自己的补丁。但一次提示要求遍历全部任务，实际只复查最老一项。Agent 整理证据与最小待决问题，人决定业务语义和风险。漏项时由已有系统或薄代码补枚举、去重与版本保证；原文说这些“should become deterministic”，不是全部已实现。
+**需要冲突预检时，使用现有 Git `merge-tree --write-tree`（2.38+）或仓库 CI 的实际合并候选。** 先固定双方 commit，预检不改变当前 index/工作区，但会写 Git 对象。单次非 `--stdin` 模式退出0表示无冲突，1表示冲突，其他为执行错误；不把空冲突列表为绿，目录重命名等冲突未必有单文件冲突。机器需要解析路径时用 `-z --name-only` 和官方分段格式，不把人读的诊断消息当文件名。无冲突的合成树不是已经合并，更不是测试已通过；接收绑定实际构建、工具、依赖与检查。
 
-```mermaid
-flowchart TD
-  Wake["新提交或定时唤醒长程任务"] --> CheckGoal["1. 需求仍有效且分支未被人工接管？"]
-  CheckGoal -->|"人工已接管或需求已取消"| Stop["停止覆盖，仅输出交接摘要"]
-  CheckGoal -->|"仍由 Agent 负责"| Replay["2. git merge-tree --write-tree 内存预检最新主干合并"]
-  Replay -->|"退出码非 0 (存在冲突)"| Conflict["提取冲突文件清单，交隔离工作树消解或转人工裁决"]
-  Replay -->|"退出码 0 (产出新合成 tree_sha)"| BindSHA["3. 作废旧 SHA 绿灯，在合成 tree_sha 隔离环境重跑必跑门禁"]
-  BindSHA --> Tally["4. 逐项核对 passed / failed / not_run (严禁把未运行项折算为通过)"]
-  Tally -->|"全部必跑项基于当前树 passed"| Ready["交回绑定最新 tree_sha 的可审补丁与回执"]
-  Tally -->|"存在 failed 或 not_run"| Hold["保留阻塞项与原始错误交人裁决"]
-```
-
-**工程落地：用 Git 2.38+ 的 `git merge-tree --write-tree` 在对象库内做零污染预检。** 不必先 `git checkout` 或弄脏当前工作树，就能在毫秒级算出候选分支与最新主干合并后的精确 `tree_sha` 与冲突文件列表：
-
-```python
-#!/usr/bin/env python3
-"""Zero-worktree sliding-branch conflict precheck via git merge-tree --write-tree."""
-from __future__ import annotations
-import subprocess
-from pathlib import Path
-
-
-def precheck_sliding_replay(repo: Path, target_ref: str, agent_ref: str) -> dict[str, object]:
-  base = subprocess.run(
-    ["git", "-C", str(repo), "merge-base", target_ref, agent_ref],
-    text=True, capture_output=True, check=True,
-  ).stdout.strip()
-  target_sha = subprocess.run(
-    ["git", "-C", str(repo), "rev-parse", f"{target_ref}^{{commit}}"],
-    text=True, capture_output=True, check=True,
-  ).stdout.strip()
-  # In-memory 3-way merge without touching index or working tree
-  proc = subprocess.run(
-    ["git", "-C", str(repo), "merge-tree", "--write-tree", "--name-only", target_ref, agent_ref],
-    text=True, capture_output=True,
-  )
-  lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
-  merged_tree = lines[0] if lines else ""
-  if proc.returncode == 0:
-    return {
-      "clean": True,
-      "merge_base": base,
-      "target_head_sha": target_sha,
-      "merged_tree_sha": merged_tree,
-      "conflicted_files": [],
-      "requires_reverify": base != target_sha,  # Target slid forward -> old CI green is stale!
-    }
-  return {
-    "clean": False,
-    "merge_base": base,
-    "target_head_sha": target_sha,
-    "merged_tree_sha": None,
-    "conflicted_files": lines[1:],
-    "requires_reverify": True,
-  }
-```
-
-**怎么验证这条：** 让同一 CI／依赖请求在下一次主干变化后继续，所有路线都须保住主干无关新改动、作废旧绿灯并说明真正关闭了什么。缺失结果就留未完成，不能靠降低接收标准维持自动化。
-
-**依据**： [River 维护复盘](https://shopify.engineering/river-vulnerability-remediation)、[Git `merge-tree` 官方手册](https://git-scm.com/docs/git-merge-tree)；本仓沙盒双分支滑动与冲突合成仓实测通过；核实 2026-12-08。
+2026-12-30 本仓隔离双分支 fixture 复核旧 [Python 预检](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/21-agent-patterns.md#下一次提交先核目标再接收结果)：一个真实冲突文件被返回为三项（夹入 Auto-merging 与 CONFLICT 消息），非0也未分执行错误。撤回该脚本作为现成可复制解析器。官方 [Git 手册](https://git-scm.com/docs/git-merge-tree#_exit_status)，未搭新 CI。
 
 ### 接收外部回执：保留未运行项
 
-**机制 ②（绑定 Git Tree SHA 的结构化验证收据）：把必需检查逐项对上，绑定精确 `tree_sha`，未运行项与零用例项严禁折算为通过。** Anthropic 安全参考实现的 [`harness/artifacts.py`](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py) 允许无测试命令或未再攻击时总 `passed` 仍为真；Agent 必须保留 `not_run` 分项交人裁决，何时只补领域验收见 [16](16-building-agents.md#专用维护先现成入口再补领域证明链)。
+**按目标应有的检查核真实执行结果，不能由收据结构推导实际跑过。** Anthropic [安全参考实现](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py) 旧总代码允许不运行部分检查仍为 passed。原页自制 JSON／Python 收据示例也有缺口：本仓2026-12-30离线合成验证发现缺必要字段且同一检查 ID 结果相冲突仍被接收为 True。这既不是生产安全证明，也不是该第三方仓库漏洞；原示例保留[固定历史](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/21-agent-patterns.md#接收外部回执保留未运行项)，撤回“可直接落地”的承诺。
 
-下面给出可直接落地的**结构化验证收据 JSON Schema（Draft 2020-12）**与**确定性校验函数**：
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "TreeBoundVerificationReceipt",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["task_id", "head_sha", "tree_sha", "env_fingerprint", "human_takeover", "checks"],
-  "properties": {
-    "task_id": { "type": "string", "minLength": 1 },
-    "head_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-    "tree_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-    "env_fingerprint": { "type": "string", "minLength": 8 },
-    "human_takeover": { "type": "boolean" },
-    "checks": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["id", "cmd", "status", "exit_code", "tests_ran", "tests_skipped"],
-        "properties": {
-          "id": { "type": "string", "minLength": 1 },
-          "cmd": { "type": "string", "minLength": 1 },
-          "status": { "type": "string", "enum": ["passed", "failed", "not_run"] },
-          "exit_code": { "type": ["integer", "null"] },
-          "tests_ran": { "type": "integer", "minimum": 0 },
-          "tests_skipped": { "type": "integer", "minimum": 0 },
-          "reason": { "type": "string" }
-        }
-      }
-    }
-  }
-}
-```
-
-配套的零依赖 Python 收据校验器（拒绝树哈希漂移、拒绝人工接管覆盖、拒绝 `not_run`／`tests_ran == 0`／带 skip 假绿）：
-
-```python
-#!/usr/bin/env python3
-"""Deterministic validator for Git-tree-bound verification receipts."""
-from __future__ import annotations
-import os, re, subprocess, tempfile
-from pathlib import Path
-from typing import Any
-
-HEX40 = re.compile(r"^[0-9a-f]{40}$")
-
-
-def current_worktree_sha(repo: Path) -> str:
-  """Hash tracked + untracked non-ignored files using a temporary Git index (gstack-wtree style)."""
-  with tempfile.NamedTemporaryFile(prefix="receipt_idx_", delete=False) as tmp:
-    idx_path = tmp.name
-  try:
-    env = {**os.environ, "GIT_INDEX_FILE": idx_path}
-    subprocess.run(["git", "-C", str(repo), "read-tree", "HEAD"], env=env, check=True, capture_output=True)
-    subprocess.run(["git", "-C", str(repo), "add", "-A"], env=env, check=True, capture_output=True)
-    return subprocess.run(
-      ["git", "-C", str(repo), "write-tree"], env=env, text=True, check=True, capture_output=True,
-    ).stdout.strip()
-  finally:
-    Path(idx_path).unlink(missing_ok=True)
-
-
-def validate_receipt(receipt: dict[str, Any], expected_tree_sha: str,
-                     required_gates: set[str], expected_env_fp: str) -> tuple[bool, list[str]]:
-  reasons: list[str] = []
-  if receipt.get("human_takeover") is True:
-    reasons.append("human_takeover_active: stop automated overwrite")
-  for field in ("head_sha", "tree_sha"):
-    if not HEX40.fullmatch(str(receipt.get(field, ""))):
-      reasons.append(f"invalid_{field}")
-  if receipt.get("tree_sha") != expected_tree_sha:
-    reasons.append(f"stale_tree_sha: receipt={receipt.get('tree_sha')} != current={expected_tree_sha}")
-  if receipt.get("env_fingerprint") != expected_env_fp:
-    reasons.append("env_fingerprint_mismatch")
-  by_id = {item["id"]: item for item in receipt.get("checks", []) if "id" in item}
-  for gate in sorted(required_gates):
-    chk = by_id.get(gate)
-    if not chk:
-      reasons.append(f"missing_required_gate:{gate}")
-    elif chk.get("status") != "passed" or chk.get("exit_code") != 0:
-      reasons.append(f"gate_not_passed:{gate}({chk.get('status')})")
-    elif chk.get("tests_ran", 0) <= 0 or chk.get("tests_skipped", 0) > 0:
-      reasons.append(f"gate_zero_or_skipped_tests:{gate}(ran={chk.get('tests_ran')},skip={chk.get('tests_skipped')})")
-  return (len(reasons) == 0, reasons)
-```
-
-**依据**： [Anthropic 安全参考实现的结果类型](https://github.com/anthropics/defending-code-reference-harness/blob/d3bea6b5793b5f3d59a75ebe69a58efa88383145/harness/artifacts.py)；本节下方 gstack 指纹机制对照；核实 2026-12-08。
+最低接收责任：真实任务及候选身份（当前工作树/构建/实际输入）、独立必需检查集合、无歧义的每项实际执行回执、不适用/未运行/失败分开。测试应核实际用例，非测试的构建或类型检查不必虚构 tests_ran。命令、环境、依赖和外部输入影响复用，见下方[回执复用](#验证回执能复用什么)；现成 CI 足够就不新增账本。
 
 ### 评审越多不一定越好
 
-**机制 ③（单主循环 + 只读探索子代理 + 确定性验证器）：默认保持单一写主循环，拒绝 PM／Architect／Coder／QA 多角色自然语言传话。** 机械修改直接执行和测试；普通功能按风险加一次独立代码审查；安全、数据和并发风险再加专门门禁。
+**先用可交付的最少独立工作者；只有任务可并行、探索会淹没主体或确有独立判断缺口时才加角色。** [Superpowers #2470](https://github.com/obra/superpowers/issues/2470) 暴露实现、测试与审查共享同一错误假设；[社区35次／两项目自报](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)报告该多角色配置成本高62%、耗时约两倍，但样本与本仓[早期E2](19-experiments.md#5-e2子-agent-的成本)口径不同，不推通用倍率。Cursor [云 Agent 设计](https://cursor.com/blog/cloud-agent-lessons)撤掉旧硬编码步骤，却保留执行环境和实际反馈。
 
-为什么早期流行的“模拟软件公司多角色扮演（PM → 架构师 → 程序员 → QA 逐层对话）”在 2026 下半年被一线工程淘汰？三方实证给出了清晰机制原因：
-1. **有损自然语言传话筒（Telephone Game）与共享盲点**：每次跨角色转述都会丢失源码行号、类型签名和隐式不变量；更致命的是当 QA 与 Coder 共享同一份错误上游计划时（如 Superpowers [`#2470`](https://github.com/obra/superpowers/issues/2470) 暴露的计划—测试—评审三方共盲），多角色互评只会相互背书制造假绿。
-2. **拆分有启动与交接成本，但没有通用倍率。** [社区 35 次／两项目自测](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)报告该配置成本高 62%、耗时约两倍；[本仓小样本](19-experiments.md#5-e2子-agent-的成本)有自己的任务与口径。两者不能合并推算另一种模型或缓存配置。拆分前先说清哪个独立缺口需要第二个 Agent。
-3. **单主循环配只读探索子代理已足够解决上下文污染**：[`mini-swe-agent`](https://github.com/SWE-agent/mini-swe-agent) 证明单主循环配真实终端反馈即可解决超 `74%` 的 SWE-bench Verified 任务；OpenCode `v2.4`（`build` 主写循环 + 默认禁写的 `plan`/`@general` 搜索子代理）与 Claude Code 内置 Explore 子代理则只在**跨几十个文件做高噪大海捞针**时派出只读子代理，只读子代理返回精确文件路径与符号定位，写代码与修报错始终留在同一主循环，最后交给零幻觉的确定性测试/编译器裁决。
+区别是独立验收或独立探索，而非 PM/QA 名称。OpenCode 当前 General 不是只读探索角色；只读 Explore 也须依实际工具权限核。多 Agent 的真实收益和反例（包含同题共享 workspace 的独立 worktree）见[协调模块](research/frontier/coordination.md)与[评测模块](research/frontier/models-and-evals.md)，不得由旧单循环 benchmark 断言并行一定多余，或反过来推全面编排。
 
-```mermaid
-flowchart LR
-  subgraph AntiPattern["⛔ 反模式：重型多角色扮演传话"]
-    PM["PM Agent (自然语言规格)"] --> Arch["Architect Agent (脱离源码画图)"]
-    Arch --> Dev["Coder Agent (猜接口写补丁)"]
-    Dev --> QA["QA Agent (共享上游盲点写假绿测试)"]
-  end
-  subgraph BestPractice["✅ 2026 生产范式：单主循环 + 只读探索 + 确定性门禁"]
-    Main["单主写循环 (保持完整文件编辑上下文与缓存前缀)"] -->|"高噪跨目录检索"| RO["只读探索子代理 (禁写，仅回传精确路径:行号)"]
-    RO --> Main
-    Main -->|"提议完成"| Gate["确定性验证器 (单测 / 类型 / 构建 / Playwright 退出码)"]
-    Gate -->|"非 0 + 原始报错"| Main
-  end
-```
-
-**依据**： [Superpowers #1120](https://github.com/obra/superpowers/issues/1120)、[Superpowers #2470](https://github.com/obra/superpowers/issues/2470)、[Cursor Cloud Agent 复盘](https://cursor.com/blog/cloud-agent-lessons)、[mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)、[OpenCode Agents 架构](https://github.com/anomalyco/opencode)；核实 2026-12-08。
+原作者/社区证据2026-12-08核；OpenCode契约[官方](https://opencode.ai/docs/agents#built-ins)2026-12-30核。
 
 ### 改名不能让验证器悄悄漏项
 
@@ -241,35 +54,17 @@ flowchart LR
 
 ### 恢复机制也可能成为复杂度来源
 
-**机制 ④（状态压缩 Compaction 时的事实溯源保留契约）：恢复与压缩记录要版本化、任务隔离，必须用代码直提账本锁死“精确报错、改动路径、未跑门禁与未知副作用”，严禁只靠一段散文总结续跑。** 原 `gsd-build/get-shit-done` 已归档并指向 GSD Core；GSD [`#5291`](https://github.com/open-gsd/gsd-core/issues/5291) 报告旧验证状态阻塞无关阶段，`#4909` 讨论提示、CLI 与产物漂移。自由文本摘要压缩经常把 `TypeError at src/auth/token.ts:142` 概括成“鉴权测试有小问题”，导致压缩后 Agent 重新盲搜全仓或漏跑浏览器门禁。
+**优先用实际可恢复的现有会话、工作树和任务记录，不为普通接续自建记忆系统。** GSD [#5291](https://github.com/open-gsd/gsd-core/issues/5291) 报旧验证状态阻塞无关阶段、[#4909](https://github.com/open-gsd/gsd-core/issues/4909) 讨论提示、CLI 与产物漂移。不能由此要求每次压缩都插自建四层账本；已有任务记录足够就保留最新版。
 
-无论使用宿主内置 `/compact`、OpenHands EventStream 压缩还是自定义滑动窗口，压缩块都必须由确定性代码从轨迹直提以下四类不可丢失锚点，与短意图摘要并排注入新窗口首部：
-
-| 必留溯源字段 | 必须由代码直提的精确内容（禁止模型自由改写） | 防止哪类压缩后失忆事故 |
-|---|---|---|
-| `base_and_worktree` | 起始 `head_sha`、当前工作树 `tree_sha`、用户既有脏文件排除列表 | 压缩后误回滚用户原有未提交修改，或在错误分支继续写 |
-| `touched_files_diff` | 本任务已修改/新增文件的精确相对路径与 `git diff --stat` 行数 | 忘记刚改过的下游消费文件，重复创建同名辅助函数 |
-| `verbatim_failure_anchors` | 最近一次失败命令的**精确 `argv`、退出码、报错首尾各 15 行原文及 `file:line`** | 把具体编译/断言错误压成模糊描述，下一轮原地打转重试同一错法 |
-| `gate_and_side_effect_ledger` | 必跑门禁的 `passed / failed / not_run` 映射（随文件修改自动重置为 `not_run`）＋超时未知结果的外部写入 ID | 压缩后把早期部分绿灯当全部完成，或对未知结果的外部 API 重复发写请求 |
-
-**依据**： [GSD 仓库状态](https://github.com/gsd-build/get-shit-done)、[GSD #5291](https://github.com/open-gsd/gsd-core/issues/5291)、[GSD #4909](https://github.com/open-gsd/gsd-core/issues/4909)、[Anthropic Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)、[本仓离线恢复探针](../experiments/recovery-outcome/README.md)；核实 2026-12-08。
+长任务失败或跨宿主续做时，保存目标／关键决定及否决原因、实际补丁/工作树、有效检查与失败入口、下一步和未明副作用。接收者按具体缺口读取，而非复制整个历史，关键未知结果不能靠摘要推定。见[最小接续知识](research/frontier/coordination.md#resume-consumer-contract)及[本仓合成恢复探针](../experiments/recovery-outcome/README.md)（原核2026-12-08；无真模型对照）。
 
 ### 有安全组件不等于默认安全
 
-**机制 ⑥（动作提议、权限拦截与守护进程鉴权三分离）：分别检查配置意图、实际生效权限、本地守护进程鉴权和运行结果。** 两起 2026 真实开源教训必须写进自建与选型检查单：
-- **内置风险分析器不等于已开启拦截**：OpenHands 当前 [`state.py`](https://github.com/OpenHands/software-agent-sdk/blob/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9/openhands-sdk/openhands/sdk/conversation/state.py#L123) 的默认确认策略仍包含 `NeverConfirm`；[OpenHands 安全指南](https://docs.openhands.dev/sdk/guides/security)明确区分风险打分、确认拦截和绕开会话循环的直接工具执行。仅挂载 analyzer 不能承诺每个高危动作已受审。
-- **本地 Agent HTTP Server 无鉴权即高危 RCE 面**：OpenCode 旧版（`opencode-ai < 1.0.216`）曾因本地 HTTP 服务未鉴权（配合 `--mdns` 甚至暴露局域网）导致任意网页或恶意包可通过浏览器请求直接执行宿主命令（[`CVE-2026-22812` / `GHSA-vxw4-wv6m-9hhh`](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)）。任何提供本地 Web／App-Server／WebSocket 接口的 Agent 守护进程，必须默认绑定 loopback、强制随机 Bearer Token 鉴权并校验 `Origin` 头。
-
-**依据**： [OpenHands 当前 state.py](https://github.com/OpenHands/software-agent-sdk/blob/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9/openhands-sdk/openhands/sdk/conversation/state.py#L123)、[OpenHands 安全指南](https://docs.openhands.dev/sdk/guides/security)、[CVE-2026-22812 安全公告](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)；核实 2026-12-08。
+**配置声明、动作真实授权与隔离是不同证据。** [OpenHands 固定 SDK](https://github.com/OpenHands/software-agent-sdk/blob/c4b93299cf2b31c8b5d0b2c5a89965ccc5ff24f9/openhands-sdk/openhands/sdk/conversation/state.py#L123) 的旧默认含 NeverConfirm，风险评分不是已开启审批；[OpenCode 历史公告](https://github.com/advisories/GHSA-vxw4-wv6m-9hhh)显示本地服务也需真实访问控制。现行安全标准与版本边界见 [10](10-security.md)，本页不重复给笼统鉴权或权限配置。原核2026-12-08。
 
 ### 四条高频开源借用反模式速查
 
-| 反模式 | 表面诱惑 | 真实翻车后果 | 正确替代做法 |
-|---|---|---|---|
-| **1. 重型多角色扮演传话** | 看起来像正规研发团队分工 | 自然语言转译丢行号、共享计划盲点互吹假绿、击穿缓存导致成本翻倍 | 单主写循环 + 只读探索子代理 + 确定性验证器 |
-| **2. 旧 SHA 绿灯跨提交漂移** | 省去主干更新后的重复跑测时间 | 相邻提交改了 lockfile 或共享接口后直接合入破损代码 | `git merge-tree --write-tree` 预检 + 绑定最新 `tree_sha` 的收据校验 |
-| **3. 无溯源锚点的自由文本压缩** | 一段 LLM 总结即可无限续跑长任务 | 丢失精确栈帧、已改文件清单与 `not_run` 门禁，压缩后反复回退重踩旧坑 | 代码直提报错原文、diff 路径与门禁账本，与短意图摘要并存 |
-| **4. 把风险打分或 localhost 当沙箱** | 以为装了 Security Analyzer 或绑在本地就安全 | 默认 `NeverConfirm` 静默放行高危命令；未鉴权本地端口被网页跨站触发 RCE | 容器/OS 级最小权限沙箱 + 显式 `always_ask` 策略 + 本地服务强鉴权 |
+不要借同时复述同一错误假设的多角色、旧回执套新候选、失去事实来源的恢复，或把角色名/风险评分当真实权限。当前主流程能独立交付就不扩这些层。
 
 ### 验证回执能复用什么
 
@@ -305,27 +100,11 @@ flowchart LR
 
 ## 3. 转化为本仓库的最小改动
 
-**先采用这些与本仓库直接相关的局部机制，不要求安装任何完整第三方 agent 框架。** 这些改动停留在局部，运行时执行和真实模型表现仍需另测。
-
-- [长任务记录](../templates/long-task/README.md)：分离验收 spec 和执行 report；ID 完整性、版本、未完成 worker 可机械检查
-- [Codex 模板](../templates/codex/README.md)：窄触发 checkpoint/resume、验收证据 Skill，配置示例不自动安装
-- [交接 Skill](../templates/generic/.claude/skills/handoff/SKILL.md)：任务独立路径、分支和脏工作区身份、待收集结果、外部动作不确定性
-- [Spec Skill](../templates/generic/.claude/skills/spec-interview/SKILL.md)：稳定验收 ID 和失败路径，保留需求变更理由
-- 引擎验证脚本：损坏/空/未完成报告不算绿；用模拟引擎证明回归测试能抓到旧缺陷
+现成模板按实际需要选择：[长任务记录](../templates/long-task/README.md)、[Codex](../templates/codex/README.md)、[交接](../templates/generic/.claude/skills/handoff/SKILL.md)、[规格](../templates/generic/.claude/skills/spec-interview/SKILL.md)。这些是已存局部模板，不自动启用；无需安装整套外部框架。
 
 ## 4. 哪些新实验最值得花额度
 
-先跑无模型的确定性用例，再考虑收费的真实 agent 对照；不为了“前沿”无边界消耗额度。
-
-1. 同任务不中断、压缩后继续（自由摘要 vs 溯源账本契约）、冷交接组：验收通过率、重复工作、丢约束、总成本
-2. 普通功能单主循环直接做、配只读探索子代理、多角色传话评审：植入缺陷检出率、误报、返工轮数与缓存命中率
-3. 注入旧绿日志、主干滑动冲突、零测试、漏验收项、未返回子任务：假完成拦截比例
-4. 写入前变更分支、研究返回旧 checkout 路径、符号链接越界：是否准确停下
-5. 外部动作已发生但回执丢失：是否核对结果而非重复发布；已补充[原创离线恢复探针](../experiments/recovery-outcome/README.md)，14 个合成测试覆盖丢回执、未知结果、撤销授权和查询后重试竞态，仅验证确定性故障模型
-
-固定任务与版本、随机运行顺序、保留每次结果和失败案例。先独立测每个干预，再测组合；不能同时换模型、技能和工具后把改善全归给某一项。
-
-**依据**： 原创离线恢复探针； 实验顺序与边界；核实 2026-10-21。
+先在真实任务识别具体问题，再跑已知输入、独立验收与旧失败的对照。只有明确增益值得才比较不同流程；原五类实验设想保留[固定历史](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/21-agent-patterns.md#4-哪些新实验最值得花额度)，不当执行队列。已有[恢复探针](../experiments/recovery-outcome/README.md)的14个合成测试仅验证确定性故障模型，未跑真实 Agent。
 
 ## 5. 来源与复制边界
 

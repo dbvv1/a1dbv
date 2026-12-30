@@ -115,6 +115,8 @@ Databricks 把真实会话连同用到的工具与 MCP 调用变成可回放题�
 
 Cognition 在 Devin 的非企业流量观察 Neon 相对 Opus 5.5 已合并 PR 会话 +4.4%，但已开启 PR 的条件合并率相近；厂商先随机后改变路由比例，只有相对变化（部分 LLM judge），无公开样本量。又以同一起点重放：日志过期时 Neon 在已获准的临时环境重现 12/12，Opus 9/12 询问；一个 marshmallow 任务中 Opus 自发跑 pre-commit 12/12、Neon 3/12。能处理卡点和验证严谨是不同维度。
 
+长任务还要分**有没有产物、产物通过与有没有按时交回**。PathGuided 的 Opus 5.5/max 开发观察中，7次有6次产生代码，45/45外部断言通过，但只有5次按时交付；一次耗尽输出上限未落盘，另一次实现已通过8项外部断言却为追加测试超时。对照模型投入时保留这两种未交付，不能只看生成代码的条件通过率，也不能据此说 high 一定更好：未做同模型换档对照。来源：[三模型观察](readings/workhorses-review-profile.md#frontier-observed-behaviors)（一手，2026-12-30 核）。
+
 **待试：** 保持权限与验收一致，复盘一次真实中断或返工，分别记录未达交付、实际需要人介入的次数、可交付产物和独立验收，而非单看收到的 PR。权限本身有歧义先修工具契约再比较。证据不足不切默认模型。
 
 **一手依据（2026-12-26 核）：** [Cognition 12-17 实际流量与重放](https://devin.ai/blog/neon-vs-opus)（[精读](readings/cognition-working-style.md)）。没有 Codex/Astra 和当代 Opus 5.6 的对应结果。
@@ -218,6 +220,8 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 
 **一手依据（2026-12-26 核）：** [清华 11-02 §4.2/Table1](https://arxiv.org/html/2611.03219v1)、[固定配置](https://github.com/THU-Agent/continual-harness-evolution/blob/bb84e4a68fe0b51d7420ef4413c5061f4f074c04/agentic-harness-engineering/configs/mini_swe/evaluation_lock.yaml)（公开250步/1800s Agent wallclock，与文1h task/E2B lifetime口径分开），[Notary Table1](https://arxiv.org/html/2611.29727v1)（单一模型，非6.2/6.3；[精读](readings/self-evolution-regression-evidence.md)）。
 
+PathGuided 固定路线同题比较中，503 对有99败转胜、14胜转败；其中51对修复行为缺陷，48个原失败已过仓内测试。低价模型引导臂通常还用新会话做同模型自查，成本为各自基线1.3–2.7倍；配置在同一批题反复优化，基线较早、没有冻结留出或等资源组件消融。公开 PG17 单次从26/28到28/28，但原臂45分钟被终止、引导臂实现49.5分钟、总78.6分钟，且另有两个共同缺陷。**试规则时先保原本会做的工作、另测未知题，不用通过项增长代替等资源净收益。** [一手报告、固定验收及边界](readings/workhorses-review-profile.md#pg17-budget-imbalance)（2026-12-30 核）。
+
 <a id="sdd-unattended-cost"></a>
 
 ### 明确小任务上的 SDD 成本：不要把三次中的慢轮删出体验
@@ -239,6 +243,8 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 **小题的额外审查可能只是增加输入量。** DAT 固定 Codex/GPT-6.1 Sol high，三类小题各三重复，单 Worker 与 Worker+Verifier 两臂各9/9通过、回归和人工介入均为零。按[固定 616a56d 的决定及18份 evaluation](https://github.com/s977043/dynamic-agent-topology/blob/616a56d09873f8bfeafdf4820079216868e5b1b9/experiments/EXP-001-t0-vs-t1/DECISION.md) 重聚合，每跑平均总 token 68,022→150,081（2.206×，增量约99%来自 input），去掉环境异配的一对为2.220×。含 cached input，不是价格；启动失败未计入完成 run、Verifier 初始上下文/fork 方式有差，墙钟区间粗且不完全相同。质量指标已到天花板，仅表明这批题增审未测出质量收益，非一般否定复审。（社区一手与原评价静态复算，2026-12-28 核，未重跑。）
 
 **两道关卡各抓全，不等于第二道有新收益。** Fora Soft 12-19 [固定实验](https://github.com/forasoft/agentic-engineering/blob/480061f529fdf41b755e8d324f9e2733f2c35996/articles/agentic-coding-multi-agent-pipeline/experiment/README.md) 中，代码审查与看需求独立写测试均检出同样的9/9植入缺陷；两道关卡净新增为0。9次开发请求只有8份代码，均通过人写的验收；两关均接受这8份，但 QA 误拒1/8合法参考解（对允许的标签顺序作了额外限制），审查未评分这组参考解。34次角色调用自报约196万 token，主要是固定上下文。小样本、已知错误、单次、执行型号未独立核实，未证明生产收益或第二关永远无用。对照时按实际缺陷身份计交集和净新增，加入合法替代实现、未交付以及总资源，不只比较100%柱子。来源：[逐案记录](https://github.com/forasoft/agentic-engineering/blob/480061f529fdf41b755e8d324f9e2733f2c35996/articles/agentic-coding-multi-agent-pipeline/experiment/results.json)（一手，2026-12-30 核，未重跑）。
+
+**先试共享评审资料，再为不同模型定制规则。** PathGuided 在14份补丁、5条路线、每臂2重复的交错评审中，各自专用99/140、交换别的路线规则105/140、通用配置103/140；通用只提供开局环境与共用规格/diff/不变量和判定格式，没有运行中提醒。两个专用差值均不显著，旧原样基线57/140未在本次重跑。若已有通用证据包，专为某模型加规则的试验要和它比，不能只和原生裸提示比。编码角色未做同等换配对照。来源：[论文 §4.7/5.4 与精读](readings/workhorses-review-profile.md#review-profile-swap)（一手，2026-12-30 核，尚未本仓试用）。
 
 <a id="facts-tool-package-cost"></a>
 

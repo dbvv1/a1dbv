@@ -60,9 +60,7 @@ network_access = false
 }
 ```
 
-**注意 `v2.1.340`（2026-12-08）对 `acceptEdits` 与 `auto` 的两项收紧**：
-- **`acceptEdits` 下 `mv` 改为每次询问**：旧版曾连带放行工作目录内的 `mv`，自 `v2.1.340` 起 `acceptEdits` 对每次 `mv` 默认弹窗确认；无头（`-p`）、后台与定时任务若在此模式下需要移动或重命名文件，必须在 `permissions.allow` 中显式加上 `"Bash(mv *)"`（写受保护路径或 `rm`／`rmdir` 关键路径删除同样继续询问）。
-- **`auto` 模式下浏览器／模拟器 MCP 动作优先服从安全分类器**：即便权限规则已对 Playwright 等 MCP 工具写了 `allow`，被安全分类器标记的高危点击动作在 `v2.1.340+` 仍会被阻断。
+**当前 `acceptEdits` 对常见工作区内文件操作可免询问，包括符合范围条件的 `mv`。** 受保护路径、范围外操作和关键删除仍可能提示，既有权限规则及宿主也影响决定。需要新移动行为先观察实际审批，再按用户授权添加最窄规则；不要为无人值守预配宽泛的移动命令。依据（first-hand，2026-12-30）：[权限模式](https://code.claude.com/docs/en/permission-modes#auto-approve-file-edits-with-acceptedits-mode)，未在本地运行权限试验。
 
 上例在缺必需沙箱依赖时退出，并禁止 unsandboxed retry。**先检查已有 `excludedCommands` 及其设置层**：有效条目可让命令直接在沙箱外运行，新增上面四项不会清空它们；沙箱为 admin-required 时，仓库设置里的排除项会被忽略，不能据此推断用户或托管层也没有排除项。
 
@@ -112,7 +110,7 @@ network_access = false
 | 编辑后立即获得格式化／lint 反馈 | `PostToolUse` 调用项目已有入口；先试一项，观察是否减少返工 |
 | 经常误改生成文件 | 参考本仓 [Claude 配置](../../templates/generic/.claude/settings.json)与[路径 Hook](../../templates/generic/.claude/hooks/protect-paths.sh)，只复制需要的部分；它覆盖编辑工具，不覆盖 Bash 写入或符号链接 |
 | 执行前必须阻止某一动作 | 优先原生权限；必要的同步 `PreToolUse` Hook 分别验正常输入、拒绝、缺脚本与超时；Claude 需故障阻止时核 `onFailure: "block"` 的版本要求 |
-| 完成前总忘记测试 | 先把真实验证入口写进项目约定；确有漏检再试 `Stop`，不要每轮重跑整套检查 |
+| 完成前总忘记测试 | 先把真实验证入口写进项目约定；确有漏检再试 `Stop`，按[事件和产物](../06-hooks-and-guardrails.md#verify-hook-effect)验证，而非每轮重跑整套检查 |
 
 **Claude Code：只拒绝当前工具调用，用 `PreToolUse` 的 `hookSpecificOutput.permissionDecision: "deny"`，并将同一对象内的 `hookEventName` 设为 `PreToolUse`；顶层 `continue: false` 会停止本轮处理。** 本仓路径 Hook 已采用前者。自定义 Hook 拦下一次编辑后整轮停住时，先核这两个字段；接收时既看目标调用被拒，也看独立的后续任务能否继续。
 

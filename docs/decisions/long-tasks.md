@@ -85,7 +85,7 @@
 
 <a id="旧写者状态未知时接收固定成果与接管旧树分开"></a>
 
-需要换执行者时确认旧写者停止，再交同一写域。已正式交回的固定成果若允许独立接收，可以在新树审查整合；这不等于旧进程已退出，也不能跳过原任务明确规定的退出条件。跨宿主恢复用 [checkpoint-resume](../../templates/codex/.agents/skills/checkpoint-resume/SKILL.md)，恢复仍须实际读取当前记录和工作区。
+需要换执行者时确认旧写者停止，再交同一写域。已正式交回的固定成果若允许独立接收，可以在新树审查整合；这不等于旧进程已退出，也不能跳过原任务明确规定的退出条件。跨宿主恢复用 [checkpoint-resume](../../templates/codex/.agents/skills/checkpoint-resume/SKILL.md)：在**接下来真正执行任务的工具**中读回目标 checkout、HEAD、未提交改动和最近一个有效产物。相同线程号或相同 HEAD 不保证未提交文件跟着过来。只有记录、没有新主机所需资料时，可先继续独立工作，缺资料的部分仍待恢复。[原会话、可移交工件和仅剩部分文件怎样分别接手](../research/frontier/coordination.md#resume-consumer-contract)。
 
 **依据**：[宿主能力与边界](../08-multi-agent.md#21-启动与撤回后台不等于无人值守)，原核实 2026-10-15；[本仓状态实试](../../experiments/deepseek-superagent-receipt/README.md)，核实 2026-11-02：输入 delivered／read、assignment 与原任务完成分别处理（单轮接续案例见 §5）。
 

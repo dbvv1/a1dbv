@@ -4,19 +4,11 @@
 
 ## 30 秒结论
 
-✅ **先查实际失败在哪一层，再决定改提示、代码还是验证入口。** 用户报告“加载时错、最后正常”时，让 Agent 保留原入口和失败阶段；已有测试／trace 能定位就继续用。⛔ 不用稳定后的截图或部署成功覆盖未解释的失败检查。人确认应有的体验和验收语义，Agent 负责复现、缩小原因，并在修后版本重走原路径。
-
-**依据**： 先定位失败层级、保留原入口与修后重走的处理顺序；核实 2026-10-22。
+**先问 Agent：真实失败发生在哪个入口、哪个版本、哪一步？原错误是什么？** 按下方[症状速查](#1-症状速查表)进入分支。已有 trace、测试和现场记录够用就不安装诊断工具；先固定失败和预期行为，再改最先偏离的层。修完重走真正失败的入口，不用“绿”总分或最后一张截图代替原故障验证。
 
 ## 当前最高水平：原故障、诊断假设与修后验收连起来
 
-**本页采用低增量默认：先把目标版本、失败阶段和验收行为固定下来，再决定是否增加诊断工具。** 版本错误先补对应文档与行为检查；弱测试先补能区分对错的反例；多步归因才试诊断 Agent，结论仍须修后重跑；UI 继续复用已有 trace 和原失败阶段。
-
-**近期领先机制是把诊断变成可反驳、能重跑的修复，而不是继续加“不要出错”的提示。** 2026-09-28 Scale AI 的修复案例同时核旧失败路径与修后合法完成；独立的 Islo 10-15 实验揭示新容器仍可能留下判分信任缺口。独立版本研究、测试实验和公开失败轨迹详见[整页比较](research/2026-10-13-browser-healing-outcomes.md#p84整页故障诊断与修后接收比较)。
-
-**没有明确新增可观察量时，不安装诊断平台或增加探针；新工具不能关联目标构建、或增加噪声和复核成本时撤回。**
-
-**依据**： [Scale AI 修复案例](https://arxiv.org/html/2609.34262v1)、[Islo 10-15 实验](https://www.islo.dev/blog/verifier-tampering/)； 整页故障诊断与修后接收比较（见正文）； 差距判断与撤回条件；核实 2026-10-22。
+**已知失败先重放；根因未知才比较可证伪的假设。** 如果是新旧版本、构建、权限、采集或检查器不同，先修该事实，不先换模型。已有可核结果与待合修复应复用，不让另一 Agent 重做同一调查。实际工程例子见[归因与验收](research/frontier/runtime-verification.md#failure-attribution)、[接续](research/frontier/coordination.md#pending-fix-identity)。旧 Scale/Islo 研究与限制见[原比较](research/2026-10-13-browser-healing-outcomes.md#p84整页故障诊断与修后接收比较)，核实2026-10-22。
 
 ### 真实采用：先看写入值，再追读回转换
 
@@ -24,92 +16,38 @@
 
 jrnl 的真实未决问题把 `2022-03-12 23:59` 读成次日 `00:59`。Agent 用隔离假日记跑原 CLI，发现 plist 正确保存 `07:59 UTC`，因此不改解析或写入；原生 `sys.settrace` 随后看到读取函数把 UTC 值当当地时间求偏移，才改为 UTC→记录时区的转换。修后重走原 CLI，并补春秋切换、重复小时和普通时区控制。新回归与恢复的旧场景共 22 项通过；完整套件仍有原基线同样的 4 个排版失败，没有用定向绿灯宣称全套通过。
 
-**默认先用已有日志、持久化数据和原生调试器；它们不能区分下一步假设时才加工具。** 本次无需诊断平台，也没有做工具效率排名。修复还暴露了一条旧测试把 Stockholm 的 UTC 日期显示错一小时，核过夹具与独立系统转换后才改期望，而不是机械保留旧绿灯或随补丁改答案。
+本次无需额外诊断平台，没有做工具效率排名。修复还暴露了一条旧测试把 Stockholm 的 UTC 日期显示错一小时，核过夹具与独立系统转换后才改期望，而不是机械保留旧绿灯或随补丁改答案。
 
 **依据**： [jrnl #1422](https://github.com/jrnl-org/jrnl/issues/1422)；[实测] [固定版本、三文件补丁、原生 trace 与 CLI 接收](../experiments/jrnl-dayone-runtime-diagnosis.md)； [UTC 转当地与 fold](https://docs.python.org/3.12/library/zoneinfo.html#using-zoneinfo)；核实 2026-10-26。局限：仅验 jrnl CLI，上游接收与跨平台 CI 待完成。
 
 ## 0. 先看诊断工具
 
-**先按要查的问题选诊断入口，再核对版本条件。** 下表从左列问题直接定位到命令。
+**针对当前客户端、当前目录和实际失败做诊断，不扫其他宿主配置。**
 
-| 想知道 | 用什么 |
+| 想知道 | 先看／做什么 |
 |---|---|
-| 上下文被什么占满了 | Claude Code `/context` |
-| 钱花在哪里、缓存为什么失效 | 先用原生 `/usage`、Codex `/status` 与服务商账单，再按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)试用 ccusage；面板不能代替根因定位 |
-| 配置里有没有为旧模型写的过时指令 | `/doctor prompt-audit`（v2.1.283+） |
-| `claude -p` 在 `auto` 模式突然退出 `1`，或已配 `allow` 的 Playwright MCP 点击被拦 | `v2.1.337+` 对无法审查动作默认退出 `1`；**`v2.1.340+` 起 `auto` 模式对安全分类器标记的浏览器／模拟器 MCP 动作强制阻断（即使有 allow 规则）**，且 `acceptEdits` 对每次 `mv` 默认弹窗确认（无头需显式配 `Bash(mv *)`） |
-| 项目或插件的 Skill／Command／Agent 突然不加载 | `v2.1.340+` 对顶部 YAML frontmatter **超过 64 KB** 的文件直接拒绝加载；运行 `/status` 查看被点名的超限文件并把长资料移入正文或附属文件 |
-| `codex exec` 在 CI／新目录忽略了 `AGENTS.md` 或 `.codex` | `0.169.0+` 在未信任目录默认跳过项目配置，先核合法授信；不能为恢复加载而自动持久授信，见 [Codex配置](01-agents/codex.md#36-从说明到可验证配置最小-configtoml-与非交互执行模板) |
-| 哪些 Skill 占上下文、实际用了多少 | `/skill-doctor`（v2.1.252+，需开启 feature-flag fetching）；低使用频率不等于规则失效，先核任务与安全用途再决定停用 |
-| 安装或配置哪里出错 | 终端 `claude doctor` 只读检查；会话 `/doctor` 可提出修复并在确认后应用 |
-| 运行时故障需要更多日志 | `/debug` 从调用时开始采集，不能补录此前日志；复现前开启，或启动时用 `claude --debug` |
-| Agent 到底做了什么 | 会话记录（transcript）、Agent View；团队可以接 OpenTelemetry |
-| 被禁用的自定义配置是否影响行为 | `--safe-mode` 对比；托管策略仍生效，结果不变不能排除全部配置原因 |
+| 指令为什么没加载、上下文花在哪 | Claude Code `/context all` 的 Memory files 与 `/memory`，按需文件在真正匹配路径被读时查加载通知；Codex 核有效配置、授信、起始目录与实际指令来源，见下节 |
+| Skill／Command／Agent 消失 | Claude Code `/status` 查看超限 frontmatter、实际启用插件和版本；`/skills` 显示可调用入口。`/skill-doctor` 已有的版本可查使用情况，不把低频当无效 |
+| 为旧模型写的指令有无冲突 | Claude Code `/doctor prompt-audit`；把结果当候选，修改后用真实任务核行为，别按建议批量删重要约束 |
+| 费用异常 | Claude `/usage`、Codex `/status` 或用量面板、API 账单；历史解释有缺口才试 ccusage，见[02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断) |
+| 编译、工具或 MCP 拒绝 | 保留原始错误、执行者、参数、实际权限和文件；按[安全专题](10-security.md)检查有效授权。acceptEdits 在当前边界内可自动批准常见操作（包括 mv），保护路径/范围外仍须审批；不要为无头运行扩大通用权限 |
+| 安装或自定义行为不明 | 终端 `claude doctor` 诊断；会话 `/doctor` 可提出修复。`/debug` 仅从启用时采集，复现前开启。获授权的隔离故障诊断可比较 `--safe-mode`，仍须保托管规则与权限，不当作拒绝绕行 |
+| Codex／自建客户端真实结束情况 | 核 thread/turn、对应工具结果和终态；只看聊天消息或退出码不足以证明目标完成，见[16 SDK](16-building-agents.md) |
 
-**依据**： [Commands](https://code.claude.com/docs/en/commands)、[CLI reference](https://code.claude.com/docs/en/cli-reference)、[CLI flags](https://code.claude.com/docs/en/cli-reference#cli-flags)（2026-10-22）； `--safe-mode` 结果不变时的排查边界；核实 2026-10-22。
+一手：[Claude 命令](https://code.claude.com/docs/en/commands) · [记忆](https://code.claude.com/docs/en/memory) · [权限模式](https://code.claude.com/docs/en/permission-modes) · [changelog](https://code.claude.com/docs/en/changelog) · [Codex 指令](https://learn.chatgpt.com/docs/agent-configuration/agents-md)（2026-12-30 核；未做新客户端实测）。
 
-### 一键离线排障：60 秒揪出静默截断、超限头部与通配符权限漏洞
+<a id="一键离线排障60-秒揪出静默截断超限头部与通配符权限漏洞"></a>
 
-**遇到「规则明明写了却像没看见」「某个 Skill 突然消失」「无头模式莫名被拒」时，先跑配置物理层自检，不要对着提示词盲猜模型智商。** 下述脚本可在任意项目根目录离线运行，一次性排查跨客户端最常见的 5 类静默配置故障：
+### 规则明明写了，为什么没有生效？
 
-```python
-#!/usr/bin/env python3
-"""离线排查 AI Coding 工作区静默配置故障（Claude Code / Codex / Gemini CLI 通用）。"""
-import json
-from pathlib import Path
-import re
-import sys
+先从当前宿主实际加载路径区分未读取、未触发、已读取但未遵循、行为正确但验收错。只补对应原因：
 
-CODEX_DOC_BUDGET = 32 * 1024       # Codex project_doc_max_bytes 默认 32 KiB
-CLAUDE_FM_LIMIT = 64 * 1024        # Claude Code v2.1.340 YAML frontmatter 64 KB 上限
-RISKY_ALLOW_RE = re.compile(r"^Bash\([a-z0-9_-]+\s+\*\s+[^)]+\)$")  # 如 Bash(git * main)
+- **Codex**：每层取一个有效指令文件（override / AGENTS / 配置 fallback，用户级另计），从根到启动目录；项目预算默认32KiB但可配置。查该运行实际目录、信任和加载链，再确认新会话使用修改后的内容。不能累加所有工具的 Markdown 来计算它的预算。
+- **Claude Code**：`/context all` 看启动 Memory files；子目录或路径规则按需读取，不出现在启动列表不等于失败。当前 200K 窗口按需文件上限40,000字符、1M新模型150,000字符，旧 4.6 某些1M模型200,000；启动 CLAUDE.md >4MiB 跳过，`@path` 导入内容一起加载，拆文件不自动降低上下文。项目/插件 Skill、Command、Agent 头部超过64KB时自2.1.340拒载并由 `/status` 点名。只在实际匹配入口验证，不把规则名当执行证据。
+- **Gemini/Antigravity**：按实际客户端[迁移入口](01-agents/gemini-cli.md)核路径；旧 CLI 和新 CLI 的 project/global skills、MCP/callback 契约不同。
+- **权限拒绝**：不能通过扫一条通配符就推断真正限制。对已获授权的无副作用观察核有效宿主、动作类型和路径；配置意图不是强制边界。见[10](10-security.md)。
 
-
-def diagnose(root: Path) -> dict:
-    warnings = []
-    # 1. 合并常驻指令字节预算检查（AGENTS.md + CLAUDE.md + GEMINI.md）
-    doc_bytes = 0
-    for name in ("AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "GEMINI.md"):
-        p = root / name
-        if p.is_file():
-            sz = p.stat().st_size
-            doc_bytes += sz
-            for imp in re.findall(r"(?:^|\s)@([A-Za-z0-9_./-]+\.md)", p.read_text(encoding="utf-8")):
-                if not (root / imp).is_file():
-                    warnings.append(f"{name}: broken @import target '{imp}'")
-    if doc_bytes > CODEX_DOC_BUDGET:
-        warnings.append(
-            f"Combined instruction files = {doc_bytes} B (> {CODEX_DOC_BUDGET} B Codex default project_doc_max_bytes; tail rules risk silent truncation)"
-        )
-
-    # 2. Skill / Agent / Command YAML frontmatter > 64 KB 检查
-    for md in root.rglob("*.md"):
-        if any(part in {".git", "node_modules"} for part in md.parts):
-            continue
-        if any(part in {".claude", ".agents"} for part in md.parts):
-            txt = md.read_text(encoding="utf-8", errors="ignore")
-            m = re.match(r"^---\n(.*?)\n---\n", txt, re.S)
-            if m and len(m.group(1).encode("utf-8")) > CLAUDE_FM_LIMIT:
-                warnings.append(f"{md.relative_to(root)}: frontmatter > 64 KB (skipped by Claude Code v2.1.340+)")
-
-    # 3. .claude/settings*.json 权限通配符前置绕过与缺 mv 许可提示
-    for cfg_rel in (".claude/settings.json", ".claude/settings.local.json"):
-        cfg = root / cfg_rel
-        if cfg.is_file():
-            data = json.loads(cfg.read_text(encoding="utf-8"))
-            allows = (data.get("permissions") or {}).get("allow") or []
-            for rule in allows:
-                if isinstance(rule, str) and RISKY_ALLOW_RE.match(rule):
-                    warnings.append(f"{cfg_rel}: wildcard-before-arg rule '{rule}' can match injected flags before subcommand")
-
-    return {"workspace": str(root.resolve()), "instruction_total_bytes": doc_bytes, "warnings": warnings}
-
-
-if __name__ == "__main__":
-    rep = diagnose(Path(sys.argv[1]) if len(sys.argv) > 1 else Path("."))
-    print(json.dumps(rep, ensure_ascii=False, indent=2))
-    sys.exit(1 if rep["warnings"] else 0)
-```
+**撤下旧的一键扫描脚本**：2026-12-30 隔离 fixture 中 `AGENTS.md` 与 `CLAUDE.md` 各20KB，脚本错误相加并报 Codex 32KiB 截断；其静态根目录遍历、通配符匹配也不读取真实宿主/权限。保留[原历史版本](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/17-troubleshooting.md#一键离线排障60-秒揪出静默截断超限头部与通配符权限漏洞)。新资料与实际消费区别见[前沿上下文](research/frontier/task-and-context.md#effective-skill-release)。
 
 ## 1. 症状速查表
 
@@ -117,13 +55,14 @@ if __name__ == "__main__":
 
 | 症状 | 待核原因 | 第一步处理 | 详见 |
 |---|---|---|---|
-| 说“完成了”，其实没做完或没验证 | 没有可运行的完成标准；长任务中的进度幻觉 | 先给可运行检查，再选择提示、`/goal` 或命令型 Stop Hook | [2.1](#21-谎报完成或进度) |
+| 说“完成了”，其实没做完或没验证 | 目标不明、检查过弱或终态误读 | 先核本轮真实产物与必需行为，再决定补输入／检查还是续做 | [2.1](#21-谎报完成或进度) |
 | 最终截图正常，用户仍报告加载时闪错内容 | 检查跳过了真正失败的阶段 | 保留原入口，分脚本前、数据前与恢复后检查 | [2.8](#28-在同一个错误上打转)、[23](23-browser-verification.md#首屏短暂失败先验过程再验终态) |
 | 改测试让它通过、跳过检查 | 验证器可以被绕过 | 核原生权限与匹配编辑事件的确认；评审测试 diff | [2.2](#22-绕过验证改测试跳过检查) |
 | 改了没让它改的东西 | 范围没说清；模型“顺手”修 | 写明边界；顺手的发现只列在总结里 | [2.3](#23-范围蔓延和越权) |
 | 老是问“要不要我…？”、说完计划就停 | 授权／任务边界不清，或确有提前停 | 先核停止原因与授权；范围明确仍提前停时才试自主提示 | [2.4](#24-过度请示或提前停下) |
 | 小改动却重写整个文件 | 编辑策略或工具粒度不合适 | 要求“外科手术式”编辑 | [2.5](#25-整文件重写和改动膨胀) |
-| 提交了一堆临时测试脚本 | 验证用的脚本被留了下来 | 临时脚本放在仓库外 | [2.5](#25-整文件重写和改动膨胀) |
+| 提交了一堆临时测试脚本 | 验证用的脚本被留了下来 | 只保留会被继续使用的回归与产物，临时脚本隔离 | [2.5](#25-整文件重写和改动膨胀) |
+| 规则写了、改了却没生效 | 没加载实际版本、匹配事件未触发或未遵循 | 查宿主实际加载/动作，再核效果 | [配置诊断](#规则明明写了为什么没有生效) |
 | 越聊越笨、忘了之前的约定 | 历史过长、信息丢失或输入反复填满 | 先 `/context` 定位；按原因压缩、缩小输入或交接 | [2.6](#26-越聊越笨上下文腐化与压缩丢失) |
 | 编造 API、用过时的写法 | 训练数据过时，版本差异 | 先核安装／锁定版本，再查对应源码和文档 | [2.7](#27-api-幻觉和过时知识) |
 | 同一个错误反复修不好 | 错误思路累积，也可能是输入过大或验证环境故障 | 先分清推理打转、thrashing 与执行失败 | [2.8](#28-在同一个错误上打转) |
@@ -131,7 +70,7 @@ if __name__ == "__main__":
 | 后续操作已成功，告警却仍在 | 把当前健康当成历史日志已补齐 | 保留历史丢失标记，另设当前状态或调整提示，不直接清零 | [2.8 历史完整性](#p28-history-integrity) |
 | Windows 工具在命令启动前就失败 | 启动器卷枚举失败被当成命令被拒或权限不足 | 先查执行器，核实际二进制/版本、工作目录与沙箱路径 | [2.8 Windows 启动层](#p28-windows-launcher) |
 | 额度一下子烧完 | 多 Agent、缓存变化、循环等候选原因 | 先区分订阅额度与 API 费用，再看会话/子任务用量 | [2.9](#29-成本暴涨) |
-| 执行了破坏性命令 | 权限过大，没有隔离 | 沙箱、deny 规则、备份 | [2.10](#210-破坏性操作) |
+| 执行了破坏性命令 | 权限过大，没有隔离 | 先限制实际执行与凭据、保恢复路径 | [2.10](#210-破坏性操作) |
 | 总结读不懂 | 长会话中的速记式表达 | 规定总结的写法 | [2.11](#211-输出难读) |
 | 正常请求被拒 | 模型拒答、工具权限或 API 故障 | 先看原始拒绝信号，再选澄清、授权或故障恢复 | [2.12](#212-正常请求被拒绝) |
 | 一次抓取失败就说网站／能力不可用 | 能力未暴露、执行路径失败或页面拒绝尚未区分 | 核当前入口与原始结果；允许时用正常浏览器读取同一公开 URL | [2.13](#213-一次读取失败就判断整体不可用) |
@@ -140,14 +79,14 @@ if __name__ == "__main__":
 
 ## 2. 逐项处理
 
-**先按症状进入对应小节，按各节给出的顺序处理。** 每个小节尽量给出可直接用的提示词或配置。
+**先按症状进入对应小节，按各节给出的顺序处理。** 需要复现的先看实际入口和原错误，提示词只是缺输入或行为约束时的手段。
 
 ### 2.1 谎报完成或进度
 
-**先在提示里写清可运行的检查命令和通过条件，再要求进度逐条对应工具结果。** 没有可运行的完成标准时，“看起来做完了”就是唯一的停止信号（见 [07](07-workflows.md#1-核心验证闭环-)）；长时间运行时，模型可能编造进度。
+**先核原任务目标与当前候选实际产物；缺可执行验收时补上检查。** 若已有可靠验证结果但未交清，就要求结论对应原结果而不是重跑全部。
 
 **处理**：
-1. ✅ 需要跨轮继续时，Claude Code 可用 `/goal`，需要程序化判定时用命令型 **Stop Hook**。官方区分了三者：`/goal` 是会话级 prompt 型 Stop Hook，其评估器只读对话证据，不独立跑测试；命令型 Hook 才执行配置的检查。
+1. ✅ 需要跨轮继续时，Claude Code 可用 `/goal`，需要程序化判定时用命令型 **Stop Hook**。官方区分：`/goal` 是会话级 prompt 型 Stop Hook，其评估器只读对话证据，不独立跑测试；命令型 Hook 才执行配置的检查。
 2. 要求进度汇报**逐条对应工具结果**。Anthropic 测试中，这段提示“几乎消除了”在专门设计的诱导任务上编造进度的情况：
    > Before reporting progress, audit each claim against a tool result from this session. Only report work you can point to evidence for; if something is not yet verified, say so explicitly. Report outcomes faithfully: if tests fail, say so with the output; if a step was skipped, say that; when something is done and verified, state it plainly without hedging.
 
@@ -189,7 +128,7 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 2. 当你只是在描述问题或提问时，明确它的产出是“评估”而不是“修复”：
    > When the user is describing a problem, asking a question, or thinking out loud rather than requesting a change, the deliverable is your assessment. Report your findings and stop.
 3. 改变系统状态的命令（重启、删除、改配置）之前，要求它“确认证据确实支持这个具体动作”；
-4. 权限层面：`permissions.deny` 写死不允许的命令和目录；**auto mode 不能代替隔离**（见 [06](06-hooks-and-guardrails.md)、[10](10-security.md)）。
+4. 权限层面：核实际生效的原生权限和沙箱；**auto mode 不能代替隔离**（见 [06](06-hooks-and-guardrails.md)、[10](10-security.md)）。
 
 社区反馈 Opus 5.5 在 auto mode 下把在一个区域执行的授权扩展到了另外 5 个区域。
 
@@ -234,11 +173,11 @@ Stop 有事件与循环上限，API 错误走无继续决策权的 StopFailure�
 2. 对照首请求与一次压缩后的 `input_tokens`，核是否每轮仍附带同一大批工具定义。若固定指令／工具清单已撑满有效窗口，继续压缩对话历史不会消掉这部分；先定位哪项非必要加载占用空间，再评估按任务收窄，不统一关闭工具或删必要约束。只有总 `tokens used`、没有输入／缓存／输出拆分时，先记归因未知。
 3. 若报的是摘要格式错误，且经过第三方兼容网关，另核实际路由、响应型号及压缩接口错误。请求 6.2 却返回其他模型的退役错误，不能直接归为官方模型故障；先取得对应渠道证据，不靠改模型名或反复重试掩盖问题。
 
-**依据与边界**： [Codex #61679](https://github.com/openai/codex/issues/61679)； [OpenCode #64598](https://github.com/anomalyco/opencode/issues/64598)因非官方代理而关闭，仍需官方渠道复现。核读 2026-11-19。离线命令已在 CLI 0.167.0-alpha.4 实跑；固定源码 [0.166.0 目录](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/models-manager/models.json)未含 6.2，[0.169.1 目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)已含。官方[最低 CLI 版本仍为 0.166.0](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)；目录差异不证明线上刷新失败，也不构成升级即可修复的证据。
+**依据与边界**： [Codex #61679](https://github.com/openai/codex/issues/61679)； [OpenCode #64598](https://github.com/anomalyco/opencode/issues/64598)因非官方代理而关闭，仍需官方渠道复现。核读 2026-11-19。离线命令已在 CLI 0.167.0-alpha.4 实跑；固定源码 [0.166.0 目录](https://github.com/openai/codex/blob/rust-v0.166.0/codex-rs/models-manager/models.json)未含 6.2，[0.169.1 目录](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)已含。当时官方[最低 CLI 版本为 0.166.0](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)；目录差异不证明线上刷新失败，也不构成升级即可修复的证据。
 
 **核实际上下文窗口不用喂长提示：**
 - **直接查 `token_count` 事件**：从短新会话日志读取 `model_context_window`，该字段代表[回合起始的客户端预算](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/core/src/session/turn_context.rs#L821-L825)（非剩余 token 或自动压缩阈值）。
-- **默认预算与 `95%` 折算规则**：按 [内置 `models.json`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)，未手动覆盖时 `6.2 Sol`／`Astra` 默认预算分别为 `475,000`／`258,400`（`258,400` 属内置默认而非回退故障）；若手动设 `model_context_window = 1000000`（如 [#62638](https://github.com/openai/codex/issues/62638)），客户端会先[封顶至目录上限 `872,000`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27) 再[乘以 `95%`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576) 得到 `828,400`，切勿把[官方页面标注的 1M](https://learn.chatgpt.com/docs/models?surface=app) 当成单轮全额可用预算（2026-11-20 核实）。
+- **历史 0.169.1 默认预算与 `95%` 折算规则（非当前配置表）**：按 [内置 `models.json`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/models.json)，未手动覆盖时 `6.2 Sol`／`Astra` 默认预算分别为 `475,000`／`258,400`（`258,400` 属内置默认而非回退故障）；若手动设 `model_context_window = 1000000`（如 [#62638](https://github.com/openai/codex/issues/62638)），客户端会先[封顶至目录上限 `872,000`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/models-manager/src/model_info.rs#L19-L27) 再[乘以 `95%`](https://github.com/openai/codex/blob/rust-v0.169.1/codex-rs/protocol/src/openai_models.rs#L567-L576) 得到 `828,400`，切勿把[官方页面标注的 1M](https://learn.chatgpt.com/docs/models?surface=app) 当成单轮全额可用预算（2026-11-20 核实）。
 
 **内置目录有该型号，本地选择器却没有：先查有没有旧目录覆盖。** 看当前生效的 `config.toml` 或选中的 profile 是否设置了 [`model_catalog_json`](https://learn.chatgpt.com/docs/config-file/config-reference#model_catalog_json)，再看它指向的 JSON 是否缺目标 `slug`。若确认是自己已不用的旧快照，先备份配置，再移除这项覆盖、重启并复查选择器；组织管理的配置不要自行改。没有这项覆盖就继续核客户端、账号开放和实际提供方。[Windows 用户 #60707](https://github.com/openai/codex/issues/60707)移除旧快照的覆盖后恢复了 6.1 Sol／Terra 目录项；这是用户实报，不是 6.2 故障复现（2026-11-20 核读）。
 
@@ -335,7 +274,7 @@ Terminal-Bench 的固定运行分析里，一次改错代码层，一次在工�
 
 **处理**（环境边界优先，见 [10](10-security.md)）：
 1. Agent 用的凭证**没有删除生产数据的权限**；生产环境和开发环境的凭证分开；
-2. 沙箱和出网白名单；`permissions.deny` 拦截 `rm -rf`、`DROP`、`terraform destroy` 这类命令；
+2. 分离凭据、限制真正的执行者和出网边界；命令规则只覆盖其真实匹配范围，不是全部 shell、数据库或外部副作用保护；
 3. 一切可恢复：版本控制、数据库备份、可回滚的部署；
 4. 提示层面：“改变系统状态之前，确认证据支持这个具体动作；**看起来像已知故障的信号，可能有别的原因**”。提示只是补充，不能代替前三条。
 

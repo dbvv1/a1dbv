@@ -4,50 +4,34 @@
 
 ## 30 秒结论：从问题进入，不从名单安装
 
-**✅ 先在主专题选做法，再用本页找到原始资料，核对自己的版本与任务。** 使用顺序是：**当前问题 → 主专题的条件判断 → 对应原文／源码 → 决定是否采用**。本页是查证索引，收录、官方身份和社区热度不代表评级或效果。
+**要直接读当代高质量 AI Coding 知识，进入[前沿知识库](research/frontier/README.md)，而不是从外部链接列表逐篇找。** 五个模块包含真实团队做法、实证、反例和适用条件；值得全文读的原文另有精读入口。要照做则先进入[任务答案](../README.md#按目标开始阅读)，需要核当前产品/源码或继续找新方法时才用本页。
 
-| 现在要决定什么 | 先读哪里 | 接着查什么 |
-|---|---|---|
-| 答案不在代码库里，要找现成方案或设计参照 | [25 AI 探索](25-ai-exploration.md) | 先用已有 Agent 定向检索，核官方文档、固定源码或原作品；资料分散才考虑已有权限的 Research 产品，候选或维护证据有缺口才扩渠道 |
-| 指令没加载、上下文该增还是减 | [03 上下文](03-context-engineering.md) | 查目标客户端加载文档、项目指令与研究原文；文件名和篇幅不能说明实际效果 |
-| 是否新增服务连接 | [04 MCP](04-mcp.md) | 核客户端与服务端契约、源码和权限；已有 CLI／资料够用就沿用 |
-| 是否加 Skill、插件或完整流程 | [05 Skills](05-skills-and-plugins.md)、[24 社区工作流](24-community-workflows.md) | 核固定配置、作者实际改动与反例，针对能力缺口或有依据的质量目标补最小环节 |
-| 是否增加评审或配置诊断 | [09 评审](09-review-and-quality.md) | 对照官方入口、实际报告与独立比较，确认现有检查漏了什么再补 |
-| 热帖是否足以支持换工具 | [11 社区](11-community-pulse.md) | 追原帖、发布实现与实际任务结果；点赞和 issue 关闭不能代替采用证据 |
+| 眼前问题 | 进入 |
+|---|---|
+| 应当给模型什么事实、指令、工具 | [任务与上下文](research/frontier/task-and-context.md) |
+| 候选真正完成了吗；如何定位失败 | [运行验收](research/frontier/runtime-verification.md) |
+| 模型、effort、流程或资源是否值得 | [模型与评测](research/frontier/models-and-evals.md) |
+| 多轮、并行、切换账号/宿主如何接续 | [协调](research/frontier/coordination.md) |
+| 如何演进旧系统、迁移、保持兼容 | [维护](research/frontier/maintenance.md) |
 
-**证据不足就保留为线索；新增环节没有净收益就缩减或撤回。** 采用前核清适用版本、任务结果与可查工件；等待、失败与人工处理超过收益时，回主专题调整。历史实测只支持原记录的范围，历史读取与待验证项集中放在页末的折叠区。
-
-以上为经验性阅读与采用建议。按团队找作者和原文，可查[来源名册与漏检校准](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)。
+寻找新资料的方法见[25](25-ai-exploration.md)及[来源名册](research/2026-10-15-exploration-evidence.md#p46按团队追踪来源与漏检校准)。
 
 ## 1. 官方来源：核对用法与实现
 
-**升级、排错或接入前，先定位具体版本的官方文档与实现。** 下列一手入口用于核对契约，使用范围是本页的经验建议。
+**实际使用哪个宿主，就核哪个宿主的文档、真实安装版本与发布实现；不要把 API、CLI 和订阅当作同一个契约。** 以下是一手核查入口（2026-12-30 核关键当前入口；不表示安装或正式采用）。
 
-| 来源 | 什么时候读 |
+| 产品／机制 | 一手入口 |
 |---|---|
-| [Claude Code CHANGELOG](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)（[RSS](https://github.com/anthropics/claude-code/blob/main/feed.xml)） | 升级或排查版本差异，追到变更影响的官方文档 |
-| [Claude Code 文档](https://code.claude.com/docs)（[llms.txt 索引](https://code.claude.com/docs/llms.txt)） | 核对加载、命令、权限与调用入口 |
-| [Anthropic Engineering](https://www.anthropic.com/engineering) | 研究上下文、工具、长程任务、安全或评估机制；文章案例不直接证明自己的收益 |
-| [openai/codex Releases](https://github.com/openai/codex/releases) 与源码 | 核对发行行为；文档不足时追对应版本实现 |
-| [gemini-cli changelogs](https://github.com/google-gemini/gemini-cli/tree/main/docs/changelogs) | 使用 Gemini CLI 且遇到版本相关问题时 |
-| [MCP 规范仓库](https://github.com/modelcontextprotocol/modelcontextprotocol) | 核对协议契约与提案；再确认目标客户端／服务端是否实现 |
-| [Agent Skills 规范](https://github.com/agentskills/agentskills) | 核对格式；触发与权限另查目标宿主 |
-| [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) | 已有明确组件需求时核对插件来源与内容；官方收录不代替权限审查 |
+| Codex / ChatGPT | [产品文档](https://learn.chatgpt.com/docs/models) · [具体 CLI 版本](https://github.com/openai/codex/releases) · [SDK](https://learn.chatgpt.com/docs/codex-sdk) / [app-server](https://learn.chatgpt.com/docs/app-server) · [配置目录](https://learn.chatgpt.com/docs/config-file/config-reference) |
+| OpenAI 模型 API | [API Docs](https://developers.openai.com/api/docs) · [价格](https://developers.openai.com/api/docs/pricing) · [工程案例](https://openai.com/index/harness-engineering/) |
+| Claude Code | [官方文档](https://code.claude.com/docs)（[索引](https://code.claude.com/docs/llms.txt)） · [changelog](https://code.claude.com/docs/en/changelog) · [Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) · [Anthropic Engineering](https://www.anthropic.com/engineering) |
+| Claude API | [平台文档](https://platform.claude.com/docs) · [价格](https://platform.claude.com/docs/en/about-claude/pricing) |
+| Google / Gemini | [Antigravity CLI 迁移](https://antigravity.google/docs/cli/gcli-migration/) · [Gemini API](https://aistudio.google.com/docs) · [历史 Gemini CLI](https://geminicli.com/)（旧 CLI 停用/过渡条件见[01](01-agents/gemini-cli.md)） |
+| MCP / Skills / 插件 | [MCP 规范](https://github.com/modelcontextprotocol/modelcontextprotocol) · [Agent Skills](https://github.com/agentskills/agentskills) · [Claude 插件](https://github.com/anthropics/claude-plugins-official)，实际加载与行为另核 |
 
 ### Anthropic 工程文章：按问题选读
 
-按正在解决的问题选一篇；这些是一手设计说明与案例，适合借鉴机制，不用于排列通用效果名次。
-
-1. 架构取舍：[Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
-2. 上下文选择：[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
-3. 工具接口：[Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)
-4. Skill 配方：[Equipping agents with Agent Skills](https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills)
-5. 工具调用与过滤：[Code execution with MCP](https://www.anthropic.com/engineering/code-execution-with-mcp) / [Advanced tool use](https://www.anthropic.com/engineering/advanced-tool-use)
-6. 长程任务：[Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) / [Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps)
-7. 并行案例：[Building a C compiler with parallel Claudes](https://www.anthropic.com/engineering/building-c-compiler)
-8. 权限与隔离：[Claude Code auto mode](https://www.anthropic.com/engineering/claude-code-auto-mode) / [How we contain Claude](https://www.anthropic.com/engineering/how-we-contain-claude)
-9. 评估：[Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
-10. 多 Agent 案例：[Multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)
+Anthropic [Building Effective Agents](https://www.anthropic.com/engineering/building-effective-agents)、[Context Engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)、[Evals](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)是有用的基础；近月更值得把 Anthropic、OpenAI 和实际工程案例放在一起比较，见[精读索引](research/frontier/README.md#额外精读特别值得全文深入读的文章)。[早期10组官方阅读入口](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/12-resources.md#anthropic-工程文章按问题选读)留作历史背景，不是最新实践排名。
 
 ## 1.5 社区与研究：找任务、结果和反例
 
@@ -87,28 +71,11 @@
 
 ## 4. 需要额外工具时，先回主专题
 
-**先诊断缺口，再决定是否加工具。** 下表沿用主专题的条件判断；尚未形成判断的工具仍作线索，不在索引里另给推荐。
-
-| 具体问题 | 条件入口 |
-|---|---|
-| 多种 Agent 的配置重复维护 | 先按 [03 §2.1](03-context-engineering.md#21-各工具的加载规则一手)确认实际加载；确需多工具生成配置时再评估 rulesync，生成成功不等于客户端已加载 |
-| 指令冲突、上下文负担或 Skill 调用异常 | 先核实际加载内容，再用目标宿主可用的诊断入口，见 [09 检查清单](09-review-and-quality.md#4-实践清单)；诊断不证明效果，不默认安装额外 linter |
-| 不清楚费用为何增加 | 先核计费口径、额度与任务成本，见 [02 成本控制](02-models-and-cost.md#3-订阅额度与成本控制)；本页不默认执行日志分析工具或增加观测栈 |
-| 计划或评审没有暴露实现问题 | 先按 [09](09-review-and-quality.md) 和 [24](24-community-workflows.md#4-humanlayer从研究与计划到把人的评审重新放回来) 检查证据与接口假设；需要的是可验证反馈，不因存在图形工具就加一层 |
+先由[工具选路](decisions/skills-and-plugins.md)、[真实加载](research/frontier/task-and-context.md#effective-skill-release)及[用户症状](17-troubleshooting.md)定位缺口；有独立能力缺口再考虑工具，已有入口够用不添加。历史资源或作者教程不作为安装授权。
 
 ## 5. 什么变化值得继续跟进
 
-**把新线索落到一个未决问题，只补会改变选择的证据。** 沿 [25 AI 探索](25-ai-exploration.md) 的路径处理：**决定什么 → 已有证据 → 还缺什么 → 下一次查证与停止条件 → 采用／改造／自建／放弃**。先复用同任务材料，每条线索无需另建完整报告、加独立核查者或比较三家产品。
-
-| 触发变化 | 下一步 |
-|---|---|
-| 升级或遇到具体阻塞 | 核目标版本的 changelog、文档与实现；把改变采用、使用或撤回判断的变化写回主专题，动态入口见 [13 前沿雷达](13-frontier-radar.md) |
-| 发现新文章、工具或帖子 | 先回答它改变哪项选择；有具体未解问题才保留待验证入口，只有名称、宣传或热度的材料不进入推荐 |
-| 配置事实变化或出现失败反例 | 复核实际加载与结果，按 [03](03-context-engineering.md) 和 [09](09-review-and-quality.md#3-给自己的-ai-配置做评估) 决定保留、缩减或撤回；少用不等于无用，定期检查也不要求增加新闻或插件 |
-
-**按实际回答的问题更新状态。** 读完原文／源码可关闭资料问题；净收益、真实质量或长期维护没测，就保留这些未决问题。抓取失败记未核实，工具结束后仍要核目标结果。
-
-以上是经验性阅读维护方法（原方法记录 2026-10-15），不刷新历史研究的日期或验证范围。后续候选见[研究队列](research/BACKLOG.md)；页末记录保留原日期、来源与勾选，不作为当前推荐、最新状态或执行承诺。
+仅在真实失败、独有新机制、公开原始数据或重要纠正改变工程决定时，核实际版本和完整原文，提炼进对应模块；值得阅读全文才保留精读。方案未试与产品/模型实际表现分开。[探索方法](25-ai-exploration.md) · [雷达](13-frontier-radar.md)。[旧研究队列](research/BACKLOG.md)仅历史候选，不是当前承诺。
 
 <details>
 <summary>历史读取与待验证线索（需要追溯早期底稿时展开）</summary>

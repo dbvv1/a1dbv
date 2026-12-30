@@ -10,6 +10,8 @@
 | 重构承诺保留旧行为，但缺少覆盖 | **补特征测试**：先在现有实现上锁住要保留的行为 | 同一检查前后都通过；不必人为制造失败 |
 | 需求要跨会话、角色或并行任务继续使用 | **短规格**；已有 OpenSpec 等工具就沿用当前规格＋差量 | 接手者能找到当前契约、变化理由和验收，不用重拼聊天 |
 
+**只有看到运行样品才能决定时，先说清样品交回什么。** 比较两种界面哪种好用：交回实际画面、操作及确认的行为，原型代码可以丢。调查现有实现能否满足已定需求：在隔离改动中试做，有可应用的补丁才回真实入口复测。短计划不能代替运行，跑过的原型也不因此可发布。见[Rounda 的三条路线](../research/frontier/task-and-context.md#running-design-vs-direct)及[产品原型怎样移交](../research/frontier/task-and-context.md#原型移交的是被观察到的行为而不是已经写好的实现)（一手案例，未作本仓同题对照）。
+
 **“不知道怎么实现”和“不知道要什么”分开处理。** API、目录、调用链和现有默认值先让 Agent 查；默认是否开启、是否修改原数据、兼容到哪一版等缺少依据的产品取舍，才需要澄清。跨多个文件会增加规划收益，但文件数不是流程开关。
 
 **依据**： [Claude Code 最佳实践](https://code.claude.com/docs/en/best-practices)，原核实 2026-10-26、现行入口复核 2026-11-03；[既有选择与实证](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)，原核实 2026-10-25。
@@ -48,11 +50,11 @@ claude --permission-mode plan
 
 **Plan 用来先审方案，不是只读隔离。** 它会写计划文件（默认 `~/.claude/plans`），shell 和编辑例外见[权限模式](../06-hooks-and-guardrails.md#3-权限模式)。严格只读时同时核项目和实际计划目录的挂载、MCP 写工具、可执行 Hook 与外部服务写凭据；`--tools` 只管内置工具。批准后退出 Plan 并切到所选权限模式，仍按本次任务授权执行。
 
-**计划只记录实施者不能自行决定的内容。** Superpowers 当前 `writing-plans` 的原句是：
+**计划只记录实施者不能自行决定的内容。** Superpowers 固定修订的 `writing-plans` 的原句是：
 
 > A plan is the set of decisions the implementer cannot make alone.
 
-值得借的是具体文件、接口、需求值、测试断言和验证命令；函数体留给实现者，确有歧义的算法再展开。若修改了接口，同次更新尚未执行的计划与调用方。当前 Skill 已提供 Native 与逐任务子 Agent 两种执行选择；无需把整包的审批、拆分和评审节奏复制到每个小改。
+值得借的是具体文件、接口、需求值、测试断言和验证命令；函数体留给实现者，确有歧义的算法再展开。若修改了接口，同次更新尚未执行的计划与调用方。该修订已提供 Native 与逐任务子 Agent 两种执行选择；无需把整包的审批、拆分和评审节奏复制到每个小改。
 
 **依据**： [Plan 行为、批准与权限例外](https://code.claude.com/docs/en/permission-modes#analyze-before-you-edit-with-plan-mode)、[工具范围](https://code.claude.com/docs/en/cli-reference)、[计划目录](https://code.claude.com/docs/en/settings-reference#plansdirectory)与[非交互配置加载](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)，文档重核 2026-11-03。 [Superpowers writing-plans 固定版本](https://github.com/obra/superpowers/blob/2ce8aa15d05bd57213e6f746f953aafb7ded7a8b/skills/writing-plans/SKILL.md)； [接口已改、后续计划仍用旧调用的报告](https://github.com/obra/superpowers/issues/2450)；核实 2026-10-26。[既有计划产物比较](../07-workflows.md#2-标准节奏探索--计划--实现--提交-)保留原实测范围。
 
@@ -79,7 +81,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 固定版本与准备方法见[完整示范](../research/2026-10-23-real-coding-demo.md#可复制入口与实际产物)。入口会创建隔离副本；本页重新跑过上述结果，3 个浏览器测试与 1 个 Windows 测试未运行。
 
-**依据**：[真实项目配置] [Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
+**依据**：[Spec Kit AGENTS.md 固定版本](https://github.com/github/spec-kit/blob/9783b49ed66c26935cf7ef5ccc6ae5a296316eb7/AGENTS.md)，核实 2026-10-26； Oil UI 原采用 2026-10-23、重放 2026-10-26；采用边界见 [07](../07-workflows.md#4-测试驱动tdd)。
 
 ## 留 Spec：下一次修改还需要这份契约
 
@@ -99,7 +101,7 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 
 验收 ID 用于后续引用；数量由真实需求决定。**不要让已勾选的任务替代验收，也别为让实现通过而悄悄删除旧条件。** 本仓 OpenSpec／MDX 采用中，第二次只把运费阈值从 50 改到 75，三工作日送达要求和组件依赖继续保留；两轮归档后都交给真实 MDX 编译器与 React 消费者检查。验证范围是 CLI、模块执行与静态渲染，浏览器交互另验。
 
-社区的 LINUX DO 使用者也把规格的价值放在 Git 共享当前要求、归档合并后的约定与决策。能接着用才值得维护；若只是把同一份实现重复描述，缩回原任务和测试即可。
+**规格与运行结果相反时，别让下一位 Agent 直接照旧文修回去。** EPAM 的一处产品变更同时删除了 ID 列及旧测试预期，后续版本的规格却还要求展示该列。先找最近一次明确改变该行为的决定、当前消费者和对应检查；决定可证实，就在保存当前契约的地方改正，留历史链接。无法确认应保留哪种行为，就列为待定，不靠“多数文件一致”猜。[固定补丁、旧规格与研究抽样边界](../research/frontier/readings/sdd-cost-and-spec-decay.md)（一手材料，未运行该产品）。
 
 **依据**： [Spec Kit existing-project 指南](https://github.github.com/spec-kit/guides/existing-projects.html)、[OpenSpec 工作流](https://github.com/Fission-AI/OpenSpec/blob/main/docs/workflows.md)，核实 2026-10-26；[本仓实际采用](../../experiments/openspec-mdx-adoption.md)，沿用 [07 的 2026-10-25 核查](../07-workflows.md#从规格到实际消费者原生-agent-完成一次扩展及二改)；[社区原帖](https://linux.do/t/topic/2099475)，2026-05 使用经验、2026-10-26 重读。更多可借机制见 [21](../21-agent-patterns.md#1-选择依据)。
 
@@ -118,6 +120,6 @@ python3 experiments/replay_oil_ui_css.py /path/to/oil-ui-checkout
 - **原生 Agent 总漏回归**：先加上面的窄要求，再考虑 TDD Skill；验收看留下的测试能否抓错，而非是否严格执行仪式。
 - **完整 Skill 包让小任务等待、文档或评审膨胀**：保留有效的缺口补充，撤掉重复层；已有团队流程仍按其约定执行。
 
-近期同题证据支持这种取舍：Krupa 用 Sonnet 5.5／Superpowers v6.4.2 对照 12 个小任务，bug 修复附带回归测试为 8/8 对 4/8；新函数两组都正确，差别主要是测试顺序。12 个任务各自费用比的均值为 1.33 倍，长程工作未测。V2EX 的同一讨论也同时出现“一次做对”的正面自述与慢、耗 token 的抱怨。
+一个小任务对照能说明的范围是：Krupa 用 Sonnet 5.5／Superpowers v6.4.2 对照 12 个小任务，bug 修复附带回归测试为 8/8 对 4/8；新函数两组都正确，差别主要是测试顺序。12 个任务各自费用比的均值为 1.33 倍，长程工作未测。V2EX 的同一讨论也同时出现“一次做对”的正面自述与慢、耗 token 的抱怨。
 
 **依据**：[Superpowers 与无插件对照](https://bartlomiejkrupa.dev/articles/does-superpowers-beat-no-plugin/)，2026-09-29 发布，单模型、小样本、包含过程评分；[中文社区正反反馈](https://www.v2ex.com/t/1210981)，2026-05 原帖，非当前版本复测；均于 2026-10-26 重读。

@@ -79,6 +79,7 @@
 | S+ | [Uber：在真实合入 PR 上选择模型](readings/uber-swe-benchmark.md) | 真实任务重建、另类正确实现、成本及统计不确定性 |
 | S | [Anthropic：去掉过期 Harness 约束](readings/anthropic-unhobbling-harnesses.md) | 有受控反例和代价，适合讨论减流程；基准并非编码 |
 | S（专题） | [简约 Harness：Freehand 研究与后续更正、反例](readings/harness-eval-corrections.md) | [真实评测](models-and-evals.md)：固定模型/有效配置、窄题与多文件分层、单因素对照 |
+| S | [Workhorses：先测模型缺什么，别重造 Harness](readings/workhorses-review-profile.md) | [评测](models-and-evals.md#process-package-comparison)：通用与个性化规则三臂、未交付、原能力回归、非等预算大仓反例 |
 | S | [Code Mode 成本：两套题、真实账本与作者自己的反例](readings/tool-mode-cost-evidence.md) | [评测](models-and-evals.md#cost-counterbalance)：外部对账、顺序反平衡、每成功任务成本、A/A 波动 |
 | S+ | [Roblox：把审查做深而不堵交付](readings/roblox-review-economics.md) | [验证](runtime-verification.md#premerge-discoverability)、[评测](models-and-evals.md#shared-review-prefix)：事前可发现性、放行风险与正确性、共享前缀和预热条件 |
 | S | [Cognition：模型完成方式怎样影响实际交付](readings/cognition-working-style.md) | [评测](models-and-evals.md#working-style-eval)、任务、协调：允许范围内续做、权限含义、异步事件、独立验证 |

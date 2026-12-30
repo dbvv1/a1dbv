@@ -77,7 +77,7 @@
 | 2 | **阻止**（适用于 PreToolUse、UserPromptSubmit、Stop 等可以阻止的事件），stderr 作为原因反馈给 Claude |
 | 其他 | 默认通常为非阻塞错误；有效 JSON、事件特例与 `onFailure` 会改变处理 |
 
-**失败策略与版本边界**：官方 `onFailure` 文档规定，`command` / `http` Hook 默认 `"continue"`；`"block"` 需 **v2.1.295+**，可将无法启动、异常退出、超时或无效输出等失败按事件的阻止语义处理（`PermissionRequest` 为拒绝）。它**不适用于 Stop、SubagentStop、TaskCompleted、TeammateIdle，也不适用于 async / asyncRewake**。不要把此字段套到 [19](19-experiments.md) 的 v2.1.294 历史实验，或未经目标运行时测试就改配置。2.1.295 新增 `onFailure: "block"` 后，2.1.296 继续修复部分 managed hooks 行为，见[官方变更来源 S1](research/2026-10-10-audit.md)。
+**失败策略与版本边界**：官方 `onFailure` 文档规定，多数事件的失败默认继续；`command`、`http` 的 `"block"` 需 **v2.1.295+**，`mcp_tool` 的 `"block"` 需 **v2.1.328+**，可将无法启动、异常退出、超时或无效输出等失败按事件的阻止语义处理（`PermissionRequest` 为拒绝）。它**不适用于 Stop、SubagentStop、TaskCompleted、TeammateIdle，也不适用于 async / asyncRewake**。原生 Windows 缺 Git Bash 的若干 shell-form Hook 还有默认阻止例外；详见[当前故障处理](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)（2026-12-30 复核）。不要把此字段套到 [19](19-experiments.md) 的 v2.1.294 历史实验，或未经目标运行时测试就改配置。2.1.295 新增 `onFailure: "block"` 后，2.1.296 继续修复部分 managed hooks 行为，见[官方变更来源 S1](research/2026-10-10-audit.md)。
 
 **Stop 的限制**：用户中断不触发它；API 错误触发 `StopFailure`；默认连续继续 8 次后会覆盖下一次阻止而结束，工具调用会重置计数。此外，退出码文档指出，Stop / SubagentStop / TaskCompleted（以及插件 UserPromptSubmit）若退出 2、stdout 为空且 stderr 表示缺文件，会按非阻塞错误处理。必须分别测试正常失败、缺文件、超时与事件覆盖，不能由“装了 Hook”推断必定完成。
 
@@ -127,116 +127,23 @@ PreToolUse 的结构化决定：
 
 **依据**：[CC Safety Net](https://github.com/kenryu42/cc-safety-net)、[Dippy](https://github.com/ldayton/Dippy)、[parry-guard](https://github.com/vaporif/parry-guard)、[TDD Guard](https://github.com/nizos/tdd-guard) 项目 README 与官方插件 `hookify` 文档（2026-10-15 核实）。
 
-### 跨宿主路径保护与防伪完成 Hook 实战脚本（兼容 Claude `Edit/Write` 与 Codex `apply_patch`）
+<a id="跨宿主路径保护与防伪完成-hook-实战脚本兼容-claude-editwrite-与-codex-apply_patch"></a>
+<a id="verify-hook-effect"></a>
 
-**只取 `tool_input.file_path` 的保护脚本在 Codex `apply_patch` 下会静默漏检；只返回空 stderr 的 `Stop` 脚本在某些缺文件边界下会被当成非阻塞错误放行。** 下面给出两段经过跨宿主协议对齐的零依赖 Python 实现：
+### 要改进编辑反馈或完成检查，先核事件与产物
 
-1. **同时解析 `file_path` 与 `apply_patch` 补丁头的双栈路径保护器（`.hooks/guard_paths.py`）**：
+**已有项目检查先用原命令；需要更早反馈时，再把它接进具体事件。** 不为了覆盖两款客户端自造统一权限管理器，也不让 Stop 每轮无条件重跑整套测试。按[配置配方](decisions/permissions-and-hooks.md#hooks先补一种反复出现的漏项)选择入口。
 
-```python
-#!/usr/bin/env python3
-"""跨宿主 PreToolUse 路径守卫：同时拦截 Claude Edit/Write 与 Codex apply_patch 敏感写入。"""
-import fnmatch
-import json
-from pathlib import Path
-import re
-import sys
+| 首次试用要看到什么 | 足够的证据 |
+|---|---|
+| 在编辑前发现一次误改 | 在隔离副本用普通合成文件触发目标编辑工具，记录宿主、matcher、实际输入与拒绝结果；单独核其他工具入口和故障行为。只承诺该事件覆盖，不代替文件系统权限 |
+| 完成时需要当前测试结果 | 运行真正相关的项目检查，保留成功、失败、未运行项；记录对应提交或实际候选产物。用[从输入到产物的证据](research/frontier/runtime-verification.md#commit-output-manifest)核对接收物与被测物 |
+| 准备自动复用一次检查 | 仅当输入身份、环境和验收版本可完整核对才复用；否则按当前变更重验。不能只哈希未跟踪文件名，也不能把工作区自行保存的绿色记录当独立证明 |
+| 检查失败 | 区分产品缺陷、检查基础设施故障与未经验证；本轮停止不意味着完成。不自动扩大权限，不为证明服从无限续接 |
 
-PROTECTED_GLOBS = (".env*", "secrets/**", "migrations/*_locked.sql", "package-lock.json")
-PATCH_HEADER_RE = re.compile(r"^\*\*\* (?:Update|Add|Delete) File: (.+)$", re.M)
-PATCH_MOVE_RE = re.compile(r"^\*\*\* Move to: (.+)$", re.M)
+**实际覆盖依赖宿主。** Codex 当前官方文档列出模型调用的本地工具（包括 apply_patch 与 MCP）可触发 Hook，但宿主工具、MCP App 自身操作以及已有 shell 进程后续交互没有同等覆盖。Claude 的编辑工具 Hook 也不涵盖整个文件系统。壳层和外部服务的权限应由实际执行边界管理。
 
-
-def extract_candidate_paths(payload: dict) -> list[str]:
-    tool_in = payload.get("tool_input") or {}
-    paths = []
-    for key in ("file_path", "notebook_path", "path"):
-        val = tool_in.get(key)
-        if isinstance(val, str) and val:
-            paths.append(val)
-    patch_text = tool_in.get("command") or tool_in.get("patch") or ""
-    if isinstance(patch_text, str) and "*** Begin Patch" in patch_text:
-        paths.extend(m.strip() for m in PATCH_HEADER_RE.findall(patch_text))
-        paths.extend(m.strip() for m in PATCH_MOVE_RE.findall(patch_text))
-    return paths
-
-
-def main() -> int:
-    payload = json.load(sys.stdin)
-    cwd = Path(payload.get("cwd") or ".").resolve()
-    blocked = []
-    for raw_p in extract_candidate_paths(payload):
-        try:
-            rel = Path(raw_p).resolve().relative_to(cwd).as_posix()
-        except ValueError:
-            rel = raw_p.lstrip("./")
-        if any(fnmatch.fnmatch(rel, pat) for pat in PROTECTED_GLOBS):
-            blocked.append(rel)
-
-    if blocked:
-        reason = f"Blocked write to protected path(s): {', '.join(sorted(set(blocked)))}"
-        # 同时写明 stderr 并退出 2，兼容 Claude Code 与 Codex PreToolUse 阻断契约
-        print(reason, file=sys.stderr)
-        return 2
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
-
-2. **绑定当前工作树哈希的防伪完成 `Stop` 门禁（防止「上一次绿灯」跨改动冒充）**：
-
-```python
-#!/usr/bin/env python3
-"""命令型 Stop Hook：核对当前工作区状态收据与真实测试退出码，拒绝无证据收尾。"""
-import hashlib
-import json
-from pathlib import Path
-import subprocess
-import sys
-
-
-def current_worktree_digest(cwd: Path) -> str:
-    head = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=cwd, text=True).strip()
-    diff = subprocess.check_output(["git", "diff", "HEAD"], cwd=cwd)
-    untracked = subprocess.check_output(["git", "ls-files", "--others", "--exclude-standard"], cwd=cwd, text=True)
-    h = hashlib.sha256()
-    h.update(head.encode("ascii"))
-    h.update(diff)
-    h.update(untracked.encode("utf-8"))
-    return h.hexdigest()
-
-
-def main() -> int:
-    payload = json.load(sys.stdin)
-    if payload.get("stop_hook_active"):
-        # 防止已处于 Stop 续接轮次且外部环境故障时无限死循环
-        pass
-    cwd = Path(payload.get("cwd") or ".").resolve()
-    receipt_file = cwd / ".cache" / "last_verified_digest.json"
-    digest = current_worktree_digest(cwd)
-    if receipt_file.is_file():
-        saved = json.loads(receipt_file.read_text(encoding="utf-8"))
-        if saved.get("digest") == digest and saved.get("exit_code") == 0:
-            return 0
-
-    proc = subprocess.run(["python3", "scripts/check_repo.py"], cwd=cwd, capture_output=True, text=True)
-    receipt_file.parent.mkdir(parents=True, exist_ok=True)
-    receipt_file.write_text(
-        json.dumps({"digest": digest, "exit_code": proc.returncode}, indent=2),
-        encoding="utf-8",
-    )
-    if proc.returncode != 0:
-        msg = proc.stdout[-1200:] + "\n" + proc.stderr[-1200:]
-        print(f"Verification failed on current worktree ({digest[:12]}):\n{msg.strip()}", file=sys.stderr)
-        return 2
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
+依据（first-hand，2026-12-30）：[Codex Hook 事件和工具覆盖](https://learn.chatgpt.com/docs/hooks)、[Claude Hook 说明](https://code.claude.com/docs/en/hooks)；接收物身份见[前沿验证模块](research/frontier/runtime-verification.md#commit-output-manifest)。未运行跨宿主 Hook 或验证缓存方案。
 
 ### 同名事件不等于可直接迁移（Claude Code → Codex）
 
@@ -265,7 +172,8 @@ if __name__ == "__main__":
 
 **Plan 的放行取决于入口，不是 OS 隔离。** 交互终端已提供 bypass 切换时，Plan 本身不再拦编辑或审核 shell；`-p`、SDK 和 VS Code 聊天面板不适用此例外。其余入口中，auto 可用且 `useAutoModeDuringPlan` 开启（默认）时由分类器审核 shell；否则，内置只读集合以外的命令需要批准。显式权限规则和关键路径删除仍另行处理。
 
-- **auto 的入口边界与非交互严格退出（`v2.1.337`）**：内建 auto 默认针对交互终端与 VS Code；自 **Claude Code `v2.1.337`（2026-12-04）** 起，`claude -p` 与 Agent SDK 在 `auto` 模式下若某动作无法完成安全分类审查，会直接以 `is_error: true` 退出码 `1` 中止（确属受控隔离环境且需保留旧放行行为时才显式设 `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1`）。
+- **非交互 auto 无结论时要恢复审核路径**：从 2.1.337 起，`claude -p` 与 Agent SDK 的 auto 遇到不能完成审核的动作默认报错退出。按[下面的排障](#auto-review-unavailable)定位审核通路，不能把无结论当成已批准。
+
 - **MCP Hook 来源识别（`v2.1.337`）**：MCP 工具触发的 Hook 载荷现包含布尔字段 `built_in`，可用于区分客户端内置与外接 MCP 的来源类别，但不代表当前返回内容或 Skill 正文已经审查、获得执行授权；远端内容按[实际交付与权限](05-skills-and-plugins.md#remote-skill-trust)判断。
 - **规则求值**：权限规则可在 `.claude/settings.json` 等设置层配置，按 deny → ask → allow 求值；`Agent(model:opus)` 这类参数规则用于 deny／ask，不是任意参数 allow。具体设置先查官方当前文档。
 - **⚠️ v2.1.246 提醒**：`Bash(git * main)` 这类**通配符写在子命令前面**的 allow 规则，会把插在子命令前的选项也匹配进去，存在被绕过的风险。
@@ -290,14 +198,13 @@ if __name__ == "__main__":
 | 合成的数据外泄（1000 个） | — | — | 5.7% |
 
 - 被拦后可尝试安全替代路径；可交互时，连续 3 次或累计 20 次分类器拒绝会回退询问；无提示宿主的 `-p` 不会因此转交人工（`v2.1.337+` 遇无法完成安全审查的动作默认直接退出 `1`）。计数与回退见官方说明。
-- **`v2.1.340`（2026-12-08）两项新增硬拦截**：① **浏览器与模拟器 MCP 强制安全门**——`auto` 模式下，当安全分类器标记来自 MCP 服务器的浏览器／模拟器动作（例如 Playwright 点击高危页面元素）时，**即使本地权限规则写了 `allow` 也会被强制拦截**；② **`acceptEdits` 模式下的 `mv` 询问**——`acceptEdits` 现对每次 `mv` 默认弹窗确认，无头、后台与定时任务若依赖 `mv` 重命名文件，须显式配置 `Bash(mv *)` 等放行规则。
+- **按有效模式与工具选择**：文件编辑自动审批不等于免除保护路径、范围与关键移除检查；浏览器等工具也有进一步审批条件。不能从局部历史版本的提示推断所有 `mv` 每次都询问，更不要为自动化预先放行所有移动命令。见[当前权限模式](https://code.claude.com/docs/en/permission-modes#auto-approve-file-edits-with-acceptedits-mode)（2026-12-30 核官方契约）。
+
 - **定位**：用来替代 `--dangerously-skip-permissions`，**不适合高风险基础设施**，也不能代替环境隔离。17% 的漏放率意味着它只是一层防护，不是全部。
 
-**第三方实测：auto mode 可以被绕过**
-- Embrace The Red（2026-08-31）构造了一条攻击链：让 Claude 在“总结网页”时从 WebFetch 改用 curl，下载一个 ZIP，Claude 拒绝执行里面的二进制文件，却**自己写了 Python 解码脚本，并在攻击者解压的目录里运行**，结果被同名的 `struct.py` 劫持。
-- 作者迭代载荷后的三个变体各测 5 次，分别为 3/5、3/5、4/5；只支持该攻击链可行，不能与不同条件的受托测评直接比较。原始来源和边界见 [10 安全](10-security.md#2-2026-年的真实事件与研究)。
+**第三方实测：auto mode 不是安全边界。** Embrace The Red（2026-08-31）报告处理不可信网页资料时，任务改变为危险的本地代码执行并漏过部分检查；三个变体各五次试验的结果为 3/5、3/5、4/5。该小样本只说明特定条件下存在风险，不是通用发生率。处理不可信内容应使用独立无秘密环境，不授权无关执行。来源见 [10](10-security.md#2-2026-年的真实事件与研究)。
 
-**人工审批也可能漏检**：一个限时模拟审批游戏的 4 万局数据中，玩家平均漏掉约 1/3 的威胁，藏在 `npm run` 后面的恶意脚本漏掉一半以上；题目威胁占比和参与方式与生产不同，**不能外推为实际团队漏检率，也不能据此比较人与 auto mode 谁更安全**（[原文与局限](10-security.md#2-2026-年的真实事件与研究)）。这支持保留环境防线：无论采用哪种审批，仍限制凭证、写入和出网范围。防范上，不让 Agent 在下载来的目录里执行代码（Python 会优先导入当前目录里的同名模块）；处理不可信内容的会话不给执行权限。
+**人工审批也可能漏检**：一个限时模拟审批游戏的 4 万局数据中，玩家平均漏掉约 1/3 的威胁，藏在 `npm run` 后面的恶意脚本漏掉一半以上；题目威胁占比和参与方式与生产不同，**不能外推为实际团队漏检率，也不能据此比较人与 auto mode 谁更安全**（[原文与局限](10-security.md#2-2026-年的真实事件与研究)）。这支持保留环境防线：无论采用哪种审批，仍限制凭证、写入和出网范围。处理不可信资料的会话不给不必要的执行权限。
 
 本节的现行契约与第三方采用取舍详见[核查记录](research/2026-10-12-development-conditions.md#权限模式与第三方-hook按实际审批方向选择)。
 

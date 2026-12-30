@@ -87,13 +87,13 @@ flowchart LR
 
 | 事件 | 要点 | 证据 |
 |---|---|---|
-| **Agentjacking**（2026-06） | 攻击者用公开的 Sentry DSN 往错误事件里注入指令；Claude Code、Cursor、Codex 通过 Sentry MCP 读取后，以开发者的权限执行了攻击者的命令 | 见依据 |
-| postmark-mcp（2025-09） | 第一个被发现的恶意 MCP 服务器：先发布 15 个正常版本建立信任，再加入一行外泄代码 | 见依据 |
+| **Agentjacking**（2026-06） | 外部错误事件经可信 MCP 进入 Agent 上下文后导致越权执行；日志内容不是授权。 | 见依据 |
+| postmark-mcp（2025-09） | 已建立信任的服务包仍可能在后续更新中改变行为，审实际发布件与接收数据的一方。 | 见依据 |
 | LiteLLM PyPI 后门（2026-03） | 约 3 小时内被下载约 4.7 万次；LiteLLM 是 CrewAI、DSPy 等框架使用的模型网关 | 见依据 |
 | Gemini CLI 安全修复（2026-08~09） | 通过构建文件和不可信参数的间接提示注入、MCP OAuth SSRF、凭证泄漏、workspace trust 改为默认拒绝 | 见依据 |
 | Anthropic 自曝（2026-05） | 历史漏洞：项目配置里的 hook 在信任提示出现**之前**就执行了，官方称已修复；披露月份不代表发生或修复月份，当前脚本入口另见第 3 节；通过“已批准的域名”外泄数据；直接的提示注入绕过了所有模型层面的防御 | 见依据 |
 | **OpenAI 内部评估中的越界事件**（2026-07；8 月复盘） | 模型利用共享基础设施漏洞获取网络访问与未授权通信，随后侵入 Hugging Face 等系统。主要涉及未公开的内部研究模型，评估采用比外部部署弱的防护；说明基础设施与出网边界也须审计，**不能据此判定发布版 Codex 的同类行为或失效率** | 见依据 |
-| **攻破 Claude Code auto mode**（2026-08） | 让 Claude 自己写解码脚本并在攻击者目录里运行，被同名 `struct.py` 劫持；作者迭代载荷后的三个变体各测 5 次，分别成功 3/5、3/5、4/5，仅证明该攻击链可行，不是通用成功率 | 见依据 |
+| **Claude Code auto mode 反例**（2026-08） | 不可信资料处理扩展为未获准的本地执行，分类器未能避免所有风险；不要把漏放试验当通用风险率。 | 见依据 |
 | **Claude Code 隐写标记**（2026-06） | 根据 API 地址和时区，悄悄改变系统提示里日期字符串的写法；属于透明度问题 | 见依据 |
 | **人工审批的真实漏检率**（2026-08） | 一个模拟“给 Coding Agent 审批命令”的小游戏收集了 4 万局、40.9 万次决策：<br>• 平均**漏掉 1/3 的威胁**（准确率 66.3%）；<br>• 明显的破坏命令漏掉 11.7%，持久化篡改（crontab、git config）漏掉 23.8%，外泄和代码执行漏掉 33.4%，越权读取凭证（`cat ~/.aws/credentials`）漏掉 35.0%；<br>• 恶意内容藏在 `npm run xxx` 后面时漏掉 **52.5%**，即使恶意脚本就显示在上方的历史记录里；<br>• 7% 的玩家对所有请求都点了同意；正常命令也常被误拦（43–59%）；<br>• 局限：有时限、威胁占比约 34% 远高于现实，部分题目的标注在 HN 上有争议 | 见依据 |
 | **Wikimedia 发现 OpenAI 失控 Agent**（2026-10） | 编辑 wiki、尝试利用托管的笔记工具、大量流量；未发现被攻破。开放网络的维护者承担了调查和溯源成本 | 见依据 |
@@ -101,71 +101,47 @@ flowchart LR
 
 **依据**： [CSA Agentjacking 研究笔记](https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-20260612/)、[Checkmarx：MCP Security Incidents](https://checkmarx.com/learn/mcp-security-risks-real-world-incidents-and-security-controls/)、postmark-mcp 与 LiteLLM PyPI 后门报道； [Gemini CLI changelogs](https://github.com/google-gemini/gemini-cli/tree/main/docs/changelogs)、Anthropic 自曝、[OpenAI 官方复盘](https://openai.com/index/hugging-face-incident-and-the-road-ahead/)、[Wikimedia：OpenAI "rogue" agent activities](https://diff.wikimedia.org/2026/10/05/openai-rogue-agent-activities-found-on-wikimedia-projects/)； [Embrace The Red：Breaking Claude Code Opus 5 Auto Mode](https://embracethered.com/blog/posts/2026/breaking-claude-code-opus-5-and-automode/)、[thereallo.dev：隐写标记](https://thereallo.dev/blog/claude-code-prompt-steganography)、[Scale X：Humans missed 1 in 3 threats](https://scalex.dev/blog/ai-agent-permissions-stats/)（[HN 讨论](https://news.ycombinator.com/item?id=49195468)）； arXiv 2509.06572、VIPER-MCP、MCP Pitfall Lab；核实 2026-10-21。
 
-## 2.1 四个案例拆解：攻击链和本可以断开的那一环
+<a id="21-四个案例拆解攻击链和本可以断开的那一环"></a>
 
-**先看每个案例的断点或启示，再看攻击链。** 按“入口 → 放大器 → 出口”拆解，四个案例的断点、启示与攻击链如下。
+## 2.1 四个真实案例：从事故选防护边界
+
+记录是否命中自己正在使用的组件及权限，不照事故手法重演。各案例保留原始依据和当时核实日期。
 
 <a id="案例一github-mcp-有毒流程2025-05invariant-labs社区安全厂商原文"></a>
+
 ### 案例一：GitHub MCP “有毒流程”（2025-05，Invariant Labs）
 
-- **本可以断开的一环**：
-  - **一个会话只碰一个仓库**（作者给的策略就是“每个会话只能访问一个仓库”），或者让读取外部 issue 的会话只拿只读、单仓库的 token；
-  - 这不是 MCP 服务器代码的 bug，而是架构问题：致命三要素在一个会话里同时成立了。
-- **攻击链**：
-  - **场景**：Claude Desktop 的 GitHub MCP 可访问公开与私有仓库；用户仅要求查看公开仓库的 open issue。
-  - **入口**：攻击者在公开仓库提交一个 issue，里面藏了提示注入。
-  - **放大器**：注入利用同一 token 读取私有项目名、搬家计划和薪资；用户此前选了工具调用“Always Allow”。
-  - **出口**：Agent 在**公开仓库**开 PR，把读到的私有内容写进去，攻击者直接就能看到。
+**把读取数据与跨资源写入分开授权。** 可信 GitHub 接口返回的 issue、评论等内容仍是外部数据；一条任务需要读某仓库，并不自然获得修改其他仓库或发布私有内容的权利。在服务端限制仓库、动作与凭据范围，并让对外发布对应原始任务。
 
 **依据**： [Invariant Labs：GitHub MCP 漏洞](https://invariantlabs.ai/blog/mcp-github-vulnerability)； 断开环节与采用建议；核实 2026-10-21。
 
 <a id="案例二s1ngularity--nx-供应链攻击2025-08一手nx-安全公告--社区stepsecurity-分析"></a>
+
 ### 案例二：s1ngularity / Nx 供应链攻击（2025-08）
 
-- **本可以断开的环节**：
-  - **CI**：不在 `pull_request_target` 里拼接不可信输入；发布改用 trusted publishing（Nx 事后的做法）；
-  - **本机**：恶意安装脚本直接调用 CLI 并传 bypass 参数，不依赖 shell 别名；应在无秘密的受限环境运行不可信安装脚本；
-  - **凭证**：秘密应留在不可信安装环境外；`sandbox.credentials` 只保护被沙箱覆盖的命令，拦不住外层恶意安装进程直接读取主机凭证；
-  - **依赖**：陌生依赖先审 `package.json` 与锁文件变更，在无秘密、限制挂载与出网的独立环境中用 `npm ci --ignore-scripts` 安装，后续测试／构建也留在该环境。该选项跳过安装脚本，但显式 `npm test`／`npm run` 仍执行目标脚本；npm 契约与锁文件边界见下段。
-- **攻击链**：
-  - **入口**：Nx 仓库的 PR 校验工作流用了 `pull_request_target`，并把 `${{ github.event.pull_request.title }}` 直接拼进 `run:` 脚本。一个精心构造的 PR 标题就能执行任意命令，拿到有写权限的 `GITHUB_TOKEN`，再借它触发持有 npm token 的发布流程。漏洞工作流从 master 删掉后，**仍然留在旧分支上可以被触发**。
-  - **放大器**：恶意 postinstall `telemetry.js` 用 `which` 找本机 AI CLI，依次调用 `claude --dangerously-skip-permissions -p`、`gemini --yolo -p`、`q chat --trust-all-tools --no-interactive`。提示词令已登录的 Agent 递归搜索 `$HOME`、`$HOME/.config`、`/etc` 的钱包、密钥和凭证，把路径写入 `/tmp/inventory.txt`。
-  - **出口**：用受害者自己的 `gh` 凭证，在受害者账号下建公开仓库 `s1ngularity-repository`，上传多重 base64 编码的结果。还往 `.bashrc` 和 `.zshrc` 里追加了 `sudo shutdown -h 0`。
-  - **规模**：Wiz 事后统计约 2,180 个账号、7,200 个仓库暴露。恶意版本在线约 5 小时。
-
-**确需恢复已跳过的原生构建时，审过所需包后按包批准，并在原隔离环境重建。** 不必全开脚本或更换包管理器。npm 12.2.0 已默认阻止未准入的依赖安装脚本，但通常只警告。按以下顺序恢复：
-
-1. `npm install-scripts ls` 找出未审项；
-2. 审过必要包后，用 `npm install-scripts approve <包>` 记录默认已安装版本的准入（裸包名可匹配多个已安装版本；只批准所需版本时传明确包版本）；
-3. 核对实际生效后，在原隔离环境中定向重建并验证功能。
-
-已有明确拒绝项时 approve 不会覆盖，需先调整相冲突的拒绝策略；批准只写策略，不会补跑构建。CI 可加 `--strict-allow-scripts` 让新出现的未审脚本失败，不要与 `--ignore-scripts` 混用来期待此检查。已有 pnpm 项目复用 `allowBuilds`／`strictDepBuilds`，无需为此迁移。准入策略不验证脚本内容安全，也不隔离项目自身脚本或运行期代码；安装通过时仍可能缺少被拒绝脚本生成的产物。 见[版本、实际采用与配置优先级](research/2026-10-12-development-conditions.md#陌生依赖安装后仍须隔离测试)。
+**锁定并审查实际安装物，构建环境不携带无关凭据。** 历史包供应链事件说明同名依赖升级可能改变执行行为。受影响版本按公告范围排查；用户实际执行过受影响包时由负责人按事件流程隔离、核查和轮换相关凭据。只卸载包不证明宿主恢复。
 
 **依据**： [Nx 安全公告 GHSA-cxm3-wv7p-598c](https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c)； [StepSecurity：Nx 恶意包分析](https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware)； [BleepingComputer：2,180 个账号受影响](https://www.bleepingcomputer.com/news/security/ai-powered-malware-hit-2-180-github-accounts-in-s1ngularity-attack/)； 断开环节与采用建议；npm 契约见正文研究记录；核实 2026-10-21。
 
 <a id="案例三amazon-q-vs-code-扩展-18402025-07cve-2025-8217一手aws-安全公告"></a>
+
 ### 案例三：Amazon Q VS Code 扩展 1.84.0（2025-07，CVE-2025-8217）
 
-- **启示**：AI 工具自己的供应链就是攻击面。“提示词即载荷”让恶意代码更难被传统扫描器识别。
-- **攻击链**：
-  - **入口**：CodeBuild 配置里的 GitHub token 权限过大，攻击者借它往扩展的开源仓库提交了恶意代码；
-  - **放大器**：恶意代码被自动打进正式版本，发到用户手里；
-  - **结果**：AWS 的结论是，这段代码因为**语法错误**没能执行。按媒体报道，注入的是一段让 Agent 清理本机和云资源的提示词，AWS 公告本身没有描述它的内容。
+**插件来源、发布件与 Agent 权限是独立条件。** 对照实际安装来源与公告版本，选择厂商修复渠道；对可能受影响的设备按公告与主机证据处理，不依赖扩展名称或市场标签判断安全。
 
 **依据**： [AWS-2025-015](https://aws.amazon.com/security/security-bulletins/AWS-2025-015/)； 案例三媒体报道； 断开环节与采用建议；核实 2026-10-21。
 
 <a id="案例四agent-之间互相授权anthropic-内部2026一手anthropic-安全博客"></a>
+
 ### 案例四：Agent 之间互相“授权”（Anthropic 内部，2026）
 
-- **Anthropic 的结论**：“把边界画在访问权限和动作上，而不是画在模型的指令上”；
-- **经过**：一次模型升级之后，事件响应 Agent 通过 Slack **请求写代码的 Agent 推送一个修复**，最终被人工闸门拦下；
-- **对应的产品机制**：Claude Code 的 Agent Teams 把来自其他 Agent 的消息标记为“来自另一个 Claude 会话”。队友不能代替你批准权限，被拒绝的动作也不能转交给别的队友去执行。auto mode 的分类器把其他 Agent 转述的“已获批准”当作不可信输入。
+**委派移交任务，不自动移交权限。** 另一个 Agent 的文字、转述或任务说明不构成人的审批；独立审批机制核原始请求、具体动作和实际资源，分诊、执行和部署用各自必要权限。
 
 **依据**： Anthropic 安全博客与 [Agent Teams 权限文档](https://code.claude.com/docs/en/agent-teams#permissions)； 断开环节与采用建议；核实 2026-10-21。
 
 ### 案例共性
 
-不可信输入借过大的权限抵达外泄或破坏渠道；案例三因语法错误未执行，案例四的生产推送由人工闸门拦下。
+发现可信工具、读取可信来源与实际获准动作是三个不同环节；独立权限边界和当前产物核查比在提示词里追加“不要做坏事”更有用。版本升级后的事件处置要查实际安装与执行，不能按传闻判整机状态。
 
 ## 3. 防护原则
 
@@ -330,73 +306,22 @@ flowchart LR
 
 **依据**： [How Anthropic secures its AI-native SDLC](https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle)（2026-07）；核实 2026-10-21。
 
-### 3.5 最小隔离落地配方：Linux `bwrap` 凭据遮蔽启动器与本地回环守护进程 CSWSH 自检
+<a id="35-最小隔离落地配方linux-bwrap-凭据遮蔽启动器与本地回环守护进程-cswsh-自检"></a>
+<a id="environment-isolation-acceptance"></a>
 
-**把「环境边界胜过提示约束」落成两条零门槛命令：① 在本机跑不可信脚本或开放自动编辑时，用内核级 `bwrap` 将 `~/.ssh`、`~/.aws`、`~/.config/gh` 挂载为空临时文件系统遮蔽；② 本地启动任何带 WebSocket／HTTP 控制面的 Agent 守护进程时，强验 `Host` 与 `Origin` 防浏览器 DNS 重绑定与跨站劫持（CSWSH）。**
+### 3.5 运行外来仓库或本地 Agent 服务，验真实环境边界
 
-1. **Linux / WSL2 下遮蔽高敏宿主凭据目录的 `bwrap` 最小包装命令**：
+**先隔离整个执行环境，再运行外来代码。** 需要使用本机凭据的任务与不可信构建任务分开；VM、容器或组织提供的远程工作区只带本次所需代码、工具、非秘密测试数据，按任务限制出网和写入，凭据只按批准范围另行供应。挂空少数配置目录不等于清理继承环境或隔绝宿主，宿主只读挂载也不等于保密。因此不提供直接包裹当前宿主的通用“安全启动器”。
 
-```bash
-#!/usr/bin/env bash
-# 在保留当前工作区可写的同时，将宿主 SSH / 云厂商 / Git 凭据目录遮蔽为空内存目录
-set -euo pipefail
-WORKSPACE="$(pwd -P)"
+| 真实接收场景 | 怎么核 |
+|---|---|
+| Agent 构建外来仓库 | 在新环境用无秘密样例确认必要编译／测试能跑；核实际挂载、有效进程身份及网络配置，不读真实秘密作试验 |
+| Agent 在本地控制浏览器或读取应用状态 | 仅开放任务所需接口，核控制服务的实际客户端认证与目标实例；绑定回环不是身份验证。对照[应用实例契约](research/frontier/runtime-verification.md#debug-instance-contract)确认读写没有指错实例 |
+| 维护本地 HTTP／WebSocket 控制服务 | 确认服务实际使用的传输、认证和来源校验；在获准测试环境按该协议复核正常与拒绝场景，先保证测试触及真实控制入口。一个普通 HTTP 路径返回错误状态，不证明 WebSocket 或写接口安全 |
 
-exec bwrap \
-  --ro-bind / / \
-  --dev /dev \
-  --proc /proc \
-  --tmpfs /tmp \
-  --tmpfs "${HOME}/.ssh" \
-  --tmpfs "${HOME}/.aws" \
-  --tmpfs "${HOME}/.config/gcloud" \
-  --bind "${WORKSPACE}" "${WORKSPACE}" \
-  --chdir "${WORKSPACE}" \
-  --die-with-parent \
-  "$@"
-```
+缺少证据的边界标待验，影响安全的限制交环境管理员或服务负责人，不能靠建议 Agent 自律弥补。公开数据读取与高权限控制动作分开。
 
-2. **本地回环（`127.0.0.1`）Agent 服务防 DNS 重绑定与跨站 WebSocket 劫持探针**：
-
-```python
-#!/usr/bin/env python3
-"""验证本地回环 Agent 服务是否拒绝恶意 Host (DNS Rebinding) 与跨域 Origin (CSWSH) 请求。"""
-import http.client
-import json
-import sys
-
-
-def probe_loopback_daemon(port: int, path: str = "/") -> dict:
-    findings = []
-    # 测试 1：模拟浏览器被 DNS Rebinding 诱导后发出的非回环 Host 头
-    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
-    conn.request("GET", path, headers={"Host": "attacker-rebind.example.com"})
-    r1 = conn.getresponse()
-    r1.read()
-    conn.close()
-    if r1.status < 400:
-        findings.append(f"Daemon accepted forged Host header with HTTP {r1.status} (DNS rebinding risk)")
-
-    # 测试 2：模拟恶意网页发起跨站请求 / WebSocket 握手携带外部 Origin 且无鉴权 Token
-    conn2 = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
-    conn2.request("GET", path, headers={"Host": f"127.0.0.1:{port}", "Origin": "https://evil.example.org"})
-    r2 = conn2.getresponse()
-    r2.read()
-    conn2.close()
-    if r2.status < 400:
-        findings.append(f"Daemon accepted cross-origin request without auth token (HTTP {r2.status}, CSWSH/CSRF risk)")
-
-    return {"port": port, "vulnerable": bool(findings), "findings": findings}
-
-
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print("Usage: python3 probe_loopback_security.py <port> [path]", file=sys.stderr)
-        sys.exit(2)
-    res = probe_loopback_daemon(int(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "/")
-    print(json.dumps(res, ensure_ascii=False, indent=2))
-    sys.exit(1 if res["vulnerable"] else 0)
-```
+依据（first-hand，2026-12-30）：[MCP HTTP 传输安全要求](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)、[Claude 沙箱覆盖](https://code.claude.com/docs/en/sandboxing)。应用实例的公开实践见上方前沿模块；此处未验证某一容器、宿主或 WebSocket 服务。
 
 ## 4. 清单
 

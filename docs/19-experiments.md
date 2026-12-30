@@ -1,6 +1,15 @@
 # 19 · 实测记录
 
-> 核实 2026-10-16（UTC+8）。**本页依据历史运行记录、确定性实测与公开数据复核，把实验转成可照做的选择与验证步骤。** 各实验的逐轮轨迹、审计修订与附加讨论见[研究记录](research/2026-10-12-experiment-records.md)。
+**想知道换一种工作方式是否值得，先看有没有同任务、同模型的两份首交，再看真实验收和总投入。** 下面是会影响读者判断的代表性记录，不是 `experiments/` 全目录的通过率。只要判断本轮能否交付，不必先做方法对照。
+
+| 你想回答什么 | 实际跑了什么 | 能据此决定什么 |
+|---|---|---|
+| 强模型拿短说明，是否胜过现行指南？ | [Sortable 单题两臂](../experiments/strong-short-task-20261117/README.md#sortable-单题接收11-24)：同模型同任务，核心补丁一致；三轮事件捕获可区分坏版与两个修复版 | 这个拖拽缺陷看事件就能判。未见模型读图，取消路径缺直接证据，实际费用未知；不推出短提示、截图或整套流程胜出 |
+| 还有第二题、长回合证据吗？ | [Click](../experiments/strong-short-task-20261117/results/click/README.md)确有两份首交，但未满足约定的隔离，属探索；[uv](../experiments/strong-short-task-20261117/README.md#任务卡)已复现问题，未见本机两臂回传；[综合长回合](../experiments/long-horizon-feedback-pair/README.md)仍是提案 | 不把已知问题的修复、任务预检或同项目两次不同需求算作第二道有效对照。长回合提案要比较的是**给不给选路指南**，两臂都能看真实反馈 |
+| 改项目指令、增派子代理会怎样？ | 下文 E2、E3 是同题分条件重复运行；E2 是单文件定位，E3 是同一注入缺陷 | 可以比较各自任务里的产物与历史 API 估值，不把一个任务重复很多次当成很多种任务，也不把 E3 的内容差异归因于字数 |
+| 绿色检查是在证明方法有效吗？ | E4/E6 与 [workflow-ablation](../experiments/workflow-ablation/README.md) 验证夹具／脚本；E5 复算外部 CSV；E1 量客户端输入 | 分别用于校准检查器、核分母或定位开销，不回答换了方法后交付是否更好。读者照做并在下一次真实任务采用，另看相应决策页的版本和回执 |
+
+依据：本仓实测记录（local-measured；核对公开产物与接收范围，非重跑模型）。E1–E6 的逐轮轨迹、审计修订与日期见[历史研究记录](research/2026-10-12-experiment-records.md)。
 
 <a id="复查状态2026-10-16-utc8"></a>
 
@@ -12,8 +21,6 @@
 - E1–E3 运行于自带额外工具的云端容器，固定开销不代表本地或其他客户端；
 - 美元与倍数均为历史客户端报告的 API 等价估算，不代替订阅消耗或实际账单；
 - 确定性合成夹具与评估脚手架只验证脚本逻辑，不证明实机、真实引擎运行时或模型收益。
-
-**依据**： E1–E3 产物与公开记录（见正文）；核实 2026-10-16。
 
 ## 1. 先看结论
 
@@ -42,7 +49,7 @@
 | 会话与目录隔离 | 每轮复制独立工作目录（建议使用中性临时目录名），传新 `--session-id` 与 `--no-session-persistence`，剥离父会话环境变量 |
 | 权限放行 | 容器 root 下改用 `--allowedTools=Read,Edit,Write,Bash,Glob,Grep` 预放行 |
 
-复现时避开四个命令行陷阱：`--tools=Read,Edit` 必须用等号连接（否则把 prompt 误解析为工具名）；无输入时重定向 `< /dev/null` 避免多等 3 秒；`tomli` 测试必须带 `PYTHONPATH=src python3 -m unittest`（直接 `discover -s tests` 会相对导入报错）。详见[固定环境、参数与隔离](research/2026-10-12-experiment-records.md#2-环境与方法)。
+复现旧客户端时注意：`--tools=Read,Edit` 必须用等号连接（否则把 prompt 误解析为工具名）；无输入时重定向 `< /dev/null` 避免多等 3 秒；`tomli` 测试必须带 `PYTHONPATH=src python3 -m unittest`（直接 `discover -s tests` 会相对导入报错）。详见[固定环境、参数与隔离](research/2026-10-12-experiment-records.md#2-环境与方法)。
 
 ## 3. E1：固定开销
 
@@ -105,10 +112,9 @@
 
 ```bash
 claude -p --no-session-persistence --session-id "$(uuidgen)"   --output-format stream-json --verbose   --model claude-haiku-5-5   --tools=Read,Edit,Write,Bash,Glob,Grep   --allowedTools=Read,Edit,Write,Bash,Glob,Grep   "<只描述用户可见症状的提示词>" < /dev/null > run.jsonl
-
-# 验证新增用例红绿：暂存修复源码 -> 定向跑新增测试确认失败 -> 恢复源码确认全绿
-git stash push -- src && PYTHONPATH=src python3 -m unittest <新增测试模块> ; git stash pop
 ```
+
+**不要改手头的工作树来证明红绿。** 给坏基线与修复版各准备一个临时检出，放入同一份新增用例和数据夹具，使用相同环境、从各自的 `src` 导入。两边执行同一个定向用例：基线因预期断言失败，修复版通过，再在修复版跑原套件。两边实际命令、退出码和断言分别留存；基线本来就有其他失败，整套非零不代表新增回归能抓错。
 
 单配置不同轮次开销可相差 2 倍（如 E3 B 组 Haiku 为 $0.0055–$0.0120），三次先导只用于筛查明显退步。完整评估协议见[当前评估做法](22-agent-evaluation.md)与[历史命令](research/2026-10-12-experiment-records.md#6-如何在自己的仓库复现)。
 
@@ -133,7 +139,7 @@ git stash push -- src && PYTHONPATH=src python3 -m unittest <新增测试模块>
 
 ## 9. 下一次 Codex 实验：先导，不预报收益
 
-**现行对照见[强模型方法比较](../experiments/strong-short-task-20261117/README.md)；10 月[单变量先导和 workflow-ablation](research/2026-10-12-experiment-records.md#9-下一次-codex-实验先导不预报收益)保留隔离评估夹具设计。** Click 仅完成单次探索运行，不计入正式配对对照。
+已有两臂结果与尚未开跑的提案分列在页首。10 月[单变量先导与消融设计](research/2026-10-12-experiment-records.md#9-下一次-codex-实验先导不预报收益)可用于设计评估，但不计作一次真实模型对照。
 
 ## 10. E6：路径 Hook 的确定性回归
 
@@ -154,70 +160,17 @@ TEST_PARSER=jq python3 -m unittest discover -s tests -p test_protect_paths.py -v
 
 **依据**： [完整记录](research/2026-10-12-experiment-records.md#10-e6路径-hook-的确定性回归)；核实 2026-10-16。
 
-## 11. 在自有仓库跑同题对照实验的防自欺脚本（冷热缓存分离 + 坏版必红校准）
+<a id="11-在自有仓库跑同题对照实验的防自欺脚本冷热缓存分离--坏版必红校准"></a>
 
-**很多团队自测「加了某条 Skill 或换了某个新模型提速 30%」，复查却只是第二轮吃到了第一轮的磁盘编译缓存或 Prompt Cache，或者只跑了 3 题把随机波动当结论。** 在自有仓库复现配置对照实验时，用下述离线统计审计脚本同时强制核对「配对同题完成率」「冷／热缓存分拆成本」与「Wilson 置信区间重叠判定」：
+## 11. 怎样复核一组配对结果
 
-```python
-#!/usr/bin/env python3
-"""离线审计两组 Agent 配置同题对照结果 JSONL，防止把缓存温差或小样本噪声误判为收益。"""
-import json
-import math
-from pathlib import Path
-import sys
+**先做逐对比较，再决定要不要汇总。** 旧版脚本只比较两边的 `task_id` 集合，随后把每一行当一道独立任务。用同一题重复填 15 条基线失败、20 条候选通过且都不填费用，它仍判“统计分离”，还把两臂都记为 $0。它也没有按冷／热分层。已撤下这段[旧代码](https://github.com/dbvv1/a1dbv/blob/06b1117ed9f921cab40158d8b226f9ed141d6fcb/docs/19-experiments.md#11-在自有仓库跑同题对照实验的防自欺脚本冷热缓存分离--坏版必红校准)；这是对统计器的本仓合成反例，不是对模型的测量。
 
+1. **认对样本。** 同一任务、起始版本、模型与预先约定的重复轮次各配一对；以首次交付核原验收。重复投递、重试、缺臂和未跑不混入新题。记录哪些题只有甲通过、只有乙通过、同过或同败，再说明未配齐的范围。同一题重复运行只能说明该题的波动。
+2. **比较读者真正得到的结果。** 坏版先因目标行为失败，候选再在同一入口通过；已知坏例没有被拒，就先修量尺。两臂都通过时继续看兼容、维护、人工返工与端到端等待，不靠工具次数裁决。两组各自通过率区间是否重叠，不能替代逐对分析。
+3. **费用不齐，就说不齐。** 记实扣还是按哪个版本费率估算；缺账单不是 $0。已知冷／热、先／后跑的结果分列，未知就不报排除了缓存或顺序影响。若供应商的输入 token 已含缓存读取量，不再加一次。
 
-def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float, float]:
-    if total == 0:
-        return (0.0, 0.0)
-    p = successes / total
-    denom = 1.0 + (z * z) / total
-    center = (p + (z * z) / (2.0 * total)) / denom
-    half = (z * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)) / denom
-    return (round(max(0.0, center - half), 4), round(min(1.0, center + half), 4))
-
-
-def summarize_arm(records: list[dict]) -> dict:
-    n = len(records)
-    passed = sum(1 for r in records if r.get("verified_pass") is True and r.get("known_bad_rejected") is True)
-    cost = sum(float(r.get("cost_usd", 0.0)) for r in records)
-    cache_read = sum(int(r.get("cache_read_tokens", 0)) for r in records)
-    input_total = sum(int(r.get("input_tokens", 0)) + int(r.get("cache_read_tokens", 0)) for r in records)
-    return {
-        "tasks": n,
-        "strict_passed": passed,
-        "pass_rate_95ci": wilson_interval(passed, n),
-        "total_cost_usd": round(cost, 4),
-        "cache_hit_ratio": round(cache_read / input_total, 4) if input_total else 0.0,
-    }
-
-
-def compare_arms(baseline_jsonl: Path, candidate_jsonl: Path) -> dict:
-    base = [json.loads(line) for line in baseline_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
-    cand = [json.loads(line) for line in candidate_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
-    base_ids = {r["task_id"] for r in base}
-    cand_ids = {r["task_id"] for r in cand}
-    if base_ids != cand_ids:
-        raise ValueError(f"Unpaired task sets! Diff: {sorted(base_ids ^ cand_ids)}")
-
-    b_sum, c_sum = summarize_arm(base), summarize_arm(cand)
-    ci_overlap = not (c_sum["pass_rate_95ci"][0] > b_sum["pass_rate_95ci"][1] or b_sum["pass_rate_95ci"][0] > c_sum["pass_rate_95ci"][1])
-    return {
-        "baseline": b_sum,
-        "candidate": c_sum,
-        "confidence_intervals_overlap": ci_overlap,
-        "verdict_hint": "NOISE_OR_INCONCLUSIVE (95% CI overlap)" if ci_overlap else "STATISTICALLY_SEPARATED",
-    }
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("Usage: python3 audit_experiment_runs.py <baseline.jsonl> <candidate.jsonl>", file=sys.stderr)
-        sys.exit(2)
-    print(json.dumps(compare_arms(Path(sys.argv[1]), Path(sys.argv[2])), ensure_ascii=False, indent=2))
-```
-
-外部方法论参照可对比 [METR 2025 随机对照开发效率实验](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)与 [SWE-bench 官方评测隔离规范](https://www.swebench.com/)，所有实验原始 JSONL 与失败日志均须随同版本号固定归档。
+设计与原始来源：[本仓按任务评估](22-agent-evaluation.md)、[METR 随机对照实务研究](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)、[SWE-bench 评测](https://www.swebench.com/)。
 
 ## 来源
 
