@@ -57,6 +57,8 @@ findings only.
 - Errors swallowed outside the existing input, error, or supported-version contract.
   Preserve legitimate tolerance and compatibility; verify that the handler covers
   the recoverable case and that unrelated failures remain visible.
-- Tests that would pass even without the change
+- A claimed bug-reproduction test that passes against the unfixed code or
+  fails there for an unrelated reason. Tests protecting unchanged behavior
+  should pass before and after; do not flag them just for passing before.
 - TODO: repo-specific invariants, e.g. "queries are scoped to the tenant",
   "new endpoints have an integration test"
