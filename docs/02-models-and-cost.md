@@ -294,6 +294,8 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 **🧪 原生状态无法解释历史异常时，再试 ccusage。** 当前会话先查 Codex `/status`、`/statusline`，实际结算看服务商。个人订阅的桌面 Codex 已提供 Settings → Usage & billing → Analytics（[官方说明](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)，2026-12-30 核）：按产品核 credits 历史、按模型核套餐与 credits 用量；若有 Top chats，可定位本设备近期高消耗聊天，但每条总量是完整聊天生命周期（含子 Agent），不随图表日期截断。原生数据够用就不必安装额外工具。ccusage 补本地日志日/月/会话报告，已知 UUID 可用 `ccusage codex session --id <完整UUID> --json` 定位。只读获准的脱敏日志，能解释差异才保留；本地读取不授权上传。实验性适配无法补回缺失日志，token、估算成本、实扣与剩余额度不能互换；[计量复核](research/2026-10-13-session-usage-metrics.md)记录缓存分项与修复链，速度另见 [17](17-troubleshooting.md#会话用量与速度不能混算)。
 
+**本地成本估算也会漏掉已记录的加速档。** ccusage 20.1.7 只给 GPT-6.1 Sol、GPT-6 Astra 配内置 Ultrafast 6 倍估价，其他模型的 Ultrafast 按 Standard 算；Fast 是另一套倍率。用该版 Linux 发布程序离线读取 9 份隔离合成日志（每份 10 万 input 含 2 万缓存、5 万 output，分别记录 Standard / Ultrafast / priority）：6.2 Sol 的估价为 $0.662 / $0.662 / $1.324，6.2 Astra 为 $2.648 / $2.648 / $5.296；6.1 Sol 正对照为 $0.662 / $3.972 / $1.324。`--mode display` 仍报告总计 135 万 tokens、$0，因为 Codex 日志没存 USD 成本。此为本地合成单次，未读私人日志或调用模型。若要查 6.2 Ultrafast 的实际额度，核有效账号的原生 Usage / Analytics 与上面的[官方倍率](https://learn.chatgpt.com/docs/pricing)，不要据 ccusage 的相同美元数判断加速免费；不同获准日志根也应按实际账号分别核对，不把本地合计当账户账本。[固定工具说明](https://github.com/ccusage/ccusage/blob/45acc96f79efe9cdd873405f1e9956cb88dc483a/docs/guide/codex/index.md#L109-L119)，核实并运行 2026-12-31（UTC+8）。
+
 ### 3.2 多账号与网关：先区分显式切换和请求调度
 
 **Magpie：👀 评估自动多账号调度。** 基线是官方登录与明确的账号/项目边界；多个已授权个人账号确有配额分担需求，才评估按配额调度、会话黏性与指定账号。会话黏性不是硬隔离、额度阈值也不保证绝不超额；须核对真实请求账号与凭据流向，公司任务不自动 fallback 到个人订阅。
