@@ -4,40 +4,18 @@
 
 ## 30 秒结论
 
-[离线模型与 effort 查看器](../experiments/model-effort-comparison-20261027/README.md)：筛选 8 款模型、42 种配置，对照 AA 成绩与 API 估算费用（2026-10-27 静态快照）。
+**已有配置达标就保留；新任务缺可靠配置时，日常先试 Codex GPT-6.2 Sol＋客户端实际 effort＋Standard，或 Claude Code 当前 Sonnet＋medium。** 跨文件审查可直接试同模型 high；困难的架构、跨模块任务可直接比较更强配置。缺业务事实补输入、缺检查补真实验收，不用升模型来代替。操作见[模型选路页](decisions/model-roles.md)。这仍是本仓原有选择，未做 6.3／5.6 同题采纳试验。
 
-**已有配置达标就保留。新任务缺可靠配置且账号可用时，Codex 先试 GPT-6.2 Sol、沿用客户端实际选定的 effort、用 Standard 速度；Claude Code 先试当前可用的 Sonnet + `medium`。** 依据与回退条件见第 1 节。
-
-**按角色选推理档：实现和协调沿用上述起点，跨文件找遗漏的代码质量审查 🧪 直接试同模型 `high`。** 同一长任务中途只换推理投入时，走[保缓存的换档入口](#同模型换推理档保留缓存前缀)，不要把它与换模型混为一谈。近期独立生产比较支持这一区分：审查升档带来更多后续采用，而协调器升档未带来有意义的发现增量。保留能改善目标覆盖的那一档，核查与等待抵消收益就撤回。下文给出同题依据与边界。
-
-要比较新配置，直接用[模型选路页的单次启动命令和版本检查](decisions/model-roles.md#第一步只改这一次任务)，确认实际型号、effort 和速度，不改持久模型配置。
-
-**何时撤回：先辨缺口，再看整项投入。**
-
-- **漏约束、推理或验证不足**：先分清缺输入、缺有效检查还是推理不足，再为相应角色提高 effort 或换模型。有依据的质量目标、困难的跨模块任务，可以直接选更强配置，不必先失败。
-- **已有有效修改但任务未完**：先[按剩余需求续做](#任务没做完先续做还是另开候选)，不把每次停止都当成模型能力不足。
-- **等待或预算成为瓶颈**：再试降档。
-- **是否保留**：看目标质量、整项任务的耗时与费用，包括人工检查和返工；收益消失就退回仍可用的已验证配置。旧模型已退役或名称改路由时，不能仅填回旧名当作回退；同名 effort 不可跨代等同。
-
-**⛔ 不推荐仅凭最低单价选主模型，也不默认全程 Ultra、最高 effort 或 Fast／Ultrafast。** 前者只在可检查的工作上证明质量与总投入合算后采用；后者只在明确的推理、并行或等待瓶颈、且能改善整项任务时才保留。速度档、effort 与模型能力是不同选择，付费提速不能补推理缺口。若负担来自重复上下文或无益委派，先减冗余、核缓存，再决定是否降能力；若确是推理不足，直接比较更强配置。同题比较见下节，计费口径见第 3 节。
-
-**Agent 做实现、调查与检查，人核对目标和检查覆盖。** 它可能漏读约束、漏测边界或自报完成；更强模型与更高 effort 也不替代实际验收。风险与把关详见 [09](09-review-and-quality.md)。
-
-**依据**： 默认与角色分档（2026-10-21）； 审查与协调分档比较（2026-10-22）； 撤回条件与风险把关；原核实 2026-10-22。
+- **质量不足、还有有效修改**：按剩余需求续做；诊断反复失败才另开候选。不按模型名、最高 effort 或榜单总分决定。
+- **质量达标但等待或成本高**：先分清真实生成、工具等待、缓存重写、重复委派与人工返工；只改实际瓶颈。付费提速不增加推理投入。
+- **先确认计费入口**：[模型 API 单价](#2-价格快照api-美元百万-token)、[ChatGPT／Claude 订阅与额外额度](#3-订阅额度与成本控制)是不同账本。不能从 token 单价倒算订阅能跑几天。
+- **只保留提高真实任务质量或减少整单投入的配置**：同一任务、环境和验收比较主／子 Agent、重试与修理，重要行为漏测先补证据。见[前沿模型与评测知识](research/frontier/models-and-evals.md)。
 
 ## 当前最高水平：为质量缺口分配投入，而不是统一加档
 
-**先按角色比较实际覆盖、后续采用和总投入，再决定是否加档。** 近期团队在同一类任务上同时核对质量与总投入：
+Cloudflare 10-19 生产复盘给审查提档、协调器保原档；后续采用不是准确率。Anthropic 的 9-25 同题比较也区别草稿与自主验证。Cognition FrontierCode、Stet 和 Tor 构造题说明综合分或主检查通过不能代替真实需求及新增回归保护。Cursor 9-23 先减上下文和工具负担，而非直接降能力。原始证据、条件和不同任务的反例见[研究记录](research/2026-10-10-audit.md#p65模型换代与effort的实际质量差异)；近月已补入[模型与评测](research/frontier/models-and-evals.md)。已验证的原配置是比较基线，不照抄团队的成本比例。
 
-| 同题选择 | 当前领先参照与独立佐证 | 本仓决定 |
-|---|---|---|
-| 日常实现与质量审查是否统一用同一 effort | Anthropic／Thariq Shihipar 的 9-25 同题比较区分草稿和自主验证；独立使用团队 Cloudflare／Ryan Skidmore 的 10-19 生产复盘按角色比较投入后分别保留、提高 effort | **修正**中档只作范围清楚的日常起点；跨文件质量审查可直接比较 high，不要求先失败，也不把协调器一同加档 |
-| 更高综合分或主测试通过，是否足以接受升级 | Cognition／Eric Lu 等 6-08 FrontierCode 的维护者接收标准是领先参照；独立 Stet 10-12 同题维护公开产物暴露硬失败与软评分不一致，Tor 固定构造题展示同过主检查但回归保护不同 | **保留并收紧**先核真实需求和判定器，再比较新增保护；不让参考实现形状替代语义，也不由构造题推出通用 high |
-| 账单高是否直接降模型 | Cursor 9-23 生产比较先减上下文与工具负担；Cloudflare 的采用反馈补充独立核对：不同角色的降本与有效覆盖并不同步 | **保留**先定位冗余、缓存、重复工作与能力缺口，改变可控的一项；成本下降而重要覆盖变差就撤回，不能用总账单证明各角色无损 |
-
-**厂商按任务分档是当前主流参照，保留已验证配置是可行基线。** 本仓采纳上述质量优先的投入选择机制，不照搬某团队的节省比例；长会话切换还须核缓存重建，详见下节及[研究记录](research/2026-10-10-audit.md#p65模型换代与effort的实际质量差异)。
-
-**依据**： 前沿比较与采用判断（2026-10-22）； [9-25 同题比较](https://claude.dev/blog/spending-your-effort/)、[Cloudflare 10-19 生产复盘](https://blog.cloudflare.com/obsessive-inference-optimization/)、[Cognition 6-08 FrontierCode](https://cognition.com/blog/frontier-code)、[Cursor 9-23 生产比较](https://cursor.com/blog/improved-token-efficiency)； Stet 10-12 同题维护样本；核实 2026-10-22。
+一手／社区原核 2026-10-22：[Claude effort 实测](https://claude.dev/blog/spending-your-effort/) · [Cloudflare](https://blog.cloudflare.com/obsessive-inference-optimization/) · [Cognition](https://cognition.com/blog/frontier-code) · [Cursor](https://cursor.com/blog/improved-token-efficiency)；[历史模型/档位离线查看器](../experiments/model-effort-comparison-20261027/README.md)只代表 2026-10-27 AA 快照。
 
 <a id="1-原则按任务分档而不是追榜单"></a>
 
@@ -56,15 +34,13 @@
 
 **🧪 有现成反馈的整合任务，也可比较“轻量模型＋既有反馈”。** 已有可运行接口契约、故障样例和行为检查时，轻量模型不必只做检索与格式化：让 Agent 使用这些反馈，人保持同一业务接收标准，比较漏项、返工、等待和维护投入，节省被抵消就撤回；不为降模型先重建整套 harness。组合选择与反馈范围详见[模型与反馈组合](research/2026-10-22-frontier-trials.md#模型与反馈组合现成契约能帮到哪一层)。
 
-**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)仍将 6.2 Sol 用于日常编码；6.3 Astra 是否可选要看当前会话。[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)在多数入口加入 5.6，迁移后重新查 effort。本仓没有同任务的 5.5／5.6 或 6.2／6.3 完整质量、时间与费用对照。
+**一手 · 12-30**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)保留 6.2 Sol 日常入口，6.3 Astra 已是当前旗舰候选，实际账户／宿主仍须提供。Claude Code 2.1.354 起多数入口用 5.6；官方账户默认多为 Opus 5.6（Enterprise 默认仍为 5.5，按管理权限；Fast 也可能回落）。这与本仓试 Sonnet 的日常轻投入建议不同，不自动换已有配置。未做本仓完整同题采纳。
 
-**effort 不跨接口照搬**：Claude Code 的 Sonnet 5.5 默认 `medium`，Claude API 默认仍是 `high`；Codex 按[具体型号和客户端](decisions/model-roles.md#按任务分配而不是全员一起升档)核档位。同名 effort 不代表跨型号、跨代等强度。
+**effort 不跨接口照搬**：当前 Claude Code 的 Sonnet 5.6、Opus 5.6、Haiku 5.5、Fable 5.2 无覆盖时均为 medium；Claude API 的 Sonnet 5.6、Opus 5.6／5.5、Haiku 5.5 默认也为 medium，Fable 5.2、Sonnet 5.5 仍为 high。[Code](https://code.claude.com/docs/en/model-config#choose-an-effort-level) · [API](https://platform.claude.com/docs/en/build-with-claude/effort)。GPT-6.3 Astra API 的固定 effort 为 low 到 max 五档；[Persistent reasoning](https://developers.openai.com/api/docs/models/gpt-6.3-astra)另有契约，使用时不传固定 effort。Ultra 是并行模式，Fast 是速度，均非 API 固定 effort。
 
 **保留的是有效配置，不只是旧名称。** 先核客户端与运行后端、实际模型、effort、工具和历史回传契约，再判断质量缺口。DeepSeek 旧 `deepseek-v4-flash`／`deepseek-v4-flash-vision-exp` 已退役但请求仍接受，转由 V4.1-Flash-1017 服务；Gemini 10-08 将旧 3.7／3.5 Flash 请求路由至 3.8／3.6。已知路由变化后重新核代表任务，不能凭配置文件没改或模型自报身份认定未迁移；可得时记录响应模型版本。缺上下文先补输入，检查不足再升 effort，充分尝试仍失败再换更强模型。模型身份与采用资格详见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)。
 
-**Gemini 4 系列换代：Argon 已标记弃用，新接入直接选 Hydrogen／Neon／Carbon：**
-- **下架与路由切换**：[Gemini 官方定价与弃用说明](https://ai.google.dev/gemini-api/docs/pricing)已将 `gemini-4-argon` 标记弃用，自 **2026-12-15** 起从 AI Studio 下架并将 API 请求自动路由至 `gemini-4-carbon`（按 `$4 / $20` 计费，且 Contributor Tier 资格不随重定向自动继承）。
-- **三档分工与迁移注意**：日常高性价比 Agent 选 **`gemini-4-hydrogen`**（`$1.50 / $7.50`，含免费档），速度与前沿质量均衡选 **`gemini-4-neon`**（`$3 / $15`），深度排障与多步推理选 **`gemini-4-carbon`**（`$4 / $20`）；三者均提供 1M 上下文与 95% 隐式缓存折扣，迁移须移除显式 `cachedContents` 调用并计入 thinking 输出 token。
+**Gemini 新接入按 API 与实际 CLI 分开选。** 旧 Argon 12-15 已下架，按原 12-05 官方核查的迁移契约路由 Carbon，Contributor Tier 资格不自动继承；当前日常候选 Hydrogen、Neon、Carbon 仍看实际使用入口与成本，对照见下表。旧 Gemini CLI 订阅路线转 Antigravity CLI 的条件见[客户端迁移](01-agents/gemini-cli.md)。Gemini API 的 95% 缓存读取折扣不意味着写入长期免费，已公布 2027-01-12 写费变化（见[缓存](#缓存与总成本)）。
 
 **依据**： 轻量模型与反馈组合（2026-10-22）； 同题契约工具试用； [Codex 官方模型指南](https://learn.chatgpt.com/docs/models#choosing-a-model)、[Claude Code 模型配置](https://code.claude.com/docs/en/model-config#choose-an-effort-level)（2026-10-20）、[Claude API effort 说明](https://platform.claude.com/docs/en/build-with-claude/effort#recommended-effort-levels-for-claude-sonnet-5-5)（2026-10-15 核实）； 模型身份与采用资格（2026-10-20，见 [S1f](research/2026-10-10-audit.md#s1f--2026-10-20-模型身份与采用资格)）； [Gemini 发布记录](https://ai.google.dev/gemini-api/docs/changelog)、[迁移指南](https://ai.google.dev/gemini-api/docs/latest-model)（2026-10-15）；核实 2026-10-22。
 
@@ -72,7 +48,7 @@
 
 ### Fable 5.2：只给困难角色加投入，不替换全部默认
 
-**👀 已有可用入口、确有困难开放式推理或长任务需求时，再按角色比较 Fable 5.2。** 日常已验证配置照用。官方仍建议多数编码先用 Opus 5.5；开源团队 darkroomengineering 的实际配置也保留 Opus 主模型，默认把 Fable 5.2 配给 advisor 和只读 planner。这支持按角色选用，不证明混搭更省：已有用户试完大任务仍用 Opus 实现、Fable 分析，公开配置与体感都缺完整同题质量和账单对照。
+**👀 已有可用入口、确有困难开放式推理或长任务需求时，再按角色比较 Fable 5.2。** 日常已验证配置照用。官方当前建议多数复杂编码先用可用的 Opus（5.6／5.5）；开源团队 darkroomengineering 的实际配置也保留 Opus 主模型，默认把 Fable 5.2 配给 advisor 和只读 planner。这支持按角色选用，不证明混搭更省：已有用户试完大任务仍用 Opus 实现、Fable 分析，公开配置与体感都缺完整同题质量和账单对照。
 
 **先核版本、数据与计费，再试一个真实任务。** Claude Code 要 v2.1.321+，供应商／账号须实际提供该型号。API 与直连 Claude Code 的 ID 是 `claude-fable-5-2`；第三方平台核自己的映射。普通 `fable` 别名已指向 5.2，但 Claude apps gateway 仍可能指向 Fable 5；`best` 在 v2.1.321 改指 Opus，不是“当前最强 Fable”。不要用别名猜本次型号。
 
@@ -92,7 +68,7 @@ claude --model claude-fable-5-2 --effort medium
 
 **按原任务标准比较有效修改、重要遗漏、接管与完整投入，再决定保留。** 1M 上下文、128K 输出和厂商的长任务定位不是持续交付保证。中途从 5.2 降回 Opus 5.5 时，文本／工具历史仍可用，旧模型却不能读 5.2 thinking，下一步可能增加耗时与成本；不要预设换回轻模型一定更省。自建 Messages 历史还须遵守新版 thinking 前缀校验，改过历史再回传旧 thinking 的 400 不能靠原样重试解决。
 
-**依据**（2026-11-12 核）：Anthropic [发布与定位](https://www.anthropic.com/claude-fable-and-mythos-5-2) · [effort 与计费](https://code.claude.com/docs/en/model-config#work-with-fable) · [API 规格](https://platform.claude.com/docs/en/models/fable-5-2/overview) · [迁移兼容](https://platform.claude.com/docs/en/models/fable-5-2/migration-guide) · [ZDR 例外](https://support.claude.com/en/articles/15425695-covered-models)；参考配置 [cc-settings](https://github.com/darkroomengineering/cc-settings/blob/955bda5a1c8ccf33dd28f7daf675d6be98aaf6fc/config/10-core.json) 与用户反馈 [#108726](https://github.com/anthropics/claude-code/issues/108726)。
+**依据**（2026-11-12 核；Opus 当前定位按 12-30 [模型配置](https://code.claude.com/docs/en/model-config)确认）：Anthropic [发布与定位](https://www.anthropic.com/claude-fable-and-mythos-5-2) · [effort 与计费](https://code.claude.com/docs/en/model-config#work-with-fable) · [API 规格](https://platform.claude.com/docs/en/models/fable-5-2/overview) · [迁移兼容](https://platform.claude.com/docs/en/models/fable-5-2/migration-guide) · [ZDR 例外](https://support.claude.com/en/articles/15425695-covered-models)；参考配置 [cc-settings](https://github.com/darkroomengineering/cc-settings/blob/955bda5a1c8ccf33dd28f7daf675d6be98aaf6fc/config/10-core.json) 与用户反馈 [#108726](https://github.com/anthropics/claude-code/issues/108726)。
 
 ### Kimi K3.1 Pro：先作监督修复候选，不替换默认
 
@@ -152,45 +128,40 @@ claude --model claude-fable-5-2 --effort medium
 
 ## 2. 价格快照（API 美元/百万 token）
 
-**先看日期：下表各行是所列版本的历史 API 单价，不是 6.3／5.6 全量现价，不能换算订阅内任务数或额度百分比。** OpenAI 条目为 Standard、单请求输入不超过 272K token 的基础档；Claude Haiku 5.5 按总输入是否超过 100K 分档。缓存写入、长上下文与速度附加费见「表中未展开的计费维度」；其他历史条目回各自来源确认。
+**当前常见编码候选的直接 API 价，2026-12-30 官方公开价表核读。** Standard 文本百万 token（美元）；GPT 单请求总输入 ≤272K；Haiku 5.5 以 100K 为界。不同提供方、地区、工具费用与订阅价另核。旧代及 10月 Mistral／Grok 等历史快照保留在[固定旧页](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/02-models-and-cost.md#2-价格快照api-美元百万-token)，不是当前报价。
 
-| 模型 | 输入 | 缓存读取 | 输出 | 核实日期 |
-|---|---|---|---|---|
-| **Claude Haiku 5.5**（Standard） | $0.10（总输入 >100K：$0.50） | $0.01（>100K：$0.05） | $0.50（>100K：$2.50） | 2026-10-11（UTC+8） |
-| GPT-6 Luna（Standard ≤272K） | $0.10 | $0.01 | $0.50 | 2026-10-15 |
-| [GPT-6.1 Terra](#terra-effort-evidence)（`gpt-6.1-terra`，Standard ≤272K） | $1 | $0.05 | $5 | 2026-10-27 |
-| Mistral Large 4（预览，限时价） | $0.68（原价 $1.36） | $0.07 | $2.09（原价 $4.18） | 2026-10-15 |
-| GPT-6 Sol（`gpt-6-sol`，Standard ≤272K） | $2 | $0.20 | $10 | 2026-10-11（UTC+8） |
-| [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol)（`gpt-6.2-sol`，Standard ≤272K） | $2 | $0.10 | $10 | 2026-11-19 |
-| GPT-6.1 Sol（`gpt-6.1-sol`，Standard ≤272K） | $2 | $0.10 | $10 | 2026-10-11（UTC+8） |
-| Grok 4.7（基础档 ≤200K） | $2 | $0.50 | $6 | 2026-10-15 |
-| **Claude Sonnet 5.5** | $2 | $0.10（2026-10 减半） | $10 | 2026-10-15 |
-| [Gemini 4 Hydrogen](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-hydrogen)（`gemini-4-hydrogen`，1M） | $1.50 | $0.075（隐式） | $7.50（含 thinking） | 2026-12-05 |
-| [Gemini 4 Neon](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-neon)（`gemini-4-neon`，1M） | $3 | $0.15（隐式） | $15（含 thinking） | 2026-12-05 |
-| **Claude Opus 5.5** | $4 | $0.20 | $20 | 2026-12-05 |
-| [Gemini 4 Carbon](https://ai.google.dev/gemini-api/docs/pricing#gemini-4-carbon)（`gemini-4-carbon`；Argon 12-15 起并入） | $4 | $0.20（隐式） | $20（含 thinking） | 2026-12-05 |
-| **Claude Fable 5.2**（`claude-fable-5-2`，Standard） | $8 | $0.20 | $40 | 2026-12-05 |
-| [**GPT-6.2 Astra**](https://developers.openai.com/api/docs/pricing#latest-models)（`gpt-6.2-astra`，Standard ≤272K） | $8 | $0.40 | $40 | 2026-12-05 |
-| GPT-6 Astra（`gpt-6-astra`，Standard ≤272K） | $10 | $1 | $50 | 2026-12-05 |
+| 模型 | 普通输入 | 缓存读取 | 输出 | 写入价（若适用） |
+|---|---:|---:|---:|---|
+| GPT-6 Luna | 0.10 | 0.01 | 0.50 | 30m 0.125／12h 0.25 |
+| GPT-6.1 Terra | 1 | 0.05 | 5 | 30m 1.25／12h 2.50 |
+| [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | 2 | 0.10 | 10 | 30m 2.50／12h 5 |
+| [GPT-6.2](https://developers.openai.com/api/docs/models/gpt-6.2-astra)／[6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) | 8 | 0.40 | 40 | 30m 10／12h 20 |
+| Claude Haiku 5.5 ≤100K | 0.10 | 0.01 | 0.50 | 5m 0.125／1h 0.20 |
+| Claude Haiku 5.5 >100K | 0.50 | 0.05 | 2.50 | 5m 0.625／1h 1 |
+| Claude Sonnet 5.6／5.5 | 2 | 0.10 | 10 | 5m 2.50／1h 4 |
+| Claude Opus 5.6／5.5 | 4 | 0.20 | 20 | 5m 5／1h 8 |
+| Claude Fable 5.2 | 8 | 0.20 | 40 | 5m 10／1h 16 |
+| Gemini 4 Hydrogen | 1.50 | 0.075 | 7.50 | 见下节 |
+| Gemini 4 Neon | 3 | 0.15 | 15 | 见下节 |
+| Gemini 4 Carbon | 4 | 0.20 | 20 | 见下节 |
 
 ### 表中未展开的计费维度
 
-- **自建 GPT-6.2 API**：`gpt-6.2-sol` 和 `gpt-6.2-astra` 已独立上线。升级多轮工具循环不要只换 ID；按[迁移指南](https://developers.openai.com/api/docs/guides/latest-model)保留工具调用、结果与 reasoning items 的顺序，回放原任务并[核推理项有没有被丢弃](decisions/context-management.md#responses-reasoning-continuity)。[Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol#pricing) 和 [Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra#pricing) 的单次 API 输入超过 272K 时，**整次请求**的输入／缓存单价 ×2、输出 ×1.5，并非只对超出部分加价。例如 Sol Standard 的 300K 未缓存输入＋10K 输出，按普通输入费率且不含额外费用计 $1.35，不是短档的 $0.70。再按同上下文 Standard 计速度：Fast ×2；Ultrafast 至 2027-02-28（PT）×3、之后 ×6。2026-11-22 核读 API 价表；不套用下方订阅消耗倍率。有欧盟驻留要求时，先看[速度档与地区怎么配](18-team-adoption.md#3-准入与数据政策)，不要直接沿用 6.1 Sol 的 Ultrafast 配置。
-- **Fable 5.2**：标准 5 分钟／1 小时缓存写入分别为 $10／$16，读取 $0.20／百万 token；Fast 输入／输出为 $16／$80，不等于提高 effort。Anthropic 路线的交互 Code 要在 5.2 上明确启用 `/fast`，旧 `fastMode: true` 不能当作已启用凭据；Google Agent Platform 的 Fast 需 v2.1.322+，按其独立入口配置。按实际供应商价表核账，不把“最多 2.5 倍输出速度”当整项任务提速。依据：[官方模型价表](https://platform.claude.com/docs/en/models/fable-5-2/overview)、[Fast 入口与价格](https://code.claude.com/docs/en/fast-mode)；核实 2026-11-12。
-- **Terra**：Standard 的 30m／12h 缓存写入分别为 $1.25／$2.50；总输入 >272K 时，整次请求的输入／缓存费率乘 2，输出乘 1.5。Fast 为 Standard 的 2 倍，Batch／Flex 为一半；不能把 Sol 的 Ultrafast 可用性套给 Terra。
-- **长上下文与速度**：`gpt-6-sol` / `gpt-6.1-sol` 的 Standard 基础档 **30m** 缓存写入均为 $2.50/百万 token。总输入 >272K 时，整次请求的输入/缓存费率为基础档 2 倍，输出为 1.5 倍。API Fast 为适用 Standard 费率的 2 倍；`gpt-6.1-sol` Ultrafast 为 6 倍；Batch/Flex 为一半。不要把 6.1 的缓存价或 Ultrafast 可用性套给 6 Sol。精确模型页见本节末。
-- **Luna／Astra 与 Grok**：Luna／Astra 的基础 **30m** 缓存写入分别为 $0.125／$12.50；总输入 >272K 时同样对整次请求收取输入／缓存 2 倍、输出 1.5 倍。Grok 4.7 在 >200K 时另计，长上下文预算须查对应地区的价表，不能沿用基础行。
-- **OpenAI 缓存 TTL**：先保留默认 `30m`；稳定前缀需隔数小时复用时，才试 `12h`；复用不足以抵消写入成本就退回 30m。GPT-5.6 及以后模型在 Responses API 用 `prompt_cache_options.ttl` 选择；写入分别按普通输入价的 **1.25／2.5 倍**计，替代而非叠加普通输入价，读取单价不变。Standard ≤272K 的 12h 写入：6.1 Sol $5、Luna $0.25、Astra $25／百万 token。最低寿命保障的是缓存读计价资格，**不是每次复用 KV 或更低延迟的保证**；也不外推订阅内 Codex／Work。核对见 [补核](research/2026-10-10-audit.md#s1h--2026-10-21-api-缓存寿命与写入预算)。
-- **Haiku 5.5 门槛**：100K 门槛包含缓存读取与写入，逐请求判断，不是整段会话累计值；缓存写入还区分 TTL。完整规则见本节依据。
-- **Gemini 4（Carbon／Neon／Hydrogen／Argon）**：全系仅支持隐式缓存，命中按输入价的 **5%** 计费（优惠 95%），不支持显式 `cachedContents`／`caches.create`；`gemini-4-argon` 促销期已于 11-30 结束，12-01 起按 `$4 / $20` 计费并于 12-15 自动路由至 `gemini-4-carbon`。Batch 半价，Google Search Grounding 超出每月共享免费额度（5,000 次）后按 `$14 / 1,000` 次另计。
+- **GPT 长输入和速度**：上表 GPT 的总输入 >272K（包括缓存）时，整次请求全部输入／缓存各项 ×2、输出 ×1.5。6.2 Sol 的300K未缓存输入＋10K输出为 $1.35，而非短档 $0.70。Fast 对相同上下文 Standard ×2；6.3 Astra 不支持 Ultrafast，6.2 Astra／Sol 支持且 API 优惠到 2027-02-28 PT（×3，此后 ×6）。6.2 Astra／Sol、6.3 Astra 的半价 Batch 仅 Batch API，**不支持 Flex**。非交互长响应可另核[后台窗口](16-building-agents.md#45-安全与成本)，不是整任务折扣。地区支持见 [18](18-team-adoption.md#3-准入与数据政策)。
+- **Claude 长输入和速度**：Haiku 5.5 按单请求总输入（含缓存读写）全量分档；其余 Claude 4.6 及后续主力长上下文仍按标准费率。Fable 5.2 Fast 的输入/输出为16/80，Opus 5.6 的8/40仅按价表所列支持提供方；Opus 5.6 直连 Anthropic Code Fast 可能实际走5.5，提供方可用性与定价不同，不把 Code 的 Fast 设置、订阅内额度或 API 价混算。
+- **Gemini 4**：全系隐式缓存，不支持显式缓存 API。输出计 thinking；搜索工具按实际查询次数另计，共享免费额度与上限查官方表。2027-01-12 计划改变写入费用，见下节。
+- **现有 API 客户端迁移**：6.2/6.3 不是仅换 model ID；检查多轮工具调用、结果及 reasoning items 的原顺序，回放原任务，见[迁移指南](https://developers.openai.com/api/docs/guides/latest-model)和[推理项接续](decisions/context-management.md#responses-reasoning-continuity)。
 
 ### 价格变化怎么读
 
-- **Haiku 5.5 降价不等于任务总成本下降**：对比 Haiku 4.5 的 Standard 输入／输出 $1／$5，上表 ≤100K 档下降 **90%**，>100K 档下降 **50%**，不是统一 75%。官方模型页确认 1M 上下文；系统卡 §8.9.3 的 OSWorld 72.4% 是检查点部分得分，严格成功率为 37.1%，均非本项目实测；自建 computer-use 先核第 1 节的接口迁移条件。
-- **Mistral Large 4 仍按预览候选比较**：上表限时价不能当长期预算，参数规模、厂商领先主张和社区好评不能证明本任务更划算；模型与发布条件回官方页核对（见本节依据）。
-- **降价必须指定比较对象和计费项**：Opus 5 的 Standard 输入/输出 $5/$25 → Opus 5.5 $4/$20，下降 **20%**。“同档模型整体下降 40–50%”缺少固定样本与统一口径，不作为市场统计；“达到 Fable 5.1 水平”保留为厂商能力主张，不能据此认定所有任务质量等价。
+单价下降不证明每个任务更省。历史定价比较 Opus 5→5.5 标准输入/输出降 20%，Haiku 4.5→5.5 低于输入门槛降90%、超过门槛降50%，不能合成为市场均值。不同 effort 的任务用量差距和返工可能抵消单价变化，参见[历史同题分档](#terra-effort-evidence)。
 
 ### 缓存与总成本
+
+**先按实际响应把输入分为普通、缓存读取、缓存写入，再按该请求的价率相加。** 写入替代普通输入费，不重复收费；模型、长输入阈值、TTL、服务档及工具费用影响每次计价，不能把整单混合 token 乘单一价率。
+
+- **OpenAI**：GPT-5.6 及以后 Responses API 用 `prompt_cache_options.ttl` 选 30m／12h；写入分别普通输入价 1.25／2.5 倍，读取不变。默认 30m，只有稳定前缀确实跨小时复用才比较 12h 总成本。缓存折扣资格的最低寿命不是 KV 真复用或延迟保证。只有共同文本、有缓存断点与服务端实际命中是三件事：若相同固定前缀后接不同独立输入却不命中，可按[官方断点机制](https://developers.openai.com/api/docs/guides/prompt-caching#gotchas)试稳定内容末尾的显式断点与 explicit 模式，避免给改变的后缀付写入费；从 implicit 切模式也可能读不到旧断点。未试额外方案，取真实读写量比较。
+- **Gemini 4 即将换写价（官方 12-30 核）**：现在写入没有附加费；2027-01-12 起合资格自动写入按当前服务档输入价 1.25 倍，并保证至少 5 分钟读折扣资格（读取0.05倍）；Batch 暂不变。重复长前缀的编码循环先留默认比较实际收益；唯一长输入或一次性任务可比较 Interactions API 的 `cache_control={"mode":"off"}`，仅禁本轮新写入、仍可读旧缓存，且不会由 `previous_interaction_id` 继承，下一轮须明确传入。未在线试。已公布的变化与当前计费区分，见[官方说明](https://aistudio.google.com/docs/caching#gemini-4-caching-pricing-changes)。
 
 - **缓存收益看实际复用**：长且稳定的前缀在有效期内反复命中时，可降低重复输入成本；折扣按模型价表，不统一按十分之一。Claude 缓存指南的 5 分钟／1 小时写入分别按普通输入价的 1.25／2 倍收费；未复用的写入、缓存重建以及输出、工具与返工仍计入整项任务成本。先查实际命中与总费用，不为保缓存拒绝必要的模型调整。
 - **失效排查按厂商与配置**：Claude 缓存指南说明，更改顶层 `output_config.effort` 会使消息缓存失效，对工具/系统缓存的影响依模型而异；显式写出原默认值不算变化，支持逐消息 effort 的模型也有保留前缀的路径。模型切换、前缀改动和 TTL 是排查因素，不能一概断言每次修改都会清空全部缓存。当前 Claude Code 成本文档将缓存统计放在 `/usage` 的 Session 区；它覆盖主会话，不能当作全部子 Agent 的合计。
@@ -198,9 +169,9 @@ claude --model claude-fable-5-2 --effort medium
 - **确因等待导致缓存反复重建，再单独试 TTL。** 某社区帖报告改用长 TTL 后缓存重写占比从约 8% 降至低于 2%（[原帖与讨论](https://www.reddit.com/r/ClaudeCode/comments/1xuqnnc/i_tested_anthropics_one_agent_with_skills_beats_a/)）；[官方环境变量](https://code.claude.com/docs/en/env-vars)自 2.1.242 起支持 `5m` 或 `1h`，但 `1h` 写入单价更高，对照时须比总耗时与实际扣费。
 - **Harness 开销看完整任务**：[Systima 历史实验](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)与[本仓旧实验](19-experiments.md#3-e1固定开销)记录的是含缓存的原始输入量，不能当普通输入账单、订阅消耗或当前客户端成本排名。先定位实际负担，再比较质量、返工与含缓存总成本，配置范围和当前诊断见 [S1c](research/2026-10-10-audit.md#s1c--2026-10-15-套餐与本地模型选型边界)。
 
-**依据**（2026-12-05 复核官方价表）：
+**依据**（上述当前价格、Gemini 新写价 2026-12-30 核；下列社区历史证据原日期不变）：
 - **Anthropic**：[Claude 价格](https://platform.claude.com/docs/en/about-claude/pricing) · [Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview) · [系统卡 §8.9.3](https://www-cdn.anthropic.com/e1080d6bf5ae2018ea3c2f414064be03232f5be5/Claude%20Haiku%205.5%20System%20Card.pdf#page=128) · [Claude 缓存指南](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) · [Claude Code 成本](https://code.claude.com/docs/en/costs)
-- **OpenAI 与其他**：[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) / [Sol](https://developers.openai.com/api/docs/models/gpt-6-sol) / [6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) / [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) / [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra) · [OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching) / [价表](https://developers.openai.com/api/docs/pricing) · [Mistral Large 4](https://docs.mistral.ai/models/mistral-large-4) · [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7) · [Gemini](https://ai.google.dev/gemini-api/docs/pricing)
+- **OpenAI 与其他**：[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) / [Sol](https://developers.openai.com/api/docs/models/gpt-6-sol) / [6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol) / [Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) / [Astra](https://developers.openai.com/api/docs/models/gpt-6-astra) · [OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching) / [价表](https://developers.openai.com/api/docs/pricing) / [6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) / [6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra) · [Mistral Large 4](https://docs.mistral.ai/models/mistral-large-4) · [Grok 4.7](https://docs.x.ai/developers/models/grok-4.7) · [Gemini](https://ai.google.dev/gemini-api/docs/pricing)
 
 <a id="gpt-62-responses-cache-compare"></a>
 
@@ -208,7 +179,7 @@ claude --model claude-fable-5-2 --effort medium
 
 **固定指令反复被记为未缓存时，先检查它在 Responses 请求里的位置：**
 - **`instructions` 不进缓存前缀**：[OpenAI 缓存指南](https://developers.openai.com/api/docs/guides/prompt-caching#how-prefix-matching-works)明确自 GPT-6.2 起，顶层 `instructions` 排在可缓存前缀之后，重复发送仍按普通输入计费。
-- **对照与修复路径**：在相同模型与工具配置下，将固定系统指令改放到 `input` 首条 `developer` 消息（切勿两处同时发送），从次轮 `usage.input_tokens_details.cached_tokens` 核验命中并连同首轮写入费比较总账单；OpenCode 用户直接升级至 `v2.3.2+`（当前最新 `v2.4.5`）即可自动获益，原生 Codex／Work 无需手动调整 API 字段。
+- **对照与修复路径**：在相同模型与工具配置下，将固定系统指令改放到 `input` 首条 `developer` 消息（切勿两处同时发送），从次轮 `usage.input_tokens_details.cached_tokens` 核验命中并连同首轮写入费比较总账单；OpenCode v2.3.2 合入对应形状；先核正在使用的版本与请求路径是否实际采用，并用返回用量确认收益。原生 Codex／Work 不把这些 API 字段当作配置开关。
 
 OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：API key 路径上，6.2 Sol 的第二步，旧形状读取 0 个缓存 token，新形状读取 9,632 个（总输入分别为 9,670／9,663）。6.1 Sol 在同组两种形状都能命中。**如果指令需要逐轮替换，别整块搬到历史里。** `previous_response_id` 不继承顶层 `instructions`，而头部消息属于历史；迁移后核下一轮与压缩后是否仍只用当前指令、不重复注入。没有确认行为与用量改善就保留旧配置。
 
@@ -218,7 +189,7 @@ OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：AP
 
 ### 同模型换档：保留缓存前缀
 
-**✅ 同一长任务只换推理投入，先保留已有上下文，不为保缓存全程锁档。** 自建 GPT-6 Responses、standard 单 Agent 集成可保持请求级 `reasoning.effort` 原值，在两次响应之间、下一条用户消息前追加 `configuration_update`，只改目标 effort；使用 `previous_response_id` 保留更新，手动回传历史则保留其原位置。这保持原前缀的缓存复用条件，不保证命中、提速或更低总费用。现成 Codex／Work 用户使用产品档位入口，不把这些 API 字段当作客户端操作说明。
+**✅ 同一长任务只换推理投入，先保留已有上下文，不为保缓存全程锁档。** 下述 2026-11-21 官方固定证据针对自建 GPT-6 Responses、standard 单 Agent 集成可保持请求级 `reasoning.effort` 原值，在两次响应之间、下一条用户消息前追加 `configuration_update`，只改目标 effort；使用 `previous_response_id` 保留更新，手动回传历史则保留其原位置。这保持原前缀的缓存复用条件，不保证命中、提速或更低总费用。现成 Codex／Work 用户使用产品档位入口，不把这些 API 字段当作客户端操作说明。
 
 **先分清压缩入口。** 换过 effort 或输出格式的历史可用服务端自动压缩；`truncation: "auto"` 不是该入口，仍不接受含更新的历史。
 
@@ -258,24 +229,24 @@ OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：AP
 
 | 速度（相对同一模型 Standard） | 订阅内额度消耗 | 另购 credits / Enterprise 按量 credits |
 |---|---|---|
-| GPT-6.2 Astra / Sol Fast | 2 倍 | 2 倍 |
+| GPT-6.3 Astra／GPT-6.2 Astra / Sol Fast | 2 倍 | 2 倍 |
 | GPT-6.1 Sol / Terra、GPT-6 Astra / Sol / Luna Fast | 2.5 倍 | 2 倍 |
 | GPT-6 Astra / GPT-6.1 Sol Ultrafast | 8 倍 | 6 倍 |
 | GPT-6.2 Astra / Sol Ultrafast（以资格为准） | 6 倍 | 3 倍至 2027-02-28（PT），此后 6 倍 |
 
 **6.2 的 Ultrafast 最多是 4.5 倍生成速度，不是任务快 4.5 倍。** 官方对 Astra Fast 给约 1.5 倍生成速度，未在同页给 Sol Fast 独立倍率。先用 Standard 观察生成与工具各占多久：例如 20 分钟里只有 5 分钟在生成，即使生成达到 4.5 倍、其他阶段不变，整单仍需约 16 分钟。若等待主要在构建、测试或返工，先改这些环节。
 
-Pro $200 包含 **Codex 的 GPT-6.2 Sol Ultrafast**，不含 6.2 Astra Ultrafast。表内倍率均直接相对同模型 Standard，Fast 与 Ultrafast 不相乘；6.2 的 3 倍优惠只适用于表列合资格的额外用量，不把订阅内的 6 倍变成 3 倍。
+**6.3 Astra 当前只有 Fast，没有 Ultrafast。** Business 的 Fast 截至 2026-12-31 按 Standard 计；须区分当前优惠与之后实际账单。Pro $200 包含 **Codex 的 GPT-6.2 Sol Ultrafast**，不含 6.2 Astra Ultrafast。表内倍率均直接相对同模型 Standard，Fast 与 Ultrafast 不相乘；6.2 的 3 倍优惠只适用于表列合资格的额外用量，不把订阅内的 6 倍变成 3 倍。
 
-依据：[生成速度](https://learn.chatgpt.com/docs/agent-configuration/speed)、[消耗倍率](https://learn.chatgpt.com/docs/pricing#speed-multipliers)、[套餐资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-11-22 核读；时间是算例，未做提速实测。
+依据：[生成速度](https://learn.chatgpt.com/docs/agent-configuration/speed)、[消耗倍率](https://learn.chatgpt.com/docs/pricing#speed-multipliers)、[套餐资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-12-30 核读；时间是算例，未做提速实测。
 
-API-key 计费另按 API 价表；不要由美元或 credit 单价估算订阅内可做任务数。Codex credits 无独立缓存写入收费，API 的缓存写入规则不能移植到 credits。Work 与 Codex 共享用量，任务上下文、推理、工具和缓存都会影响消耗；这里没有读取任何用户账户额度。
+API-key 计费另按 API 价表；不要由美元或 credit 单价估算订阅内可做任务数。Codex credits 无独立缓存写入收费，API 的缓存写入规则不能移植到 credits。当前合资格共享 allowance 的 Plus／Pro／Business 中，ChatGPT Instant 文本回复不计该共享额度；Instant 升为更高推理或生成图像则计用量，Codex 本地与云任务也共享。实际迁移和剩余量以账户面板为准。
 
 **关闭自动充值，不会保护已有 credits。** 个人套餐的 Work／Codex 先用套餐额度，耗尽后继续运行可自动扣已有 credits；自动充值只控制是否自动买新的，“先问我”的保存指令不提供计费确认。长任务开跑前先在「设置 → 用量」核对套餐剩余、credits 余额和自动充值状态；并行任务可能先用尽余额，已启动的任务收尾时仍可能让余额变负。[官方用量与自动充值说明](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)。
 
 **ChatGPT 订阅内用量与赠送的 API credits 走两条独立账本：**
-- **API 赠额抵扣边界**：符合资格的 Pro／Business 在关联 API 组织激活权益后，赠额可抵扣该组织的 Responses、Decisions 等 API 调用，但**不抵扣 API-key 登录的 Codex**，也不增加登录态 Codex 额度；赠额耗尽后自动扣减已购 API credits。
-- **SIWC 订阅直连边界**：Sign in with ChatGPT（SIWC）消耗的是用户自身订阅额度，当前推理入口仅限 Responses API，不可将 Decisions API 混入 SIWC 路径（依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)，2026-11-19 核实）。
+- **API 赠额抵扣边界**：符合资格的 Pro／Business 在关联 API 组织激活权益后，赠额可抵扣该组织的 Responses、Decisions 等 API 调用，但**不抵扣 API-key 登录的 Codex**，也不增加登录态 Codex 额度；赠额耗尽后先用组织内已购 API credits，无余额请求可返回 429 / `credit_balance_exhausted`；不要把已领取当作无上限。
+- **SIWC 订阅直连边界**：Sign in with ChatGPT（SIWC）消耗的是用户自身订阅额度，当前推理入口仅限 Responses API，不可将 Decisions API 混入 SIWC 路径（依据：[官方 API 赠额覆盖范围](https://developers.openai.com/api/docs/guides/chatgpt-api-credits#what-the-credits-cover) · [SIWC 推理入口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference#2-call-the-responses-api)，2026-12-30 核实）。
 
 **Claude：先分清 5 小时与周额度，再判断是否要升级。** 旧 Max 20x 已自动改名 Ultra，月费不变；不能把旧名称里的“20x”和当前“每周 10x”直接相除，得出额度减半。
 
@@ -289,7 +260,7 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 **Fable：Pro／Team 标准席按用量付费，不再按发布优惠估算。** 5.2／5.1／5 共用 Fable 周限；Max／Ultra 与 Team 高级席可在常规周额度内用到 50%，不是额外额度。Pro／Team 标准席的限时纳入已于 2026-11-16 23:59 PT 结束，当前按已开启的 usage credits 计费。依据：[套餐规则](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan)、[已结束的优惠](https://support.claude.com/en/articles/17506494-claude-fable-5-2-launch-offers)；核实 2026-11-22，未读取账户。
 
-**API 赠额是另一笔额度**：当前 Max 每月 $100、Ultra $200、Team 共享最多 $500；不能充值交互 Code 的订阅额度。价格卡的“比 Max 多 $100”是在比较当前档位，不能据此推出同一套餐的赠额翻倍；领取、运行入口和超额计费见 [18 成本治理](18-team-adoption.md#5-成本治理)。
+**API 赠额是另一笔额度**：当前 Max 每月 $100、Ultra $200；Team 标准／高级席每月 $20／$100 汇入共享余额，上限 $500；合资格订阅满七天后领取。不能充值交互 Code 订阅额度，API key 运行也要核覆盖与超额计费，见 [18 成本治理](18-team-adoption.md#5-成本治理)。
 
 **依据**： [订阅价表](https://claude.com/pricing)、[Ultra 更名、额度与验证说明](https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan)、[API 赠额](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans)； [读者把更名视为减半的讨论](https://news.ycombinator.com/item?id=50314228)； 对齐计量窗口后选择；核实 2026-10-31（UTC）。
 
@@ -335,8 +306,8 @@ Ultra 是否已验证，看 **Settings → Usage**：没有 `Current session` �
 
 | 厂商 | 说明 |
 |---|---|
-| 智谱 GLM | 官方政策限订阅者本人及官方支持工具；FAQ 列 GLM-5.3／5.3-Flash 与专用 endpoint，不能把协议兼容视为任意客户端均获许可 |
-| Kimi | 中国区新套餐 Code 从 Plus ¥99/月起；Go ¥49/月不含 Code。存量 Andante 等保留原资格，不能按新套餐名称推断老用户权限；官方套餐表见本节依据 |
+| 智谱 GLM | 官方政策限订阅者本人及官方支持工具；FAQ 当前列 GLM-5.4／5.3／5.3-Flash 和专用 endpoint，五小时及周额度同时适用，不能把协议兼容视为任意客户端均获许可 |
+| Kimi | 中国区 10-19 官方价格快照 Code 从 Plus ¥99/月起；Go ¥49/月不含 Code。当前价回套餐页确认。存量 Andante 等保留原资格，不能按新套餐名称推断老用户权限；官方套餐表见本节依据 |
 
 Kimi 新套餐无周限制，仍受滚动 5 小时限制与月度共享 credits 约束；使用规则限个人交互使用，脚本批处理等非交互自动化应改用适用的平台 API。价格、资格与用途须分别核对，CLI 提供非交互参数不代表订阅允许该用途。
 
@@ -347,7 +318,7 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 - 除模型 endpoint，还要核客户端、快照和遥测的外发路径；旧客户端事件不能外推为当前所有版本的行为，历史案例及修复范围见 [13](13-frontier-radar.md)。
 - 多个服务商之间切换：先判断是显式切换还是请求调度，见[账号与网关边界](#32-多账号与网关先区分显式切换和请求调度)。比较网站：[codingplan.org](https://codingplan.org/en)。
 
-**依据**： [智谱使用政策](https://docs.z.ai/devpack/usage-policy)、[智谱 FAQ](https://docs.z.ai/devpack/faq)、[Kimi 套餐表](https://www.kimi.com/en/help/membership/membership-overview)、[Kimi 使用规则](https://www.kimi.com/en/help/kimi-code/community-guidelines)（2026-10-15）； 选择与数据边界（2026-10-15）； [codingplan.org](https://codingplan.org/en)；核实 2026-10-15。
+**依据**： [智谱使用政策](https://docs.z.ai/devpack/usage-policy)、[智谱 FAQ](https://docs.z.ai/devpack/faq)、[Kimi 套餐表](https://www.kimi.com/en/help/membership/membership-overview)、[Kimi 使用规则](https://www.kimi.com/en/help/kimi-code/community-guidelines)（原核 2026-10-15，2026-12-30 复核 FAQ 型号、限额及 Kimi 当前套餐说明，未读取账户）； [codingplan.org](https://codingplan.org/en)。
 
 ## 5. 本地 / 开源权重模型
 
@@ -399,42 +370,9 @@ MiMo、DeepSeek、MiniMax、百炼仍是可另行比较的候选；其当前套�
 
 ### 6.1 Terra 与 effort：同题通过率和 API 费用一起看
 
-**👀 GPT-6.1 Terra 已有公开分档数据，可作为视觉与交互类任务的同题比较候选。** 官方于 2026-10-26 发布，定位侧重视觉推理、computer use 与写作；API 支持 `none/low/medium/high/xhigh/max`，默认 `medium`，工具调用要求 Responses API。编码相关的独立证据见下表。
+历史 AA 2026-10-27 固定 TB4 66 题、每题三次、mini-swe-agent：Terra max 55.56%／$1.485 每题，Sol 6.1 max 56.06%／$1.823；Sol medium 47.98%／$0.614 与 Terra xhigh 46.46%／$0.657 接近。同一旧快照下 Astra、Opus、Fable 从 xhigh→max 没提高通过率但更贵，Sonnet 三档则变化明显。这些是模型 API token 估算并非实扣，不统一美元／token 预算，Claude 某些条目包含默认 fallback，不代表实际使用全程只有标称模型。小分差不判胜负；视觉能力、当前一代编码表现和任务可靠性也不能由该表导出。
 
-**先分清三个量**：API token 单价见第 2 节；同一模型只改 effort 不改该单价，但会改变推理、输出及工具轮次，未展示的推理 token 也按输出收费。AA Intelligence Index v4.3.2 是跨任务综合指数，**不是百分比，也不是纯 coding 分数**；AA 首页的加权 `Cost per Intelligence Index task` 又不同于下面的 **Terminal-Bench 4.0（TB4）成本/题**。
-
-**比较口径**：AA 用 mini-swe-agent 跑 TB4 全部 66 题，每题 3 次、取平均 pass@1，最多 500 steps，沿用上游时间／资源限制、保留完整轨迹而不压缩；这统一了题集与 harness，**没有统一 token 或美元预算**。费用是 AA 按评测 token、公开价率与近期典型缓存命中估算的模型 API 成本，不是当次实扣账单，也不含宿主与人工复核。下面是 2026-10-27 读取的公开快照，精确运行日期、API 快照 ID 及逐题差异在这些页面未提供，细小分差不判胜负。
-
-| GPT-6.1 Terra effort | AA Index v4.3.2 | TB4 pass@1 | AA 估算 TB4 API 成本/题 |
-|---|---|---|---|
-| none（AA 标 Non-reasoning） | 33.49 | 26.77% | $0.379 |
-| low | 36.21 | 15.15% | $0.107 |
-| medium | 41.32 | 32.32% | $0.276 |
-| high | 43.87 | 41.92% | $0.438 |
-| xhigh | 45.36 | 46.46% | $0.657 |
-| max | 48.11 | 55.56% | $1.485 |
-
-其他模型只摘录能说明升档取舍的档位；每行分数与费用按 effort 顺序一一对应，完整档位见节末 AA 分档页。
-
-| 模型／配置 | effort 对照 | TB4 pass@1 | AA 估算 TB4 API 成本/题 |
-|---|---|---|---|
-| GPT-6.1 Sol | medium → xhigh → max | 47.98% → 54.04% → 56.06% | $0.614 → $1.026 → $1.823 |
-| GPT-6 Astra | xhigh → max | 59.60% → 59.09% | $5.855 → $8.498 |
-| Claude Fable 5.1 † | xhigh → max | 55.05% → 52.02% | $15.783 → $19.218 |
-| Claude Opus 5.5 † | xhigh → max | 59.60% → 59.60% | $8.778 → $13.109 |
-| Claude Sonnet 5.5 † | medium → high → max | 29.80% → 43.94% → 63.64% | $1.578 → $2.186 → $12.646 |
-| Claude Haiku 5.5 | medium → max | 15.15% → 32.83% | $0.194 → $0.652 |
-| GPT-6 Luna | medium → max | 2.53% → 12.63% | $0.072 → $0.236 |
-
-† Fable／Opus／Sonnet 的 AA 条目均标 **Default Fallback**：安全分类器拒答时可转到厂商推荐模型；逐题实际触发与路由未公开。因此比较的是这些产品配置，不能宣称全程都是同一基础模型、完全相同设置。
-
-**这组数据怎么用于选候选和定预算**：
-
-- **Terra 半价 token 不等于同等质量下任务费减半。** max 的 TB4 为 55.56%／$1.485，Sol max 为 56.06%／$1.823；而 Sol medium 的 47.98%／$0.614 与 Terra xhigh 的 46.46%／$0.657 接近。下一次比较应包含原来的 Sol 档位，不能只拿同名 effort 或最高档算节省。
-- **升到 max 未必有额外 TB4 收益。** Astra、Opus、Fable 在上述 xhigh → max 快照中没有更高通过率，费用却上升；Sonnet 的 medium → high → max 则有明显分数与费用变化。它们支持逐模型、逐任务看收益，不支持“max 总是最好”或“永远不用 max”。
-- **低价小模型也要单独验质量。** Luna 与 Haiku 的短上下文 token 基础单价相同，但表中的 TB4 通过率与每题费用差异很大；不能由单价或这一项终端基准推断日常实现、审查或视觉任务等效。
-
-**依据**（2026-10-27 核）：[Terra 发布](https://developers.openai.com/api/docs/changelog) · [OpenAI 推理计费](https://developers.openai.com/api/docs/guides/reasoning#how-reasoning-works) · [Claude effort](https://platform.claude.com/docs/en/build-with-claude/effort) / [thinking 计费](https://platform.claude.com/docs/en/build-with-claude/thinking) / [fallback](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback)；AA 分档页 [Terra](https://artificialanalysis.ai/models/releases/gpt-6-1-terra) / [Sol](https://artificialanalysis.ai/models/releases/gpt-6-1-sol) / [Astra](https://artificialanalysis.ai/models/releases/gpt-6-astra) / [Fable](https://artificialanalysis.ai/models/releases/claude-fable-5-1) / [Opus](https://artificialanalysis.ai/models/releases/claude-opus-5-5) / [Sonnet](https://artificialanalysis.ai/models/releases/claude-sonnet-5-5) / [Haiku](https://artificialanalysis.ai/models/releases/claude-haiku-5-5) / [Luna](https://artificialanalysis.ai/models/releases/gpt-6-luna)（[方法与成本口径](https://artificialanalysis.ai/methodology)）。
+完整 42 配置见[固定比较](../experiments/model-effort-comparison-20261027/README.md)与[原历史页及方法来源](https://github.com/dbvv1/a1dbv/blob/870b89e5f4fdf59654afa8b7666714a6fcde2353/docs/02-models-and-cost.md#terra-effort-evidence)。新比较应包含原来实际用的模型和档位，优先自己的任务真实验收；不同研究的任务、时间、投入与判据见[前沿模型与评测](research/frontier/models-and-evals.md)。
 
 ### 6.2 花费异常：先查使用回执，不猜缓存命中率
 

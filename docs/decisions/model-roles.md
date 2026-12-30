@@ -14,7 +14,7 @@ codex --model gpt-6.2-sol
 claude --model claude-sonnet-5-6 --effort medium
 ```
 
-**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)、[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)。先看当前客户端的 `/model`。Codex 列出 6.3 才用 `codex -m gpt-6.3-astra`；未列出继续用已验证入口。上面只覆盖本次型号，不重置保存的速度。Claude Code 2.1.354 在多数方案与提供方加入 5.6；账号保存的 5.5 选择可能迁移，设置文件中显式写的 ID 保留，企业依管理员开放。5.5 的 effort 和自动压缩窗口不随迁移，在实际会话检查。第三方入口无法确认实际档位时记未知。
+**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)、[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)。先看当前客户端的 `/model`。Codex 列出 6.3 才用 `codex -m gpt-6.3-astra`；未列出继续用已验证入口。上面只覆盖本次型号，不重置保存的速度。Claude Code 2.1.354 在多数方案与提供方加入 5.6；账号保存的 5.5 选择可能迁移，设置文件中显式写的 ID 保留，企业依管理员开放。5.5 的 effort 和自动压缩窗口不随迁移，在实际会话检查。第三方入口无法确认实际档位时记未知。当前账户默认多数是 Opus 5.6，少数管理／Fast 情况不同；本页 Sonnet 是原来日常任务起点，不是官方默认。接口版本及[effort 差异](../02-models-and-cost.md#1-从默认起步按缺口调整)已于 12-30 核。
 
 第三方客户端另做一次[真实工具入口检查](#第三方入口排障聊天可用但工具任务失败)。
 
@@ -26,15 +26,15 @@ claude --model claude-sonnet-5-6 --effort medium
 
 ### 确认速度后再开始任务
 
-**先读当前速度，不盲输切换命令。** Codex CLI 会保存速度选择，单次 `--model` 覆盖不保证回到 Standard。在 CLI 输入 `/` 查看当前模型可用命令，核界面显示的活动速度；CLI 0.170.0 可在 `/statusline` 启用 `model-with-reasoning`，在页脚同时看模型、推理档与 `fast`／`ultrafast`。速度标签依赖当前模型目录；没显示标签不等于 Standard。若明确处于 Fast，重复 `/fast`；若明确处于 Ultrafast，重复 `/ultrafast`，再确认已回到 Standard。已是 Standard 就不切换，无法确认则先查清，不把“未写速度参数”当作 Standard。速度选择会保存，不属于上面仅本次生效的模型参数。
+**先读当前速度，不盲输切换命令。** 6.3 Astra 当前只有 Fast，6.2 Astra／Sol 的 Ultrafast 还要看实际客户端与套餐；不要沿用 6.2 的模式给 6.3。API 固定 effort 和 Persistent reasoning 也不是同一参数。 Codex CLI 会保存速度选择，单次 `--model` 覆盖不保证回到 Standard。在 CLI 输入 `/` 查看当前模型可用命令，核界面显示的活动速度；CLI 0.170.0 可在 `/statusline` 启用 `model-with-reasoning`，在页脚同时看模型、推理档与 `fast`／`ultrafast`。速度标签依赖当前模型目录；没显示标签不等于 Standard。若明确处于 Fast，重复 `/fast`；若明确处于 Ultrafast，重复 `/ultrafast`，再确认已回到 Standard。已是 Standard 就不切换，无法确认则先查清，不把“未写速度参数”当作 Standard。速度选择会保存，不属于上面仅本次生效的模型参数。
 
 **页脚只核所选速度，不证明服务端实际处理档或扣费。** 做速度对照时，另记到验收的耗时和可归因用量；实际处理档没有回执就记未知。直连 Responses API 则看响应返回的 `service_tier`，请求值与返回值可以不同，不把 API 规则套到 Codex 订阅。
 
-**依据**：[官方 CLI 速度控制](https://learn.chatgpt.com/docs/agent-configuration/speed#codex-cli-controls)、[CLI 0.170.0 页脚实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/tui/src/chatwidget/status_surfaces.rs#L726-L730)及[快照测试](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs#L4509-L4576)（2026-11-19）；[CLI 0.171.0 完成事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/codex-api/src/sse/responses.rs#L519-L540)、[Responses 返回字段](https://developers.openai.com/api/reference/resources/responses/methods/create)（2026-11-23 核读）。
+**依据**：[官方 CLI 速度控制](https://learn.chatgpt.com/docs/agent-configuration/speed#codex-cli-controls)、[CLI 0.170.0 页脚实现](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/tui/src/chatwidget/status_surfaces.rs#L726-L730)及[快照测试](https://github.com/openai/codex/blob/rust-v0.170.0/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs#L4509-L4576)（2026-11-19）；[CLI 0.171.0 完成事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/codex-api/src/sse/responses.rs#L519-L540)、[Responses 返回字段](https://developers.openai.com/api/reference/resources/responses/methods/create)（2026-11-23 核读）；[当前速度资格](https://learn.chatgpt.com/docs/agent-configuration/speed)、[6.3 API 契约](https://developers.openai.com/api/docs/models/gpt-6.3-astra)（2026-12-30 核）。
 
 ## 按任务分配，而不是全员一起升档
 
-| 眼前的工作 | Codex 起点 | Claude Code 起点 | Gemini CLI / API 对照 | 保留这项选择的条件 |
+| 眼前的工作 | Codex 起点 | Claude Code 起点 | Gemini API / 当前客户端候选 | 保留这项选择的条件 |
 |---|---|---|---|---|
 | 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端默认 effort | Sonnet 5.6＋`medium`（可用时） | Gemini 4 Neon（或低预算 Hydrogen） | 能按现有要求交付，检查与返工可接受 |
 | 跨文件审查、追调用链、查边界遗漏 | 同模型试 `high` | 同模型试 `high` | Gemini 4 Neon／Carbon 高思考预算 | 找到更多可核实的问题；协调器无需跟着升档 |
@@ -72,7 +72,7 @@ Astra 和 Sol 都先核客户端实际选定的 effort；用 CLI `/model` 核对
 
 | 你用的入口 | 现在看哪里 | 怎样读数字 |
 |---|---|---|
-| Codex 的 ChatGPT 订阅 | CLI `/status` 或用量面板 | 看剩余额度与重置时间；credits 单价不能直接换算订阅能用几天 |
+| Codex 的 ChatGPT 订阅 | CLI `/status` 或 Settings → Usage | 看剩余额度与重置时间；credits 单价不能直接换算订阅能用几天 |
 | Claude Code 的 Pro／Max／Ultra 订阅 | `/usage` 的套餐用量条 | Session 美元数是按 token 估算的 API 成本；订阅支出看套餐与实际额外用量 |
 | API key 或已开启的额外 credits | 对应服务的账单／用量入口 | 核实际模型、缓存、输出和速度档；API 与 credits 分开计。Codex credits 没有独立缓存写入费，API 按 API 价表 |
 
