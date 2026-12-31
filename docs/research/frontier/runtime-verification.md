@@ -119,6 +119,12 @@ SWE-sweep-GUI §3.3 控制信息梯度：24 个目标缺陷，同 GPT-6.2 Astra/
 
 **一手依据：** [Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)、[MIXI 厂商刊载客户自报](https://openai.com/business/customer-stories/mixi-codex)；[SWE-sweep-GUI §3.3/表3、§3.4](https://arxiv.org/html/2612.23840v1)（2026-12-27 核；[联合精读](readings/gui-discovery-vs-acceptance.md)，固定参考的小样本触发梯度非实际项目的通过率）。相关：[验收模板](../../../templates/codex/.agents/skills/verify-completion/SKILL.md)。
 
+<a id="exploratory-finding-intake"></a>
+
+**自由探索的价值看确认了多少独有缺陷，而不是报告数或表面准确率。** 做实际 bug bash 时，用现有 issue 列表区分：已确认的新缺陷、同一缺陷的额外复现路径（相同路径重复不另算）、已排除报告、待复核候选。先复核影响较大的候选，保留真实初态、实际动作和即时结果；确认后再转定向回归。同一缺陷在创建和编辑入口都发生，可能需要两条回归，但不是两个独立缺陷。
+
+Momentic QA-Bench 的固定结果中，Browser Use 对 Gitea Issues 自由探索三次（各30分钟），报告均值1.33、已知缺陷0.33、未匹配1.00、匹配已排除报告0，显示 precision 100%；按三次还原即约四份报告中仅一份匹配已知缺陷，三份尚待分类。评分将未匹配排除在 precision 和 score 外，precision 的匹配报告含重复；同一复现路径重复另扣分。已知标签由多 Agent 探索后经人审形成，recall 仅相对此标签集。原数据卡的另一个 Gitea PR 案例：删掉唯一评论后，评论消失但计数仍为1，刷新才为0；只验刷新后的结果就会漏掉实际缺陷。来源：[固定评分定义](https://github.com/momentic-ai/qa-bench/blob/781cb39d298b9e4eafeccb60ffb81e867885f180/README.md#scoring)、[结果 CSV 第2行](https://github.com/momentic-ai/qa-bench/blob/781cb39d298b9e4eafeccb60ffb81e867885f180/results/2026-11-02.csv#L2)、[数据卡](https://github.com/momentic-ai/qa-bench/blob/781cb39d298b9e4eafeccb60ffb81e867885f180/DATASET_CARD.md)（厂商一手，2026-12-31 核及静态复算，未复跑；非工具选型对照）。
+
 **浏览器验收不能让观察手段制造待验证状态。** Openverse 的短屏可达性与扩窗内容图回答不同问题；Zoonk 的首次用户激活回归在保留 trace、仅关闭 DOM 快照后通过。按[短视口与内容截图](../../23-browser-verification.md#viewport-vs-content-capture)和[实际激活轨迹对照](../../decisions/verification.md)分别核原操作与诊断需要（一手项目记录，2026-12-31 核，未复跑）。
 
 <a id="target-environment-trigger"></a>
