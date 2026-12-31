@@ -96,6 +96,7 @@
 |---|---|---|
 | S | [OpenAI Performance Factory](readings/openai-performance-factory.md) | 从人工实践到可测、可持续的生产闭环 |
 | S+ | [Callstack：真机验收和长任务卡点的实战闭环](readings/callstack-delivery-loop.md) | [验证](runtime-verification.md)、[协调](coordination.md)：设备资源隔离、旧新比较定位非 PR 缺陷、历史规则回放与真实进展 |
+| S | [agent-dispatch：切换后仍有 PR，却丢了验证反馈](readings/dispatch-fallback-verification.md) | [协调](coordination.md#fallback-feedback-path)、[验证](runtime-verification.md#review-visible-evidence)：实际执行者的返修机会、只读评审收到的证据与三组旧／新回放 |
 | S | [Salesforce：多 Agent 的保留贡献与组织成本](readings/swarm-retained-contributions.md) | [协调](coordination.md#swarm-retained-work)、[评测](models-and-evals.md#swarm-adjusted-horizon)：真实独立交付、共享环境内的独立 worktree、投票失败反例、参考时间与真实支出 |
 | S | [GPT-Ada jillclimb：短指导和真实长任务](readings/ada-jillclimb-long-horizon.md) | 任务、[评测](models-and-evals.md#long-horizon-resource-accounting)、[协调](coordination.md#fixed-goal-progress)、[验证](runtime-verification.md#editable-output-acceptance)：工程约束与消息数分开，墙钟/累积资源，固定验收，可编辑真实产物 |
 | S | [Codex 长任务：旧事实导致错误接续](readings/codex-long-task-state-identity.md) | [上下文](task-and-context.md#result-state-identity)、[协调](coordination.md#separate-evaluation-budget)：结果身份、评估预算、证据支持 |
