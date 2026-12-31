@@ -121,9 +121,9 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 **验「刷新后保留筛选」，分开看选择和实际数据。** 选两值 → 切到缺一值的数据（仍选中，但没有对应行）→ 切回（等表格稳定，对应行恢复）。再走一轮明确清除，确认回来也不会复活旧选择。这个顺序在 [AG Grid 36.3 的官方示例](https://www.ag-grid.com/examples/filter-set-data-updates/preserve-previous-values/typescript/)实跑：2008 选 Algeria 和 Argentina，2004 只剩 Argentina 的行，Algeria 仍选中；切回 2008 两国的行回来，重复并清除 Algeria 后只回来 Argentina。2026-11-23 云端 Chrome 实跑。该行为是[可选功能](https://www.ag-grid.com/javascript-data-grid/filter-set-data-updates/#preserving-previous-values)，不开不算旧版缺陷。
 
-**验证“用户尚未操作前不应触发（如 User Activation）”时，必须放在关闭 trace 的全新浏览器上下文：**
-- **隔离写法**：对该测试文件单设 `test.use({ trace: 'off' })`，首次断言前不点击、不调用 `page.evaluate()`，直接从应用自身事件或外部回执断言“未触发”，随后再测点击正例。
-- **观察者干扰根因**：Playwright 1.65.1 [Issue #44119](https://github.com/microsoft/playwright/issues/44119) 与[求值源码](https://github.com/microsoft/playwright/blob/v1.65.1/packages/playwright-core/src/server/chromium/crExecutionContext.ts#L59-L71)证实，开启含 snapshot 的 tracing 或普通脚本求值本身就会把页面激活态置为已激活（2026-11-22 核实）。
+**验证“重载后应等首次操作才发送”时，保留能诊断失败、又不替用户激活页面的 trace。** 在新页面上先观察实际发出的请求，再走首次有效输入并核对请求内容；如果使用 Chromium 读取激活态，观察本身也不能产生手势。[Zoonk 的固定测试](https://github.com/zoonk/zoonk/blob/b0518420c08b087190dfc23323ba50f9fe4beb0c/apps/main/e2e/lesson-start-activation.test.ts)用 `userGesture: false` 的 CDP 查询，不用普通 `page.evaluate()` 读首次状态。
+
+这条测试以前完全关闭 trace。[项目后续对照](https://github.com/zoonk/zoonk/pull/4016)：Playwright 1.65.2／Chromium 中，开 trace 且录 DOM 快照时 3 次均在首次激活断言失败；仅去掉快照时 10 次均通过，仍有操作、控制台和画面帧，但该 trace 没有 DOM 快照和网络日志。项目最终仅在此文件设 `trace: { mode: "on-first-retry", snapshots: false }`，最终设置单跑 1 次通过。[上游问题](https://github.com/microsoft/playwright/issues/44119)关闭是归档，不是修复发版。一手项目对照，2026-12-31 核；换版本或浏览器先重验，不必关掉全套追踪。
 
 **确认实际构建，再分一次验收与持续回归。** VS Code 验未合入修改须选含改动的 `--dev` 检出，准备匹配 Electron／开发构建；默认已安装 Insiders（缺失才 Stable）不是该修改的证据。Next.js 仅改测试也以前置构建最新为条件，源码改动或切分支使产物过时就先重建。借的是入口核对方法，不照搬其他项目命令。
 

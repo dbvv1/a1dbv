@@ -119,6 +119,8 @@ SWE-sweep-GUI §3.3 控制信息梯度：24 个目标缺陷，同 GPT-6.2 Astra/
 
 **一手依据：** [Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)、[MIXI 厂商刊载客户自报](https://openai.com/business/customer-stories/mixi-codex)；[SWE-sweep-GUI §3.3/表3、§3.4](https://arxiv.org/html/2612.23840v1)（2026-12-27 核；[联合精读](readings/gui-discovery-vs-acceptance.md)，固定参考的小样本触发梯度非实际项目的通过率）。相关：[验收模板](../../../templates/codex/.agents/skills/verify-completion/SKILL.md)。
 
+**浏览器验收不能让观察手段制造待验证状态。** Openverse 的短屏可达性与扩窗内容图回答不同问题；Zoonk 的首次用户激活回归在保留 trace、仅关闭 DOM 快照后通过。按[短视口与内容截图](../../23-browser-verification.md#viewport-vs-content-capture)和[实际激活轨迹对照](../../decisions/verification.md)分别核原操作与诊断需要（一手项目记录，2026-12-31 核，未复跑）。
+
 <a id="target-environment-trigger"></a>
 
 **小样本通过而真实交付仍有风险时，把环境变化与需求变化分开。** 例如实际批处理可能在第三页才遇到服务临时失败。保留同样的输出契约，用代表真实规模的数据在目标条件下重新调用实际程序；只挑会改变行为的条件（调度入口、服务状态、资源/版本限制等），不盲遍历全部系统配置。没有获准的目标环境时用隔离夹具重现具体条件，真实环境仍记未验。

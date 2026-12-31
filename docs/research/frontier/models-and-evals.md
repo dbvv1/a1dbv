@@ -188,6 +188,10 @@ Outfmur 记录同一 Pro200 账户 GPT-6.3 Astra Persistent 一次22h有效运�
 
 **一手依据：** [Six Pitfalls in Measuring the Cost of Coding Agents，§5–9](https://arxiv.org/html/2612.15434v1)（2026-12-25 核；[完整精读](readings/tool-mode-cost-evidence.md)）。研究未证明通用 Code Mode 收益。
 
+<a id="mutable-history-cost"></a>
+
+**长回合变贵，分开看重复工作、每次请求花费和实际交付。** 同配置也可能因为操作序列不同而失去缓存：浏览器读文本时可以只追加历史，导航并截图时却可能删掉旧图，后续文本也不能复用。先定位相邻请求第一次实际变化与回执中的缓存读写；另查被裁掉的必要事实是否引起重复访问。在 Asana 的同一 Sol、同一大预算下，只给历史加缓存标记，平均模型费从 $1.97 升至 $2.23；把逐步删旧图改成批量裁图后是 $0.47。三次/组，按供应方计数估价；跨模型、预算和策略的 76 倍不是这一比较。若结果缺规定表格，费用再低也只能算每次尝试，不能算每份合格交付。来源：[Asana 一手研究、逐次表复算与交付反例](readings/asana-browser-history-cost.md)（2026-12-31 核，未复跑）。
+
 <a id="resumed-usage-boundary"></a>
 
 ### 先确认计数范围，再判断恢复是否真的省钱

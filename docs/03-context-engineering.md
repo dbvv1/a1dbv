@@ -151,12 +151,18 @@ flowchart LR
 | 限制受覆盖入口读取构建产物、生成代码、第三方依赖 | Claude Code 的 `Read(...)` deny 只覆盖内置文件工具及受支持命令；不能阻止任意子进程间接读取，完整路径隔离按 [10 的沙箱边界](10-security.md#3-防护原则)落实 |
 | 符号定位 | 按所需语言和操作选可用 LSP；语义引用与文本搜索互补，仍需读相关实现 |
 | worktree 太大 | `worktree.sparsePaths` 稀疏检出 |
-| 跨仓库 | `--add-dir` / `additionalDirectories` |
+| 跨仓库 | 已知的相关目录可用 `--add-dir` / `additionalDirectories` 加入；实际消费者另查[注册、启用与行为](#external-consumer-runtime) |
 | 规模化分发约定 | 做成内部插件市场里的插件 |
 
 **✅ 按问题获取上下文，结果异常时先核对版本。** 不知入口可用 repo map 缩小候选；已知符号用能解析本项目的 LSP 查语义引用；字符串、配置与动态注册则搜索并追构造规则。Aider 的固定测试明确覆盖保存后仍复用旧 map、强刷才更新；clangd 对当前文件缓冲与跨文件头文件的默认读取来源不同。因此刚改过代码却零命中时，先确认读取的是 buffer、磁盘还是缓存，不能直接断言目标不存在。详见[固定机制与原帖](research/2026-10-13-context-tool-choice.md#源码检索map语义引用与当前状态)。
 
-注意：map 排名不是精确调用关系，LSP 也不保证覆盖运行时动态关系或全部未保存文件。
+<a id="external-consumer-runtime"></a>
+
+**修改宿主时，从实际启用的插件反查消费者。** 加入另一个目录只是让 Agent 能读它；map 排名、LSP 引用和依赖声明都不能回答「这个运行环境加载了哪个插件，它依赖的行为还在吗？」以 pytest 为例：从同一解释器的 `importlib.metadata.entry_points(group="pytest11")` 找注册名、模块和发行版；在实际测试入口用 `--trace-config` 查是否加载，再用原用户的启动参数检查插件承诺的结果。不必为普通单仓编辑盘点所有插件；没有实际环境，就把外部消费者列为未验。
+
+pytest 9.2 的 `nodeid` 仍可读，但旧 xdist 写的私有字段已不决定其值。按[原问题](https://github.com/pytest-dev/pytest-xdist/issues/1386)的输入重放：两个文件、十个同组用例、两个 worker，运行 `python -m pytest -n2 --dist=loadgroup -v`。pytest 9.1.1／9.2.0 与 xdist 3.8.0／3.9.0 的四组**全部十项通过**；只有 9.2.0 配 3.8.0 将同组分给两个 worker。验收看每条 PASSED 的 worker ID 是否相同，不固定它必须叫 gw0。[新版 xdist](https://github.com/pytest-dev/pytest-xdist/blob/eae98fc024afc71960898c68f69fd5f39d6662e1/src/xdist/remote.py#L251-L278)改为显式传递组名。即使装了 3.9.0，在 9.2.0 禁用自动发现后同一命令也会报未知参数；显式加载可信的 `-p xdist.plugin` 后才恢复分组。这里无需改宿主来维持插件对私有字段的写入。
+
+依据：维护者[宿主改动](https://github.com/pytest-dev/pytest/pull/14758)、插件[注册入口](https://github.com/pytest-dev/pytest-xdist/blob/eae98fc024afc71960898c68f69fd5f39d6662e1/pyproject.toml#L49-L51)及[修复](https://github.com/pytest-dev/pytest-xdist/pull/1388)；本仓隔离环境实跑发行包，2026-12-31。验证的是跨仓行为，不是扩大上下文或增加导航工具的模型收益。
 
 **命中生成代码后，先找持久修改源。** 沿文件来源标记和构建规则回到源文件／模板，修改后按项目入口重生成并核对产物；运行文件可能正是生成物，不能据此认定它也是编辑源，也不宜为减少上下文一概排除读取。fullsend-ai 的风险标签功能曾只改入运行 bundle，后来回源修改，并由原评审者确认重生成一致。详见[固定补丁与复测范围](research/2026-10-13-context-tool-choice.md#生成代码运行产物与持久修改源)。
 
@@ -180,7 +186,7 @@ flowchart LR
 
 **🧪 Agent 缺少可调用的符号检索／编辑入口时，再补 Serena；已有原生搜索、IDE／语言工具够用就沿用。** 搜索帮助找到实现，符号编辑让 Agent 指定“文件里的哪个方法”来替换或相邻插入；本仓 Python/Jedi 实试已跑通，最短用法见下。语言后端和版本决定能力，跨文件引用仍先对照已知调用点和目标配置。
 
-**跨平台或构建配置修改，先补目标配置的核查。** 同一后端、同一构建下与 IDE 结果一致，仍可能共同漏掉其他配置。gopls 的引用查询只查所选文件的默认构建；这类任务先据目标配置核对相关文件清单，必要时补局部文本搜索，再在对应配置中核验调用点。文本同名仍需在对应配置中核验调用点，详见[固定版本契约与真实需求](research/2026-10-13-context-tool-choice.md#跨配置修改原生引用也有构建范围)。
+**跨平台或构建配置修改，先补目标配置的核查。** 同一后端、同一构建下与 IDE 结果一致，仍可能共同漏掉其他配置。gopls 的引用查询只查所选文件的默认构建；这类任务先据目标配置核对相关文件清单，必要时补局部文本搜索，再在对应配置中核验调用点。详见[固定版本契约与真实需求](research/2026-10-13-context-tool-choice.md#跨配置修改原生引用也有构建范围)。
 
 **语义查询慢时，先定位再补详情。** 批量引用先取身份、位置及附近代码，再为选中目标请求正文、文档或签名。Serena 的 C++ 反馈促成减少附加请求及详情预算，参数须按版本选择；预算跳过与无文档可能同样缺省，查契约时应缩小目标。预算仅限制后续附加请求而非调用硬时限，详见[反馈、修订与反证](research/2026-10-13-context-tool-choice.md#serena定位与附加详情的成本取舍)。
 

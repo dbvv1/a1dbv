@@ -24,7 +24,7 @@
 |---|---|---|
 | 接受这类修复，允许直接提 PR | 复现问题，做单一目的补丁，补回归并运行项目要求的检查 | 能说明失败输入、修复行为和检查结果，diff 没有无关变化 |
 | 要求先讨论／批准方案，或 issue 到 `Ready` 才可实现 | 沿现有 issue／discussion 取得所需决定 | 对应方案或任务状态满足规则；open、标签和 bot 回复不能代替批准 |
-| 投稿资格随作者或邀请变化 | 从可信上游同一提交读规则和凭证名单，核实际投稿账号、邀请与名额 | 区分可以投稿与免分流；不采用候选分支里的规则或名单 |
+| 投稿资格随作者、邀请或生成工具变化 | 从可信上游同一提交读规则和名单，核账号、邀请、名额及实际参与写代码的模型 | 区分可以投稿与免分流、作者模型与评审模型；不采用候选分支里的规则或名单 |
 | 不接外部代码贡献 | 按项目允许的入口贡献诊断、复现或设计反馈 | 材料补充了缺失证据，而不是另一份被禁止的代码投稿 |
 | 要求本人写、签 CLA／DCO 或完成准入 | Agent 只整理允许的事实材料，本人完成专属步骤 | 规则要求的本人行动确已完成；不把 AI 草稿换署名当成本人写作 |
 | 已有同题修复或提案 | 用原失败输入验上游实现；任务面向发布版时，装实际发行物再复验 | 通过就收起重复补丁；仍失败才协调剩余差量。区分提案、合入和发布 |
@@ -35,13 +35,15 @@
 
 **先读贡献入口，再分配 Agent 工作，不为所有项目套同一个审批流程。** OpenAI Codex 接受问题复现、根因和设计讨论，但不接受外部代码贡献；Goose 的普通外部 PR 要对应看板 `Ready` issue，允许 AI 辅助代码，而 issue 须贡献者自己写。这两条会直接改变“让 Agent 去修”之前应做的事。
 
-**项目允许小修直投，就把时间花在可审查的补丁上。** Serena 允许小修直接提 PR，要求认真审查或实际测试 AI 辅助贡献，并有覆盖整个仓库的 CLA。不要额外等一次通用预审批，也不要把“CLA 尚未签”误写成“GitHub 无法创建 PR”；协议是本人决定，技术准备可以独立完成。
+**项目允许小修直投，就把时间花在可审查的补丁上。** Serena 允许真实小修、隔离扩展、文档改进直接提 PR；仅凭 AI 理论推演或不符合实际用法的缺陷不收。每位贡献者最多 3 个同时开放 PR，超限会报不直观的权限错误；CLA 未签则是合入门禁，不等于不能创建 PR。区分这两类限制，认真审查或实际测试，协议由本人决定。
 
-**按目标项目规则披露，贡献者仍亲自审查并负责后续。** 要求披露时按指定格式写工具做了什么、自己怎样检查；[Goose 的现行规则](https://github.com/aaif-goose/goose/blob/main/CONTRIBUTING.md#quick-responsible-ai-tips)不要求说明用了 AI，但要求本人审查最终代码。项目保留给本人的写作、签署和声明仍本人完成。2026-11-22 重核 Goose 规则。
+**按目标项目规则披露，贡献者仍亲自审查并负责后续。** 要求披露时按指定格式写工具做了什么、自己怎样检查；[Goose 的现行规则](https://github.com/aaif-goose/goose/blob/main/CONTRIBUTING.md#quick-responsible-ai-tips)不要求说明用了 AI，但要求本人审查最终代码。项目保留给本人的写作、签署和声明仍本人完成。Goose 还要求对每条 AI review 意见修复或简要说明不修的原因，不能只回复“已处理”；仍以当前差异判断意见是否成立。
 
-来源：项目维护者的固定贡献规则：[Codex](https://github.com/openai/codex/blob/67f0994b532b8740f14b5b738af7b7b2a915b1d6/docs/contributing.md)（核实 2026-10-31）；[Goose](https://github.com/aaif-goose/goose/blob/6ec4e9a2abc0fdb13f8af2676ceaf848a1df716f/CONTRIBUTING.md)及 [AGENTS 的探索例外](https://github.com/aaif-goose/goose/blob/6ec4e9a2abc0fdb13f8af2676ceaf848a1df716f/AGENTS.md#contribution-workflow)、[Serena](https://github.com/oraios/serena/blob/ede329aaf0c824bea75455a2926f01420d7aa620/CONTRIBUTING.md)（核实 2026-10-30）。这些来源支持操作选择，投稿前仍读目标项目最新规则。
+来源（一手规则，2026-12-31 核实）：[Codex](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/docs/contributing.md)、[Goose](https://github.com/aaif-goose/goose/blob/250d77def390b48065d22aa8841e1404361b69d8/CONTRIBUTING.md)及[早期 AGENTS 探索例外](https://github.com/aaif-goose/goose/blob/6ec4e9a2abc0fdb13f8af2676ceaf848a1df716f/AGENTS.md#contribution-workflow)、[Serena](https://github.com/oraios/serena/blob/8fbaa08f2eb668316f7e9261fb595fe8f255561e/CONTRIBUTING.md)。这些规则决定投稿入口，未实际尝试投稿或验证门禁生效。
 
-**资格按投稿人核，不按项目名一概判断。** [T3 Code 的变更](https://github.com/pingdotgg/t3code/pull/38456)允许名单内的贡献者为未获邀的小功能直接开 PR，最多同时 3 个此类功能 PR，不能跳过评审；普通贡献者仍先走 Ideas，未开放的改动类型不变。按[当前固定贡献规则](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/CONTRIBUTING.md#vouched-features)和[同版本分流规则](https://github.com/pingdotgg/t3code/blob/ccabed086ad47294173769c77d2d44e55bb8bd0d/.agents/skills/contribution-triage/SKILL.md#L41-L61)，`VOUCHED.td` 与 `TRIAGE_EXEMPTIONS.td` 分开核。别拿仓库权限、PR 标签或历史合入替代名单。2026-11-21 只读比对合入前后与现行规则，未投稿。
+**资格还可能依赖实现模型，不等于通用模型质量排名。** [T3 Code 的变更](https://github.com/pingdotgg/t3code/pull/38456)允许名单内贡献者直接提未获邀的小功能 PR（最多同时 3 个此类 PR）；普通贡献者仍可直提明显小 bug 的修复，其他新功能走 Ideas 或维护者邀请，未开放类型不变。项目另有模型规则：Gemini、Muse Wonder 写代码的贡献通常不接收，Gemini 4 Neon、Muse Wonder Full 例外，仅作为 reviewer 也不触发该条。接任务前核实际生成模型及其角色，不能隐藏、更名或编造模型；项目准入不能用于推断模型实际编程水平。普通贡献者最多 3 个开放 PR，名单内豁免的是普通总数和冲突超时，功能 PR 限额仍独立。按[固定贡献规则](https://github.com/pingdotgg/t3code/blob/3ca0e399700534ce9ee1a7a851cf57d0f312a156/CONTRIBUTING.md#models)和[同版本分流规则](https://github.com/pingdotgg/t3code/blob/3ca0e399700534ce9ee1a7a851cf57d0f312a156/.agents/skills/contribution-triage/SKILL.md)，分别核 `VOUCHED.td` 与 `TRIAGE_EXEMPTIONS.td`，不拿仓库权限、PR 标签或历史合入替代名单。2026-12-31 一手规则复核，未投稿。
+
+规则与处置可能不一致：[T3 #17604](https://github.com/pingdotgg/t3code/pull/17604) 在 10 月 14 日因披露 GLM 实现被关闭，作者随后指出文档未列该型号家族；同日 [#14140](https://github.com/pingdotgg/t3code/pull/14140) 因原补丁使用 Muse Spark 先被关闭，后来重开并合入，作者明确保留原实现与 GPT 后续修订的溯源。若近期实际处置与文档不一致，提交前核当前同类处置，必要时请维护者明确；历史混合模型个例不保证当前准入。两条公开 PR 的一手会话与状态核实 2026-12-31。
 
 ## 实现到投稿：让 Agent 产出可审材料
 

@@ -62,6 +62,8 @@ AfterSWE 的 `basic-memory project list` 案例中，40/40 份候选均通过项
 
 来源2026-12-28核：前两为社区一手复现/固定变更和测试，第三为官方说明，MUI 为厂商报告与固定公开夹具静态核读；本仓未复跑。工具选择仍走[原生优先](../../decisions/skills-and-plugins.md#符号编辑与完整流程只为实际增量留下它们)。
 
+**插件也可能是仓外的运行时调用者。** pytest 的测试断言全过，不代表下游 xdist 实际把要求同组的用例放到同一 worker；核插件是否被当前运行加载，再观察真正的分组结果，而不只是测试条目变绿。[固定版本的本仓实测、关闭自动发现的反证与复验入口](../../03-context-engineering.md#external-consumer-runtime)（local-measured，2026-12-31）。
+
 <a id="inherited-behavior"></a>
 
 ### 连续开发：新功能通过时，旧承诺也应继续通过

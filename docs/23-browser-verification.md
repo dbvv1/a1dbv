@@ -51,6 +51,12 @@
 
 **✅ 改表单、弹窗或展开菜单时，复用现有语义与键盘回归；需要补查标签、对比度等自动可检问题，再把 axe 接入已有浏览器测试。** 扫描前实际触发并等到待验状态，首页初态扫描不覆盖未激活或未渲染的菜单、弹窗等内容。已有违规暂不能修时，可记录“规则＋目标元素”的窄基线，避免为一处问题排除整个容器；按既定验收级别关闭不适用规则仍合理。role 定位成功和零违规都不能代替焦点、键盘及辅助技术实际使用检查。详见[固定官方机制与 GOV.UK 采用](research/2026-10-12-development-conditions.md#无障碍反馈扫描当前状态与保留必要检查)。
 
+<a id="viewport-vs-content-capture"></a>
+
+**要验短屏上的按钮能不能用，先别为截图拉高窗口。** 从原故障状态打开筛选，在目标浏览器和地址栏位置下，用正常滚动、点击验证“应用”确实改变了结果。另一个问题是“空结果页的内容有没有缺”：若滚动发生在结果容器里，文档的整页截图不一定包含容器折叠线以下的内容。可滚动容器分段查看；专为展示全内容拉高的截图，只回答内容检查。
+
+[Openverse 手机故障报告](https://github.com/WordPress/openverse/issues/2062)来自 Android 13／Pixel 7 的 Firefox 底部地址栏。[合入的修订](https://github.com/WordPress/openverse/pull/2160)把搜索结果滚动移入 `#main-page`；[同版空结果测试](https://github.com/WordPress/openverse/blob/bdf9ac32d2f6e77122f9f81b2f22d1da09400d20/frontend/test/playwright/visual-regression/pages/no-results.spec.ts)先通过 cookie 关闭筛选，再按内容高度扩窗。那张图连筛选面板都是关的，不能替代原操作回归。一手报告与固定源码，2026-12-31 核；未复跑真机。
+
 **稳定视觉基线继续用，过渡和暂停路径先验真实状态。** 未由项目配置或调用参数覆盖时，Playwright `toHaveScreenshot()` 默认 `animations: 'disabled'`，而 `page.screenshot()` 默认 `allow`；前者会结束有限动画并触发回调，或取消后重播无限动画，并非暂停当前帧。把终态视觉比较放在相关输入、暂停后恢复／取消后重开检查之后；已有测试能验证这些行为就复用。若所需状态本来已稳定，却被截图准备改变，可只对这一处设 `animations: 'allow'`，保留现有视觉基线。要判断过渡中的操作则复用 trace 或定向事件记录；`allow` 仍不保证捕获调用瞬间，稳定图比较也不能替代时序证据。详见[固定源码、官方回归与 Ionic 历史报告](research/2026-10-12-development-conditions.md#截图稳定化结束动画不是保留当前状态)。
 
 **原生 `<select>` 的展开菜单可能未被网页截图如实捕获，别仅据截图缺失就让 Agent 重写控件。** 只验选值与应用结果时优先用 `selectOption()` 并断言结果；要验展开层的可读性或遮挡时，再查看目标浏览器／系统的实际屏幕，语义选择不证明展开外观。详见[维护者说明与复现边界](research/2026-10-12-development-conditions.md#原生下拉菜单的截图与语义验收)。

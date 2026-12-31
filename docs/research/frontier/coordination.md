@@ -83,6 +83,8 @@ OpenAI 性能团队由人工调查到 Codex 协作，再提炼可用调查 Skill
 
 **一手依据：** [OpenAI Performance Factory](https://openai.com/index/how-openai-performance-factory-keeps-chatgpt-fast/)；[完整精读](readings/openai-performance-factory.md)。相关：[长任务验收与恢复](../../decisions/long-tasks.md)。
 
+**对外贡献先确认谁、用什么工具可以提交，再决定是否并行实现。** T3 Code 对生成模型和仅评审模型的准入不同，实际 PR 处置还可能与书面规则不一致；不以另一个模型的复审抹除原实现来源。见[贡献准入、真实 PR 处置及来源](../../decisions/upstream-contributions.md)（一手，2026-12-31 核）。
+
 <a id="pr-event-wake"></a>
 
 **等待 PR 反馈时，事件只用于唤醒，当前 PR 状态才决定下一步。** GitHub Event Streams 已有原生 `gh event listen`（CLI 2.105.0+，预览且须账号已开通）。如现有授权和运行环境支持，可评估用于等待下一次 review、head 或 check suite 变化，不另造轮询器。流接通（stderr 出现 Listening 提示）后立即查当前 PR，重连也查：无历史重放，重复/乱序事件用对象身份去重，并读最新对象。每个 suite 的成功不代表全部 required checks 已完成，REST commit statuses 另核；普通 PR 对话评论的支持目前 CLI 手册列出、服务端限制说明却称尚未支持，不能假定事件覆盖全部反馈。继续使用已有通知或适当的读回，按[三个实际入口与处置](../../09-review-and-quality.md#pr-feedback-disposition)核意见；超时 exit 8 不表示 PR 无变化。监听退出不删除订阅，订阅会在24小时后过期；需要新增外部订阅仍按原授权。来源：[服务端官方契约](https://docs.github.com/en/integrations/how-tos/using-github-event-streams#known-limitations)、[CLI 手册](https://cli.github.com/manual/gh_event_listen)（一手，2026-12-29 核；两页普通评论契约不一致，未试用，不替换现有等待默认）。
