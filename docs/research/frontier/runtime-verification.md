@@ -341,4 +341,10 @@ Databricks SLAyer 的调查单位是**坏 endpoint-minute**：一个有系统错
 
 一手：[Databricks SLAyer 12-18](https://www.databricks.com/blog/using-lakebase-make-lakebase-more-reliable)（2026-12-27 核，[精读](readings/databricks-slayer-cause-evidence.md)；厂商生产实践自报，无原始调查数据或受控对照）。如何避免重做已知故障及交给人审核见[协作](coordination.md#pending-fix-identity)。
 
+<a id="incident-evidence-ablation"></a>
+
+**告警总和某类用户一起出现，是用户触发了错误，还是错误给用户打了标签？** 让 Agent 指出属性在请求进入时已存在、还是在错误路径中才被写入。OpenTelemetry Demo 有两个都能表现为结账付款失败的开关：[checkout 的 `paymentUnreachable`](https://github.com/open-telemetry/opentelemetry-demo/blob/a062719f847b8875b3ca0ce4fdf9b83f7ec5adbc/src/checkout/main.go#L510-L526) 改的是调用方目的地址；[`paymentFailure`](https://github.com/open-telemetry/opentelemetry-demo/blob/a062719f847b8875b3ca0ce4fdf9b83f7ec5adbc/src/payment/charge.js#L48-L76) 则在支付服务内决定是否报错，命中后才把记录标为 `gold`。若 Agent 因错误记录全是 gold 就建议改会员逻辑，先查标记是谁写的；若支付侧没有记录，再查调用方实际发往哪里，缺一条 span 本身不能证明请求没到。
+
+**如何用它校准 Codex 的调查：** [OpenAI 部署工程师的演练方法](https://developers.openai.com/blog/production-monitoring-with-codex)（first-hand，2026-11-24）是同一事故逐次减少证据源，找到需要人纠正的那一步；是否加复核者另行比较。可在隔离示例中一次只开一个故障，让调查者不看答案，先凭结账错误指出还缺什么，再给对应请求的调用目标或支付侧记录，看它能否区分两因。能回答就不必加连接器；答不出但能点名缺失证据，也比猜一个原因去改代码有用。**已核边界：** 2026-12-31 用固定版原 `charge` 函数做离线探针（local-measured，依赖用替身）：故障概率设为 1 时，未读任何请求字段便写入 gold 并抛错；设为 0 时先读 `creditCard`，该处主动中止，未写 gold。这个探针只证实标签的来源；完整服务、模型调查和加复核者的收益均未试。
+
 **前置诊断不可信时，宁可让修复者从原始证据重新调查。** DistDebug-Bench 选了6个故障，各有同诊断模型/宿主的高、低覆盖诊断（事后用金标选出的好/坏样本，生产当下并不知道标签）；固定下游修复模型、仓库、工具与预算，各条件每题3次。不给诊断、给低覆盖、给高覆盖，触及金标原因代码块分别为2/18、0/18、9/18，单次平均API价$2.02/$1.54/$1.34。错误诊断能减少表面搜索费用却更少命中因果位置；触及参考块也不证明修复正确。交接调查结果时应保留原日志、实际版本、可证伪检查和未排除的竞争原因，未验证的诊断不作为确定事实缩小下一个执行者的搜索范围。来源：[论文 v2 附录 G.1/Table21](https://arxiv.org/html/2611.03523v2)（一手，2026-12-30 核；小规模事后选取的试验，未按实际产品行为验修复，未做本仓试用）。

@@ -243,6 +243,8 @@ Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/m
 
 **同一工具能原生接续就先使用有效保存点；跨工具只保留代码难以还原的决定和指向实际工件的任务状态。** 已有 issue、ADR、Git 和测试结果足够就直接引用，不把交接变为长期记忆工程。途中有重要决定或失败结论时就保存，别依赖最后还能发提示。
 
+**原生续接正常，也不保证长期记忆抽取涵盖同一条历史。** Codex 社区 [#61327](https://github.com/openai/codex/issues/61327) 报告 0.165.0 的本地 paginated 历史：两版记忆抽取任务及汇总都成功，却只涵盖当前物理 rollout。核 0.180.0 固定源码及 12-30 main，Stage 1 仍传单个 `rollout_path`，只逆读该文件，8 MiB 为脱敏后入选记录的预算，单记录上限 1 MiB；模型上下文读取则可沿有效 lineage 的冻结字节边界回溯，具备完整替换历史和窗口编号的最近压缩可作为停止边界；遇到不可从后缀重建的压缩则继续完整回放。二者不共用完整历史消费路径，普通 resume 也不必然创建新文件。依赖早期决定时，从原 issue/ADR/获准原记录核实该决定及替代关系，不以生成成功、文件大小、搜索没有结果断定决定不存在；没有必要为此扩充所有常驻提示或拼接已放弃的分支历史。来源：[0.180.0 抽取入口](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/memories/write/src/phase1.rs#L196-L208)、[单文件读取](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/memories/write/src/rollout_input.rs#L31-L84)、[main 模型读取](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/thread-store/src/local/model_context.rs#L202-L235)、[压缩停止条件](https://github.com/openai/codex/blob/cfbdbdcc4a6308425c91e70d30fca332f1bdd530/codex-rs/rollout/src/model_context.rs#L39-L57)（社区个案与一手源码，2026-12-31 核；未运行记忆生成、未读本机历史，不外推到 ChatGPT Work）。
+
 **先确认运行中有没有丢失后面还要用的事实，再决定裁剪。** 分开查事实首次出现、末轮实际请求是否仍含它，以及最后的表格或补丁是否真的交齐。[Asana 的浏览器任务](readings/asana-browser-history-cost.md)中，同为 18 次 Sol 运行，小预算下每次见过全部字段、没有一次到末轮仍全；大预算下每次末轮仍全、总价也算对，但最终只给摘要。前者可试改[历史保留与缓存](models-and-evals.md#mutable-history-cost)，后者要验规定产物，继续扩大上下文解决不了。作者一手，2026-12-31 核。
 
 一份够用的接手记录（待试，示例字段不是额外文件要求）：

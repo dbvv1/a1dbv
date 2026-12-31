@@ -21,6 +21,7 @@
 | 新增严格 lint／类型检查，存量报错很多 | 同一版未过滤诊断先分真缺陷和明确延后的旧债，仅后者保窄基线 | 修改涉及豁免文件时复核真实诊断身份、受影响消费者，基线计数不增加仍可能漏报；原门禁不放宽。[ESLint 实跑反例与选路（待试）](../research/frontier/maintenance.md#ratchet-existing-defects) |
 | 依赖大版本升级 | 先核所有仍支持入口的版本契约，再读跨版本指南、用当前包管理器更新声明和锁文件 | 主入口、辅助路径、复制客户端的真实请求都符合原目标；有外部插件时，核[实际加载的版本及其行为](../03-context-engineering.md#external-consumer-runtime)，共享 pin 不破坏其他平台 |
 | 接收旧迁移 PR | 固定当前主干和候选，只把所需差量接到当前主干；不顺手升级依赖或刷新锁文件 | 用整合后产物验目标行为，也验候选分叉后主干新增的行为 |
+| 更换运行时，仍承诺支持旧插件或配置 | 用旧插件触发一次必要事件，用新程序读取迁入的旧设置 | 区分真正兼容、仅能加载、未转换；见[候选发布包的旧消费者](#runtime-compatibility) |
 | 分阶段切换，多环境仍用不同版本 | 沿 alias、resolver、类型映射与 adapter 核实际 runtime | 每个支持入口对应预期版本；全部切完才撤旧版支架 |
 | 公开 API／协议兼容 | 固定旧调用方、配置及协议版本，对照迁移前后 | 原生编译与真实行为都符合契约；自动回退不能证明新版可用 |
 | 迁移包含非确定性模型或有副作用的服务 | 🧪 先用本地离线重放同一模型输出，比较模型调用之前、之后的实际阶段；旧系统仅作为应维持行为的参考 | 不重复模型调用、计费或外部写入；同特征输入的差异与有效例外另验。[Anthropic 实际迁移](../research/frontier/readings/anthropic-api-migration-oracle.md) |
@@ -42,8 +43,6 @@
 
 来源：[Sentry 迁移指令](https://github.com/getsentry/sentry/blob/8891ab865ca741f83cbcd20349bd21c03ad92ffc/static/AGENTS.md#L30-L39)、[环境选择](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.ts#L8-L39)、[构建消费者断言](https://github.com/getsentry/sentry/blob/9d75e921c32de2d4c122fbc5e4cff39d16175172/build-utils/react-router.test.ts#L28-L162)；原核实 2026-11-03，固定源码复核 2026-11-08。
 
-**运行时替换、插件 API 改名或兼容层，检查真正生效的旧消费行为。** 已有旧插件仍需使用时，让旧 import 与新运行器交互一次，核实际类／注册表对象身份以及触发的回调和返回；列明确已保留、仅可加载但无对应触发、已不支持的项。应用依赖新 core 不等于继承全部能力；以候选发布包真实版本、仍支持的旧设置／会话 reader 和消费者运行判定，不以合入分支或删行数验收。必要功能尚无兼容路径就保留旧路线。[Code Puppy 实例、实际包、固定消费者测试](../research/frontier/maintenance.md#runtime-distribution-consumer)（待试，不增普遍迁移步骤）。
-
 **验检查工具的实际规则，别只看绿灯。** ESLint 9→10 时，在原 CI 工作目录、用项目入口分别对根目录和子包的代表文件跑 `eslint --print-config <文件>`，再用一条已知违规核严重度和退出码。v10 从各受检文件所在目录向上找配置；子包可能用另一套规则。若原来就要求统一根配置，用普通模块承载共享实现并从根配置导出，或给该检查显式指定 `--config`。从 CI 和子包钩子的各自工作目录复验：即使配置和目标文件都是绝对路径，指定 `--config` 后相对 `files` 模式仍按工作目录匹配。保留有意设置的子包差异。
 
 在 [ESLint 上游固定夹具](https://github.com/eslint/eslint/tree/4e6c4ac042e321da8fc29ce53ed03c86dcaa44a7/tests/fixtures/lookup-from-file)的根目录对 `subdir/code.js` 实跑：9.39.4 默认是 `no-unused-vars` error／退出 1；同版开启新版查找或 10.0.0 默认都是 warn／退出 0；10.0.0 显式 `--config ./eslint.config.js` 恢复 error／1。根目录的 `code.js` 两版仍是 error／1。依据：[查找规则与旧旗标](https://eslint.org/docs/latest/use/migrate-to-10.0.0#new-configuration-file-lookup-algorithm)、[Gutenberg 把共享实现改为普通模块](https://github.com/WordPress/gutenberg/pull/77215)；2026-11-21 Linux、Node 24.22.3 运行 ESLint 夹具。另用子包范围规则最小样例固定两个绝对路径，只改工作目录，让 v10 从根目录的 error／1 变为子包目录的 warn／0。
@@ -64,9 +63,16 @@ Hermes 的 [SDK 2 候选](../../experiments/anthropic-sdk-migration/README.md#sd
 
 依据：[官方跨版本升级](https://github.com/anthropics/anthropic-sdk-python/blob/v2.3.0/MIGRATION.md)、[API 支持范围与参数变化](https://platform.claude.com/docs/en/api/migration-2026-10-21)、[真实需求 #142796](https://github.com/NousResearch/hermes-agent/issues/142796)、[Bedrock 原帖与后续对照](https://github.com/anthropics/anthropic-sdk-python/issues/2031#issuecomment-6796169642)（2026-11-13 源码与内存请求实测）。依赖的所有消费者都只有单一平台/简单类型变化时，不额外搭多平台矩阵。
 
-**运行库改名、插件迁移：包能导入还要确认调用方拿到的是同一个对象。** 若新旧 import 名称继续兼容且共享类、注册表或 singleton，在真正消费进程里断言对应对象身份（Python 例如 `old.Plugin is new.Plugin`），再用旧插件走一次实际注册、事件触发及预期结果。旧 hook 注册成功但不再触发，需要按实际支持范围区分兼容与已退役，不让静默 no-op 充当功能保留。
+<a id="runtime-compatibility"></a>
 
-Code Puppy 1.0.0 的 [固定 alias 实现](https://github.com/mpfaffenberger/code_puppy/blob/cade019b686a1619840f18dd7b3342c33a8715bb/code_puppy/former_name.py)修复旧名和新名各运行一次相同文件导致的插件类身份分裂。2026-12-30 独立取该实现，在两棵内容逐字相同的合成 Python 插件包上分别实跑：未启用 alias 时旧插件不是新 `Plugin` 的实例；启用后身份和实例判断均相同。该窄实测（local-measured）不安装真实 Pax；旧 hook 的支持、仅接受和退役状态及真实上游回归见[版本与消费者精读](../research/frontier/readings/code-puppy-runtime-migration.md)（一手源码）。对不涉及对象身份的普通函数迁移，不增设这项检查。
+### 换运行时：旧插件真触发了吗，旧设置真被新程序读到了吗？
+
+只查这次仍承诺支持的旧消费者，用候选发布包而非主干源码。**插件可加载**和**配置已导入**都不是最终行为：
+
+- **仍有旧插件：** 用旧 import 注册一个实际依赖的回调，在新运行器中触发并断言返回。插件依赖共享类或注册表时，再核对象身份（例如 `old.Plugin is new.Plugin`）。只接受注册、不触发的旧事件列为不兼容；必要行为尚无替代就保留旧路线。
+- **仍有旧设置：** 给迁移器一份代表性旧配置，对照结果里已转换和未转换的项，再用新程序的实际读取入口核值。特别是自定义模型端点：模型名相同不代表服务相同，不能擅自改走默认服务。若用户已有新设置，重跑还要确认没有覆盖它。只改普通函数时不用做这两项。
+
+本仓窄验证（local-measured）：Code Puppy 1.0.0 的[固定别名实现](https://github.com/mpfaffenberger/code_puppy/blob/cade019b686a1619840f18dd7b3342c33a8715bb/code_puppy/former_name.py)在合成插件包上使原先失败的实例判断通过（2026-12-30）。另用同版[实际设置转换器](https://github.com/mpfaffenberger/code_puppy/blob/cade019b686a1619840f18dd7b3342c33a8715bb/code_puppy/migrate/translate.py)，仅给同一模型条目加自定义端点：两次都迁出请求上限 25；普通条目写出模型映射，自定义端点条目**不写模型**并提示需另选。第二次既不是全失败，也不是全迁成。该对照未安装 Pax、未写入新 store 或调用模型。[上游消费者测试、两版发布包与旧会话边界](../research/frontier/readings/code-puppy-runtime-migration.md)；[维护知识模块](../research/frontier/maintenance.md#runtime-distribution-consumer)。选路待试，不改变通用迁移默认。
 
 ## 接收旧迁移 PR：从当前主干接差量
 

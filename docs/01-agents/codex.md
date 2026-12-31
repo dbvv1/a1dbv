@@ -292,7 +292,7 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 ✅ **先记录当前决定、理由、适用范围和替代关系；反复跨会话丢失时再试记忆服务。** 旧决定需要随新目标更新。#52372 演示提示触发的 MCP 存取，回复提醒旧偏好可能妨碍新需求；这不是自动回忆或生产率效果评估。
 
-**原生记忆分别核读取、贡献与作用域。** 只关 `generate_memories` 不停止读取已有记忆，不能当作“无记忆”对照。Memories 页称 `/memories` 只改当前聊天，命令页却写影响未来会话；0.163.0 TUI 先写持久配置、再改线程贡献状态，可能部分成功。该差异不外推 App／Work；详见[记忆控制记录](../research/2026-10-10-codex-continuity.md#记忆控制补研读取贡献与持久设置分别核)。
+**原生记忆分别核读取、贡献与作用域。** 只关 `generate_memories` 不停止读取已有记忆，不能当作“无记忆”对照。Memories 页称 `/memories` 只改当前聊天，命令页却写影响未来会话；0.163.0 TUI 先写持久配置、再改线程贡献状态，可能部分成功。该差异不外推 App／Work；详见[记忆控制记录](../research/2026-10-10-codex-continuity.md#记忆控制补研读取贡献与持久设置分别核)。 依赖早期任务决定时还要核历史覆盖：本地 0.180.0 的[记忆抽取与模型历史消费路径不同](../research/frontier/task-and-context.md#result-state-identity)，抽取成功不保证覆盖被截分的早期有效历史。
 
 **依据**： [#52372](https://github.com/openai/codex/discussions/52372)； [Memories 页](https://learn.chatgpt.com/docs/customization/memories#control-local-memories-per-chat)、[命令页](https://learn.chatgpt.com/docs/developer-commands#configure-memories-with-memories)、0.163.0 TUI 行为； 记忆控制分别核（见正文记忆控制记录）；核实 2026-10-15。
 
