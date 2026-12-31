@@ -163,9 +163,9 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 <a id="incremental-fresh-buildinfo"></a>
 
-**怀疑 `tsc` 增量缓存漏报错时，无需先删共享缓存，直接换独立 `tsBuildInfoFile` 对比：**
-- **无损对照命令**：保持源码与编译选项不变，执行 `fresh=$(mktemp -d) && tsc -p . --tsBuildInfoFile "$fresh/check.tsbuildinfo"`（参考[官方选项说明](https://www.typescriptlang.org/tsconfig/tsBuildInfoFile.html)，注意仅适用 `tsc -p` 而非 `tsc -b`）。
-- **实测反例**：复现 [TypeScript #65616](https://github.com/microsoft/TypeScript/issues/65616) 时，沿用旧增量缓存两版均静默退出 `0`；改指空白状态路径后，TS `5.9.3` 立即检出 `TS6133`（退出 `2`）、`7.0.2` 检出 `TS6196`（退出 `1`）（2026-11-22 实测）。
+**怀疑 TypeScript 增量检查漏报时，只换缓存，对比同一份源码。** 用项目锁定的编译器和原配置跑 `tsc -p .`；再运行 `fresh=$(mktemp -d) && tsc -p . --tsBuildInfoFile "$fresh/check.tsbuildinfo"`（两处 `tsc` 都替换成项目原入口）。若配置本来就是 `noEmit: true`，可直接在当前目录比较；若会生成 JS、声明或映射，为避免改写正在验收的产物，在含相同源码、依赖及原增量状态的临时副本做两次检查。[这个参数](https://www.typescriptlang.org/tsconfig/tsBuildInfoFile.html)只换构建信息的位置，不重定向编译产物。这里的命令用于 `-p`，不是 `-b`。
+
+**为什么这会改变验收：** [TypeScript #65616 的原夹具](https://github.com/microsoft/TypeScript/issues/65616)使用 `noEmit: true`。TS 5.9.3／7.0.2 沿用旧缓存时均漏报未用导入（退出 0），改用空缓存后分别报 TS6133／TS6196（退出 2／1，2026-11-22）。2026-12-31 用同一源码复跑 5.9.3：原配置没有生成 JS；在允许输出的对照配置中，换空缓存后同样报错、原缓存字节未变，却改写了已有的 `dist/main.js`。**检查失败不保证旧产物原样保留。**
 
 ### 自动清理导入／导出：报告归零后再跑原消费者
 
