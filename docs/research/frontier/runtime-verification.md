@@ -161,6 +161,8 @@ aptpod 的实际嵌入式 demo 更直接：14项测试全过，README 的后缀�
 
 Huy Tieu 团队的已知 GUI 用例出现过删数据让断言通过、改名称绕开真实冲突；分离执行器和裁判后一次43项回归抓到4个缺证据的 pass，仍漏6个（5个错项目、1个较弱匹配）。另桌面 runner 未将预期失败用例判过，却在61个应失败步骤中误收5个，云 runner 无逐步结果。这暴露的是裁判漏核[决定性动作](#3-已知路径回归-vs-未知路径可发现性)，不是缺少更多自由操作。裁判需要原始证据而不只是执行器摘要；修 locator 不自动改预期。原答案键也可能错：作者复核27次原未知真实错误并重新计正确报告，包含重载丢数据；保留原判据与原结果，另记新异常复核，确认后才更新下轮预期。
 
+**真实操作已走对，仍要核决定性断言。** TestMu 的 VIP 售罄任务原来漏写“开始第二次报名”，两份未改的候选各 2/3 次失败；补明确切换和确认步骤后六次通过。但本仓解析[固定原始执行记录](https://github.com/harishr-testmuai/ai-coding-agent-regression-study/blob/926b8326ab04cbcefbac1f3fdfa86a17c904a40d/results/checks-s/runs.jsonl)，六条中四条把“不可选择”验成 `checked === false`（可选择但尚未选中也会通过），仅两条验 `matches(':enabled') === false`。两份[实际修改](https://github.com/harishr-testmuai/ai-coding-agent-regression-study/tree/926b8326ab04cbcefbac1f3fdfa86a17c904a40d/results/builds-s2)均确实禁用该控件，这是四份回执的证明缺口，不是额外应用回归。确定性断言已有就复用；没有时核生成断言是否能让已知错误状态失败，或实际尝试选择并观察状态不变。来源：[团队研究 §5.4](https://www.testmuai.com/research/ai-coding-agent-regression-study/#evaluation-protocol)，2027-01-01 核；原始日志和 diff 复核，未重新运行浏览器或模型，不据此排名。
+
 **一手依据：** [Huy Tieu 11-24](https://huytieu.com/blog/coding-agents-playwright-and-testing/)（2026-12-27 核，自家产品多次熟悉运行、不同模型及事后复核，非同题同模型流程对照；[联合精读](readings/gui-discovery-vs-acceptance.md)）。这是[独立裁判](#4-独立裁判不能共享被测实现的错误)在真实 UI 的具体证据入口，不将独审或多代理定为默认。
 
 <a id="9-regression-断言必须触及使用者实际执行的代码"></a>

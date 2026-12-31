@@ -117,7 +117,7 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 | 布局／裁切／主题 | 查看目标视口与关键状态截图，必要时核 computed style、焦点和键盘可达性 | 所见外观与操作；完整无障碍另验 |
 | 保存 | 本地保存按契约重开；服务端保存从测试后端独立读回本次记录，核缓存与响应来源 | 所验持久化或集成 |
 
-**先保用户失败的时刻。** “加载中输入丢了”从可输入但数据未返回时开始；“关闭后不能重开”要走关闭→重开。已知静置后卡住，就[在实际结果状态等待并重新操作](../research/frontier/runtime-verification.md#restart-lifecycle-acceptance)，不能用连点代替。用角色、可访问名称或稳定 test ID 定位，等待业务状态；内部函数仅辅助诊断，用户路径仍用实际输入。已有 Storybook 就复用目标 story，静态构建不算交互通过；跨页、真实后端和桌面宿主继续回应用。[真实 Codex 项目的测试降级与补验](../research/frontier/runtime-verification.md#verification-fallback-boundary)说明，同一产品缺陷可让 helper 测试全绿、渲染组件测试明确失败。详细顺序见 [23](../23-browser-verification.md#4-一次完整验证的顺序)。
+**先保用户失败的时刻。** “加载中输入丢了”从可输入但数据未返回时开始；“关闭后不能重开”要走关闭→重开。已知静置后卡住，就[在实际结果状态等待并重新操作](../research/frontier/runtime-verification.md#restart-lifecycle-acceptance)，不能用连点代替。用角色、可访问名称或稳定 test ID 定位，等待业务状态；内部函数仅辅助诊断，用户路径仍用实际输入。已有 Storybook 就复用目标 story，静态构建不算交互通过；跨页、真实后端和桌面宿主继续回应用。[真实 Codex 项目的测试降级与补验](../research/frontier/runtime-verification.md#verification-fallback-boundary)说明，同一产品缺陷可让 helper 测试全绿、渲染组件测试明确失败。真实入口走完也要核[决定性断言](../research/frontier/runtime-verification.md#executed-step-verdict)：不可选择与尚未选中不是一回事，复用已有正确断言而不是增加重跑次数。详细顺序见 [23](../23-browser-verification.md#4-一次完整验证的顺序)。
 
 **验「刷新后保留筛选」，分开看选择和实际数据。** 选两值 → 切到缺一值的数据（仍选中，但没有对应行）→ 切回（等表格稳定，对应行恢复）。再走一轮明确清除，确认回来也不会复活旧选择。这个顺序在 [AG Grid 36.3 的官方示例](https://www.ag-grid.com/examples/filter-set-data-updates/preserve-previous-values/typescript/)实跑：2008 选 Algeria 和 Argentina，2004 只剩 Argentina 的行，Algeria 仍选中；切回 2008 两国的行回来，重复并清除 Algeria 后只回来 Argentina。2026-11-23 云端 Chrome 实跑。该行为是[可选功能](https://www.ag-grid.com/javascript-data-grid/filter-set-data-updates/#preserving-previous-values)，不开不算旧版缺陷。
 

@@ -18,6 +18,9 @@ naming, and refactoring suggestions are Nit at most.
 - Read the requested snapshot. For a staged review, inspect index contents
   rather than substituting later working-tree edits; for a working-tree review,
   include relevant untracked files. Do not stage files just to review them.
+  When testing a staged candidate, run in a snapshot of that index or reuse
+  evidence from the same version; untracked dependencies or later fixes in
+  the author’s working tree are not evidence for the staged candidate.
 - Check unresolved, decision-changing factual claims against the cited source
   for predicate strength, time, subject, and conditions, report support or the
   precise gap rather than an aggregate score, and skip claims outside that

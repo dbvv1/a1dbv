@@ -23,6 +23,12 @@ Sierra 的两天百余 PR 对比的是团队估计的三个月，非同题对照
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)、[Sierra 客户自报](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（本批 A+）。相关：[多 Agent 条件](../../08-multi-agent.md)、[长任务](../../decisions/long-tasks.md)。
 
+### 两队各自拥有接口的一端，谁来判断已谈妥、能实施、可交付？
+
+同一个人能定两端时，不必新开协调板。若两端已有不同负责人，真正的阻塞是人反复替各自的 Agent 传话，可以在现有 issue 里让提供方与使用方直接澄清。把三个问题分开：**双方同意的接口是什么？用它实际跑通了什么？谁有权承担后来发现的取舍？** 回复“同意”只回答第一问。无法按约定运行时，把第一处真实不符交回对端；即使有人批准过，也不等于不必重测。
+
+AMD 的 Hyperloom 团队留下了一条能对时的[原始时间线](https://rocm.blogs.amd.com/_images/agentboard-contract-timeline.png)：13:32 提六问，14:26 双方称已谈妥；真正接上才发现启动脚本需要联网、工作目录也不同，20:46 才确认两项调整。故 **54 分钟是谈妥用时，不是集成通过用时**。其后真实沙箱服务通过的契约用例从 2/19 到 18/19，从联调测试开始约 37 小时才得到不依赖沙箱替代件的已签测量结果，仍不是全部契约通过。另一次，有人批准“提交已在分支头便免重新测量”；实现后 53 个测试失败 9 个，整合端仍缺自己的测量基线，双方撤回，改动未进主线。[团队原文与统计口径](https://rocm.blogs.amd.com/software-tools-optimization/agent-message-board/README.html#the-mode-at-work)（一手，2027-01-01 核；26 天、无对照，首例只确认 54 分钟内无人以本人账号在该话题发帖，不能排除人在各自会话指导）。这给的是可借用的协调方式，不是增加平台、轮询或代理的理由。
+
 <a id="swarm-retained-work"></a>
 
 ### 并行的收益来自能被接收的剩余工作，不来自所有 worker 都活跃

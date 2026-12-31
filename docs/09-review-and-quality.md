@@ -28,6 +28,21 @@ git ls-files --others --exclude-standard
 
 依据：[Git diff 的比较对象](https://git-scm.com/docs/git-diff)、[未跟踪文件与忽略规则](https://git-scm.com/docs/git-ls-files)；命令语义核实 2026-11-11。此处补普通 Agent 的取材步骤，不改变各客户端原生评审入口的实现。
 
+**只审下一次提交，测试也要跑在暂存的那一版。** 读对 diff，并不会改变测试从哪里加载代码。如果现有证据没有覆盖暂存版本，且项目可以从普通文件目录运行，在仓库根目录用下列方式导出受审树，再从导出目录执行项目原有检查。无需暂存别人的修改、切分支或 stash。
+
+```sh
+# scratch 使用仓库外、新建的本机私有临时目录；命令须逐步成功。
+tree=$(git write-tree) &&
+scratch=$(mktemp -d) &&
+GIT_INDEX_FILE="$scratch/index" git read-tree "$tree" &&
+GIT_INDEX_FILE="$scratch/index" git checkout-index --all --ignore-skip-worktree-bits --prefix="$scratch/files/" &&
+printf '受审树 %s；在 %s 内运行原有检查。\n' "$tree" "$scratch/files"
+```
+
+记录树 ID 和实际运行结果；原暂存区继续变化也不会改变这份快照。导出目录没有项目的 `.git`、子模块内容或原目录里未跟踪的依赖。若构建确实依赖这些条件，按项目流程在对应提交的完整检出中验，或标未验；别从写者工作树借文件只为让检查变绿。
+
+本仓实测（local-measured，2027-01-01，Git 2.56.1）：用本仓[薄中转公开示例](../templates/long-task/README.md#relay-validation)模拟一次遗漏。在临时项目仅暂存入口和规格，把它导入的 `validate_task.py` 留作未跟踪文件。同一 `dispatch-check` 在工作树返回 `complete`，导出的暂存树因缺该模块退出 1；将依赖实际纳入后再导出才返回 `complete`。这是交付范围的验证，不是模型效果对照。依据：[Git write-tree](https://git-scm.com/docs/git-write-tree)、[Git 导出 index](https://git-scm.com/docs/git-checkout-index#_examples)。
+
 **审已提交的改动，先固定两端和交付方式。** 三点 diff 从共同祖先到右端提交，不包括未提交改动；两树 diff 则比较基线与候选的完整快照。两种证据不能互换。
 
 | 本轮接收什么 | 取材及验收 |
