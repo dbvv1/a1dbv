@@ -160,6 +160,16 @@ Caparas 公布的 Actual Budget Claude 候选补丁中四个 strict-baseline JSO
 
 **试用候选边界：** [Exact 当前 README](https://github.com/expo/exact) 和 [官方起步文档](https://exact.expo.dev/docs)（一手源码/文档，A，2026-12-25 核）描述 Agent-native 能力，尚无本仓多平台运行或迁移收益结果，不因其定位换应用框架。已读到的 [长采访网页](https://newsletter.pragmaticengineer.com/p/exact-deepdive) 是付费文章，不能据部分内容作全文精读。Exact feedback 是可能外发的单独动作，未获准不要提交诊断或日记。
 
+<a id="verification-noise-vs-contract"></a>
+
+**反馈慢先删不证明产品行为的重复检查，再优化保留的检查。** Warp 12-29 分享其营销网站在 Agent 反复模仿现有测试的过程中产生大量绑定 JSX/样式实现、模拟第三方却不代表真实行为，以及低价值内部页面的断言；设计师因此不愿继续迭代。团队保留关键用户路径、用 Playwright 重写邮件注册等假浏览器检查，报告测试340→122、CI 102→17.5秒。另一最大代码库把常见 lint 交给 Oxlint、未覆盖的规则仍走 ESLint，冷运行74→50秒，有缓存的重复 lint 从一分钟以上到不足2秒。两例不是相同工作量的速度对照，也未给设计师恢复使用的量化数据。对自己的项目先逐项问断言保护哪个真实承诺，保留不可替代的行为覆盖，再同负载计时；不能因 Agent 爱写测试就按数量删除。预合并开发环境若模拟登录/模型服务，也不把它当集成闭环：该团队因成本在合并后、上线前才在独立 staging 实测这些边界，发现阻断可提回退 PR。来源：[Warp 工程复盘](https://www.warp.dev/blog/fix-your-agent-verification-loop)（一手，2026-12-31 核，团队自报，无同题模型或等覆盖对照）。
+
+<a id="property-generator-validity"></a>
+
+**生成式测试先保证样本是合法的真实输入。** 同一作者公开 Hubble.md 的文件移动属性测试，先用实际编辑器解析生成的 Markdown，查链接是否能抵达旧目标并保留 query/hash，再移动并用同一消费者和独立 Node path 判据查新目标。现行测试对仅移动来源、目标、二者三种情况分别生成简单路径及六种空格、Unicode、标点与编码组合（固定种子）；这是生成域，不是全文件系统证明。
+
+本仓窄复核：固定 Hubble 源码 `c08f9e4`，以锁定 micromark 4.0.2 和实际 `rewriteMovedLinks` / `resolveRelativeLinkPath` 跑三份输入（仅移动来源一层目录）。带空格和未配对括号的未转义写法原本只解析为普通文字，不能把未重写算迁移缺陷；URI 编码及尖括号两种合法写法原地址可达，真实重写后仍可达且保留锚点，不重写则均指向错误位置。这证明窄断言能区分无效样本、正确迁移与漏改，不是完整编辑器或原属性套件通过。给 Agent 新增 property test 时按真实输入类型先验生成器、给真实消费者和独立预期，再用固定种子复现最小反例，无须每项小功能都引入采样库。[固定测试](https://github.com/bholmesdev/hubble.md/blob/c08f9e40873a4d7a9e400a1f935f6f314e6efdbd/apps/desktop/src/lib/markdownLinkRewrite.test.ts) · [实际重写](https://github.com/bholmesdev/hubble.md/blob/c08f9e40873a4d7a9e400a1f935f6f314e6efdbd/apps/desktop/src/lib/markdownLinkRewrite.ts) · [路径消费者](https://github.com/bholmesdev/hubble.md/blob/c08f9e40873a4d7a9e400a1f935f6f314e6efdbd/apps/desktop/src/lib/relativeLinkPath.ts)（2026-12-31 核；固定函数在临时 Node 24 中运行，补 Vite DEV 环境默认值与扩展名解析，用 micromark HTML 观察，未运行整个 Tiptap/Electron 或作者的 fast-check 套件）。
+
 Grab Scarlet 的一次迁移 MR 通过 CI 却运行失败，原因是模型猜测了 job 配置。团队随后将可预测结构交回平台生成器并做契约检查，只把实际需要判断的列映射、转换与排障留给模型。已有可靠 scaffold 时先复用；生成物仍需真实运行，缺失的业务配置不能猜。与上面的快检查原则结合，这能让反馈直接指向配置来源而非泛化成更多提示规则。
 
 **一手依据：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（2026-12-26 核，[精读](readings/grab-scarlet-data-validation.md)；未报告该单项改动的对照收益）。

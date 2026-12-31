@@ -26,7 +26,7 @@ UI：从[原 URL／入口及前置状态]实际输入、点击或键盘操作，
 权限或环境受限就记录具体动作、原错误与恢复条件，继续不依赖它的工作。
 ```
 
-**按承诺选择证据，不按检查种类计数。** 没有 UI 改动就删去 UI 段，实际运行 CLI、库或 API；修交互 bug 时，同一条从真实入口运行的旧败新过回归可同时证明缺陷修复和所测用户路径，不必重复另跑一条等价流程。只改 UI 文件里的纯数据逻辑且仅交付该计算契约时，不必强制开浏览器；涉及真实焦点、宿主交互、视觉或持久化承诺才核目标路径。涉及原生输入法、系统弹窗和设备行为时回目标环境验。临时验收复用现有入口，长期防回归才接入测试套件；不为短修复先造框架。源码或相关配置在检查后又改了，就重验受影响路径。
+**按承诺选择证据，不按检查种类计数。** 没有 UI 改动就删去 UI 段，实际运行 CLI、库或 API；修交互 bug 时，同一条从真实入口运行的旧败新过回归可同时证明缺陷修复和所测用户路径，不必重复另跑一条等价流程。只改 UI 文件里的纯数据逻辑且仅交付该计算契约时，不必强制开浏览器；涉及真实焦点、宿主交互、视觉或持久化承诺才核目标路径。涉及原生输入法、系统弹窗和设备行为时回目标环境验。临时验收复用现有入口，长期防回归才接入测试套件；不为短修复先造框架。源码或相关配置在检查后又改了，就重验受影响路径。反馈因测试膨胀而变慢，先核[哪些检查实际保护承诺](../research/frontier/maintenance.md#verification-noise-vs-contract)，不要把删项导致的绿灯变快当等覆盖提速。
 
 **🧪 交互任务反复靠人重建状态，先补可观察入口而非增加验证 Agent。** 游戏或复杂状态应用可让 Agent 用固定随机种子、可步进时钟、测试数据或测试专用状态直达入口复现；快速无渲染检查覆盖逻辑，再用实际画面与输入核产品体验。视觉变化给同相机／曝光的前后结果；新界面的可发现性则给验证者目标、不提前泄露点击路线，与已知路径回归分开。[Addy 的模拟发现](../research/frontier/readings/addy-observable-apps.md)、[Afterlight 的视觉迭代](../research/frontier/readings/afterlight.md)、[MIXI 的设备使用](https://github.com/dbvv1/a1dbv/blob/d34e69e03ac211d721e8d7ed44e3b5fbf7c691ec/docs/research/2026-12-25-frontier-practice.md#mixi)是一手案例（2026-12-25 核）；未做本仓对照。
 
@@ -117,7 +117,7 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 | 布局／裁切／主题 | 查看目标视口与关键状态截图，必要时核 computed style、焦点和键盘可达性 | 所见外观与操作；完整无障碍另验 |
 | 保存 | 本地保存按契约重开；服务端保存从测试后端独立读回本次记录，核缓存与响应来源 | 所验持久化或集成 |
 
-**先保用户失败的时刻。** “加载中输入丢了”从可输入但数据未返回时开始；“关闭后不能重开”要走关闭→重开。用角色、可访问名称或稳定 test ID 定位，等待业务状态；内部函数仅辅助诊断，用户路径仍用实际输入。已有 Storybook 就复用目标 story，静态构建不算交互通过；跨页、真实后端和桌面宿主继续回应用。[真实 Codex 项目的测试降级与补验](../research/frontier/runtime-verification.md#verification-fallback-boundary)说明，同一产品缺陷可让 helper 测试全绿、渲染组件测试明确失败。详细顺序见 [23](../23-browser-verification.md#4-一次完整验证的顺序)。
+**先保用户失败的时刻。** “加载中输入丢了”从可输入但数据未返回时开始；“关闭后不能重开”要走关闭→重开。已知静置后卡住，就[在实际结果状态等待并重新操作](../research/frontier/runtime-verification.md#restart-lifecycle-acceptance)，不能用连点代替。用角色、可访问名称或稳定 test ID 定位，等待业务状态；内部函数仅辅助诊断，用户路径仍用实际输入。已有 Storybook 就复用目标 story，静态构建不算交互通过；跨页、真实后端和桌面宿主继续回应用。[真实 Codex 项目的测试降级与补验](../research/frontier/runtime-verification.md#verification-fallback-boundary)说明，同一产品缺陷可让 helper 测试全绿、渲染组件测试明确失败。详细顺序见 [23](../23-browser-verification.md#4-一次完整验证的顺序)。
 
 **验「刷新后保留筛选」，分开看选择和实际数据。** 选两值 → 切到缺一值的数据（仍选中，但没有对应行）→ 切回（等表格稳定，对应行恢复）。再走一轮明确清除，确认回来也不会复活旧选择。这个顺序在 [AG Grid 36.3 的官方示例](https://www.ag-grid.com/examples/filter-set-data-updates/preserve-previous-values/typescript/)实跑：2008 选 Algeria 和 Argentina，2004 只剩 Argentina 的行，Algeria 仍选中；切回 2008 两国的行回来，重复并清除 Algeria 后只回来 Argentina。2026-11-23 云端 Chrome 实跑。该行为是[可选功能](https://www.ag-grid.com/javascript-data-grid/filter-set-data-updates/#preserving-previous-values)，不开不算旧版缺陷。
 

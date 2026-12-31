@@ -306,14 +306,21 @@ PostHog 在同名重命名与引用查询的五题对照后，实际撤回了新
 
 ### 长时运行与 Dots：按能力缺口增加任务
 
-✅ **继续同一任务先续接，试替代方案再分支，上下文拥挤再压缩。** 当前 CLI 官方说明给出了明确入口，补核于 2026-10-17（UTC+8）。
+✅ **继续同一任务先续接，试替代方案再分支，上下文拥挤再压缩。** 先区分要找某个已知任务，还是只想继续最近的交互工作。
 
 | 你要什么 | 选择 |
 |---|---|
-| 继续已保存工作 | `codex resume <SESSION_ID>`；`--last` 默认只找当前目录，跨目录查找加 `--all`；不支持 `--worktree` |
+| 接回指定的已保存任务 | 在同一可访问历史的环境运行 `codex resume <SESSION_ID>`，不要再加 `--last`；resume 不支持 `--worktree` |
+| 不知道 ID，寻找脚本启动的任务 | 在原工作目录用 `codex resume --include-non-interactive` 打开选择器，核对任务再继续；仅在确需跨目录找时加 `--all` |
 | 保留旧聊天、试另一方案 | `codex fork <SESSION_ID>`；还需隔离代码时用 `codex fork <SESSION_ID> --worktree`，限本地且必须给明确 ID |
 | 腾出当前上下文 | `/compact`；只想看聊天摘要则用 `/recap`，后者不是释放上下文的入口 |
 | 独立任务或独立评审 | 开新聊天，给必要目标和证据；不继承无关讨论 |
+
+<a id="resume-exec-selection"></a>
+
+**找不到刚结束的脚本任务，不等于会话丢了。** 本地 CLI 的目录筛选和会话来源筛选互相独立：`--all` 放开目录，不会把 `codex exec` 加入默认候选；`--include-non-interactive` 把 exec 和 app-server 来源纳入，但不取消目录筛选。`--last` 按更新时间直接选中一项；其后唯一的位置参数是发给所选会话的提示，**不是**要找的 ID。需要稳定续接的脚本可在 `codex exec --json` 输出的 `thread.started` 事件中保留 `thread_id`；`--ephemeral` 不保存本地会话文件，不能靠查列表恢复。这是本地 CLI 路线，`--cloud` 不支持上述来源开关。
+
+2026-12-31 用 0.180.0 原版 app-server 和两个临时目录的四个合成会话核对：A、B 各有一个交互任务和一个较新的 exec，B 的均比 A 新。在 A 按 CLI 的最近项查询参数查，默认返回 A 的交互任务；仅放开目录返回 B 的交互任务；仅放开来源才返回 A 的 exec；二者都放开则变成 B 的 exec。[固定版来源筛选](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/lib.rs#L762-L770)、[最近项选择](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/lib.rs#L1828-L1849)、[位置参数解析](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/cli/src/main.rs#L2736-L2750)。本仓实测的是列表返回的目标，不是模型续写或真实账号恢复。
 
 **桌面多文件夹项目：主仓分了 worktree，不等于附加仓库也隔离。** 内置 worktree、PR 操作和 `AGENTS.md`／skills／配置的自动发现以主目录为准，附加目录仍挂载。两会话并行写入前，逐个目录用 `git -C <目录> rev-parse --show-toplevel` 和 `git -C <目录> rev-parse HEAD` 核实际根路径与基线；同一附加仓库要并写，就分开检出并显式读各自的仓库规则。能在侧栏看见目录不等于能写，权限按当前会话核。[官方本地项目规则](https://learn.chatgpt.com/docs/projects?surface=app#use-local-projects-for-folders-and-codebases)（2026-11-23 核）。
 

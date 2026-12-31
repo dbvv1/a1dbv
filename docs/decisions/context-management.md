@@ -53,7 +53,7 @@ Codex 的 resume、fork 和带父背景的侧聊都不是清空历史；新对�
 | 看上下文 | `/context` 看分类和加载来源 | `/status` 看上下文／token 信息 |
 | 同题手动腾空间（非日常必做） | `/compact 保留目标、最新约束、撤回要求、失败测试、排除理由和下一步` | `/compact`；关键决定或证据尚无记录时，先补下节最短检查点 |
 | 开干净会话 | `/clear` | `/new`；`/clear` 也开新聊天并清终端显示 |
-| 回旧会话 | `/resume` | `/resume`，或 shell 的 `codex resume` |
+| 回旧会话 | `/resume` | 已知 ID 用 shell 的 `codex resume <SESSION_ID>`；[脚本任务不在默认列表时](../01-agents/codex.md#resume-exec-selection)按来源查，不盲选最近项 |
 
 新会话不会自动撤销工作区改动；resume 和 fork 带旧历史，不能用来丢掉旧假设。Codex `/recap` 只回顾摘要。全仓迁移、系统审查仍须覆盖任务范围，不把少读文件当目标。
 
