@@ -237,6 +237,8 @@ Worktree 和并行会话只隔离写入，不自动提供独立证据；主 Agen
 2. **Skill 查不到明明存在的 delta，就在副本验证原生 CLI。** 读当前规格和真实 delta，再跑 `openspec validate <change>`、`openspec archive <change>`，保留交互检查。不为迎合生成 Skill 改 artifact ID，不用 `--skip-specs` 留下旧规格；`--yes` 可跳过未完成任务确认。
 3. **归档后拿文件和实际消费者作证。** 核新旧要求都在当前规格、归档原件完整、`openspec list --json` 不再列该 change，另验受影响的实现入口。
 
+**避免归档自锁：** `tasks.md` 的复选框只覆盖归档前可完成的实现和验证；把归档与归档后核对作为 `## Workflow follow-up` 下的普通项目符号，仍按时执行，不删掉这些验收。社区 [#1790](https://github.com/Fission-AI/OpenSpec/issues/1790) 的项目要求所有任务完成才归档，却把归档本身也写进任务；[修订 #1791](https://github.com/Fission-AI/OpenSpec/pull/1791) 改的是默认工作流指导，不是计数语义。本仓 2027-01-01 用正式 2.5.0 CLI 隔离夹具实测：一个已完成实现加两个未完成归档步骤为 1/3、`ready`，JSON 归档报 `archive_tasks_incomplete`；改后两项为普通项目符号即 1/1、`all_done`，确认规格更新后归档成功并从 active list 消失。代码块里的独立复选框示例也会计入（1/2）；不要靠标题或围栏排除任务，更不要为过门禁而勾掉未验行为。
+
 **历史 1.16.0（旧版 Skill）：** 公开夹具有自定义 `delta-specs`、标准 `specs/` 路径及单个 `ADDED`。相同输入下旧生成 Skill 安全停住；原生 CLI 增加一条，旧规格、五份归档文件均保留，规格验证 1/1、active 空。2026-11-21 又用正式 npm 版 1.16.0 复跑原生路线（隔离一次性夹具用了 `--yes`），结果相同；不代表复杂 `MODIFIED` 或新版生成 Skill。详见[实跑命令与文件验收](../experiments/openspec-apply-warning/README.md#可复用的窄接收步骤)、[旧场景遗漏反例与团队采用边界](research/2026-10-22-frontier-trials.md#openspec规格接力与协作落点)及[2.0 命令迁移](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.0.0)与[2.5 官方发布](https://github.com/Fission-AI/OpenSpec/releases/tag/v2.5.0)。
 
 ### 从规格到实际消费者：原生 Agent 完成一次扩展及二改

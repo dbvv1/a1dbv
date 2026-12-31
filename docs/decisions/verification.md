@@ -135,17 +135,13 @@ git grep -n -e '待查内容' "$tree" -- ':(top,glob)path/to/scope/*.py'
 
 **修改 `exports`、`types`、`files`、构建或 CLI 入口时，验真正交给使用者的包。** 工作区引用可能读到发布包没有的文件；`npm link`、打包清单或 `--help` 成功，都不能代替承诺的 import、类型或 CLI 行为。普通内部逻辑改动继续原测试，不要求每次重新打包。
 
-1. **先选对对象。** 调查已发布版本，就取报告中的明确版本，不用 main 重新构建来代答；验未发布改动，先读项目的 build、prepack 和打包约定。prepack 已负责构建就让 pack 触发一次，否则先执行项目要求的 build。
-2. **在仓库外建独立消费者。** 用 `npm pack --pack-destination <绝对临时目录> --json` 取得本地包，或用 `npm pack <包名>@<明确版本> --pack-destination <绝对临时目录> --json` 取发布包。按返回的实际文件名定位 tgz，在新的消费者目录初始化 package.json，再 `npm install <tgz绝对路径> --no-audit --no-fund`。替换占位并给含空格的路径加引号；不从工作区直接导入。
-3. **运行原承诺，再核失败来源。** 按真实消费者配置执行 CLI、import 或类型检查；声明问题保留 `skipLibCheck:false`，核是否因目标诊断失败，而不是缺编译器或启动错误。需要定位缺文件时，对照 tgz 内的声明／清单、实际安装文件及 lock 中的包身份，保留完整诊断，不把其他错误都归为同一原因。
+1. **查已发版本，直接取包；验本地候选，沿真实发布流程打包。** 前者用 `npm pack <包名>@<明确版本> --pack-destination <绝对临时目录> --json`，不在 main 重建。后者看发布工作流由谁生成 tgz，不是看谁上传：用 npm 打包的项目可运行 `npm pack --pack-destination <绝对临时目录> --json`；用 pnpm 打包的工作区则在依赖就绪后运行项目固定版本的 `pnpm --filter <包名> pack --pack-destination <绝对临时目录>`。先按项目约定构建；prepack 已负责构建就不重复。只取或打包，不执行发布。
+2. **在仓库外安装这一个 tgz。** 用返回的实际文件名，在新的消费者目录初始化 package.json，再用目标消费者的包管理器安装；npm 例：`npm install "<tgz绝对路径>" --no-audit --no-fund`。把占位换成实际值，含空格的路径加引号。核安装身份和依赖实际解析版本，不从工作区直接导入。
+3. **运行原承诺，再核失败来源。** 按消费者配置执行 CLI、import 或类型检查；声明问题保留 `skipLibCheck:false`，区分目标诊断、缺编译器与启动错误。只查已发包的声明时可按授权用 `--ignore-scripts`；候选若依赖 prepack 生成文件，跳过它会改变受测对象。必须执行的步骤受限就留作未验。
 
-依赖与生命周期脚本沿任务已批准策略。只检查已发布包的声明时可用 `--ignore-scripts`；本地包依赖 prepack 生成产物时，跳过脚本会改变受测对象。实际运行需要生命周期脚本而当前不能执行，就保留该项未验，不以只安装成功交付。
-
-委派时复用[本页起手提示](#第一步把目标和保留项填进这段任务)，把 UI 段换成上面三步；交回包版本、实际 tarball 与安装身份、命令与完整诊断，分开标注目标问题和未验项。
-
-**真实包说明为什么不能只验 main。** Miniflare 的固定 beta 包能安装，但新读者的严格 TypeScript 消费者仍在已安装声明中报 `./shared` TS2307；tarball 中确实没有相应文件。读者没有关闭库检查来消除报错，保留其他诊断另列，因而能回答“这个发布包是否满足我的声明消费要求”。包验收失败，仍然完成了核查任务；不据此判断其运行时好坏。
-
-**依据与复跑**：[npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/)与[生命周期](https://docs.npmjs.com/cli/v11/using-npm/scripts/)，原核实 2026-11-05；[Miniflare 固定发布物、独立消费者与新读者结果](../../experiments/miniflare-release-consumer/README.md#新读者的真实包消费)，2026-11-08 云端读者实际照做，非读者重跑并核包身份。覆盖固定 beta 的声明消费路线。
+**两种容易验错的包：**
+- **重新打包改变了结果。** Nacre 的[发布工作流](https://github.com/nacre-work/nacre/blob/53cdf93a44a130df5ecab18d320831c9a765b467/.github/workflows/release.yml#L197-L213)由 pnpm 生成 tgz；[维护者复盘](https://github.com/nacre-work/nacre/blob/53d4626b397363c9786df4321b7027f082e2380f/docs/releasing.md#why-not-a-bare-npm-publish-from-the-package-directory)记录了绕开这个打包步骤的旧版。取 0.14.3 的 CLI／SDK 两个真实工作区包和同一份已发 CLI 构建产物，在隔离工作区只换打包器：npm 11.21.3 保留 `workspace:*`，仓外 npm 安装报 `EUNSUPPORTEDPROTOCOL`；项目固定的 pnpm 10.34.5 写出 SDK `0.14.3`，**同一个 npm 消费入口**安装成功。直接取公开发行包复核，CLI 0.14.3 同样装失败，0.15.0 装入 SDK 0.15.0。前一组解释打包器之差，后一组才回答用户拿到什么。local-measured，2027-01-01（北京时间），安装均禁用生命周期脚本，未运行完整构建、发包或连接服务；机制见 [pnpm 工作区依赖转换](https://pnpm.io/10.x/workspaces#publishing-workspace-packages)。
+- **能安装，声明仍不可用。** Miniflare 固定 beta 的严格 TypeScript 消费者在已安装声明中报 `./shared` TS2307；tgz 确实缺文件。保留其他诊断另列，不关闭库检查，也不据此推断运行时好坏。[原读者实跑与包身份](../../experiments/miniflare-release-consumer/README.md#新读者的真实包消费)，2026-11-08；[npm pack](https://docs.npmjs.com/cli/v11/commands/npm-pack/)与[生命周期](https://docs.npmjs.com/cli/v11/using-npm/scripts/)原核实 2026-11-05。
 
 ## 失败后修实现，不把契约修没
 

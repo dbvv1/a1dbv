@@ -135,7 +135,7 @@ Grab Scarlet 按需加载不可变 Skill bundle，明确运行版本；原 Slack
 
 **一手依据（2026-12-26 核）：** [Grab 11-23](https://engineering.grab.com/how-grab-built-scarlet-blog)（[精读](readings/grab-scarlet-data-validation.md)），[GMO 12-11](https://developers.gmo.jp/technology/88638/)（个人工程报告）。不是本仓插件试验。
 
-OpenSpec 2.5 是当前可核反例：把低频说明下沉到参考文件的同时，恢复同名对象创建失败即停止的规则；精简不能丢掉对象身份和停止条件。[实际安装及生成文件核验](../../decisions/skills-and-plugins.md#openspec-pi-discovery)，未测模型效果。
+OpenSpec 2.5 是当前可核反例：把低频说明下沉到参考文件的同时，恢复同名对象创建失败即停止的规则；精简不能丢掉对象身份和停止条件。归档前可完成的工作与归档后验收也要分开；[OpenSpec 真实 CLI 复验](../../07-workflows.md#openspec让下一位接手当前约定而不只是旧计划)显示把归档后动作写进受跟踪清单会让要求全部勾选后才归档的流程自锁。[实际安装及生成文件核验](../../decisions/skills-and-plugins.md#openspec-pi-discovery)，未测模型效果。
 
 **文档入口问题的具体证据。** Cloudinary 在特定4,762次问答中仅3次打开两个 `llms.txt` 之一；64次见链接后未打开，26次已无后续工具、38次仍有调用，不能一概称忽略。另一个受指示使用索引的研究中，Claude Code 150次触及分段限制仅20次继续取，OpenCode 95次截断55次搜索完整文件。其测试副本因URL长度更易截断；实际版本串线另见评测。对已有依赖的行为，先读该版本包内源码/类型/说明；原产品 [Node SDK 2.12.1](https://github.com/cloudinary/cloudinary_npm/blob/363752d6263857e1dad2a4d868dc824a2dd7c940/docs/README.md) 实际官方 npm 归档包含14份 Markdown 文档，README 与固定源字节一致。跨产品/未知范围才扫总入口；实际 [插件1.6.0的 docs Skill1.2.2](https://github.com/cloudinary-devs/cloudinary-plugin/blob/f040ca838a6032b4fd835f8f9844862048e28ba8/skills/cloudinary-docs/SKILL.md#sub-file-index-overview) 让已知主题直接进入细分索引和具体正文。若已知正文可直接提供，不强制索引、插件或统一长度门槛。Markdown 若减少导航噪声可优先取原始正文；仍核所需片段而不从文件形式推收益。
 
@@ -156,6 +156,10 @@ BigCodeBench-Hard 148个短 Python 题的研究比较旧测试存在与明确禁
 因此已有真实定位线索可以直接放进简报。新 Skill 的命令先核宿主可执行，避免缺测试入口时反复寻找不存在的工具。若怀疑价值来自内容而非流程，按[统一对照](models-and-evals.md#process-package-comparison)把已知定位与验收事实等量交给两组；不把任务专用答案的收益归给通用组织方式。
 
 **一手研究（2026-12-26 核）：** [What Makes an Agent Skill Effective? §3.3、3.7、4.1–4.4](https://arxiv.org/html/2612.12725v1)（12-08；24题、两模型、六配置、六跑）。该结果不支持通用流程包或最新强模型的采用默认。
+
+<a id="skill-claim-scope"></a>
+
+**把经验升成共享 Skill 前，先问：新规则比取证时多承诺了什么？** AMD 在两类 GPU 都测过同一种一维数据复制，足以支撑该入口，却不足以断言同一家族的二维、三维调用也会在返回前读完源数据。对照组保留原输入，实验组在调用返回后改写它；设备最终读到哪个值，才能区分“调用返回”和“消费完成”。相邻入口给出相反结果后，团队保留原项目已验的代码，只改共享 Skill 的适用条件。决定下一次是否扩大测量的，是新句子多覆盖的行为，不是机器或测试的数量。[GPUMD 两种架构的探针、修订与边界](readings/amd-moat-evidence-reuse.md#共享-skill-为什么要和项目补丁分开验收)（团队一手，2027-01-01 核）。
 
 <a id="真实失败提炼为按需知识不把每条失误变成新规则"></a>
 <a id="trace-to-approved-knowledge"></a>
