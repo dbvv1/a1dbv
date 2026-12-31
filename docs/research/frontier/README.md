@@ -84,6 +84,7 @@
 | S | [Workhorses：先测模型缺什么，别重造 Harness](readings/workhorses-review-profile.md) | [评测](models-and-evals.md#process-package-comparison)：通用与个性化规则三臂、未交付、原能力回归、非等预算大仓反例 |
 | S | [Code Mode 成本：两套题、真实账本与作者自己的反例](readings/tool-mode-cost-evidence.md) | [评测](models-and-evals.md#cost-counterbalance)：外部对账、顺序反平衡、每成功任务成本、A/A 波动 |
 | S | [Asana：同一任务的历史、缓存与缺交付](readings/asana-browser-history-cost.md) | [评测](models-and-evals.md#mutable-history-cost)、[上下文](task-and-context.md#3-保存决定的来源不把历史塞进常驻文件)：重复读取与重复付费分开，事实留到末轮仍不一定交齐 |
+| S | [DoGBench：文档该不该改，写对了读者能否做完？](readings/dogbench-docs-reader-path.md) | [任务边界](task-and-context.md#docs-reader-trigger)、[实际入口](maintenance.md#docs-canonical-route)、[验收](runtime-verification.md#docs-proof-boundary)、[双向误判](models-and-evals.md#docs-delivered-abstention)：用 Pants 已合入评审区分提醒与可完成的操作 |
 | S+ | [Roblox：把审查做深而不堵交付](readings/roblox-review-economics.md) | [验证](runtime-verification.md#premerge-discoverability)、[评测](models-and-evals.md#shared-review-prefix)：事前可发现性、放行风险与正确性、共享前缀和预热条件 |
 | S | [Cognition：模型完成方式怎样影响实际交付](readings/cognition-working-style.md) | [评测](models-and-evals.md#working-style-eval)、任务、协调：允许范围内续做、权限含义、异步事件、独立验证 |
 | S+ | [历史 bug guardrail：90% 目标与真实新增检出](readings/past-bugs-guardrail-increment.md) | [评测](models-and-evals.md#historical-guardrail-increment)、[维护](maintenance.md#ratchet-existing-defects)：同 bug 三版基线、差分红灯语义、留出泛化与类型旧债遮蔽真缺陷 |

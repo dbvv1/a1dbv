@@ -238,7 +238,7 @@ OpenCode 维护者用约 9.2k token 的固定指令与五个工具做对照：AP
 
 **6.2 的 Ultrafast 最多是 4.5 倍生成速度，不是任务快 4.5 倍。** 官方对 Astra Fast 给约 1.5 倍生成速度，未在同页给 Sol Fast 独立倍率。先用 Standard 观察生成与工具各占多久：例如 20 分钟里只有 5 分钟在生成，即使生成达到 4.5 倍、其他阶段不变，整单仍需约 16 分钟。若等待主要在构建、测试或返工，先改这些环节。
 
-**6.3 Astra 当前只有 Fast，没有 Ultrafast。** Business 的 Fast 截至 2026-12-31 按 Standard 计；须区分当前优惠与之后实际账单。Pro $200 包含 **Codex 的 GPT-6.2 Sol Ultrafast**，不含 6.2 Astra Ultrafast。表内倍率均直接相对同模型 Standard，Fast 与 Ultrafast 不相乘；6.2 的 3 倍优惠只适用于表列合资格的额外用量，不把订阅内的 6 倍变成 3 倍。
+**6.3 Astra 以 Standard 为基准，合资格可选 Fast；官方 Ultrafast 清单未列 6.3。** Business 的 Fast 截至 2026-12-31 按 Standard 计；须区分当前优惠与之后实际账单。Pro $200 包含 **Codex 的 GPT-6.2 Sol Ultrafast**，不含 6.2 Astra Ultrafast。表内倍率均直接相对同模型 Standard，Fast 与 Ultrafast 不相乘；6.2 的 3 倍优惠只适用于表列合资格的额外用量，不把订阅内的 6 倍变成 3 倍。
 
 依据：[生成速度](https://learn.chatgpt.com/docs/agent-configuration/speed)、[消耗倍率](https://learn.chatgpt.com/docs/pricing#speed-multipliers)、[套餐资格](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex)，2026-12-30 核读；时间是算例，未做提速实测。
 

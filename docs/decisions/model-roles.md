@@ -14,7 +14,9 @@ codex --model gpt-6.2-sol
 claude --model claude-sonnet-5-6 --effort medium
 ```
 
-**一手 · 12-25**：[Codex 型号指南](https://learn.chatgpt.com/docs/models)、[Claude Code 2.1.354](https://code.claude.com/docs/en/changelog)。先看当前客户端的 `/model`。Codex 列出 6.3 才用 `codex -m gpt-6.3-astra`；未列出继续用已验证入口。上面只覆盖本次型号，不重置保存的速度。Claude Code 2.1.354 在多数方案与提供方加入 5.6；账号保存的 5.5 选择可能迁移，设置文件中显式写的 ID 保留，企业依管理员开放。5.5 的 effort 和自动压缩窗口不随迁移，在实际会话检查。第三方入口无法确认实际档位时记未知。当前账户默认多数是 Opus 5.6，少数管理／Fast 情况不同；本页 Sonnet 是原来日常任务起点，不是官方默认。接口版本及[effort 差异](../02-models-and-cost.md#1-从默认起步按缺口调整)已于 12-30 核。
+**Codex：菜单列的是候选，首轮成功才说明这个入口能用。** 复杂任务确需比较 6.3 Astra 时，在当前账号的 CLI 用 `/model` 查候选，再用 `codex -m gpt-6.3-astra` 处理任务的第一个可核小步。要委派，就以实际子任务首轮返回为准，父会话能用或分到任务 ID 都不够。未列出 6.3 或启动时明确报型号不受支持，就不重试、不换计费方式，继续用同入口已跑通的 6.2 Astra 或原配置；别把入口拒绝算作编码失败。选型号不会重置保存的速度。[官方型号指南](https://learn.chatgpt.com/docs/models)和 [CLI 账号／工作区条件](https://learn.chatgpt.com/docs/cli/reference#global-flags)，2026-12-30 核。
+
+**Claude Code（一手，12-25 核）**：[2.1.354](https://code.claude.com/docs/en/changelog) 在多数方案与提供方加入 5.6；账号保存的 5.5 选择可能迁移，设置文件中显式写的 ID 保留，企业依管理员开放。5.5 的 effort 和自动压缩窗口不随迁移，在实际会话检查。第三方入口无法确认实际档位时记未知。当前账户默认多数是 Opus 5.6，少数管理／Fast 情况不同；本页 Sonnet 是原来日常任务起点，不是官方默认。接口版本及[effort 差异](../02-models-and-cost.md#1-从默认起步按缺口调整)已于 12-30 核。
 
 第三方客户端另做一次[真实工具入口检查](#第三方入口排障聊天可用但工具任务失败)。
 
@@ -26,7 +28,7 @@ claude --model claude-sonnet-5-6 --effort medium
 
 ### 确认速度后再开始任务
 
-**先读当前速度，不盲输切换命令。** 6.3 Astra 当前只有 Fast，6.2 Astra／Sol 的 Ultrafast 还要看实际客户端与套餐；不要沿用 6.2 的模式给 6.3。API 固定 effort 和 Persistent reasoning 也不是同一参数。 Codex CLI 会保存速度选择，单次 `--model` 覆盖不保证回到 Standard。在 CLI 输入 `/` 查看当前模型可用命令，核界面显示的活动速度；CLI 0.170.0 可在 `/statusline` 启用 `model-with-reasoning`，在页脚同时看模型、推理档与 `fast`／`ultrafast`。速度标签依赖当前模型目录；没显示标签不等于 Standard。若明确处于 Fast，重复 `/fast`；若明确处于 Ultrafast，重复 `/ultrafast`，再确认已回到 Standard。已是 Standard 就不切换，无法确认则先查清，不把“未写速度参数”当作 Standard。速度选择会保存，不属于上面仅本次生效的模型参数。
+**先读当前速度，不盲输切换命令。** 6.3 Astra 以 Standard 为基准，有资格的入口可选 Fast；官方 Ultrafast 清单未列 6.3。6.2 Astra／Sol 的 Ultrafast 另看客户端与套餐。API 固定 effort 和 Persistent reasoning 也不是同一参数。 Codex CLI 会保存速度选择，单次 `--model` 覆盖不保证回到 Standard。在 CLI 输入 `/` 查看当前模型可用命令，核界面显示的活动速度；CLI 0.170.0 可在 `/statusline` 启用 `model-with-reasoning`，在页脚同时看模型、推理档与 `fast`／`ultrafast`。速度标签依赖当前模型目录；没显示标签不等于 Standard。若明确处于 Fast，重复 `/fast`；若明确处于 Ultrafast，重复 `/ultrafast`，再确认已回到 Standard。已是 Standard 就不切换，无法确认则先查清，不把“未写速度参数”当作 Standard。速度选择会保存，不属于上面仅本次生效的模型参数。
 
 **页脚只核所选速度，不证明服务端实际处理档或扣费。** 做速度对照时，另记到验收的耗时和可归因用量；实际处理档没有回执就记未知。直连 Responses API 则看响应返回的 `service_tier`，请求值与返回值可以不同，不把 API 规则套到 Codex 订阅。
 
@@ -38,7 +40,7 @@ claude --model claude-sonnet-5-6 --effort medium
 |---|---|---|---|---|
 | 范围清楚的功能、测试与日常协调 | GPT-6.2 Sol＋客户端默认 effort | Sonnet 5.6＋`medium`（可用时） | Gemini 4 Neon（或低预算 Hydrogen） | 能按现有要求交付，检查与返工可接受 |
 | 跨文件审查、追调用链、查边界遗漏 | 同模型试 `high` | 同模型试 `high` | Gemini 4 Neon／Carbon 高思考预算 | 找到更多可核实的问题；协调器无需跟着升档 |
-| 架构取舍、跨模块疑难 bug、复杂重构 | GPT-6.3 Astra（入口未提供则保留已验证 Astra）＋客户端 effort | Opus 5.6（可用时）＋`medium`／`high`（极难开放题再按需评 Fable 5.2） | Gemini 4 Carbon（`gemini-4-argon` 12-15 起并入此档） | 有明确的推理或质量需要可直接选，不必先等轻量模型失败 |
+| 架构取舍、跨模块疑难 bug、复杂重构 | 当前入口已跑通的 Astra＋客户端 effort；6.3 可按[首步](#第一步只改这一次任务)试，不可用则沿用 6.2 等已验证配置 | Opus 5.6（可用时）＋`medium`／`high`（极难开放题再按需评 Fable 5.2） | Gemini 4 Carbon（`gemini-4-argon` 12-15 起并入此档） | 有明确的推理或质量需要可直接选，不必先等轻量模型失败 |
 | 明确的检索、提取、按既有模式批量小改 | GPT-6 Luna＋`high` / GPT-6.1 Terra | Haiku 5.5＋`medium`（注意 `>100K` 输入阶梯涨价） | Gemini 4 Hydrogen | 输出易核对；发现遗漏或返工抵消节省就恢复原配置 |
 
 **先补缺上下文和有效检查，再判断能力缺口。** 子 Agent 也按任务难度选：探索未知根因、解决矛盾证据，不能仅因它是“子任务”就降档。在读取本地配置的 Codex 中，普通新子 Agent 以父级本轮的模型和 effort 为起点；调用没指定的项先查 `[agents]` 默认值，自定义角色的显式设置还能覆盖。调用或 `[agents]` 选了型号、两处都没设 effort 时，用该型号的默认档。给轻量任务单独分档时，同时指定 `gpt-6-luna` 与 `high`，不要只换型号。需要额外角色时用[原生委派](../08-multi-agent.md#6-操作手册从一个大任务到并行执行)，已有单 Agent 能完成的工作保持原样。

@@ -42,6 +42,10 @@ Uber 从 1,075 个真实合入 PR（3 套仓库）形成评测。原基线的目
 
 **评估接手续做要有三种起点，而不是只测从零写代码。** 同一真实需求、目标行为和环境，分别从未实现、实际完全修复、仍藏缺陷的前手产物开始。分开统计完整修复后的正确不改、半成品上的错误停手、真正消除的剩余缺陷及额外破坏；不以少 diff 或干净库成功率替代。FixedBench 的 GPT-5.4 mini 旧系统对照中，明确允许不改使已修任务无实现编辑率 60.5%→88.5%，却使错误补丁上的停手率 77.3%→93.6%；SWE-Residual 的旧 GPT-6-Sol 同题同验收 DeepSWE 从干净库 65.6% 到前手残留 33.5%，隐藏测试原先通过的中位数已达 98.4%。两研究不同时期、状态构造也不同，并非模型横评；[联合精读](readings/inherited-patch-or-no-change.md)（一手原始研究，2026-12-30 核，未本仓重跑模型）。真实交接应向新 Agent 提供原需求及实际仍未验项，而非仅交旧总结；不要只因某条样例没复现就宣告完成。
 
+<a id="docs-delivered-abstention"></a>
+
+**评文档维护，不要只给交上来的补丁打分。** 分开看应改题里实际可用的交付（漏改也算在内）和应停题里正确不动的比例，再看各错例为何发生。DoGBench 留出题中，GPT-5.6 Sol + Codex 对 82 道应改题有 78 道给了补丁，却只有 32 道没漏阻断要求；35 道应停题仅 17 道停手。部分负例只以 90 天未见更新作依据，不能把漏文档一并学成“不用写”。[研究、分母与评分器回归](readings/dogbench-docs-reader-path.md)（一手及本仓离线复核，2026-12-31；无同题重复运行）。
+
 <a id="paired-verdict-missing"></a>
 
 **配对成立，并不代表每个指标都有判定。** DAT 12-25 的 [#479 实际修改](https://github.com/s977043/dynamic-agent-topology/pull/479/files) 修掉一处偏差：未能判定的 run 即使旧必填布尔值是 true/false，也不该生成优劣翻转 ±1 或相同的 0。新 paired 比较中任一侧 verdict 为 inconclusive 时，成功差值为 null，原先成立的结构 PAIRED 仍成立、实际观测到的 token/时间也保留；已证实的 fail 仍为失败。条件均值按该指标实际观测分母计，左右可不同，不能将不含同一批 pair 的两均值相除冒充配对效果；两侧都有值的 pair 才计差值；资源的配对比使用共同观测 pair 的两侧均值之比，而非各 pair 的比值平均（保留实际的零，分母为零标不可计算）。另一冻结 summarizer 仍读取旧布尔值，可能产生不同结果。
@@ -76,12 +80,14 @@ g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每�
 
 **子 Agent 的分档要核实际执行，不能看角色名称、父会话或启动成功。** 一个使用 T3 Code 的开发者在12月日志中统计207次启动有171次没有明确给型号和 effort；另一执行统计分母为144，其中131次用了最强模型。作者改用角色表/默认设置，但没有实测前后真实任务的质量、时间与成本对照，不将171/207和131/144混成同一批，也不照搬其固定路由表。来源：[Tentenboh 12-24 §7](https://zenn.dev/tentenboh/articles/2026-agentic-development-9-kaizen)（社区一手，2026-12-29核，原日志/脚本未公开）。
 
-原生 Codex 与第三方代理的省略字段语义不同。原生 [CLI 0.180.0 子配置](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agent/child_config.rs#L139-L150) 从父级实际 turn/step 型号及 effort 开始，[调用/默认覆盖](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agent/child_config.rs#L246-L300) 在指定型号但未指定/配置 effort 时选目标型号默认档；角色覆盖与宿主实际暴露的调用选项另核。T3 自己的 `delegate_task` 走不同 resolver，两个实际故障须分开：
+原生 Codex 与第三方代理的省略字段语义不同。原生 [CLI 0.180.0 子配置](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agent/child_config.rs#L139-L150) 从父级实际 turn/step 型号及 effort 开始，[调用/默认覆盖](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agent/child_config.rs#L246-L300) 在指定型号但未指定/配置 effort 时选目标型号默认档；角色覆盖与宿主实际暴露的调用选项另核。T3 自己的 `delegate_task` 走不同 resolver，实际配置错投和回执误报须分开：
 
 | 实际失败 | 当前已核版本与边界 |
 |---|---|
 | 拼错嵌套型号字段却启动了子任务 | [#63643](https://github.com/pingdotgg/t3code/issues/63643) 12-23 报告29个异常 target 中5个跑到非意图的模型、至少4个丢失 high（作者日志统计，无全部 delegation 分母）；[v0.1.17](https://github.com/pingdotgg/t3code/blob/v0.1.17/apps/server/src/mcp/McpHttpServer.ts#L715-L745) 校验仅一层。[#63651](https://github.com/pingdotgg/t3code/pull/63651) 修复已进入 [v0.1.18 校验](https://github.com/pingdotgg/t3code/blob/v0.1.18/apps/server/src/mcp/McpHttpServer.ts#L723-L768)，`target.modelName` 等未知 target 键在解码前明确报错；其 [回归](https://github.com/pingdotgg/t3code/blob/v0.1.18/apps/server/src/mcp/McpHttpServer.test.ts#L605-L618) 对象/JSON 文本均断言 handler 未调用，非所有嵌套参数都已严校验。 |
 | 目标型号正确却落到意外 effort | [#66699](https://github.com/pingdotgg/t3code/issues/66699)：跨 Codex 实例/型号、未传 options 且无匹配保存项，旧 adapter 选择目标 catalog 档（报告 Sol/Astra low），并非继承父级或直接使用目标 config。实际 [v0.1.18 resolver](https://github.com/pingdotgg/t3code/blob/v0.1.18/apps/server/src/mcp/OrchestratorMcpService.ts#L2314-L2329) 与 [adapter](https://github.com/pingdotgg/t3code/blob/v0.1.18/apps/server/src/orchestration-v2/Adapters/CodexAdapter.ts#L970-L982) 可核。[#66718](https://github.com/pingdotgg/t3code/pull/66718) 12-27 合入，按目标实例自身已配置 effort 且目标型号目录确实支持时更新默认；显式/匹配保存项优先，不支持、自定义 slug 仍用原默认。核 [固定实现](https://github.com/pingdotgg/t3code/blob/9bc296024ae8ac5fd9b78b8d1fe58c0308feabc2/apps/server/src/provider/CodexProvider.ts#L452-L462) 和 [回归](https://github.com/pingdotgg/t3code/blob/9bc296024ae8ac5fd9b78b8d1fe58c0308feabc2/apps/server/src/provider/ProviderRegistry.test.ts#L626-L655)。最新稳定 [v0.1.18 12-26](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18) 的源码还没有这个修订，不能把合入当已装版本行为。 |
+
+**实际不同型号与报告名称不同也要分开。** T3 [#53088](https://github.com/pingdotgg/t3code/issues/53088) 的 Antigravity 转述在模型名后附推理档，导致父线程误判换模。[#53097](https://github.com/pingdotgg/t3code/pull/53097) 的真实服务／CLI 对照前后均记录 requested=`gemini-4-neon`、executedModel=`gemini-4-neon-low`、options=[]；修复仅撤掉误报警，不改变原始字段。按修前 [0a039e5c](https://github.com/pingdotgg/t3code/blob/0a039e5c611ea55148a175c89ee1c5578a1b24ad/packages/provider-core/src/server/subagentProjection.ts) 与 [v0.1.18 固定函数](https://github.com/pingdotgg/t3code/blob/v0.1.18/packages/provider-core/src/server/subagentProjection.ts#L190-L211) 用 Node 24 实跑七组输入：同型号和空回执均无告警（后者仍未知）；`-low/-high` 修后不告警；`-mini`、另一型号仍告警。另复现 PR 审查者指出的反例：请求历史 `openai/gpt-5.1-codex`、返回 `openai/gpt-5.1-codex-max`，新版也不告警，但[旧 Max](https://developers.openai.com/api/docs/models/gpt-5.1-codex-max) 与[旧普通版](https://developers.openai.com/api/docs/models/gpt-5.1-codex)本来是独立型号（均已退役）。仅在已核提供方的明确命名规则下解释后缀；无警告不等于实际身份、档位或费用已证实。2026-12-31 一手记录与本仓函数级实测，未调用模型或复验实际宿主。
 
 第二个修复的作者实际用临时 home、禁网络的 Codex 0.179.0 验证配置读取与模型目录不同（medium/low），并报告 adapter/委派回放14/14、10/10，文件变更监测8/8；没有模型请求、未跑客户端 UI，本仓仅核公开实现与回归源码，未重跑。原生配置选择另见[当前官方文档](https://learn.chatgpt.com/docs/agent-configuration/subagents#choosing-models-and-reasoning)，以上一手源码、社区实报及版本均于2026-12-29核。
 
