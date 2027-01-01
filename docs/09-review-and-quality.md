@@ -53,6 +53,12 @@ printf '受审树 %s；在 %s 内运行原有检查。\n' "$tree" "$scratch/file
 
 把占位符换成固定 SHA。裸评审命令按默认范围选择，不能作固定边界。本仓合成 Git 分叉实测（2026-12-31）：基线独有 `--json`、候选独有 `--version`；三点只列候选改动的 cli.py，两树还列目标基线独有改动的 modes.py。真实 Python CLI 从基线、候选与合并树分别检查，两项能否使用依次为（能／不能）、（不能／能）、（能／能）。因此不从分叉候选的失败推断实际合并会退化，也不遗漏整版替换会丢掉的能力。模板见[固定交付评审](../templates/generic/fixed-delivery-review.md)。
 
+**并行分支的集成检查，要在会自动修复输入的命令之前执行。** Dora 的 [#3512](https://github.com/dora-rs/dora/issues/3512) 发生在另一个 PR 已升工作区版本之后：新增 fixture 的旧版本 lock 条目无文本冲突，合并后才失效，普通 Cargo 检查又会自动修正它。Rust 项目接收含 manifest／锁文件的改动时，在实际集成树上先跑 `cargo metadata --locked --format-version 1`，再跑原构建与测试。失败就先处理锁文件漂移，不能把构建自动改过的文件当成已提交的版本。
+
+本仓实测（local-measured，2027-01-01，Cargo 1.101.0）：合成无外部依赖的 Git workspace，一臂升 1.0.0→1.0.1，另一臂添加继承工作区版本的 crate。两端运行 Dora 的[实际检查脚本](https://github.com/dora-rs/dora/blob/fc66bce552e35ee7d1a4b004400d1d742fcfff4a/scripts/qa/lockfile.sh)均通过；无冲突合并后脚本退出 1、正确指出新 crate 版本漂移，锁文件 hash 不变；若先跑普通 `cargo check --workspace`，退出 0 并悄悄改写 lock，后跑脚本变成绿灯。未复跑 Dora 全仓或托管队列。其脚本的诊断会暂时写锁再恢复，宜在独立副本运行。
+
+**队列也要核触发与接收的状态。** Dora 的 Trunk 队列在 `push: trunk-merge/**` 上用 `Check` 状态运行此检查，独立维护队列所等的状态名；GitHub 原生 merge queue 则需要 Actions 的 `merge_group` 事件。已有队列时，先核必要检查针对集成 SHA 真的产生、且在会改写受验文件的步骤前完成，不把 PR 的绿灯或未触发检查当作集成通过。依据（first-hand）：[Dora 事故与修复说明](https://github.com/dora-rs/dora/blob/fc66bce552e35ee7d1a4b004400d1d742fcfff4a/docs/qa-runbook.md#38-lockfile-failed)、[CI 顺序](https://github.com/dora-rs/dora/blob/fc66bce552e35ee7d1a4b004400d1d742fcfff4a/.github/workflows/ci.yml#L218-L228)、[队列配置](https://github.com/dora-rs/dora/blob/fc66bce552e35ee7d1a4b004400d1d742fcfff4a/.trunk/trunk.yaml)、[GitHub 官方](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue#configuring-continuous-integration-ci-workflows-for-merge-queues)，2027-01-01 核。现有项目无组合风险时不因此引入队列。
+
 本仓实跑 `78f2ccd...26e3e45` 涉及 15 个路径，只审末次提交有 10 个，漏掉前两次的改动。这个校验只核 Git 输入范围，没有运行 Claude 评审。[官方范围语法](https://code.claude.com/docs/en/code-review-local#choose-what-to-review)，2026-11-20 核对。
 
 **审远端 PR，也要确认报告真的对应目标。** GitHub PR 可用 `/code-review 1234`；非 GitHub 宿主不照搬纯数字入口，先从该宿主确认 PR 的基线与 head，用固定两端或它实际给出的 diff 审查。若读取失败后报告改审当前分支，即使列了问题，也不接收为该 PR 的结果。

@@ -60,6 +60,7 @@
 
 | 推荐度 | 中文精读 | 独有阅读价值／对应知识 |
 |---|---|---|
+| S | [Lumivid：子任务成功、导出成功和产品成功是三件事](readings/lumivid-delivery-boundaries.md) | [验最终格式的可见差异](runtime-verification.md#export-consumer-layer)、[长任务接收](coordination.md#turn-vs-job)：错层加门禁、缺字、发布版与实际导出 |
 | S | [公共福利表单：能提交，读屏却没说出所选答案](readings/keyboard-focus-and-spoken-feedback.md) | [验证](runtime-verification.md#input-mode-and-outcome)：选中与焦点、纯键盘与读屏浏览模式、扫描与实际交互的证据边界 |
 | S+ | [Afterlight：让模型观察真实画面后继续改](readings/afterlight.md) | 可玩产物、精确的视觉反馈和光照技术取舍 |
 | S+ | [Berkeley：三个方法都绿，仍共享错误](readings/berkeley-independent-verification.md) | 真错误、独立裁判、故意缺陷和未披露假设，直接改变验收策略 |

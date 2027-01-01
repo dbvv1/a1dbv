@@ -266,6 +266,10 @@ Jamin Kim 的视频叠层渲染优化自报 38 秒 vs 72 秒，自检判所有�
 
 Clawcut [实际延迟音频回归](https://github.com/nickytonline/clawcut/blob/fa74f51f05f5d1eaa179f19a3dfb137a73736f8d/tests/test_export_content.py) 合成首秒无音频包、后续两秒不同频率的输入，按真实编辑位置导出30/60fps，再解码 PCM 检查两个时段的音频内容；提取、预览波形及剪辑路径分别测时间对齐。比只看时长、帧数、格式更接近消费者执行结果。对媒体或序列转换测试选可区分的合成信号，实际通过最终读取器验证；真实审美和交互另验。来源：[Clawcut 修复提交与精读](readings/clawcut-executable-contracts.md)（公开代码静态核读 2026-12-27，未复跑）。
 
+<a id="export-consumer-layer"></a>
+
+**导出多个格式时，只改一项应该可见的属性，看哪个消费者真的画出来。** Lumivid 的公开字幕组件能把双层描边写进 JSON、CSS、SVG，但 CSS 写有第二层颜色变量，不等于样式规则使用它。本仓固定输入只换内圈颜色：生成的 CSS 只有变量值变化，画描边的声明不变；SVG 则有独立内圈，Inkscape 1.4 栅格化的两张 354×181 图实际相差 3,421 个像素。若交付是“CSS 可供业务另行组合”，读到变量就是有效能力；若是“页面已显示双圈”，要走真实页面，不拿属性存在、分析器拟合误差或 SVG 成功替代。换检查前先说清交付的是哪一个。来源与复跑范围：[Lumivid 精读及固定导出器](readings/lumivid-delivery-boundaries.md#export)（local-measured，2027-01-01；未测浏览器）。
+
 <a id="commit-output-manifest"></a>
 
 ### 数据管线：验的是当前提交产生的真实数据，不是 SQL 可以执行
