@@ -278,7 +278,7 @@ printf '受审树 %s；在 %s 内运行原有检查。\n' "$tree" "$scratch/file
 - **检查范围**：按需约定跳过哪些生成代码、lockfile、vendor 或 CI 已管的问题；补仓库特有的 API 测试、日志隐私、租户隔离要求
 - **报告与收敛**：限制 Nit 数量，先报事实／风格统计；复审只报 Important，无阻塞直接说明
 
-**没有可接受的评审材料时，直接报告评审未完成。** 例如 Memos 的精确 head 托管 CI 是 `action_required`，不可凭 CI 配置当作本轮检查结果。已确认的机械问题不必重复审；若所需 diff 或消费者证据未获得，列缺项，不能用零 Important 或全是 Nit 宣称无阻塞。已有可信本地结果可复用，不强制等整套 CI。
+**没有可接受的评审材料时，直接报告评审未完成。** 例如 Memos 的精确 head 托管 CI 是 `action_required`，不可凭 CI 配置当作本轮检查结果。已确认的机械问题不必重复审；若所需 diff 或消费者证据未获得，列缺项，不能用零 Important 或全是 Nit 宣称无阻塞。已有可信本地结果可复用，不强制等整套 CI。 缩短 PR 等待时仍应保证所需行为检查存在且已执行；若草稿跳过 check，GitHub 可将其算作成功，ready 后核同版本实际结果而非只看旧绿灯。[真实 CI 改造与漏验反例](research/frontier/maintenance.md#fast-gate-slow-regression)。
 
 保持简短，避免稀释关键规则；起点见 [REVIEW.md 模板](../templates/generic/REVIEW.md)。
 

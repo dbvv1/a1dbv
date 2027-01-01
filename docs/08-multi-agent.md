@@ -210,10 +210,20 @@ Google 10 月 29 日公告则明确：Jules 在 11 月 11 日后只读，12 月 
 
 1. **分支通过后，还要验生产者与消费者在同一集成树上的契约。** 把变更的字段、单位和失败语义交给依赖方，并在既有验收中检查它实际消费了新行为；干净合并或较高的测试通过比例不能替代这一项。原生测试已覆盖就复用，不另造协调平台。整合失败先[排除测试条件不同和单支已有问题](22-agent-evaluation.md#并行配置按集成依赖接收不只看测试总分)，再归因交接。两项独立研究的限定比较见[依赖接收](research/2026-10-12-experiment-records.md#p72审计补强并行结果按依赖接收)。
 2. **按遗漏风险选择独立评审。** 复用原请求、现有验收或已确认规格作为判据，别只交同一份计划摘要；接口或行为约束改变时，先更新受影响的后续任务再派发。简单修改已有充分独立检查时不另开评审会话（见 §6 与[输入交接反证](research/2026-10-12-baml-and-review.md#后续任务相同-brief-与过期接口)）。
-3. **按实际状态决定隔离，不把 worktree 当独立运行环境**：Git 配置默认共享；端口、测试数据库与外置输出目录也不会因换分支自动分开。先核对这些资源的实际目标，再决定拆开运行、只串行相关验证，或复用已有隔离环境。需并行运行两套服务时，按 worktree/run 分配唯一资源身份（Codex 默认 detached HEAD，分支名或起始 SHA 都可能相同），经真实应用入口验证各自测试数据不会串线。[来源与隔离实测](research/frontier/coordination.md#parallel-runtime-identity)。`.worktreeinclude` 只复制匹配的忽略文件，复制配置仍可能指向同一服务；稀疏检出减少检出范围，不隔离服务。缓存能按工具契约共享就保留，别把共享编译缓存和可被另一任务替换的最终产物混为一谈。见[状态边界与反证](research/2026-10-12-experiment-records.md#worktree隔离到哪里配置缓存与被测产物)。
+3. **按实际状态决定隔离，不把 worktree 当独立运行环境**：Git 配置默认共享；端口、测试数据库与外置输出目录也不会因换分支自动分开。先核对这些资源的实际目标，再决定拆开运行、只串行相关验证，或复用已有隔离环境。需并行运行两套服务时，按 worktree/run 分配唯一资源身份（Codex 默认 detached HEAD，分支名或起始 SHA 都可能相同），经真实应用入口验证各自测试数据不会串线。[来源与隔离实测](research/frontier/coordination.md#parallel-runtime-identity)。复制配置仍可能指向同一服务；稀疏检出减少检出范围，不隔离服务。缓存能按工具契约共享就保留，别把共享编译缓存和可被另一任务替换的最终产物混为一谈。见[状态边界与反证](research/2026-10-12-experiment-records.md#worktree隔离到哪里配置缓存与被测产物)。
 4. **监控成本**：先用原生 `/usage`；需要历史诊断时再按 [02](02-models-and-cost.md#31-查异常消耗ccusage-只补历史诊断)试用 ccusage，区分日志估算与账户额度。
 
 **依据**： [APM 研究](https://agentic-project-management.dev/research/thesis/evaluation-results/)； [并行结果按依赖接收](research/2026-10-12-experiment-records.md#p72审计补强并行结果按依赖接收)； 采用建议与收尾条件；核实 2026-10-14。
+
+<a id="worktree-task-inputs"></a>
+
+### 起点 SHA 一样，为什么新 Agent 复现不了旧问题？
+
+先看**创建工作树的入口**。Claude Code 用内置 Git 流程建树时，可按 `.worktreeinclude` 复制匹配且被 Git 忽略的文件；这不是 Git 通用规则。Codex CLI 0.180.0 的 `codex exec --worktree` 从已提交的 HEAD 建树，不把原目录的工作副本搬过去。一手：[Claude Code 复制规则及自定义 hook 例外](https://code.claude.com/docs/en/worktrees#copy-gitignored-files-into-worktrees)、[Codex exec 的创建入口](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/exec/src/lib.rs#L553-L572)与[实际检出代码](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/worktree/src/lib.rs#L75-L143)。
+
+本仓实测（仅建树，不调用模型）：旧树里有已暂存和未暂存的代码改动、一个未跟踪用例，以及列入 `.worktreeinclude` 的已忽略测试数据。新树的 SHA 相同，前两项均是已提交的旧内容，后两项不存在。同一读取程序在旧树读到 `task-fixture`，在新树正常退出却返回 `fallback`。复验时可在无凭据的临时仓和空白 Codex 配置中运行上述 CLI，另加 `--oss` 且不设本地提供方；该版本先建树、再报未配置提供方，`git worktree list` 可定位新树。
+
+**接手的判断**：任务依赖在制修改，就留在原树单写；确需分树，只交接获准的目标改动和测试输入，在目标树跑能区分两种输入的那条命令。不要为求一致而整目录复制或带上凭据。任务只针对已提交代码时，不需要额外搬运。桌面端、第三方管理器和自定义准备脚本要看各自的实际行为。
 
 ### 接收已有产物：先核退出条件，再核目标结果
 

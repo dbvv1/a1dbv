@@ -186,6 +186,12 @@ Caparas 公布的 Actual Budget Claude 候选补丁中四个 strict-baseline JSO
 
 **反馈慢先删不证明产品行为的重复检查，再优化保留的检查。** Warp 12-29 分享其营销网站在 Agent 反复模仿现有测试的过程中产生大量绑定 JSX/样式实现、模拟第三方却不代表真实行为，以及低价值内部页面的断言；设计师因此不愿继续迭代。团队保留关键用户路径、用 Playwright 重写邮件注册等假浏览器检查，报告测试340→122、CI 102→17.5秒。另一最大代码库把常见 lint 交给 Oxlint、未覆盖的规则仍走 ESLint，冷运行74→50秒，有缓存的重复 lint 从一分钟以上到不足2秒。两例不是相同工作量的速度对照，也未给设计师恢复使用的量化数据。对自己的项目先逐项问断言保护哪个真实承诺，保留不可替代的行为覆盖，再同负载计时；不能因 Agent 爱写测试就按数量删除。预合并开发环境若模拟登录/模型服务，也不把它当集成闭环：该团队因成本在合并后、上线前才在独立 staging 实测这些边界，发现阻断可提回退 PR。来源：[Warp 工程复盘](https://www.warp.dev/blog/fix-your-agent-verification-loop)（一手，2026-12-31 核，团队自报，无同题模型或等覆盖对照）。
 
+<a id="fast-gate-slow-regression"></a>
+
+**快门禁和完整验证可分阶段，不能把行为证据一起删掉。** TenkaCloudSimulator 在 12-23 将多个必需 CI job 收为结构检查和实际二进制启动，作者报告旧 PR 等待至完成 5:04，新 ci 冷 1:51、暖 42–44s（范围也变了）；完整 race、覆盖、浏览器等留给发布/手动。五天后 #1210 发现 main 的既有 Go 测试已因 #1199 新增一个非默认分配的资源类型而失败，新测试明确该例外且保持其余约束；是契约与测试未同步，不是已证实的生产权限故障。#1211 遂新增八分片非必需 Go 检查，两次 CI 自报最慢 13:59→10:44（第二次改分片），同次必需 ci 79/74s；仍可在慢检查运行或失败时合入，需实际接收者看终态，不能以快门禁的绿灯放行必需行为。[真实改造 #1076](https://github.com/susumutomita/TenkaCloudSimulator/pull/1076)、[漏验 #1210](https://github.com/susumutomita/TenkaCloudSimulator/pull/1210)、[补回 #1211](https://github.com/susumutomita/TenkaCloudSimulator/pull/1211)（一手，2027-01-01 核，非等工作量对照）。
+
+**若将草稿跳过的工作延迟到 ready，核必需检查的实际身份。** GitHub job 被 skip 仍可报告 success；#1079 用不同 job 显示名区分 draft 和 ready，订阅 ready/退回草稿及 synchronize、取消同 PR 老运行；固定 [CI 源](https://github.com/susumutomita/TenkaCloudSimulator/blob/a1349057781508aaa796b991dfedb4e5663f1b3e/.github/workflows/ci.yml) 和 [完整正式门禁源](https://github.com/susumutomita/TenkaCloudSimulator/blob/a1349057781508aaa796b991dfedb4e5663f1b3e/.github/workflows/formal.yml)。本仓在该 SHA 取实际 [release_pipeline.py](https://github.com/susumutomita/TenkaCloudSimulator/blob/a1349057781508aaa796b991dfedb4e5663f1b3e/test/ci/release_pipeline.py) 与 workflow，运行结构、draft 事件和整跑状态矩阵三项回归均过；将草稿 job 名改为固定 ci 时结构断言失败，恢复后通过。是配置校验及本地 shell 门禁，不是 hosted 分支保护实跑。已有平台 gate 若能区分所需证据就不改；若尝试延后 CI，独立核同 SHA 的 ready 事件后必需检查实际执行通过，区分旧运行、人工完整检查和已跳过；不足以安全合并时继续现有门禁。来源：[改造 #1079](https://github.com/susumutomita/TenkaCloudSimulator/pull/1079)、[GitHub job if 契约](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)（2027-01-01 核，未改任何远端规则）。
+
 <a id="property-generator-validity"></a>
 
 **生成式测试先保证样本是合法的真实输入。** 同一作者公开 Hubble.md 的文件移动属性测试，先用实际编辑器解析生成的 Markdown，查链接是否能抵达旧目标并保留 query/hash，再移动并用同一消费者和独立 Node path 判据查新目标。现行测试对仅移动来源、目标、二者三种情况分别生成简单路径及六种空格、Unicode、标点与编码组合（固定种子）；这是生成域，不是全文件系统证明。

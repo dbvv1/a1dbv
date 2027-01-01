@@ -236,7 +236,7 @@ Dora [#3014](https://github.com/dora-rs/dora/pull/3014) 与 [#3012](https://gith
 
 #### 两个 Agent 的代码独立，应用数据也要独立
 
-**给并行运行实例分配独立且稳定的身份，不能只取分支名或起始提交。** 当前 Codex 工作树默认是 detached HEAD；同一基线上的两棵树可同时返回 `HEAD` 和相同 SHA。需开两套服务时，为各 worktree/run 分配唯一 ID、独立宿主端口和测试数据库；Compose 可用不同 project name，但固定名、external volume 或同源 bind mount 仍可能共用数据。核实际监听端口和挂载，而非只看生成的配置。
+**给并行运行实例分配独立且稳定的身份，不能只取分支名或起始提交。** 当前 Codex 工作树默认是 detached HEAD；同一基线上的两棵树可同时返回 `HEAD` 和相同 SHA。 Codex CLI 0.180.0 新树甚至可能缺了原树的在制修改与测试输入；[实际同 SHA、同消费者反例与 Claude 复制规则](../../08-multi-agent.md#worktree-task-inputs)。需开两套服务时，为各 worktree/run 分配唯一 ID、独立宿主端口和测试数据库；Compose 可用不同 project name，但固定名、external volume 或同源 bind mount 仍可能共用数据。核实际监听端口和挂载，而非只看生成的配置。
 
 在一次性测试数据中，经两个应用入口各写一个不同标记并从各自入口读回，只能读到自己的标记才算隔离通过；有共享状态冲突时先修资源指向。不需要同时运行两套应用，就串行验证并恢复干净测试状态，不为并行写代码多启一套服务。
 
