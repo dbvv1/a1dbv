@@ -28,20 +28,20 @@ git ls-files --others --exclude-standard
 
 依据：[Git diff 的比较对象](https://git-scm.com/docs/git-diff)、[未跟踪文件与忽略规则](https://git-scm.com/docs/git-ls-files)；命令语义核实 2026-11-11。此处补普通 Agent 的取材步骤，不改变各客户端原生评审入口的实现。
 
-**只审下一次提交，测试也要跑在暂存的那一版。** 读对 diff，并不会改变测试从哪里加载代码。如果现有证据没有覆盖暂存版本，且项目可以从普通文件目录运行，在仓库根目录用下列方式导出受审树，再从导出目录执行项目原有检查。无需暂存别人的修改、切分支或 stash。
+**只审下一次提交，测试也要跑在暂存的那一版。** 读对 diff，并不会改变测试从哪里加载代码。如果现有证据没有覆盖暂存版本，且项目可以从普通文件目录运行，在仓库根目录用下列方式导出受审树（Git 2.41+），再从导出目录执行项目原有检查。无需暂存别人的修改、切分支或 stash。
 
 ```sh
 # scratch 使用仓库外、新建的本机私有临时目录；命令须逐步成功。
 tree=$(git write-tree) &&
 scratch=$(mktemp -d) &&
 GIT_INDEX_FILE="$scratch/index" git read-tree "$tree" &&
-GIT_INDEX_FILE="$scratch/index" git checkout-index --all --ignore-skip-worktree-bits --prefix="$scratch/files/" &&
+GIT_INDEX_FILE="$scratch/index" git --attr-source="$tree" checkout-index --all --ignore-skip-worktree-bits --prefix="$scratch/files/" &&
 printf '受审树 %s；在 %s 内运行原有检查。\n' "$tree" "$scratch/files"
 ```
 
-记录树 ID 和实际运行结果；原暂存区继续变化也不会改变这份快照。导出目录没有项目的 `.git`、子模块内容或原目录里未跟踪的依赖。若构建确实依赖这些条件，按项目流程在对应提交的完整检出中验，或标未验；别从写者工作树借文件只为让检查变绿。
+记录树 ID 和实际运行结果；显式从受审树读取版本内的 `.gitattributes`，避免工作树未暂存的换行、编码或过滤规则改变导出结果。导出仍受本地 Git 配置、仓库外部属性、过滤器和宿主环境影响，不是安全隔离。目录没有项目的 `.git`、子模块内容或未跟踪依赖。旧 Git 不支持该参数、需要完整检出或目标环境时，按项目现有流程取得对应版本的实际运行树，或标未验；别借用写者工作树的文件来换绿灯。
 
-本仓实测（local-measured，2027-01-01，Git 2.56.1）：用本仓[薄中转公开示例](../templates/long-task/README.md#relay-validation)模拟一次遗漏。在临时项目仅暂存入口和规格，把它导入的 `validate_task.py` 留作未跟踪文件。同一 `dispatch-check` 在工作树返回 `complete`，导出的暂存树因缺该模块退出 1；将依赖实际纳入后再导出才返回 `complete`。这是交付范围的验证，不是模型效果对照。依据：[Git write-tree](https://git-scm.com/docs/git-write-tree)、[Git 导出 index](https://git-scm.com/docs/git-checkout-index#_examples)。
+本仓实测（local-measured，2027-01-01，Git 2.56.1）：用本仓[薄中转公开示例](../templates/long-task/README.md#relay-validation)模拟一次遗漏。在临时项目仅暂存入口和规格，把它导入的 `validate_task.py` 留作未跟踪文件。同一 `dispatch-check` 在工作树返回 `complete`，导出的暂存树因缺该模块退出 1；将依赖实际纳入后再导出才返回 `complete`。同日另在合成 Git 仓库交换暂存/工作树的 `*.sh text eol=lf/crlf`：旧导出按工作树属性产生 CRLF 导致本应成功的脚本直接执行退出 127；反向交换则让本应失败的 CRLF 脚本退出 0。固定 `--attr-source` 后分别恢复为 0、127，原索引树未改变。这是**交付身份与真实消费**的验证，不是模型效果对照。依据：[Git write-tree](https://git-scm.com/docs/git-write-tree)、[Git 导出 index](https://git-scm.com/docs/git-checkout-index#_examples)、[Git 2.41 新增属性来源](https://github.com/git/git/blob/v2.41.0/Documentation/RelNotes/2.41.0.txt)、[属性及换行转换](https://git-scm.com/docs/gitattributes)。
 
 **审已提交的改动，先固定两端和交付方式。** 三点 diff 从共同祖先到右端提交，不包括未提交改动；两树 diff 则比较基线与候选的完整快照。两种证据不能互换。
 

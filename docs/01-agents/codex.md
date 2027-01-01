@@ -119,6 +119,14 @@
 
 **Computer Use 的 App 级审批仍由用户处理。** 固定源码还存在模型要求、强制 reviewer 和 strict review 路由，不能将单一路径当作所有客户端承诺。**依据**： 固定审批源码与 Auto-review／配置／托管文档（见页尾来源与[审批证据](../research/2026-10-10-codex-continuity.md)，2026-10-11 核实）； 采用判断与客户端差异。
 
+<a id="desktop-data-boundary"></a>
+
+**如果项目要求代码不得离开指定环境，先核客户端、模型服务和获准处理这些数据的工作区。** 沙箱约束 Agent 的工具进程，不是整个桌面应用的网络开关。可选用量分析由 `analytics.enabled` 控制，另配的 OpenTelemetry 导出要单独核；个人 Codex 对话是否可用于训练，看 ChatGPT 网页的 Settings → Data controls → Improve the model for everyone。禁止训练并不等于禁止传输；组织项目以获准的客户端和数据政策为准。
+
+反例是 2026-12-31 的桌面 Git 差异事件：[报告者](https://github.com/openai/codex/issues/71902)在 Linux 桌面版 26.1218.102019 的合成仓库中观察到，关闭 analytics 后，已有未提交修改与未跟踪文件的内容仍进入了独立的分析请求；模型完成任务所需的请求是另一条路径。[厂商说明](https://x.com/thsottiaux/status/2138705110570336332)称该功能已停用、服务端改为丢弃此类新事件，未使用已选择不参与模型训练的用户数据来训练模型；[后续说明](https://x.com/thsottiaux/status/2138708920264990785)称误收数据曾存储、未处理，正在删除。不能据此推断其他客户端或某个具体账号受影响。
+
+依据（2027-01-01）：[分析与遥测配置](https://learn.chatgpt.com/docs/config-file/config-advanced#metrics)、[Codex 对话训练控制](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)与厂商回应为 first-hand；合成仓库观察为 community。本仓未独立实测客户端或确认历史删除完成。
+
 ### 子 Agent、Hooks、Skills、插件、记忆
 
 ✅ **机械支线先考虑脚本，需要模型时同时选 model 与 effort。** 子 Agent 默认开启，有 `default` 等内置角色；本地 `[agents]` 默认或自定义角色文件可调整配置。

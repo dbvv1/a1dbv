@@ -32,7 +32,7 @@ sandbox_mode = "workspace-write"
 network_access = false
 ```
 
-这是官方常用组合的显式写法；也可单次用 `codex --sandbox workspace-write --ask-for-approval on-request`。需要联网装依赖时，为所需动作申请访问，或在环境准备阶段先安装。读代码而不改文件时将沙箱改为 `read-only`。
+这是官方常用组合的显式写法；也可单次用 `codex --sandbox workspace-write --ask-for-approval on-request`。需要联网装依赖时，为所需动作申请访问，或在环境准备阶段先安装。读代码而不改文件时将沙箱改为 `read-only`。若约束是「源码不得发往未授权服务」，这里的进程网络设置不够，另看[桌面客户端的数据边界](../01-agents/codex.md#desktop-data-boundary)。
 
 **有秘密拒读或域名白名单需求，再选 Beta permission profiles。** 普通配置中它不与旧式沙箱组合；已加载的 `sandbox_mode`、`--sandbox` 或所选 config profile 中的 `sandbox_mode` 会使配置转用旧机制。托管 `allowed_permission_profiles` 是例外，排查前先核托管要求。
 

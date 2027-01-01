@@ -49,7 +49,20 @@
 <a id="项目核心工程约束"></a>
 <a id="33-恢复范围与会话续接"></a>
 
-## 3. 原生权限、上下文和运行环境另核
+<a id="3-原生权限上下文和运行环境另核"></a>
+
+## 3. 异地继续：接回原机器，还是让云端独立跑？
+
+**手机和网页是操作入口；要保留哪份工作现场，决定任务在哪里运行。**
+
+| 任务离不开什么 | 选哪个入口，怎么确认选对了 |
+|---|---|
+| 原机器上已有的 Antigravity 会话、未提交修改、本机工具或 GPU | 用 **Remote Control**，在设备列表选已获准连接的原主机，打开原会话。命令仍在原工作树运行，主机必须开机、在线且不休眠。 |
+| 关机后继续，任务只需要获准交给云端的资源 | 新建 **Remote Agent**，选 Remote 项目并关联所需仓库／文件；确认项目名与实际检出的提交。云端不会自动取得本机当前目录或未提交改动。CLI 若提示 `Project Not Found`，会回退到这台机器对应的默认云项目；用 `/projects` 选对再开工。 |
+
+**新云会话不继承本机权限。** 需要人工审核敏感操作时，在 Remote 的权限预设确认 `Request Review`，不要拿 This Computer 的设置作准；官方列出的云端初始预设是 Turbo。合资格的工作账号还需管理员启用 Hosted remote agents；直接关联 GitHub 仓库是个人账号功能，不通过个人账号转交未经授权的工作资料。
+
+来源（first-hand，2027-01-01）：[Google 两种远程方式、资源与权限](https://antigravity.google/docs/remote-agents/#remote-agents-vs-remote-control) · [原主机的 Remote Control](https://antigravity.google/docs/remote-control/)。核官方操作契约，未配对设备或实跑云任务。
 
 <a id="沙箱启用与隔离范围"></a>
 
@@ -59,7 +72,7 @@
 
 ### 恢复不是回滚外部动作
 
-当前工具的原生恢复/压缩/分支能力按官方具体契约测试。原先的 `/rewind`、文件恢复或当前 Antigravity 的 `/fork` 等名称不能证明旧工具的 SSH、进程或业务结果也恢复。先核当前工作树、授权、仍有效结果和待办；外部写入结果未知先[对账](../20-codex-long-horizon.md#9-超时后动作究竟发生了吗)，按[有效接续](../decisions/context-management.md)继续。旧 CLI 的恢复边界和失败记录保留固定旧版；没有当前跨产品实际恢复对照。
+Remote Agent 的 CLI 只能恢复云会话，不能用本机会话 ID 接回本机工作；此入口也不支持 `/fork`、`/rewind`。回到正确会话后，核工作树、仍在运行的进程与已产生的外部写入；聊天恢复不会替你回滚它们。结果未知先[对账](../20-codex-long-horizon.md#9-超时后动作究竟发生了吗)，再按[有效接续](../decisions/context-management.md)继续。见上述 Google 文档的 Current limitations 与 Troubleshooting。
 
 <a id="4-无头-json-流水线集成headless-ci--波次调用"></a>
 
