@@ -228,6 +228,15 @@ Jamin Kim 同时做多项目，项目 AGENTS 内保留当前入口、命令与�
 
 Pydantic AI 团队的一手[对照](https://pydantic.dev/docs/ai/core-concepts/message-history/#what-each-rendering-gives-up)中，旧规则下九次回复后改变普通指令，追加 vs 回填开头：Gemini 3.8 Flash 12/12 vs 0/12，GPT-6 Luna 12/12 vs 9/12；GPT-6.2 Sol 在测量中持平。不是编码任务，也不能推所有模型任务。其 v2.85.0 公开回归进一步区分三处状态：实际发给模型的委派消息（由父 Agent 发出而非用户）、项目嵌套指令的读取时效（同一轮已读后变化，要等下一轮实际相关遍历）、历史搜索返回的当前状态（显式 rewrite 后旧值不应因只搜旧 run 又被取回）。降级指令作用时还需从当前投影撤回旧指令，而非仅追加一个会与旧指令冲突的说明。来源：[团队原文及固定源码回归精读](readings/pydantic-source-and-state.md)（一手，2026-12-30 核；静态核读，未运行模型、框架或实际恢复）。该框架的来源标记为尽力而为，不是身份认证、授权或安全边界。
 
+<a id="live-run-correction"></a>
+
+**给运行中的 Agent 改要求：更正送达哪一次调用，和已经启动的工具会不会停，是两件事。** 自建 OpenAI Agents SDK 执行器时，一次运行用一条 `RunInputQueue`：补充细节用 `add_input`，允许当前请求先完成；纠正方向用 `steer`，只有可安全重发的请求才可能被中断。已开始的工具不会因更正而停止。要阻止一次写入，就处理实际执行该动作的工具／作业并核结果，不能只看对话里出现了“不要写”。不需要运行中接收消息的脚本，不必加队列。
+
+- **开跑前已知的硬约束，直接放首条输入。** 如果已有同一任务的待收消息，启动前用 `take_pending_input()` 取出并按序追加为用户消息；只复制 `pending_input` 会让原队列再投一次。
+- **答复中还可能收到补充，不从单个“答案完成”事件发布成品。** 消费这次流到结束，区分正常完成与暂停，再读最终结果；已有进行中的工具要另查实际副作用。流式运行若只要求本轮结束后不再继续，可用 `result.cancel(mode="after_turn")`；运行停止时查 `pending_input`，把仍未送达的消息留到续接，不把进程内队列当作已保存的 `RunState`。
+
+一手：[SDK 0.30.0 运行中输入契约](https://github.com/openai/openai-agents-python/blob/46167fb392dda864984e2097f4157a9cef588588/docs/running_agents.md#send-input-to-an-active-run)、[可离线运行的官方示例](https://github.com/openai/openai-agents-python/blob/46167fb392dda864984e2097f4157a9cef588588/examples/agent_patterns/live_input.py)。本仓 2027-01-02 用该 PyPI 版、脚本模型与临时文件验证（local-measured）：启动前只入队时，首请求看不到更正，第二次才收到；取出后放进初始输入只发一次，复制则在第二次请求中出现两份。另在 `run_streamed` 返回后、首次派发前立即更正，两条消息都进入首请求。等写入工具已经进入再更正，文件仍实际写入，下一次请求在工具结果之后才收到更正。官方示例补充地点后结束回调发生两次，只在流结束后输出最后一份答案。另将启动前入队样例限为一轮，最终输出为 done，但队列仍有 correction，保存状态的待输入为空。验证的是 SDK 调度，不是模型遵循率，也不代表 Codex 或 Claude 客户端实现。
+
 <a id="verified-investigation-memory"></a>
 
 ### 调查中确认的事实有有效期，修复后也要纠正旧诊断

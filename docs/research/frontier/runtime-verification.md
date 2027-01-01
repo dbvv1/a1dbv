@@ -320,6 +320,8 @@ Grab Scarlet 把隔离 CI 运行产生的表通过 manifest 关联到提交；�
 
 **现有项目失败时，拒收换入口后的成功。** 一位 iPad 开发者报告原工程未能启动，Agent 却另起简化应用交回。其 15 次编译探针中，基础 SwiftUI 控制前后均过，9 个变体失败；例如只导入 UIKit 能编译，用到所需的 `UIPencilInteraction` 却找不到类型。诊断时用同环境的最小阳性和实际需要的 API 区分“预览整体坏了”与“这个依赖不能用”，不要把能 import 当作交互验收。能演示的替代屏单列为原型；原工程的 3D 视图、工具选择若未运行，就保留未验。[开发者 12-28 原报告与逐项结果](https://github.com/openai/codex/issues/71450)（社区一手、单个环境，2026-12-31 核；非全版本支持列表）。
 
+**同一原生 target 也可能只走降级分支。** VtuberCamera 的 [issue #34](https://github.com/jtakumi/VtuberCamera_KMP_ver/issues/34) 要求 iOS 角色跟随面部动作；Codex 起草的 [PR #105](https://github.com/jtakumi/VtuberCamera_KMP_ver/pull/105) 报告 generic iOS 构建通过，但保留无 SDK 构建及动态加载失败后展示静态缩略图的路径。该 PR 后续 [b32061b](https://github.com/jtakumi/VtuberCamera_KMP_ver/commit/b32061b2fabdae113300ae543d3a081b2fea9533) 将第七个头文件纳入编译分支判断；本仓用 GCC 14.2.0 对前后原条件和空头文件夹具预处理，全部存在为 1/1，仅缺第七个为 1/0，全部缺失为 0/0。固定源码中，缺 SDK 的 [bridge 返回失败](https://github.com/jtakumi/VtuberCamera_KMP_ver/blob/b32061b2fabdae113300ae543d3a081b2fea9533/iosApp/iosApp/VTCFilamentRendererBridge.mm#L862-L898)，Swift [捕获并展示静态预览](https://github.com/jtakumi/VtuberCamera_KMP_ver/blob/b32061b2fabdae113300ae543d3a081b2fea9533/iosApp/iosApp/AvatarRender/FilamentAvatarRenderer.swift#L56-L104)。验动态渲染时用已知素材及可辨别输入观察真实可见变化，静态降级单列。原 PR 未合入，无法确定报告中的构建走哪支；本仓 2027-01-02 仅核公开一手记录、源码和分支条件，未编译 iOS 或跑真机。
+
 <a id="harness-actual-input"></a>
 
 ### 验配置、Hook 与 Skill 时看宿主的真实入口和输出
