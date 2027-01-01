@@ -62,6 +62,13 @@ Henry 的实际维护在缺陷审查之外沿共享路径查调用者，列出�
 
 AfterSWE 的 `basic-memory project list` 案例中，40/40 份候选均通过项目测试且改变无参数调用的行为；其中一次同时加过滤、JSON、排序和汇总。发布的 [1.0.0 参考补丁](https://github.com/Scalable-Worlds/afterswe/blob/4a65468d88a65c0fa546f54521deed2958e6be9a/tasks/basic-memory-list/solution/change.patch) 自身也将默认顺序改成按名称排序，只能证明一种设计选择，并未保护旧顺序。[实际 probe](https://github.com/Scalable-Worlds/afterswe/blob/4a65468d88a65c0fa546f54521deed2958e6be9a/tasks/basic-memory-list/tests/m/task/probes/probe.py) 用真实 CLI 入口、模拟 API 和无序十项目数据，能暴露这处行为差，但不是线上消费者验证。不假定原需求真的禁止排序，也不把多选项自动判过度工程。连续四次开放请求的研究即使全部256步测试通过，Haiku 5.5 与 GPT-6.1 Terra 仍平均分别每链新增4.7／5.7项接口（含之后移除项）；应从实际上一版检查新增长期承诺，而非每次只审本次 diff。来源：[AfterSWE §§2–3、附录 C](https://arxiv.org/html/2612.41689v1)（一手，2026-12-29 核；本仓静态核读，未重跑；[评分、对照与适用边界](models-and-evals.md#interface-surface-eval)）。
 
+<a id="shared-finish-warning"></a>
+
+**移动收尾检查，先分清「一个输入结束」和「整次操作结束」。** 让 Agent 从各输入入口追到原来的收尾位置：同一目标正常达到、同一目标因另一条件提前结束，用户分别应看到什么？多文件连续读取时，第一个文件结束还不能判整个请求未达目标。验最终输出中哪些警告该有、哪些不该有，不要求照抄原补丁的辅助函数。
+
+- **一手：** [GoodCodeBench v7，MariaDB 案例](https://arxiv.org/html/2612.07307v7)报告三份 Agent 补丁把警告挪到本地文件 EOF，研究环境的测试通过，却漏了远程流和提前结束。[上游最终实现](https://github.com/MariaDB/server/blob/dbc966a15efd3feceb441e9df7b6cffe337fe90f/client/mysqlbinlog.cc#L3699-L3727)是在处理整组输入的循环之后调用过滤器的 `verify_final_state()`；[上游期望输出](https://github.com/MariaDB/server/blob/dbc966a15efd3feceb441e9df7b6cffe337fe90f/mysql-test/suite/binlog/r/binlog_mysqlbinlog_warn_stop_gtid.result)同时列出本地／远程、单文件／跨文件。研究用的待改版本不是最终合入的测试或实现。
+- **本仓实跑（local-measured，2027-01-01）：** Debian 的 `mariadb-binlog` 11.8.9 读取同一份[公开事务日志](https://github.com/MariaDB/server/blob/dbc966a15efd3feceb441e9df7b6cffe337fe90f/mysql-test/std_data/rpl/master-bin-seq_10.3.36.000001)，`--no-defaults --stop-position=0-1-102` 正常达到目标，stderr 为空；仅加 `--stop-datetime="2023-04-17 00:00:00"`（UTC），提前结束，stderr 警告未到 0-1-102。不加时间限制而改为两个不可达目标 `0-1-103,9-1-1`，两条警告分别点名对应目标。三次均退出 0；只断言退出码，三种结果就没有区别。仅实跑本地 CLI，未运行远程数据库或论文章节中的模型补丁。
+
 <a id="semantic-edit-consumer"></a>
 
 ### 符号编辑成功之后，核实际调用者与本版结果
