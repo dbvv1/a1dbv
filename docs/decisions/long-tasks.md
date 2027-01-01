@@ -26,6 +26,10 @@
 
 一手（2026-12-25 核）：[Claude 本机遥控与云会话的区别](https://code.claude.com/docs/en/remote-control#remote-control-vs-cloud-sessions) · [Codex Cloud 工作环境](https://developers.openai.com/codex/cloud) · [Codex 留原主机或转移](../01-agents/codex.md#codex-remote-keep-or-transfer-host) · [Persistent 延长的是单次请求](https://openai.com/index/introducing-gpt-6-3-astra/)。这里区分能力，不是同题成本或质量排名；上述跨端组合本仓未试。
 
+**在 Codex 先确认 `/goal` 实际开启的模式，再发长任务。** 桌面端可从模型选择器确认 GPT-6.3 Astra 的 Persistent（∞）；在 Codex CLI 0.180.0，当前会话提供 Persistent 时，先单独执行 `/goal`，必要时选择支持的模型，确认页脚显示 Persistent 后再发任务；`/persistent` 可切回固定推理档。直接输入 `/goal <目标>` 可能只作为普通消息发送，并没有新建可编辑的 Goal。对新输入，Persistent 不可用而旧 Goals 功能启用时，才走有独立 Objective、Status 等字段的旧目标菜单或创建目标的路径。不要按斜杠命令名称推定已设置跨回合持续执行。
+
+一手（2027-01-01 核）：[桌面端两种模式](https://learn.chatgpt.com/docs/long-running-work?surface=app#persistent-vs-goal) · [CLI 0.180.0 模式选择源码](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/chatwidget/model_command.rs#L146-L215)及[上游消息／Goal 分流用例](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/tui/src/chatwidget/tests/slash_commands.rs#L1109-L1170)。已读固定源码与测试，未运行客户端或模型。
+
 **方案依赖某个工具才成立，就用 Agent 将要使用的入口做一次最小真实操作。** 例如在实际执行环境导出一件临时资产，再用目标应用读回；只看版本、配置或“已授权”不算跑通。失败时先补工具，或明确改走哪条路线、哪些验收仍未覆盖；不让 Agent 悄悄换回旧办法，再把结果算给新路线。现有验证已经覆盖该入口就直接复用，不给每项普通任务加预检。
 
 [《雪线回波》的本机记录](../collaboration/demo-trial-20261117.md#第六批11-24换生产手段用-blender-重做枪手和雪山)里，任务说明写了 Blender 可用，但执行环境实际没有它，旧阶段只能沿用代码生成。后来装好 Blender，从封存版另开一轮：方向会话在同机位确认雪山更细，这一轮共约 39 分钟，改后整关帧时 P95 却从 16.8 ms 到 33.3 ms。这个单例说明要核**工具真的运行**，产物再同时验质量与性能（2026-11-24 核公开实测记录）。

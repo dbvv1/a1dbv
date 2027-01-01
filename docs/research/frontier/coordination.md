@@ -8,7 +8,7 @@
 | 真的可独立查证/交付 | 分配边界及产物，唯一写者；[最终实际合并态](#6-并发验收不能只有分支独立绿灯)复验 | 只收各分支 CI 或通过数 |
 | 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续；前手称已完成时先[判断是否还要改](#inherited-acceptance)，自动换执行者时核[反馈是否仍送达](#fallback-feedback-path)。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
 | 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；真正重开任务按当前授权接续 | 将已处理通知当新任务，或永久忽略同一 ID 后续的有效重开 |
-| 重复的稳定交接阻塞人 | [复用 issue/PR/事件与现有 runtime](#4-稳定多次重复的状态机和开放式工程任务用不同-runtime)；开放工程仍用原生自主循环 | 为所有任务引入任务中枢、自动反思、定时催促 |
+| 重复的稳定交接阻塞人 | [先找人反复做的那一步](#handoff-human-cost)：已有 issue/PR 或原生入口能解决，就不加编排 | 自动分派后，仍需人逐个催进度、整理评审包 |
 | 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，真正新缺陷续修，同一死循环才换修法；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
 
 **证据口径：** 这是外部证据支持的待试选路，不是本仓已验证的默认。来源核读日期见正文；[证据等级与现行答案](README.md#证据怎么读)。
@@ -176,7 +176,11 @@ Careem 的 ASDLC 不只把 Agent 放入原有聊天工具：团队将固定交�
 
 **不用复制企业流水线：** 对重复入队/审批/发出结果/待事件的工作，用既有可靠工作流承载状态；开放式代码问题保留原生模型的自主循环，由产物和真实验收结束。只有在两个角色之间的交接确有失败时，为该边界约定最小输入输出；对缺输入或不明状态返回明确失败，不能推测下游已接收。自动推送一项工作、评审意见、正式批准与部署是不同信号，只有既有授权定义的真实接收条件才可推进；常规任务的显式放行范围不能套给别处。该团队报告 AI 参与逾90% PR、同比每工程师部署逾80%增长，非独立对照。
 
-Loom 的原型阶段由小型建设组在聊天中分享运行录像和直接反馈，另一路收内部试用反馈；贡献者增加后才引入固定同步并接现有 Jira。角色间先交真实可运行结果及会改变决定的差异，不因编码变快就增加同一进度的重复汇报。[团队原访谈与边界](readings/loom-live-design-feedback.md#prototype-investment)（一手，2026-12-30 核，未对照沟通成本）。
+<a id="handoff-human-cost"></a>
+
+**派活已自动，但人还得启动会话、盯队列、打包评审材料？** 固定同一项交付和验收，比较直交一个 Agent 与保留分工时，人还要介入哪些步骤。如果主要在维护传递过程，先撤掉多余的交接，保留确实改变决定的评审。yamk 的[公开编排器](https://github.com/yamk12nfu/dark-part-time-job)能分派任务、隔离工作树，但报告覆盖冲突与启动时序仍需维护，作者逐渐停用。[8 月两天实作](https://zenn.dev/yamk/articles/hermes-agent-two-days-field-report)中，独立评审查出了 GitHub App 权限范围没写清，小改却也反复准备差异、文档、测试包。到 12 月，大功能仍分开实现与评审，简单改动改为直交云端 Claude、稍后集中复审。撤掉的是维护负担，不是第二视角。[4 月停用记录](https://zenn.dev/yamk/articles/dark-part-time-job-orchestrator) · [12 月回顾](https://zenn.dev/yamk/articles/ai-coding-2026-retrospective)（一手，2027-01-01 核；不同任务，未测同一交付的时间或质量）。
+
+Loom 的原型阶段由小型建设组在聊天中分享运行录像和直接反馈，另一路收内部试用反馈；贡献者增加后才引入固定同步并接现有 Jira。[团队原访谈与边界](readings/loom-live-design-feedback.md#prototype-investment)（一手，2026-12-30 核，未对照沟通成本）。
 
 **一手依据：** [Careem 2026-12-08 工程复盘](https://engineering.careem.com/tech/posts/agentic-sdlc-at-careem-running-the-software-life-cycle-with-ai-agents)（A+，2026-12-30 重核）；相关：[多 Agent 取舍](../../08-multi-agent.md)。
 
@@ -187,6 +191,12 @@ Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一�
 **下一步怎么选：** 首先查当前任务具体停在哪。上一缺陷经重验关闭、出现新独立缺陷时，才在预算/风险允许下续做；同一失败反复、需要授权或兼容冲突就换修法/交决定。反过来，已达同一验收就收尾：Claire 误开持久模式做简单练习题，得到不需要的额外材料。Callstack 后来为节省费用缩短多数改动的审查序列，高风险留更多空间；没有公开最终最优次数。协调费用估占 1/4–1/3，把明确映射写脚本后一次启动均成功，但协调者每次启动工具调用量仍近似旧值。先查真实瓶颈，不把少停止或成功启动当省钱。
 
 **一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)、[Claire 的短任务反例](readings/claire-vo-persistent.md)（2026-12-30 重核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
+
+<a id="review-evidence-owner"></a>
+
+**评审者提出“请补证据”，这轮算发现问题了吗？** 能从当前版本和获准入口查到的证据，先由评审者查。仍缺关键数据时，说清风险、缺哪份证据、谁能取得；它可以是暂缓放行的理由，但不是已证实的缺陷。比较评审层时，把这类请求与证据支持的缺陷分开；整轮没审完也单列，不能当零发现。除模型费用外，核开发者花了多少时间取证。
+
+Mailstep 让每三个新评审版本中的一个走 Codex CLI / GPT-6.1 Sol，其余走 Claude Code / Opus 5.5。Codex 单次成本是 Claude 的 35%；换成每条保留意见是 80%（95% 区间 55–135%），只计开发者处理过且指出具体破坏的讨论则是 115%（55–405%）。一半被记作“已修”的 Codex 讨论实际在索取证据。原规则要求无法测量有风险的查询时请开发者举证；团队把取证交还评审后，这类请求消失，未证明风险也消失。[工程负责人三周报告](https://medium.com/@miroslav.navratil/claude-code-said-what-breaks-codex-asked-my-team-for-homework-33aa027b722c)（一手，2027-01-01 核；不同版本、非随机，流程原为 Claude 调校，标题由单一模型分类；不能判定哪个评审器更划算）。
 
 <a id="separate-evaluation-budget"></a>
 

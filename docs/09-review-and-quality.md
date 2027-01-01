@@ -97,7 +97,7 @@ printf '受审树 %s；在 %s 内运行原有检查。\n' "$tree" "$scratch/file
 
 **旧效果不冒充当前代。** CRBugBench v1 的单评审／五候选比较用GPT-5.6 Sol、Opus 5及copilot-cli 1.0.74，不是GPT-6.1或Claude 5.5的原生评审测评；支持先试更轻配置，不证明当前多Agent必然不值。§1的2025调查和跨年观察数据只选抽检方向，不估当前代缺陷率。
 
-**离线胜出后，先核线上指标代表什么。** ReviewBench的10月5日复盘把固定缺陷集比较接到生产A/B；线上addressed rate只表示模型判断评论促成了对应修改，不保证修对。Agent按目标风险整理有效发现与漏项，不以评论数判收益。
+**线上怎样算一条有效发现？** ReviewBench 的线上 addressed rate 只表示模型判断评论促成了修改，不保证修对。比较评审层时，把已证实的缺陷、会影响放行的补证请求和整轮没审完分开：开发者贴了查询计划，不等于修了慢查询。[真实队列：换一个分母，成本结论也会变](research/frontier/coordination.md#review-evidence-owner)。
 
 **按你的评审范围选判据。** 固定版本的ReviewBench分类器允许既有或改动外问题算TP；只检查本次新增风险时，先区分范围，不为基准得分扩大修补。跨候选用固定gold的grounded recall比较覆盖，新增发现另核；augmented recall的分母随候选改变，不单独用于排名。源码、公开入口与采用边界见本节依据。
 
