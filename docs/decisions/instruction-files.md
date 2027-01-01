@@ -70,7 +70,7 @@
 
 | 任务情况 | 从哪里开始 | 怎样确认加载缺口 |
 |---|---|---|
-| 单包新任务 | 在目标包目录新开；Codex 用 `codex --cd <仓库>/<包>`，会带入根到该包的指令链 | 用无工具复述核对包内契约；codex-cli 0.154.0 fixture 只证明上下文组装，模型是否遵守另看真实修改 |
+| 单包新任务 | 在目标包目录新开；Codex 用 `codex --cd <仓库>/<包>`，先核它识别的项目根确是目标仓库 | 用无工具复述核对包内契约；codex-cli 0.154.0 fixture 只证明上下文组装，模型是否遵守另看真实修改 |
 | Codex 根会话跨兄弟包 | 不要把同一根会话里的 shell `cd` 当原生重载；在目标包目录另开新任务，既有根任务不自动终止或重开 | 根会话缺兄弟包自动发现时，该包规则记为未加载；换到目标目录的新会话再核 |
 | Claude 访问附加仓库 | 只需访问时用 `--add-dir`；要加载该仓库的 CLAUDE 文件与 rules，再加下方开关。共享 AGENTS 可由 CLAUDE 显式导入 | 额外目录开关不覆盖原生 AGENTS；外部导入还须核批准状态 |
 
@@ -97,7 +97,9 @@ CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir "<外部仓库�
 - **Claude 显式导入**：用 [`/context all`](https://code.claude.com/docs/en/memory#set-up-a-project-claudemd) 展开 **Memory files**（全屏版的裸 `/context` 折叠列表），对照外层 `CLAUDE.md` 与指向共享正文的 `@AGENTS.md`，再核实际可见内容。Linux 2.1.329 假端点实跑：`@AGENTS.md` 紧跟独占一行的 `<role>` 时，请求里只有外层正文和字面 `@` 行；加一个空行恢复。依据：[使用者同类故障](https://github.com/anthropics/claude-code/issues/110857)，2026-11-21 复跑。
 
   **依据**（first-hand / local-measured，2027-01-01）：[官方原生加载规则](https://code.claude.com/docs/en/memory#when-claude-code-reads-agents-md)、[固定内置模块](https://github.com/anthropics/claude-code/blob/7fcd2e10cd586aede1a7ac1920927d3bb52e178c/mods/agents-md/hooks/register.ts#L108-L131)、[嵌套 Read 与截断处理](https://github.com/anthropics/claude-code/blob/7fcd2e10cd586aede1a7ac1920927d3bb52e178c/mods/agents-md/hooks/register.ts#L184-L259)。用 Node 24.24.0 执行该模块原代码、模拟宿主的目录查找和工具事件：默认＋根导入时未附子包 AGENTS；both 模式下 Grep 不触发，Read 附带一次；无 CLAUDE 的默认模式下，直接 Read 指令被截断后再 Read 代码会补齐，完整直读后不重复附带。该实测只覆盖公开插件处理逻辑，不代表发行客户端或模型执行；查看实际加载仍按上面方法。
-- **Codex**：从项目根到当前目录每层最多取一份（优先 `AGENTS.override.md`，再取 `AGENTS.md`／备用文件名），默认合计上限 32 KiB。规则缺失时先核来源，再排查字节预算和目录：
+- **Codex**：从识别到的项目根到当前目录每层最多取一份（优先 `AGENTS.override.md`，再取 `AGENTS.md`／备用文件名），默认合计上限 32 KiB。
+  - **解压源码或从嵌套仓库开工，先核项目边界。** 默认取最近包含 `.git` 的目录；没有标记时只查当前目录，不因父目录恰有 `AGENTS.md` 就上溯。若另用了自定义根标记，按客户端实际配置查；项目自身的配置不能替自己重定根。默认配置下，先在包目录跑 `git rev-parse --show-toplevel` 核对交付物来自哪棵树，再看下条的实际来源。路径落到无关外仓或没有 Git 根时，需按原仓规则开发就用对应 checkout／worktree；只能用导出包则明确读取适用规则，不把手工读取当启动加载。
+  - **为什么解压后只换工作目录不够**（local-measured，2027-01-02）：Git 2.56.1 同一提交的 checkout、linked worktree 和两份 `git archive` 都保留相同的根／包规则正文；从包内查 Git 根，前两者分别定位到自己的工作树（linked worktree 的 `.git` 是文件），独立解压目录没有根，解压到另一仓库里则定位到外仓。[Codex 0.180.0 的发现实现](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agents_md.rs#L218-L267)及[上游自定义标记与项目层对照](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agents_md_tests.rs#L1447-L1518)解释加载边界；本次发行版离线输入检查受宿主沙箱限制，Git 根不是模型已读正文的证据。
   - **已有 app-server 客户端先看来源清单**：Codex 0.180.0 的 `thread/start` 响应有 `instructionSources`，可在发 `turn/start` 前核对全局和实际工作目录的预期文件路径，不必先让模型复述。重连 `thread/resume` 可能返回在跑线程缓存的来源（即使原文件已删）；规则变更后，要查磁盘当前装载就从目标目录新开线程。清单只证明来源路径，不能证明内容完整或模型遵守。依据：[固定版本协议](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L219-L232)、[启动测试](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/tests/suite/v2/thread_start.rs#L1054-L1098)、[重连缓存测试](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/app-server/tests/suite/v2/thread_resume.rs#L884-L957)（2026-12-31 一手源码核实；本地发行版启动夹具受沙箱环境阻塞，未获响应）。
   - **看字节预算警告**：0.171.0 会注明截断文件、已读／原始字节及跳过起点；分拆目录不增加总额度，超限时先精简上层文件或调高 `project_doc_max_bytes`。
   - **查空覆盖与工作目录**：项目内空的 `AGENTS.override.md` 仍会遮蔽同目录 `AGENTS.md`（全局空覆盖才会回退），不需覆盖时直接移走。依据：[0.171.0 加载与预算](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L58-L185)、[同目录选择](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/agents_md.rs#L245-L279)、[警告事件](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/core/src/session/mod.rs#L2529-L2537)（核实 2026-11-26）。
