@@ -53,6 +53,12 @@ SWElsp 四臂研究发现增加导航工具本身反而降低两模型通过率�
 
 **一手依据（2026-12-26 核）：** [32次 SDD 同题数据](readings/sdd-cost-and-spec-decay.md)（[原文](https://www.alekseialeinikov.com/en/blog/topics/programming/spec-kit-vs-openspec-vs-bmad)）；[成本对照与完整耗时](models-and-evals.md#sdd-unattended-cost)。本仓原[规划与测试路线](../../decisions/planning-and-tests.md)不变。
 
+<a id="input-intent-by-mode"></a>
+
+**不要让按键速度替用户决定命令。** Al Williams 用 Codex 给终端编辑器 Kilo 加 Emacs 快捷键：在支持 ESC 前缀的终端，按住 Alt 再按字母，与分两次按 Esc、字母，送来的字节可以完全一样。初版给第二个字节等 100 毫秒，自动输入能用，手动输入却得拼手速。单纯延长超时也不对：另存为时，用户按一次 Esc 是要退出。维护者补的不是解析器写法，而是**哪种操作状态下谁优先**：Emacs 模式的正文中 Esc 等下一键，连按两次才表示单独的 Esc；提示框中单按仍可生效。搜索又有自己的约定：Emacs 模式下 Esc 留在匹配处，Ctrl-G 才回原位。遇到相同输入有两种都合理的含义，给 Agent 一对能区分结果的操作，不必替它写完整设计。一手：[维护者复盘](https://hackaday.com/2026/09/03/from-a-ten-line-script-to-a-real-utility-with-codex/)、[公开会话中的原始问题与决定](https://github.com/wd5gnr/kilo-emacs-editor/blob/21cd72ad499be73ee72ad3f4ff722ea25239f4dc/session/kilo1.md#indefinite-escape-prefix-handling)。
+
+**本地实测（2027-01-02）：** 在[该版本](https://github.com/wd5gnr/kilo-emacs-editor/blob/21cd72ad499be73ee72ad3f4ff722ea25239f4dc/tests/test_cli.py#L144-L172)编译后，用伪终端输入并检查落盘文件。正文里 Esc、u 连发或间隔 400 毫秒，都把首词变为大写。搜索第二行后退出、输入 Q：Emacs 模式用 Esc，Q 落在第二行；用 Ctrl-G，Q 落回第一行；原生模式用 Esc，也落回第一行。只核了交付行为，没有实机串口、SSH 延迟或模型方法对照。
+
 **同样是大批迁移，先看信息缺在哪里。** Asana 移除 Enzyme 时已有目标测试范例和可执行检查，五句任务足以让 Codex 分目录推进；管理台迁移则连评审者也难判断不同客户应该看到什么，团队先把例外变成可核的共同规则，再分批实现。规格里的步骤更多，不能纠正错误假设：一次数据迁移正按计划推进，两个任务却可能创建重复字段。需要独立判断的是这个可导致返工的决定，而不是每个步骤。来源：[Asana 三篇一手复盘与实际代码图](readings/asana-migration-reviewability.md)（2026-12-31 核；不同任务，非效果对照）。
 
 <a id="running-design-vs-direct"></a>

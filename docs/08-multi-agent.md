@@ -291,11 +291,21 @@ python3 scripts/check_moba_batch.py \
 
 **同一文件的不同区段也属于一个写入面。** [Cline 的真实并发编辑](../experiments/cline-parallel-edits/README.md)中，基线两工具都报成功，磁盘却丢掉一项修改；既有候选只在同一已加载 SDK 运行时用路径队列修正，不覆盖其他进程、重复包实例或外部编辑器。仍按单写者组织，最终核磁盘与业务消费者，不能用工具成功回复代替整合验收。实测核实于 2026-11-02，未提升长程路线评级。
 
-**代码变更交回按需附这些要素；只读调查只需问题、可追溯证据与缺口：**
-1. **固定基线与完整产物**：明确 base SHA，附上 commit／branch、可直接应用的 patch 或完整文件正文（不收纯摘要）。
-2. **指向自身产物的实跑回执**：给出验证命令、退出码与关键输出，核对启动目录、服务唯一端点、隔离测试库及产物哈希，严禁拿共享开发服或旧工作区残留文件充当绿灯。
-3. **显式缺口清单**：单列未跑检查与缺失权限／环境。
-4. **契约对齐确认**：说明共享接口遵守情况；协调器在合入目标分支后须基于最终树重跑验收，不把子分支绿灯直接视为合入通过。
+**实现者交固定基线、可取得的结果提交（或可应用补丁）、实际检查及未验项；只读调查交结论与证据位置即可。** 接收方用对应版本和真实消费者核共享契约。服务或数据可能串线时才查端点、测试库；产物可能被替换时才核哈希。分支上的绿灯不能证明组合后的行为，已覆盖且不受整合影响的检查可复用。
+
+<a id="patch-receiver-root"></a>
+
+**收到跨目录的 Git 补丁，从受验工作树根应用，不从当前子包应用。** `git apply` 会忽略当前子目录以外的路径。将 `ROOT` 指向**已核基线的干净接收副本根目录**，`PATCH` 指向补丁绝对路径。先从根看 `git -C "$ROOT" apply --stat "$PATCH"`，确认范围符合任务；再运行：
+
+```sh
+git -C "$ROOT" apply --check "$PATCH" &&
+git -C "$ROOT" apply "$PATCH" &&
+git -C "$ROOT" status --short --untracked-files=all
+```
+
+核实际落地的路径，再按任务运行消费者。如果只获准接收部分改动，先明确要接的差量，不用当前目录暗中筛选。
+
+**本仓实测（local-measured，2027-01-02）**：Git 2.56.1、Python 3.12.16，对同一 [Click 基线和三文件补丁](../experiments/click-auto-envvar-error/README.md#在干净副本试用)，分别从 `tests/` 和工作树根运行。两边的检查、应用都退出 0；前者只改了测试，后者才同时改到实现与变更说明。实际 CLI 缺少必填端口时两边都退出 2，只有从根接收的版本提示可用环境变量 `MYAPP_PORT`；合法端口两边仍返回 8080。这里复核的是 Agent 如何接回既有交付，不是重测 Click 全套或评估模型。[Git 官方对工作目录的约定](https://git-scm.com/docs/git-apply#_description)。
 
 **先核证据，独审只补确有的缺口。** 主线逐个核对子任务交回的证据，不只看摘要；矛盾处回到原需求、验收或真实消费者判断。需要独立审查时，一次全新上下文覆盖本次 delta、推荐与证据即可；已有可信审查可直接复用，修订只复查变化，不例行叠加第二轮同题审查。代码或契约变化后重验受影响路径；无关文档合入不使既有消费者验证失效。判断不了新审查是否补上缺口时，按 [09 的评审层](09-review-and-quality.md#按风险选择评审层不默认逐层叠加)选最小一层。
 
@@ -307,7 +317,7 @@ python3 scripts/check_moba_batch.py \
 
 **下一次自然变化从真实反馈来。** 功能会继续维护时，从真实待办、消费者故障或下一次需求取一个会触及旧边界的变化（阈值、新状态、新消费者、旧数据），保留旧要求并回归受影响路径；功能不会继续演进就停在这里，不为验证流程制造依赖冲突或第二轮需求。依赖卡住时，先核本次承诺能否独立交付：可以就把当前可用能力收在共享边界内，写明延期目标和验收；不能就把契约继续对齐，并保留原验收。例如只定位已安装来源时，先交 artifact 包内的来源查询、共享 resolver 不动；要跨机器或重装后的稳定 ID 时，原任务仍未完成。Agent 提出切片与接收断言，人确认是否仍满足本次目标；不要求等上游全部实现才开工。
 
-**本仓 10 月的一次交回与整合（本端实测，单次）。** Claude Code＋DeepSeek 的原生 Workflow 并行交回了 [07 的完整功能路线](07-workflows.md)、08 的改稿和 [Memos 可应用补丁](../experiments/memos-reading-adoption.md)。各项独立实施和复核，主负责人按文件重叠串行整合，保留主干与两个结果分支的父链。这次验证了交回和接续，未比较并行的速度、费用或质量；Memos 仍缺真实浏览器验收。
+**本仓 10 月的一次交回与整合（本端实测，单次）。** Claude Code＋DeepSeek 的原生 Workflow 并行交回了 [07 的完整功能路线](07-workflows.md)、08 的改稿和 [Memos 可应用补丁](../experiments/memos-reading-adoption.md)。各项独立实施和复核，主负责人按文件重叠串行整合，保留主干与两个结果分支的父链。这次验证了交回和接续，未比较并行的速度、费用或质量。Memos 后续已在真实浏览器验匿名阅读和偏好保留；写入后的焦点只验到组件，不能算浏览器已验。
 
 **依据**（2026-10-25）：Claude Code [子 Agent](https://code.claude.com/docs/en/sub-agents) / [worktree](https://code.claude.com/docs/en/worktrees) / [Agent Teams](https://code.claude.com/docs/en/agent-teams) / [Dynamic Workflow](https://code.claude.com/docs/en/workflows) · [Anthropic 研究系统](https://www.anthropic.com/engineering/multi-agent-research-system) · [Cursor 9-23](https://cursor.com/blog/improved-token-efficiency) · [Cognition 2026-04](https://cognition.com/blog/multi-agents-working) · [Spec Kit 改稿链](research/2026-10-12-experiment-records.md#p81任务依赖按当前承诺重划边界) · [Agent teams 10-12 评测](https://arxiv.org/html/2610.17471v1) · [评审层选择](09-review-and-quality.md#按风险选择评审层不默认逐层叠加) · [本仓整合提交 `795c8f6`](https://github.com/dbvv1/a1dbv/commit/795c8f6c06607b6931ae19b45451b949825c77ec)。
 
