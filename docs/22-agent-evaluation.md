@@ -224,6 +224,11 @@ Agent 可整理哪些意见被处理、被拒或仍不可验证；人抽核它�
 
 **接收公开评测时，把“测试进程退出 0”与“必需测试全部执行并通过”分开。** Agent 可以先核逐题结果与测试摘要；出现 skip 时追原测试是否必需，不能把未运行项当通过，也不能反过来把答案直接判错。完整输入和必要结果不齐，先保留现有工具，不凭汇总分数换 harness。
 
+<a id="required-vs-partial-score"></a>
+**同一份报告中，先决条件和部分分可能用的是两个判据。** [Modal-Bench 固定评分实现](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/base_test.py#L286-L310)用 pytest 进程退出码决定是否通过 `required` 门禁，但 `test_fraction` 逐项只数 `PASSED`。验收时先点开零权重必需项的原始结果：如果它是跳过或预期失败，后面拿满部分分也不能证明前置行为成立。原条件确实不适用时按任务契约单列；若是必须行为，保留未通过或未验的原因，不从总分反推。
+
+本仓局部实测（2027-01-01）：用上述原评分程序、pytest 9.2.0 和合成用例固定后续功能项通过。同一前置断言分别报告 `PASSED / FAILED / SKIPPED / XFAIL` 时，作为零权重必需门所得**整题分**分别为 **1 / 0 / 1 / 1**；只把该用例当作独立的 `test_fraction` 项，得 **1 / 0 / 0 / 0**。所以采集到正确测试名还不够，要看它以什么状态结束。[公开任务的实际门禁](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/tasks/modal-001-custom-voice-llm-serving/tests/gate.py)会请求服务并断言模型列表，未见跳过标记；这里验证的是移用评分器的边界，不是发现其榜单某次误收，也未运行云服务。[整篇精读](research/frontier/readings/modal-bench-production-score.md)
+
 Porcupine 在 8-11 发布的 Polyglot 结果自报采用 DeepSeek V4 Flash。本仓读取固定公开 JSONL，核到 **49 条 JavaScript 记录、49 个唯一题名、36 条 `passed=true`**；其中三条实际测试摘要如下：
 
 | 题目 | 已通过测试 | skipped | 记录中的总测试数 |

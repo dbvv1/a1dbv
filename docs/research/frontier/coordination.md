@@ -9,7 +9,7 @@
 | 中断或要换 Codex/Claude | 有效原生保存点优先；否则同一实际工作树，用[简短任务状态](task-and-context.md#result-state-identity)接续；前手称已完成时先[判断是否还要改](#inherited-acceptance)，自动换执行者时核[反馈是否仍送达](#fallback-feedback-path)。[接收端证据](#resume-consumer-contract) | 线程 ID、转换版本号或导出成功就当恢复，重开大量历史 |
 | 异步通知、等待或交接 | 核[事件/所有者/真实产物](#turn-vs-job)，旧写者未结束不重复写；真正重开任务按当前授权接续 | 将已处理通知当新任务，或永久忽略同一 ID 后续的有效重开 |
 | 重复的稳定交接阻塞人 | [先找人反复做的那一步](#handoff-human-cost)：已有 issue/PR 或原生入口能解决，就不加编排 | 自动分派后，仍需人逐个催进度、整理评审包 |
-| 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，真正新缺陷续修，同一死循环才换修法；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
+| 还未达验收 | [先分实际失败归属](runtime-verification.md#failure-attribution)及[待合入修复](#pending-fix-identity)，复审先分[有效覆盖与缺陷归属](#review-coverage-and-convergence)，再决定续修；授权、产品冲突由有权人决定。[收敛](#5-根据可解决性决定是否继续而非统一回合上限) | 回合数当进展，或为无间断活跃无意义扩任务 |
 
 **证据口径：** 这是外部证据支持的待试选路，不是本仓已验证的默认。来源核读日期见正文；[证据等级与现行答案](README.md#证据怎么读)。
 
@@ -193,6 +193,12 @@ Callstack 的长任务在一夜合入六个 PR，仍有三个任务开放，一�
 **下一步怎么选：** 首先查当前任务具体停在哪。上一缺陷经重验关闭、出现新独立缺陷时，才在预算/风险允许下续做；同一失败反复、需要授权或兼容冲突就换修法/交决定。反过来，已达同一验收就收尾：Claire 误开持久模式做简单练习题，得到不需要的额外材料。Callstack 后来为节省费用缩短多数改动的审查序列，高风险留更多空间；没有公开最终最优次数。协调费用估占 1/4–1/3，把明确映射写脚本后一次启动均成功，但协调者每次启动工具调用量仍近似旧值。先查真实瓶颈，不把少停止或成功启动当省钱。
 
 **一手依据：** [Callstack 12/21](https://www.callstack.com/blog/building-a-software-factory-what-to-fix-after-your-agents-ship)、[Claire 的短任务反例](readings/claire-vo-persistent.md)（2026-12-30 重核，[S+ 组合精读](readings/callstack-delivery-loop.md)）；相关：[长任务恢复](../../decisions/long-tasks.md)。
+
+<a id="review-coverage-and-convergence"></a>
+
+**复审越跑越久，先判断这一轮是在验证修复，还是又查了一遍全仓。** 只读到了传入的 diff，就保留差量意见；如果结论依赖另一处调用，核同一版本的读取结果，未读到不算已审。修复后的下一轮先验原缺陷及修复影响的行为；区分本 PR 新引入、后续修复引入、此前即有且未受影响的问题。后者可以另排负责人；达到时间预算是交人决定未决风险，不是绿灯。
+
+CCF 的 Codex 一度无法读取仓库却能正常返回意见。恢复后，“最后版本零高、中意见”的条件又使一条 PR 达到 60 轮。回查时他们没把所有旧审查推倒重来，而是从 335 个已合入 PR 中先挑高风险且没有独立可读审查记录的 57 个，再对照现行 main；按 PR 计的 18 条高、中意见归并为 12 项。这个次序适合补缺证据，不是固定重审配额。[案例精读与原文](readings/codex-review-coverage-and-convergence.md)（一手，2027-01-01 核）；[相似的后续审查案例](https://github.com/openai/codex/issues/51247)（社区）。
 
 <a id="review-evidence-owner"></a>
 

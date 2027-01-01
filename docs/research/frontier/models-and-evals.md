@@ -74,6 +74,10 @@ Senior SWE-bench 将通过真实行为测试与设计质量分开；依赖环检
 
 **一手依据：** [Senior SWE-bench §4.3–4.4 与附录 D](https://arxiv.org/html/2612.35119v1)（2026-12-25 核；[精读](readings/senior-swe-bench.md)）。维护质量裁判存在真实主观分歧，未在本仓采用其综合打分。
 
+<a id="scope-and-retained-regression"></a>
+
+**限制修改范围时，把必要回归保留在交付范围内。** Beau Johnson 用 Codex 对虚构渡轮应用的20个单行任务逐次从原版运行，GPT-6.2 Sol 与 6.3 Astra 均 high；两模型各20/20目标检查通过。增加「只改任务点名内容」规则前，两模型合计47行额外增删，撤回修复但保留新测试可检出11/40；加规则后仅8行额外增删，仍40/40通过目标，但无新增测试且撤回检出0/40。有模型实际在终端查过边界，却未保留检查。一行改动的范围控制不应排除会阻止旧 bug 回来的断言、同步受影响契约；小文案与行为变更分开评价。作者尝试每条件每题一轮，人工预设目标行以外皆算额外（含有用测试），不是实际 PR 或独立质量全面验证。来源：[Beckon 12-15 原记录](https://www.heybeckon.ai/blog/codex-sol-vs-astra-one-line-fixes/)（社区一手，2027-01-01 核全文，未重跑；源码与原始轨迹未随文公开）。是否加规则按实际任务比较，不能据此推荐特定模型。
+
 <a id="interface-surface-eval"></a>
 
 **对开放功能需求，把交付、旧调用变化与新公共面分开量，不用接口计数替代真实质量。** AfterSWE 对29个真实 CLI 工具的研究者自拟116项开放请求，8套模型＋原生 harness 共4,640跑，1,225跑检测到至少两项接口变化；窄请求10/1,840，按704个双方有样本的题目／系统组合等权比较为24.4%／0.5%。窄请求指定具体实现变化，并非始终与开放请求有相同产品目标；不是同一目标的提示词因果效应。筛出易出现多变化的40题后复用同批运行（每系统200次），Haiku 5.5 与 Sol 6.1 的198份通过补丁中分别22／50份有≥4项变化，但分别131／110份改变既有调用：综合得分较高的一方反而更常改旧行为。
@@ -159,7 +163,7 @@ Cognition 在 Devin 的非企业流量观察 Neon 相对 Opus 5.5 已合并 PR �
 
 ### 运行质量的综合分与开发成本是两套量
 
-Modal-Bench 16云工作负载成绩：6.3 Astra low 84.0/$3.75/8min，6.2 Sol medium 83.6/$4.28/15min，Fable 5.2 high 91.7/$29.28/156min，均属统计同tier，未检出显著差别并非等效。综合分合并功能/实际时延/恢复/运行成本；开发成本另计tokens+开发计算，非长期账单。每题通常5轮（两配置2轮），各任务内平均再跨任务平均；不同harness、默认effort、Codex版本不同，同SDK Skill但live references未固定，私有运行轨迹未公开。明确与自身实际任务相似才可作外部选路信号，不据此改默认。来源：[Modal 12-21](https://modal.com/blog/modal-bench-measuring-coding-agent-performance-on-production-cloud-workloads)、[官方成绩](https://modal.com/benchmark)、[固定设置](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/EVAL_SETTINGS.md)（厂商一手，2026-12-26 核，[精读](readings/modal-bench-production-score.md)）。
+Modal-Bench 16云工作负载成绩：6.3 Astra low 84.0/$3.75/8min，6.2 Sol medium 83.6/$4.28/15min，Fable 5.2 high 91.7/$29.28/156min，均属统计同tier，未检出显著差别并非等效。综合分合并功能/实际时延/恢复/运行成本；开发成本另计tokens+开发计算，非长期账单。每题通常5轮（两配置2轮），各任务内平均再跨任务平均；不同harness、默认effort、Codex版本不同，同SDK Skill但live references未固定，私有运行轨迹未公开。明确与自身实际任务相似才可作外部选路信号，不据此改默认。来源：[Modal 12-21](https://modal.com/blog/modal-bench-measuring-coding-agent-performance-on-production-cloud-workloads)、[官方成绩](https://modal.com/benchmark)、[固定设置](https://github.com/modal-projects/modal-bench/blob/638105942f323ef322bfc60727d788cafea4521a/EVAL_SETTINGS.md)（厂商一手，2026-12-26 核，[精读](readings/modal-bench-production-score.md)）。 **必需门禁还需核逐项终态**：同一固定评分器的零权重前置检查跳过或 XFAIL 时，后续可得满分，作为部分分则不得分（[本仓窄实测](../../22-agent-evaluation.md#required-vs-partial-score)）；非实际榜单误收。
 
 **自动完成率与自动结果正确率要一起看。** 12-29 独立开发者 foc 使用 Codex、Claude Code 开发账单应用，自检分类准确94.4%，人工抽查发现测试集混入规则样本，清除泄漏后自报82.5%。另一次提高自动分类门槛，自动覆盖40.9%→32.0%，自动归类准确74.6%→95.5%，不确定项留用户确认。两组是分开的自报比较，未披露样本数量、是否同测试集及上线前后口径。值得借的是测评方式：隔离规则调试和验收数据，同时统计自动处理比例、条件正确率及转人工负担，不因拒绝一切输出就得出质量提升，也不把减少人工处理当作准确。来源：[少数派一手复盘](https://sspai.com/post/121829)（2026-12-30 核；非本仓采用，原始测试/数据未公开）。
 
@@ -267,6 +271,14 @@ Notary 的保留集评论114→100、配对估计HL=0，同提示复跑已有15�
 **一手依据（2026-12-26 核）：** [清华 11-02 §4.2/Table1](https://arxiv.org/html/2611.03219v1)、[固定配置](https://github.com/THU-Agent/continual-harness-evolution/blob/bb84e4a68fe0b51d7420ef4413c5061f4f074c04/agentic-harness-engineering/configs/mini_swe/evaluation_lock.yaml)（公开250步/1800s Agent wallclock，与文1h task/E2B lifetime口径分开），[Notary Table1](https://arxiv.org/html/2611.29727v1)（单一模型，非6.2/6.3；[精读](readings/self-evolution-regression-evidence.md)）。
 
 PathGuided 固定路线同题比较中，503 对有99败转胜、14胜转败；其中51对修复行为缺陷，48个原失败已过仓内测试。低价模型引导臂通常还用新会话做同模型自查，成本为各自基线1.3–2.7倍；配置在同一批题反复优化，基线较早、没有冻结留出或等资源组件消融。公开 PG17 单次从26/28到28/28，但原臂45分钟被终止、引导臂实现49.5分钟、总78.6分钟，且另有两个共同缺陷。**试规则时先保原本会做的工作、另测未知题，不用通过项增长代替等资源净收益。** [一手报告、固定验收及边界](readings/workhorses-review-profile.md#pg17-budget-imbalance)（2026-12-30 核）。
+
+<a id="performance-after-mutation"></a>
+
+### 性能任务：把目标范围与执行步骤拆开，暖缓存不代表真实负载
+
+Beau Johnson 的合成 Python/SQLite 店铺含五项工作。三种 Codex high 配置（6.2 Astra、6.2 Sol、6.3 Astra）各从原版跑两种任务说明、每种一次。宽任务让所有五项保持结果并提速，三模型自行先测；另一组要求先 profile 且只修前三热点，全部选中同三项。五项暖请求中位加速比的几何均值分别50.7→3.5、13.2→3.3、66.6→3.8；六份补丁均过43项检查。第二组同时限制目标范围，因此不是短提示或是否 profiling 的单因素证据，更不能用五项总分惩罚按约定只修三项的实现。独立验收固定需要改善的页面/负载、保留行为及目标值，给 Agent 自选定位方法；测其是否顺手遗漏真实关键场景，而非指定定位步骤或改动数。
+
+若引入缓存，另测**状态改变后的首个请求和未再改变的重复请求**，两者都核返回值；6.3 第一组对库存每次减一后发两次报价（11组），首个中位8.25ms vs 重复0.43ms。先问真实写入来自哪里：本仓用 SQLite 3.55.0 合成一行库存，连接A读取 `PRAGMA data_version` 与存量，初始(1,3)、A自身提交后(1,2)、连接B提交后(2,1)。只按 A 的版本值失效会漏掉自身写入，亦不能跨连接比较版本值。按实际写入接口、外部修改及相应消费者验证；这不是作者实现复现，其原始补丁未随文公开。来源：[Beckon 12-17 原记录](https://www.heybeckon.ai/blog/codex-astra-vs-sol-app-optimization/)、[SQLite 官方契约](https://www.sqlite.org/pragma.html#pragma_data_version)（社区一手与本仓 SQLite 窄实测，2027-01-01；作者合成任务、单机暖请求、每臂单次，无生产流量/模型重跑；未据此换默认）。相关：[真实同负载比较](maintenance.md#3-性能先证明计算正确再测真实工作负载)。
 
 <a id="sdd-unattended-cost"></a>
 
