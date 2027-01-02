@@ -97,6 +97,7 @@
 
 | 推荐度 | 中文精读 | 独有阅读价值／对应知识 |
 |---|---|---|
+| S | [CompCert4Lean：迁移后的证明全绿，究竟证明了什么？](readings/compcert-port-proof-boundary.md) | [验证](runtime-verification.md#port-proof-consumer)、[长任务](coordination.md#tail-work-vs-acceptance)、[评测](models-and-evals.md#search-budget-vs-workload)：真实消费者、收尾反例、同预算却不同输入 |
 | S | [CCF：Codex 审查从太快变成太慢](readings/codex-review-coverage-and-convergence.md) | [复审与恢复](coordination.md#review-coverage-and-convergence)：用有效读取判断覆盖，区分验证修复和重新普查，只补缺证据的历史变化 |
 | S | [OpenAI Performance Factory](readings/openai-performance-factory.md) | 从人工实践到可测、可持续的生产闭环 |
 | S+ | [Callstack：真机验收和长任务卡点的实战闭环](readings/callstack-delivery-loop.md) | [验证](runtime-verification.md)、[协调](coordination.md)：设备资源隔离、旧新比较定位非 PR 缺陷、历史规则回放与真实进展 |

@@ -385,6 +385,10 @@ Comunica 从 2024 年中起跟踪每个 main commit 的性能，实际每个 PR 
 
 **一手来源（2026-12-25 核）：** [Comunica 维护者全文](https://www.rubensworks.net/blog/2026/12/18/agentic-engineering-open-source/)（A+）、[项目性能页面](https://comunica.dev/performance/)（公开说明 CI 不同 runner 会波动）、[v5.5 发布技术细节](https://comunica.dev/blog/2026-11-24-release_5_5/)（真实优化包括排序索引、typed arrays、merge join 与代价差异）。
 
+<a id="search-budget-vs-workload"></a>
+
+**同模型、同搜索预算，只能先说明各环境在这次搜索里找到了什么。** 分别列出起始版本、计时基准、实际成对输入和候选筛选规则。CompCert4Lean 给各环境相同的 24 活跃小时，但 Astra 两臂部分负载输入不同，结果都除以同一原版而非各自起点；编译获胜程序和让该程序运行是两个成本。Kimi 改用相同输入、同一新测基准后，Lean 候选在小负载更快，在所选 SPEC 输入却略慢。不能仅据一次搜索替读者决定迁移工具。[团队表 7 及附录 F](https://arxiv.org/pdf/2611.21084v1)（一手，2027-01-02 核）；[完整计算口径](readings/compcert-port-proof-boundary.md)。
+
 <a id="fixed-real-input-differential"></a>
 
 ### 外部指标波动时，先以真实固定输入分离代码行为变化

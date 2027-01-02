@@ -12,6 +12,7 @@
 | 选 Claude Code、Codex 还是 Cursor | [01 Agent 选择](docs/01-agents/README.md) | 🟡 |
 | 模型、推理档与强弱分工怎么选、多贵 | [按任务分工](docs/decisions/model-roles.md) · [计费明细](docs/02-models-and-cost.md) | 🟡 |
 | CLAUDE.md／AGENTS.md 怎么写 | [共享规则、加载首验与真实团队样例](docs/decisions/instruction-files.md) | 🟡 |
+| 怎样让 Agent 从需求实现完整新功能或可用原型 | [15 新功能](docs/15-task-playbooks.md#3-新功能) · [原型](docs/15-task-playbooks.md#10-原型和一次性脚本) | 🟡 已有固定功能案例 |
 | 怎样让 Agent 自己验证，包括前端与 UI | [按目标行为选检查、修复与接收](docs/decisions/verification.md) | 🟡 CLI 路线已实做，UI 路径持续补验 |
 | 上下文怎么管、会话越聊越笨怎么办 | [按症状压缩、重开与恢复检查点](docs/decisions/context-management.md) | 🟡 |
 | 该装哪些 Skill 与插件 | [按能力缺口选一项，附配置与起步](docs/decisions/skills-and-plugins.md) | 🟡 |

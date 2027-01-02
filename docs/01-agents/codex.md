@@ -191,9 +191,25 @@
 
 **一次试模型只覆盖本次参数；真正需要反复切换配置时才用 profile。** 当前[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles)明确自0.134起不再读取旧 `[profiles.<name>]` 与顶层 profile selector；旧项目 TOML 里的 profile 既不会提供预期读写保护，也不是可运行的角色约定。当前用用户配置目录中的独立 `profile-name.config.toml`，顶层键覆盖用户基础层，项目层及命令行仍可能覆盖部分设置。实际只读边界以宿主有效沙箱而非 profile 名称判断。
 
-`--trust` 不是临时普通参数。[当前 CLI 参考](https://learn.chatgpt.com/docs/cli/reference)说明它会保存项目的信任状态供未来聊天使用，即使使用 ephemeral；review 同样涉及未来聊天和配置的 MCP。项目已合法授信时无需为复制模板额外添加该参数；状态未知或明确不受信任时保持原权限，查仓库来源、实际配置与[规则加载入口](../decisions/instruction-files.md)，不要在所有 CI 自动标记信任。非交互入口 `--json` 仅生成事件，验收仍查实际产物、退出及原检查结果。
+`--trust` 不是临时普通参数。[当前 CLI 参考](https://learn.chatgpt.com/docs/cli/reference)说明它会保存项目的信任状态供未来聊天使用，即使使用 ephemeral；review 同样涉及未来聊天和配置的 MCP。项目已合法授信时无需为复制模板额外添加该参数；状态未知或明确不受信任时保持原权限，查仓库来源、实际配置与[规则加载入口](../decisions/instruction-files.md)，不要在所有 CI 自动标记信任。
 
 已有项目配置先保留。可选组件看 [Codex 原生模板](../../templates/codex/README.md)；云任务不使用本机 profile，当流断开时另查任务状态。以上2026-12-30核官方文档；旧命令与 profile 示例见[固定历史版](https://github.com/dbvv1/a1dbv/blob/9ecac6ecd7f001879e886213d2d3d841dfbb281f/docs/01-agents/codex.md#L180-L209)，不按当前可运行命令推荐。
+
+<a id="exec-structured-result"></a>
+
+**让脚本接住本轮结果：把事件流和交付物分开。** 只给人看时直接用普通 `exec`。如果下游程序要用固定字段，例如用本次改动生成发布摘要，用本地 `codex exec --output-schema` 指定最终回答的形状，`-o` 写答案；要保留过程事件时再加 `--json`。下面在目标 Git 仓库的 POSIX shell 中运行，需要 `jq`；它只生成草稿，不修改仓库或发布：
+
+```sh
+run_dir=$(mktemp -d) || exit 1
+printf '%s\n' '{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"],"additionalProperties":false}' > "$run_dir/schema.json" &&
+codex exec --output-schema "$run_dir/schema.json" -o "$run_dir/answer.json" --json \
+  '读取 git show --first-parent HEAD 展示的这一次提交，写一句用户能理解的变更摘要，不修改文件。' > "$run_dir/events.jsonl" &&
+jq -er '.summary | strings | select(length > 0)' "$run_dir/answer.json"
+```
+
+不要解析 `events.jsonl` 的尾行来取摘要：`turn.completed` 是回合状态；即便已收到包含完整文字的 `item.completed`，随后仍可能失败。只在本次命令成功后读本次输出，不消费上一轮留下的同名文件。结构合格不证明摘要与实际改动相符。
+
+**本仓实测（local-measured，2027-01-02）：** 原版 0.180.0 CLI 接回环模拟 app-server，成功回合退出 0 并写入答案；下次先发合法 JSON 文字再报失败，退出 1、末事件为 `turn.failed`，复用的答案文件仍是上次内容。`exec --remote` 加 `--output-schema` 在连线前被拒；本地 schema 请求仅核[官方同版请求测试](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/tests/suite/output_schema.rs#L46-L97)，未跑模型。[官方非交互用法](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) · [失败时保留旧文件的回归](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/src/event_processor_with_jsonl_output_tests.rs#L7-L69)。
 
 <a id="cli-visual-input"></a>
 **怎样让 Codex 看到截图，而不只是文件名？** 已经在能读图的会话里，就让它打开刚生成的截图；从桌面发起则直接附图。另从本地 CLI 起任务时，把图片作为输入，而不是只在文字里写路径：
