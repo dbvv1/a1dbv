@@ -115,6 +115,7 @@
 | S+ | [Quixote：长回合构建高性能引擎](readings/quixote.md) | 公开源码、成本与失败优化；12-28 撤回原比测，校准实际入口和会话冷热 |
 | S | [Bloomberg：谁能验证生成的迁移包](readings/bloomberg-migration-handoff.md) | [维护](maintenance.md#migration-receiver-evidence)：结构化提取与自由改写的边界、动态插件与帮助假绿、替代 PR 的实际复用 |
 | S | [AMD MOAT：127 次移植，哪些验证和经验能复用？](readings/amd-moat-evidence-reuse.md) | [迁移验收](maintenance.md#port-evidence-reuse)与[共享知识](task-and-context.md#skill-claim-scope)：用实际差异撤销豁免，用相邻 API 的反例收窄通用规则 |
+| S | [NICAM：代理迁移气候模型，谁来判新旧哪边错？](readings/nicam-coupled-port.md) | [维护](maintenance.md#coupled-port-oracle)：区分夹具给的输入与真实初始化；用等义进程划分发现旧版自身的错误 |
 | S+ | [Shopify：90 天重写生产渲染器](readings/shopify-renderer.md) | 旧系统定契约、低延迟反馈、线上镜像与回滚，贯穿整场迁移 |
 | S | [Anthropic：迁移 Messages API 的真实反馈闭环](readings/anthropic-api-migration-oracle.md) | [维护](maintenance.md#live-oracle-boundary)、[调查上下文](task-and-context.md#verified-investigation-memory)：同一模型输出回放、差分指纹与根因分离、旧契约演进 |
 | S | [Code Puppy → Pax：真实插件消费与 runtime 迁移](readings/code-puppy-runtime-migration.md) | [维护](maintenance.md#runtime-distribution-consumer)：旧 import 对象身份、hook 注册与触发、实际发布包与依赖、可恢复迁移 |

@@ -19,7 +19,7 @@ Quixote 前五周基本沿一条 Codex 主线程建立内存预算、生命周�
 
 大型任务不应由简单文件数量决定并行度。**同一关键接口、产品标准、共享分支尚未确定时，先由一个拥有上下文的执行者收敛；已有稳定行为与写入边界时，才拆独立交付。** 对代码改动重叠，设唯一写者；对研究审查可分别收集不共享答案的证据。最后检查合并后的实际消费者、版本与完整行为，而非聚合各组测试数。
 
-Sierra 的两天百余 PR 对比的是团队估计的三个月，非同题对照；它说明可探索的做法，不表示每个小项目都要在执行前设计百个任务。
+Sierra 的两天百余 PR 对比的是团队估计的三个月，非同题对照；它说明可探索的做法，不表示每个小项目都要在执行前设计百个任务。 **人的接收速度也限制有用的并行。** NICAM 迁移在 23 个有代理工作的日子中，子代理承担约 848/1,213 万输出 token，集中早期实现与复审；后期试验、集合验证以主会话为主。作者说生成比人的审查快，部分中间确认本可省掉。若审查成为实际瓶颈，先让一组可核的完整工件进入接收，而非增加尚无力评判的并行产物。[一手精读](readings/nicam-coupled-port.md#5-性能账和人的账分开读)；纯人工工作日未计入，无人时或并行对照。
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Claire](https://www.chatprd.ai/how-i-ai/gpt-6-3-astra-won-me-back-but-i-m-still-reviewing-the-diff)、[Sierra 客户自报](https://openai.com/business/customer-stories/sierra-internal-ai-codex/)（本批 A+）。相关：[多 Agent 条件](../../08-multi-agent.md)、[长任务](../../decisions/long-tasks.md)。
 

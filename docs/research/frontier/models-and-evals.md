@@ -175,6 +175,8 @@ Quixote 九周公布 210.5 亿 token、API 等价约 9,647 美元；作者记录
 
 **一手依据：** [Quixote](https://kenn.io/blog/building-quixote/)、[Afterlight](https://developers.openai.com/blog/building-afterlight-with-astra)。相关：[成本与模型](../../02-models-and-cost.md)、[复盘全文](readings/quixote.md)。
 
+NICAM 的报告同时给出 40.248 亿总 token、API 标价折算约 5,589 美元（含画图与数据分析），及只覆盖 23 个代理活跃日的 1,213 万输出 token；该后者不等于总账的 1,390 万输出，更不包括纯人工审查日的耗时。大任务移植比较须固定账本范围，不能用低价缓存的巨量累计读取来估算独有编码量或真实人工节省。[一手数据与精读](readings/nicam-coupled-port.md#5-性能账和人的账分开读)。
+
 Rounda 另一个具体前移成本反例：试做被放到规划环节，强 Fable 独自支出约10h、927轮、173万输出 token，最后应用补丁10min，仍有25处后续修正，三轮前置审查未提前解决它们。评价流程始终从第一轮到真实接收，不把重工作移到「设计」或「研究」就宣称实现更快。5行汇报+每PR单会话同时变更后108K→67K/Task，只是复合前后观察。来源：[Rounda 11-29](readings/rounda-route-before-process.md)（一手，2026-12-26 核）。
 
 <a id="long-horizon-resource-accounting"></a>

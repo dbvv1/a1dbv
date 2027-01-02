@@ -87,7 +87,7 @@
 
 **预算看任务总消耗。** 旧 Astra／Sol 的 Standard credits 单价比例不外推 6.2；订阅与 API 口径另核，effort、速度档、上下文和子 Agent 都影响消耗。
 
-**视觉验收看实际运行结果。** UI 任务给一张参考图或预期行为，要求 Codex 打开真实页面，在目标尺寸截图并实际操作，再按差异修改。只生成截图不表示 Agent 已看过；没有浏览器或需要的渲染能力就如实标注未验收。详见[官方 6.2 提示指南](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra)。
+**视觉验收看实际运行结果。** UI 任务给一张参考图或预期行为，要求 Codex 打开真实页面，在目标尺寸截图并实际操作，再按差异修改。只生成截图不表示 Agent 已看过，[把截图交给当前会话](#cli-visual-input)；没有浏览器或需要的渲染能力就如实标注未验收。详见[官方 6.2 提示指南](https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra)。
 
 **上下文核模型、客户端与有效配置。** 2026-07 的 372k → 272k 是 GPT-5.6 bundled 元数据变更，不是所有 Codex／API 的当前窗口或自动压缩阈值，见上述核对记录。
 
@@ -194,6 +194,15 @@
 `--trust` 不是临时普通参数。[当前 CLI 参考](https://learn.chatgpt.com/docs/cli/reference)说明它会保存项目的信任状态供未来聊天使用，即使使用 ephemeral；review 同样涉及未来聊天和配置的 MCP。项目已合法授信时无需为复制模板额外添加该参数；状态未知或明确不受信任时保持原权限，查仓库来源、实际配置与[规则加载入口](../decisions/instruction-files.md)，不要在所有 CI 自动标记信任。非交互入口 `--json` 仅生成事件，验收仍查实际产物、退出及原检查结果。
 
 已有项目配置先保留。可选组件看 [Codex 原生模板](../../templates/codex/README.md)；云任务不使用本机 profile，当流断开时另查任务状态。以上2026-12-30核官方文档；旧命令与 profile 示例见[固定历史版](https://github.com/dbvv1/a1dbv/blob/9ecac6ecd7f001879e886213d2d3d841dfbb281f/docs/01-agents/codex.md#L180-L209)，不按当前可运行命令推荐。
+
+<a id="cli-visual-input"></a>
+**怎样让 Codex 看到截图，而不只是文件名？** 已经在能读图的会话里，就让它打开刚生成的截图；从桌面发起则直接附图。另从本地 CLI 起任务时，把图片作为输入，而不是只在文字里写路径：
+
+```sh
+codex exec -i before.png -i after.png '第一张是修改前，第二张是修改后。比较选中项与正文的关系，再从原入口操作一次。'
+```
+
+**一手（Codex CLI 0.180.0）：** [本地入口逐张构造图片输入](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/src/lib.rs#L1134-L1145)；[连接已有 app-server 的 `exec --remote` 不接受该图片参数](https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee461c88429a0c3/codex-rs/exec/src/remote.rs#L11-L34)。**本仓 2027-01-02 实测（仅远端请求，不调用模型）：** 同一远端入口只写两个文件名，服务端收到的是文字；改传两个 `-i` 则客户端在发送前拒绝。如果文件本就在远端会话获准访问的工作区，可请它在那里实际打开图片；否则选支持附件的入口。这个结果不代表 `--cloud`，也不证明模型看懂了图。
 
 ## 4. 优势与短板
 
