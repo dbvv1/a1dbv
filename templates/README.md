@@ -17,7 +17,7 @@
 2. **从一个指令入口开始**。按 [generic/AGENTS.md](generic/AGENTS.md) 填项目特有命令和约定，删除 TODO；Claude Code 用户按需加 `CLAUDE.md` 导入。需要 task-decisions 时再按下方最小包复制。不默认复制整套 `.claude`，普通任务直接使用已有工具。
 3. **出现具体缺口再加组件**。需要事件路径检查才审查、合并 Hook 注册与规则，并给已选择的脚本执行权限；需要独立验收才加 reviewer/verifier；现有搜索不足再评估 LSP。角色默认 `inherit`，不因复制模板静默改成 Sonnet。
 4. 在目标客户端确认实际加载的指令、所选 Skill/角色及有效权限；再用该组件针对的任务验证允许、拒绝和失败情况。只在列表中看见名称不代表行为已经有效。
-5. 保留能改善任务的内容，删除重复或无收益配置。独立审查和访谈都是可选组件，不是采用本模板的前提。
+5. 保留能改善任务的内容，删除重复或无收益配置。独立审查和访谈都是可选组件，不是采用本模板的前提。共享的 Claude Skill 暂时只需手动调用时，可先用[本地可见性覆盖](../docs/05-skills-and-plugins.md#skill-visibility-override)，不用改团队文件。
 
 > 只用 Codex 可先采用 `AGENTS.md`，再按需读 [Codex 适配说明](codex/README.md)。Skill 核心格式可移植，不代表 `.claude/skills` 发现路径、扩展字段、工具名和权限行为都相同；Hooks 和 settings 也需按运行时验证。
 

@@ -158,11 +158,17 @@
 
 ### 跨多次提交的回归：先验判定，再交 Agent 二分定位
 
-**👀 已有稳定复现和已知正常／异常提交时，可让 Agent 在独立 worktree 跑原生 `git bisect run`，不必安装额外 Skill。** 先在两端运行同一复现脚本：0 表示目标症状不存在，1 表示已观察到目标症状，125 表示该版本无法完成测试。缺命令、缺依赖或无关构建失败不能直接当目标回归；Git 会把126／127也判为 bad。若正在查的就是构建失败，对应失败则不能跳过。两端不能可靠区分时，先修复复现或核环境，不开始二分。
+**已知哪个版本正常、哪个版本坏了，且暂不清楚哪次改动所致：让 Agent 找到首次改变用户行为的提交，而不是让它猜最近的可疑 diff。** 已有明确补丁则直接验，不必二分。
 
-把复现脚本放在切换的工作树外，保存逐步输出和 `git bisect log`。找到候选后重验它与相邻可测版本，再解释原因、提出修复；边界附近被跳过时，可能只能给出多个嫌疑版本。只想找“哪次合入使主线坏掉”可用 `--first-parent`，结果可能是 merge，并非分支内具体补丁。独立 worktree 保住原 checkout，但不会隔离外部服务和共享缓存；已有明确 diff 可直接验收时不加此流程。
+> 在独立 worktree 用同一用户输入复现两个版本。给我看实际加载的代码位置、输入、输出与退出码；好坏两端能区分才继续。把判定脚本放在 worktree 外，0 只代表观察到正确结果，1 只代表观察到目标故障，版本无法判定返回 125。找到首次变化后，在该提交及其父版本重验；有上游修复时再验修复，不直接撤销整次提交。
 
-**依据与范围**：[Git 的退出码、skip 与 first-parent 契约](https://git-scm.com/docs/git-bisect)、[worktree 独立的 HEAD／bisect 状态](https://git-scm.com/docs/git-worktree)；[Sirius 实际 Skill](https://github.com/sirius-db/sirius/blob/2477888eb3059b8993f7ced9d1b0784101cce9ff/.claude/skills/bisect/SKILL.md)要求把无法构建与结果不符分开，但示意脚本仍需补具体分类；[Chromium 实际 Skill](https://github.com/chromium/chromium/blob/c0ae222cd8985cff52f6a010879c82b041709f7f/agents/skills/bisect/SKILL.md)在同步依赖和构建后让用户判设备结果，不能只凭构建成功判 good。方法整理，核实2026-11-04；本仓未在真实回归上试用，不宣称节时收益，也不照搬项目专用构建命令。
+**为什么要先跑两端？** [Click #3084](https://github.com/pallets/click/issues/3084) 的选项有三种用法：不传是 `Default`，传 `--name Ada` 是 `Ada`，只传 `--name` 应是 `Flag`。前两种在故障两侧都正常；只跑普通参数就找不到回归。即使选对第三种，若测试程序一直导入机器里装好的 Click，切换提交也没有改变测量对象：本次在好坏两个 checkout 都误报 `Flag`。把 `PYTHONPATH` 指向当前树的 `src`，用 `python3 -S` 运行工作树外的 CLI 示例并核 `click.__file__`，才看到 8.2.1 输出 `Flag`、退出 0，8.3.0 报该选项缺参数、退出 2。
+
+在独立工作树中，`git bisect start 8.3.0 8.2.1` 后执行 `git bisect run sh "$probe"`（`probe` 为外置判定脚本的绝对路径）。本次 8 次判定收敛到 [`b64ea071`](https://github.com/pallets/click/commit/b64ea07128a6368b5f6f93035c75d5693c7ba572)：直接父版本仍能接受无值选项。不要整笔回滚这个同时修改多项行为的提交；[上游修复](https://github.com/pallets/click/commit/ebcd548d50662bc8fa4f8b9ec7fe13cb8310bfaa)在 `Option` 初始化时修正 `_flag_needs_value` 条件；复测修复前报错、修复后恢复 `Flag`。留存 `git bisect log` 后 `git bisect reset`。
+
+**何时不给唯一结论：** 若相邻版本因依赖或构建问题无法判定（125），交回剩余嫌疑集合。不要把 shell 的 126／127 原样传给 Git，它也会判为 bad。只查“哪次合入使主线坏掉”才加 `--first-parent`，此时找到的可能是 merge。独立 worktree 不隔离外部状态；如查的就是构建故障，匹配原构建错误才算命中。
+
+依据：[Git 退出码与 first-parent](https://git-scm.com/docs/git-bisect) · [worktree 的独立 bisect 状态](https://git-scm.com/docs/git-worktree) · [Sirius 的构建判定](https://github.com/sirius-db/sirius/blob/2477888eb3059b8993f7ced9d1b0784101cce9ff/.claude/skills/bisect/SKILL.md) · [Chromium 的设备判定](https://github.com/chromium/chromium/blob/c0ae222cd8985cff52f6a010879c82b041709f7f/agents/skills/bisect/SKILL.md)（既有来源 2026-11-04）。Click 为 2027-01-02 固定历史实跑，不是模型节时对照或新读者采用。
 
 ### 命令疑似挂起：用运行证据选择修复，不先重写
 

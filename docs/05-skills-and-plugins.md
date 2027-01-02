@@ -121,6 +121,30 @@ Skill frontmatter 的 Hook 在调用时注册，后续匹配事件仍可能执�
 
 **依据**： [Claude Code 注入命令的权限检查](https://code.claude.com/docs/en/skills#permission-checks-on-injected-commands)、[Hook 生命周期](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents)； 选择建议、撤回建议；核实 2026-10-22。
 
+<a id="skill-visibility-override"></a>
+### 共用 Skill 误触发或占上下文：先改本地可见性，不删共享文件
+
+**Claude Code：在 `/skills` 用 Space 切换单个 Skill 的状态、Esc 保存到项目的 `.claude/settings.local.json`；也可将对应键合入现有 `skillOverrides`。** 仍想手动调用的共享配方选 user-only；完全暂缓的才关掉。只缺描述预算、仍希望模型知道名称时用 name-only。不必先 fork、删除或改写团队的 Skill。
+
+| `skillOverrides` 值 | 模型初始可见信息 | 用户点名 |
+|---|---|---|
+| `on`（无覆盖时） | 名称与描述，仍受其他触发规则约束 | 可 |
+| `name-only` | 仅名称 | 可 |
+| `user-invocable-only`（菜单 user-only） | 不列出 | 可 |
+| `off` | 不列出 | 不可 |
+
+例如只让自己手动使用共享的 `release-check`，合入：
+
+```json
+{"skillOverrides": {"release-check": "user-invocable-only"}}
+```
+
+撤回时移除自己的对应覆盖，在新会话核有效状态；市场插件的 Skill 走插件管理，不用此键替代。若要比较减少上下文后的真实质量，以同任务新会话作两组，勿在已载入旧正文的会话里比较。
+
+**本仓实测（local-measured，2027-01-02）：** 官方 CLI 2.1.358、隔离 HOME、四份合成项目 Skill、回环 HTTP 只捕获请求（无实际模型调用）。无覆盖时首个请求的消息带四个名称及描述；分别设四种状态后，只剩 on 的名称与描述及 name-only 的名称。SDK 初始化命令表仍有前三种，off 消失；手动 user-only 的正文确实进入请求，手动 off 不发模型请求，CLI 却返回退出 0、`is_error:false`，结果正文报告已禁用。自动化不要仅据退出码断言 Skill 已执行。还未验证实际模型选择或费用收益。
+
+依据：[Claude Code 可见性覆盖及上下文预算](https://code.claude.com/docs/en/skills#override-skill-visibility-from-settings)（first-hand，2027-01-02 核）。
+
 ### 会话内改 Skill：刷新目录后，再调用新配方
 
 **先用原生刷新，不为每次改正文重启会话。** 非 bare 会话会监听启动时已存在的个人／项目／`--add-dir` 下 `.claude/skills/`，仅覆盖 `SKILL.md` 文本；若顶层 `.claude/skills/` 是会话启动后才建，执行 `/reload-skills`，之后该目录每次改动也再次执行。用 `/skills` 核目标，再在消息开头显式 `/技能名` 调用，并核新版关键步骤。
