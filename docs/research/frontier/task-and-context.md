@@ -147,6 +147,8 @@ OpenSpec 2.5 是当前可核反例：把低频说明下沉到参考文件的同�
 
 **一手依据（2026-12-27 核）：** [Cloudinary 12-23 与12-24作者追评](https://dev.to/cloudinary/measure-first-ai-agents-opened-our-llmstxt-in-3-of-4762-test-runs-kbk)（厂商报告，无 no-index arm，版本串线；[完整精读与实际归档核查](readings/cloudinary-documentation-reach.md)）。版本匹配和选择入口是待试，不建议安装或执行外部 Skill 的其他指示；对照的实际输入检查见[评测](models-and-evals.md#effective-eval-input)。
 
+**让 Agent 从当前工具取签名，而不只是在网上找到同名文档。** [Blood 的实际构建与版本反例](readings/blood-cold-start-cost.md)：脱网时 45/45 次在前五次命令内找到内置指南；但另一个开发者按默认分支文档写 HTTP 类型名，会与已安装的发布版不符。不确定是模型不会还是资料错版时，从这次运行实际找到的入口跟到声明，与二进制版本对应；不必先加一大段常驻规则。（一手研究，2027-01-02 核。）
+
 <a id="outdated-artifact-isolation"></a>
 
 ### 必须隔离的材料不要靠一条具名的禁止提示保护

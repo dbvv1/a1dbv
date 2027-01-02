@@ -21,33 +21,25 @@
 
 ## 比较依据：按缺口接具体做法
 
-前沿证据已按开发问题汇入[五个知识模块](research/frontier/README.md)。整轮自主实现、额外检查和扩大授权是三个不同决定；不能由其中一项成功推导另两项也应扩大。
+下文是面向真实开发的综合判断，而非一套必须跑完的流程。近期最能改变原先选择的证据集中在[五个知识模块](research/frontier/README.md)，单篇的原始数字、限制与核实日期在那里保留；本库尚未完成的同题工作流对照不升为新默认。
 
-| 本页判断 | 实际选择与可追溯证据 |
+| 你在决定什么 | 思路转变与当前依据 |
 |---|---|
-| §1、§3：实现可以连续，接收看真实后果 | 项目已有可靠反馈就不拆人为关卡；测试全绿却漏实际操作时，查[自测与真实交付的反例](research/frontier/runtime-verification.md#actual-output-rechecks)，不要加同类自检凑数量。 |
-| §2、§4：知识、检查和执行边界分开 | 保留会改变行动的项目事实；删冗余规则要同题验证，不凭更短承诺省钱，见[提示裁剪与费用复算](research/frontier/models-and-evals.md#prompt-cost-reanalysis)。涉及实际权限仍由运行环境落实。 |
-| §5、§6：资产价值由后续消费者决定 | 迁移不能只看新实现测试通过。Shopify 以旧生产实现作为外部裁判，并把线上差异转回离线规格，见[迁移与兼容](research/frontier/maintenance.md#1-旧系统是裁判不是待移植的代码模板)。这是 12 月团队报告，不是模型效率对照或本仓新默认。 |
-| §7—§10：选择流程看额外成功 | [同题流程包与独立复审对照](research/frontier/models-and-evals.md#process-package-comparison)中的结果随模型与任务变化，比较到接收的实际质量、时间与成本，不设通用成熟度等级。 |
-
-**历史证据仍有效于其特定场景（2026-10-22 原核实）：** Willison 的 Battle Drones 把玩法改进和 Three.js 迁移分别交过夜实现，音频问题仍需本人试玩；同一作者的生产博客功能则经人工修订、读 PR 后部署。Anthropic 团队的可信低风险变更可免人工批准，但保留验证与回滚；Monzo Chip 的非工程师委托仍由工程师接收；Shopify Quick 在固定能力内提供原型，遇批量写入问题后补限流并调整实现。各例均是作者／团队自报，不是同任务比较或全生命周期无人负责证明。
-
-原文：[Willison Battle Drones](https://simonwillison.net/2026/Oct/20/battledrones/) · [生产博客功能](https://simonwillison.net/2026/Oct/9/built-using-my-voice/) · [Anthropic 代码评审](https://claude.dev/blog/solving-code-review-at-anthropic/) · [Monzo Chip](https://monzo.com/blog/building-agent-chip) · [Shopify Quick](https://shopify.engineering/quick)。[当时比较与范围](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核) · [代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
+| 如何提高一次执行的质量 | 从要求模型多自查，转向[让它直接观察应用状态、操作结果或独立参考](research/frontier/runtime-verification.md)；看不到反馈就先补真实入口。 |
+| 是否要更多提示、Skill、规则 | 从规定过程，转向给[会改变实现的事实、领域选择与可用反馈](research/frontier/task-and-context.md)；已完成的机械操作不必再写成长流程。 |
+| 模型、effort、编排怎么选 | 从榜单最高或单价最低，转向[真实任务的完成质量、总投入与必要行为保留](research/frontier/models-and-evals.md)。 |
+| 多人如何更快交付 | 从并发数与生成速度，转向[独立工作、可审产物和真正接收](research/frontier/coordination.md)。 |
+| 怎样让产品及工程持续变好 | 从短期实现数量，转向[外部承诺、后续修改与真实消费](research/frontier/maintenance.md)；原型、正式交付、使用价值各自判断。 |
 
 ## 1. 规律一：验证覆盖与自主权分开判断
 
 **按现有检查的覆盖范围决定反馈方式与人的介入点：能检出目标缺陷的检查直接复用，只补覆盖缺口；未知的业务与兼容契约先澄清，布局与手感先做可撤回样品。**
 
-### 现象
-- Anthropic 的 16 Agent 编译器实验强调可靠验证，并以 GCC 作对照；高测试通过率仍伴随兼容、性能与回归问题 → [07](07-workflows.md#1-核心验证闭环-)。
-- HumanLayer 的 Dex 复盘自动软件工厂：长期不读代码后遇到 Agent 修不了的问题，最终重写 → [Dex 的软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)。
-- 游戏的手感、乐趣和美术一致性仍需人验收 → [game-dev/02](../domains/game-dev/02-verification-and-playtesting.md)。
-- Lilian Weng 认为自我改进循环在指标客观、可测量时效果最好；模糊评估器仍是瓶颈。
+### 现象与机制
 
-### 机制
-可靠检查能为迭代提供反馈，却不证明它决定全部能力。Dex 的长期质量解释仍是实践者假设；独立评审的收益也须按检出率、误报和总成本验证。
+可靠反馈使 Agent 能自主纠错，但**能跑检查、检查能判错、通过后能交付**并非同一件事。Shopify 将跨语言迁移反馈从约 40 分钟缩短到不到一秒，借助的是旧生产实现的行为规格而不是更多提示；Berkeley 三种计算方法一致却共享错误，一项数值仍偏约 12%。因此共同前提出错时，重复同源自检无法补足独立证据。Claude Code 团队进一步将生产事故转为与具体 diff 匹配的验证，才对评审本身做漏报、误报的对照。普通小任务只需能判错的现有反馈。
 
-Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于可交付或可合并，方法局限见 [09](09-review-and-quality.md#3-给自己的-ai-配置做评估)。
+**依据（一手）：** [Shopify 迁移](research/frontier/readings/shopify-renderer.md)、[Berkeley 的裁判反例](research/frontier/readings/berkeley-independent-verification.md)、[Claude Code 验证](research/frontier/readings/claude-code-verification.md)；已读外部实践与研究，未做本仓流程对照。
 
 ### 推论：按当前检查覆盖选择反馈
 
@@ -65,26 +57,20 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 2. **按未知选择人的介入时机**：不可猜的业务与兼容契约先澄清；布局、手感先做可撤回样品。两者都保留实施后反馈，已有测试不能替代授权、兼容或维护判断，见 [07](07-workflows.md#30-秒先解决哪一种不确定性)、[09](09-review-and-quality.md)。
 
 ### 边界
-- SWE-Marathon 的复合奖励、Frontier Code 的变异测试与 diff 裁判尝试评估可维护性；长期收益仍须后续修改与独立复现支持，不能从奖励形式推出。
-- “分钟级”一档里，Agent 会钻空子（改测试、跳过测试）。所以**测试代码本身要当作需求来审**。
 
-**依据**： [Lilian Weng 的自我改进循环](https://lilianweng.github.io/posts/2026-07-04-harness/)； [Dex 的长期质量解释](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)； SWE-Marathon 与 Frontier Code 公开材料； [Anthropic 编译器报告](https://www.anthropic.com/engineering/building-c-compiler)、[METR 维护者研究](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)； 验证覆盖与可维护性边界；核实 2026-10-23。
+SWE-Marathon 与 Frontier Code 用复合奖励、变异测试或 diff 裁判度量可维护性；这些不能替代真实后续修改和独立接收。历史上 [Anthropic 编译器](https://www.anthropic.com/engineering/building-c-compiler) 在大量自测后仍有兼容与性能问题，[METR 维护者研究](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/) 也提示测试通过不等于可合并。[Dex 软件工厂复盘](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md) 的长期质量解释仍为个案假设；[Lilian Weng](https://lilianweng.github.io/posts/2026-07-04-harness/) 的自我改进循环强调可度量反馈。上述历史来源原核 2026-10-23，更多比较见 [09](09-review-and-quality.md#3-给自己的-ai-配置做评估)。
 
 ## 2. 规律二：按任务选择预先提供与按需获取
 
 **把会改变行动的稳定知识预先写成项目文档，低频细节按需读取；机械约束优先复用实际执行的检查或边界，并让信息可审计、可失效。**
 
-### 现象
-- 指定 Python 任务／模型研究中，LLM 生成指令文件未显著提高成功率，成本增加 20% 以上；这不证明所有概览无效 → [03](03-context-engineering.md#22-指令文件到底有没有用研究证据)。
-- Systima 2026-07 实测中，Claude Code 2.1.207／Sonnet 4.5 的长指令和子 Agent 增加了累计输入；这是含缓存输入量，不是费用倍数。同文多步任务及换模型后有反例，须比较整项任务。
-- 本仓库 E3 历史报告中，长文件增费，短文件提高补测试比例；内容、长度与测试位置同时变化，不能隔离长度因果。精简轨迹已补交，模型运行未独立重现 → [19](19-experiments.md#4-e3指令文件长短)。
-- Epic 用 3 个元工具提供几百个 Unreal 工具的搜索入口，意在缩小上下文、保持缓存命中 → [game-dev/01](../domains/game-dev/01-engine-integration.md#22-unreal几百个工具藏在工具搜索后面)。
-- 《Agents don't need memory, they need documentation》作者担心记忆召回不可控；这是自身产品经验，非独立对照。
+### 现象与机制
 
-### 机制
-上下文有费用、检索／推理负担，以及缓存／延迟三类成本。无关信息可能妨碍任务，必要信息也可能减少返工；变化位置、策略和 TTL 影响缓存，按 provider 实际字段计费，见 [02](02-models-and-cost.md)。
+**增加必要信息，减少替模型重复思考的指令。** Senior SWE-bench 的五模型、30 任务指导子集显示，补诊断与设计线索平均提高正确性 24.6 个百分点；ArchUnitTS 的三个 TS 项目中，预定义可见架构规则的新增违规票数从无规则 6/96 降为仅文字、仅测试、两者并用各 0/96。精确设计约定能直接改变 Agent 选路，并非必须机械执行才有价值；未编码的结构边界仍可能被违反。若强模型已有可靠事实、原生入口与可靠反馈，长流程才可能变成额外阅读与工具往返。
 
-按需获取减少无关常驻内容，却增加查找与工具往返；高频、稳定且易查错的信息可预先提供。比较整项任务，不能仅凭长度或“拉取”判断优劣。
+历史 Python 任务研究、[本仓 E3](19-experiments.md#4-e3指令文件长短) 和旧 Systima 测量都提醒指令会增加投入，但长度、内容、缓存与计费是不同变量；详情见 [03 指令研究](03-context-engineering.md#22-指令文件到底有没有用研究证据) 和 [02 当前成本](02-models-and-cost.md)。按需获取也有查找代价，判断应比较完成整项真实任务，而非仅比较常驻 token 数。
+
+**依据（一手外部受控研究）：** [Senior SWE-bench](research/frontier/readings/senior-swe-bench.md)、[ArchUnitTS 四臂](research/frontier/readings/archunit-prose-vs-executable.md)。非当前一代所有模型的对照，不将小样本零违规视为架构总能守住的保证。
 
 ### 推论
 1. **写会改变行动的项目知识**：命令、设计原因、关键边界和易找错入口值得保留；重复目录树与易变配置会增加维护，见 [03](03-context-engineering.md#2-指令文件claudemd--agentsmd--规则文件)。
@@ -112,15 +98,13 @@ Anthropic 编译器报告与 METR 维护者研究均提示测试通过不等于�
 
 **按团队实际能接收和验证的速度安排产出：重大分歧提前解决，按行为切片交付，用明确授权边界减少重复审批，并按未决问题选择环节而非按功能大小配流程。**
 
-### 现象
-- **审批疲劳**：Scale X 的限时审批游戏有 4 万局、40.9 万次决策，玩家漏掉约 1/3 威胁；藏在 `npm run xxx` 后的恶意脚本漏掉 52.5%，部分正常命令也被大量拦截。威胁占比约 34%，且有题目标注争议，不能直接外推现实审批。
-- **评审信号**：Faros 同组织低／高 AI 采用期的 PR 评审停留中位数约差 5.4 倍，事故数／已合并 PR 数之比约差 3.4 倍。它们分别不是主动阅读工时或单 PR 致事故概率，观察数据也不证明人的能力固定 → [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)。
-- **接收边界**：Godot 对实质 AI 代码与代理代投设限，见[原始政策与执行](research/2026-10-13-godot-contribution-policy.md)。
-- **多 Agent**：[08 的对照](08-multi-agent.md#1-证据)同时存在质量提高但更慢、更贵的配置；少量起步只是经验，费用需算到整合验收结束。
-- **感知偏差**：METR 2025 实验中，开发者实际慢了 19%，却觉得快了约 20% → [11](11-community-pulse.md#4-生产力证据来源范围见各行)。
+### 现象与机制
 
-### 机制
-待处理变更持续超过可用时间与理解能力，会带来排队、简化检查或返工风险。但知识、变更组织、自动检查与 Agent 走读都能改变接收能力；代码难改、失去系统理解与提交过快需分别诊断，不能一概归为“人是瓶颈”。
+并行生成不是完成速度。Loom 用三人团队六周做出供投资判断的原生 Mac 原型，设计者已能参与代码，但约五万行 PR 的理解和另一功能拆分合入仍耗费工程时间。Asana 的两类迁移则显示：有既有正确样例时可以压缩任务说明、扩大并行；管理台规则交错时，先把设置与可见性变成可独立评审的声明，再迁移约 150 处，约 91% 评审后无需修改（团队自报，非缺陷率）。对于接收瓶颈，**有时需要改产物的组织方式，而非增加审查人或要求模型写更多解释。**
+
+审批也有成本：[Scale X](https://scalex.dev/blog/ai-agent-permissions-stats/) 的模拟限时审批约漏三分之一威胁，不能外推现实审批。Faros 的观察数据、METR 2025 感知与实际时间的差异，以及多 Agent 同题反例均提醒看实际接收，不按自报效率或活动量判断，详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)、[11](11-community-pulse.md#4-生产力证据来源范围见各行)、[08](08-multi-agent.md#1-证据)。已核旧来源范围 2026-10-23。
+
+**近期一手团队案例：** [Loom](research/frontier/readings/loom-live-design-feedback.md)、[Asana 两种迁移](research/frontier/readings/asana-migration-reviewability.md)。两案例不构成同题模型比较。
 
 ### 推论
 1. **重大分歧尽量在实现前解决，仍保留实现后反馈**。Dex 提出的产品评审、系统架构、程序设计和可运行垂直切片，适合误解代价较高的改动；其“30 分钟计划省数小时评审”没有可复算对照，80/20 曲线也是设定的例子，不能据此默认走齐四环节。
@@ -168,14 +152,13 @@ LLM 与人工审批都是**概率性过滤器**，重试可能暴露遗漏，成
 
 **保留仍能补当前缺口的目标、约束、接口依据、测试、运行入口和 Skill；模型升级后一次撤一个可选环节做固定验收，缺陷回来就恢复。**
 
-### 现象
-- [02 的价格复核](02-models-and-cost.md#2-价格快照api-美元百万-token)：Opus 5 → 5.5 Standard 单价降 20%，Haiku 降幅依档位不同。原“同档模型一季度降 40–50%”已撤回；局部单价变化不足以证明商品化或同质量任务更便宜。
-- AGENTS.md、Skills、MCP 等格式收敛，Codex 可 `/import` Claude Code 配置 → [00](00-state-of-ai-coding.md#21-开放格式共享内容分别核对入口-)。
-- 相反，Dex 与 OpenAI 的分享强调模型在自家 harness 训练的优势。
-- Lilian Weng 预测优化会从提示词、上下文走向工作流、harness 与优化器代码；技巧可能被模型内化，但说明目标、约束和评估标准的需要仍在。
+### 现象与机制
 
-### 机制
-模型与自家 harness 联合训练可能改善配套任务，开放标准则帮助迁移部分内容；两者都须核实际结果。同名文件的权限、加载与执行契约仍随宿主而变，见 [03](03-context-engineering.md)、[05](05-skills-and-plugins.md)。**维护仍能改善任务的目标、知识与验证资产**，不保证任何文件永久有用。
+**模型升级会改变附加流程的边际价值，但不会自动淘汰产品知识。** Facts vs Skills 的固定四臂中，GPT-6.3 Astra/high 各 13 次全过。专用工具相对长 Skill 的平均输入量与墙钟低约 39.5% / 26.6%，相对原生无额外 Skill 却仅低 9.9% / 4.1%；开发维护工具的成本未计，原任务又有模拟成分。因此先比较原生基线，不能以击败最复杂旧流程证明新框架必要。若事实本身遗漏，正确的短查询比长流程更有帮助；报告中初版 PR 状态工具漏了正式 review，已完成机械检查也没能修对代码。
+
+标准格式如 AGENTS.md、Skills、MCP 有助迁移内容，但权限、加载和行为仍由宿主决定；[Claude Skill 可见性覆盖](05-skills-and-plugins.md#skill-visibility-override) 是减少共享知识常驻而不删除原文的具体入口。[模型与计费](02-models-and-cost.md)也不能用历史某代单价降幅证明任务更便宜。
+
+**依据（一手外部对照）：** [Facts vs Skills 原始数据与复算](research/frontier/readings/facts-tools-vs-procedural-skills.md)；未在本仓重跑模型。旧 harness 与端侧迁移讨论见 [Lilian Weng](https://lilianweng.github.io/posts/2026-07-04-harness/) 及[开放格式](00-state-of-ai-coding.md#21-开放格式共享内容分别核对入口-)（2026-10-15 核）。
 
 ### 推论：哪些投入继续保留
 
@@ -185,14 +168,11 @@ LLM 与人工审批都是**概率性过滤器**，重试可能暴露遗漏，成
 
 [16 的运行契约反例](16-building-agents.md#3-怎么选)中，默认模型变化曾使 issue-triage 失败；需要固定可用的模型／运行时组合，而不是先假定升级会替代旧补充。
 
-### 新的分层趋势
-前沿模型、便宜模型和决策模型都是任务分工的候选；不能按价格或角色名默认路由，要核质量、净等待与总费用。
+### 分层何时值得做
 
-Clef 模型卡的概率来自 logits 经 softmax，校准训练不证明目标任务阈值有效；路由前仍需核误判，也不能替代授权。官方测量的中位模型延迟为 Clef／Flash 约 209／39ms，完整抓取、渲染与分类例子却为 2.2 秒，不能当工作流承诺。游戏还须核玩法缺口，见 [game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#2-游戏运行时的-ai)。该测量于 2026-10-15 复核。
+只有真实任务显示充分的质量、速度或成本差异，才值得改变执行角色。Uber 从 1,075 个真实合入 PR 重建评测，Go 任务多个配置分数在不确定范围内难分、成本差逾五倍；6.3 Astra max 对 high 的 0.764 / 0.751 小差距伴约 2.1 倍成本。对自己的开发任务保留同题原生强模型基线，核可接受结果与全部返工，而不默认便宜模型先试或最高档始终更优。
 
-Copilot HydraFusion（2026-09 研究预览）让便宜模型先做，再按质量门升级或交另一模型家族只读评审。分层仍增加启动、上下文、交接和整合成本；独立任务多也不保证划算，采用比较见 [08](08-multi-agent.md)。
-
-**依据**： [Clef 模型卡](https://huggingface.co/Cloudflare/clef)、[官方延迟测量](https://blog.cloudflare.com/clef-decision-models/)、GitHub Copilot HydraFusion Changelog（2026-09 研究预览）； [Lilian Weng 的 harness 预测](https://lilianweng.github.io/posts/2026-07-04-harness/)、Dex 与 OpenAI 的分享； 迁移判断与价格边界（2026-10-15 复核）； 采用判断；核实 2026-10-15。
+依据：[Uber 一手评测](research/frontier/readings/uber-swe-benchmark.md)（部分图表为预测，具体范围见精读）。历史候选 Copilot HydraFusion（2026-09 研究预览）和 Clef 决策模型（[模型卡](https://huggingface.co/Cloudflare/clef)、[延迟测量](https://blog.cloudflare.com/clef-decision-models/)），均须核实际端到端成本与误判；Clef／Flash 约 209／39 ms 中位模型延迟不代表完整抓取、渲染、分类约 2.2 秒的流程延迟（2026-10-15 原核）。分层采用入口见 [08](08-multi-agent.md)。
 
 <a id="6-规律六ai-是放大器放大的是你已有的工程体系"></a>
 
@@ -200,13 +180,13 @@ Copilot HydraFusion（2026-09 研究预览）让便宜模型先做，再按质�
 
 **先补交付缺口，按交付周期、缺陷与事故衡量结果；单点故障先局部修，只有加载、重试、切换与保存持续牵连时才试状态组织重构，会话能连续完成就不加外层循环。**
 
-### 现象
-- Steam 的 53,597 款游戏观察样本中，AI 披露组达到至少 100 条评测的比例约为未披露组的 55%；这不是 AI 致成功率下降的因果证据，未披露也不等于未使用 → [game-dev/03](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度)。
-- Faros 的评审、事故与删行／加行比，及 GitClear 的重复／移动比例可提示抽检；删行可能是有益重构，定义与分母局限也不支持维护成本或 AI 因果推断 → [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)。
-- Will Larson 在 Imprint 从日常使用、独立工作区与跨仓库 PR，推进到统一任务状态和编排循环；他认为这些部分相互依赖。该实践使用 RFC 目标、Datadog／Snowflake 指标和 Linear 状态，不是通用工具清单。
+### 现象与机制
 
-### 机制
-生成提速却未改善需求、集成或接收能力，可能形成积压；Agent 也能辅助这些环节。统计与个案只提示测量，未证明“缺完整体系必然积债”。
+**开发反馈的价值最终取决于能否改善用户，而不是让生成、合入或测量更热闹。** Amplitude 的 Wave 用真实会话回放和行为数据找改进、交代码 Agent 执行；新答案保存功能上线后 30 天有 152 次保存，旧“会话价值”指标却没有计入这个动作。另一项个性建议卡的每百曝光用户发送次数从 0.94 到 2.43，不能写作整体活跃率大涨。先明确改进要影响哪个行为，再确认埋点确实观察到它；指标变更需保留旧口径，发布后再评估。
+
+工程内部同理，若生成长期超过接收能力，就会形成积压。Will Larson 的软件工厂实践采用其已有 RFC、Datadog／Snowflake 与 Linear 状态；这些是其团队条件，不是所有项目都需要的基础设施。Faros 与 GitClear 的观察指标有分母与因果限制，Steam 披露样本也不证明 AI 因果，详见 [09](09-review-and-quality.md#1-质量数据ai-代码的真实代价)、[游戏披露证据](../domains/game-dev/03-generative-ai-in-games.md#3-外部约束披露与玩家态度)。
+
+依据：[Amplitude 一手产品复盘及前端代码实测](research/frontier/runtime-verification.md#product-action-measurement)（2027-01-02 核，无线上数据或模型对照）、[Will Larson](https://lethain.com/software-factory-experiment/)（历史原核 2026-10-23）。
 
 ### 交互反复返工：局部修复，还是改状态组织？
 
@@ -319,12 +299,12 @@ flowchart LR
 
 ## 10. 几个反直觉的结论
 
-1. **强模型仍需要有效的目标反馈。** 它可以帮助澄清问题；已有目标充分时不再访谈，偏好尚未形成时用样品探索。
-2. **减少重复审批不等于提高安全性。** 先核实际权限与执行边界，仅在既有授权内连续推进；高风险决定保留相应确认，不能从审批游戏推出剩余判断一定更准。
-3. **删指令看任务结果，不只看长度。** 所引研究有模型／任务限制，E3 又混合内容与长度变化；保留项目特有信息，固定验收后比较质量、费用与人工，见 [03](03-context-engineering.md#22-指令文件到底有没有用研究证据)。
-4. **能机械判断的目标先复用确定性检查。** 无头模拟、属性测试与状态导出可帮助 Agent 自验；体验和未定契约仍要选相应反馈。
-5. **并行 Agent 越多，你可能越慢。** 当评审带宽成为瓶颈时，增加并行只会增加积压和冲突。
-6. **读多少代码取决于检查缺口和维护责任。** Agent 可以辅助解释与定向审查；运行证据充分可减少重复阅读，但不把“不读代码”设为成熟度目标。
+1. **简短不等于少交事实。** 短任务省替模型作的技术决定，不省真实入口、用户目标与重要约束。
+2. **先改能观察到的结果，不先加角色。** 真实运行与独立预期往往比第二次同源自检更有区分力；体验不确定时尽快让人直接用样品。
+3. **精确文字与机械规则都有价值。** 能提供正确选路的架构知识不因测试存在就多余；可靠的机械检查也不靠更长提示替代。
+4. **能生成不代表能接收，能接收不代表用户得益。** 原型、合入与产品实际使用分开判断。
+5. **比较到交付，不比中间数字。** 低单价、更少输入、更多代理或更高跑分未必降低总成本，先固定任务与验收再看后续维护和人工。
+6. **连续自主与权限边界兼容。** 授权内直接完成整轮，只有缺关键决定或实际反馈时才缩小相关动作。
 
 ## 11. 什么证据会推翻这些判断
 
@@ -332,13 +312,15 @@ flowchart LR
 
 | 判断 | 推翻它的信号 | 去哪里看 |
 |---|---|---|
-| 可维护性进步缓慢的实践者判断（规律一；尚未证明） | 针对可维护性的基准（SWE-Marathon、Frontier Code 这类）显示新模型明显进步，而且有独立复现 | 官方榜单、Latent Space、HN |
+| 当前反馈是否足以支撑自主交付（规律一） | 新读者使用当前推荐后出现独立验收未覆盖的真实失败；或已有可靠反馈被额外步骤重复、质量并无改善 | [真实验证与反例](research/frontier/runtime-verification.md)、[评估方法](09-review-and-quality.md#3-给自己的-ai-配置做评估) |
 | 前置澄清能减少特定未知引起的返工（规律三；条件建议） | 同类任务中，先澄清未改善验收或后续修改，反而推迟有效反馈；应缩减该环节 | [07 的实现反馈与采用边界](07-workflows.md)、[09 的评估方法](09-review-and-quality.md#3-给自己的-ai-配置做评估) |
 | 这些模型/任务中的仓库指令增益尚不稳健（规律二） | 明确模型、任务与预算的独立配对研究显示可重复的质量或效率收益/损失 | arXiv、[09 的评估方法](09-review-and-quality.md#3-给自己的-ai-配置做评估) |
 | 工程资产按任务价值保留与迁移（规律五；条件建议） | 同任务核查发现旧知识、配置或编排已失效，适配与维护负担超过收益；应更新、缩减或撤回该部分 | [05 能力选择](05-skills-and-plugins.md)、[09 评估方法](09-review-and-quality.md#3-给自己的-ai-配置做评估) |
 | 决策模型用于开放意图到受限动作的映射，仅是候选（规律五） | 同题对照显示是否增加可感知的玩法选择，且端到端延迟、费用与误动作可接受；据结果采纳或撤回 | [game-dev/03 的采用与拒绝条件](../domains/game-dev/03-generative-ai-in-games.md#受限动作先问玩家因此能做什么)；开发者原始结果 |
 
 ## 来源（本篇新增的原文）
+
+- 历史交付边界（2026-10-22 原核，作者／团队自报）：[Willison Battle Drones](https://simonwillison.net/2026/Oct/20/battledrones/) · [生产博客功能](https://simonwillison.net/2026/Oct/9/built-using-my-voice/) · [Anthropic 代码评审](https://claude.dev/blog/solving-code-review-at-anthropic/) · [Monzo Chip](https://monzo.com/blog/building-agent-chip) · [Shopify Quick](https://shopify.engineering/quick)；[比较与实际范围](research/2026-10-12-long-task-evidence.md#2026-10-22综合判断的交付边界复核)、[代际复核](research/2026-10-12-long-task-evidence.md#2026-10-21范式快照与代际复核)。
 
 - [HumanLayer（Dex）：Why Software Factories Fail（or: harness engineering is not enough）](https://github.com/humanlayer/advanced-context-engineering-for-coding-agents/blob/main/wsff.md)；[HN 讨论](https://news.ycombinator.com/item?id=49023019)
 - [Lilian Weng：Harness Engineering for Self-Improvement](https://lilianweng.github.io/posts/2026-07-04-harness/)

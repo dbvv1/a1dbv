@@ -174,7 +174,7 @@ MSR Montréal 的 ProgramDistill 提供了反例：GPT-6 Astra 重建的看板�
 
 Berkeley 项目三个解法结果一致却共享同一个错误，某值差 12%；后来锁定裁判、让另一个执行者攻击它，并通过植入缺陷校准，发现 72 个中的 71 个。Shopify 使用旧生产实现作参照，Quixote 在计时前先对成熟引擎的查询答案。这三种情况共同指向：**被测实现不能偷偷改变判定规则，判定规则也不能复用同一个错误来源。**
 
-如需确认现有回归能否真抓错，在临时副本运行一条原故障或人为植入一个已知缺陷，再用同一条冻结检查跑修正版。若几个算法都从同一个错误常数取数，增加 Reviewer 人数不会补足独立性；应找独立的规格、真实参考实现或数据。Lydia 的 Stop hook/CI 可以落实已有检查，但要先走一条真实红灯才能确定接线，不能靠配置存在证明成功。
+如需确认现有回归能否真抓错，在临时副本运行一条原故障或人为植入一个已知缺陷，再用同一条冻结检查跑修正版。若几个算法都从同一个错误常数取数，增加 Reviewer 人数不会补足独立性；应找独立的规格、真实参考实现或数据。 DevTune 的 Blood 队列任务中，Opus 自建简单 Perl 参考服务，用同一随机请求流比对实际队列，并反复强制停止和恢复；作者报告 16 轮、344 次重启、96,000 条响应一致。此例适合启发持久化任务的回归方式，仍是实现模型自己选的测试预期，不替代独立隐藏验收。[精读及证据边界](readings/blood-cold-start-cost.md#4-反馈快帮谁省时间反馈没碰到什么)（一手，2027-01-02 核）。Lydia 的 Stop hook/CI 可以落实已有检查，但要先走一条真实红灯才能确定接线，不能靠配置存在证明成功。
 
 **一手依据：** [Berkeley](https://www.anthropic.com/research/will-claude-discover-dark-matter)、[Shopify](https://shopify.engineering/rust)、[Quixote](https://kenn.io/blog/building-quixote/)、[Lydia](https://claude.dev/blog/rethinking-claude-code-best-practices/)。历史批次：[Berkeley 反例](readings/berkeley-independent-verification.md)。相关：[评测与已知坏版校准](../../22-agent-evaluation.md)。
 

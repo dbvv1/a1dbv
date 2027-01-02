@@ -81,6 +81,7 @@
 
 | 推荐度 | 中文精读 | 独有阅读价值／对应知识 |
 |---|---|---|
+| S | [DevTune：用刚公开的语言交付三个程序](readings/blood-cold-start-cost.md) | [评测](models-and-evals.md#cold-start-build-tax)与[上下文](task-and-context.md#effective-skill-release)：同成品不同成本、断言数与整项交付、工具内的版本化知识；[验证](runtime-verification.md#4-独立裁判不能共享被测实现的错误)：实际重启参考 |
 | S+ | [Uber：在真实合入 PR 上选择模型](readings/uber-swe-benchmark.md) | 真实任务重建、另类正确实现、成本及统计不确定性 |
 | S | [Anthropic：去掉过期 Harness 约束](readings/anthropic-unhobbling-harnesses.md) | 有受控反例和代价，适合讨论减流程；基准并非编码 |
 | S（专题） | [简约 Harness：Freehand 研究与后续更正、反例](readings/harness-eval-corrections.md) | [真实评测](models-and-evals.md)：固定模型/有效配置、窄题与多文件分层、单因素对照 |

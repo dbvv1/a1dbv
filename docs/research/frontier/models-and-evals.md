@@ -117,6 +117,10 @@ g-harness-evals 在 52 道 Terminal-Bench 2.1 编程题、五套 harness、每�
 
 文档/Skill 采用实验也先核验实际有效输入，否则无法比较分配的版本。Cloudinary 396次指定索引三组正确122/132、125/132、124/132，Codex 98/99走原线上页而非候选；且没有无索引组。原自然访问匹配观察3/3 vs 36/37近天花板、非随机打开。**答案正确、采用候选、因果收益分开**：按分配保留替代路径的结果及实际读取身份；先确认需要的版本条件与内容真实进入上下文，再选本来容易因缺事实而错的真实问题同题对照。不可把替代路径计为候选已生效或剔除后冒充稳定收益。来源：[Cloudinary 原文及作者追评](readings/cloudinary-documentation-reach.md)（一手，2026-12-27 核，未重跑）；与[上下文的入口选路](task-and-context.md#effective-skill-release)、[Skill 的事实/流程混淆](task-and-context.md#skill-location-confound)配合，不另建评测系统。
 
+<a id="cold-start-build-tax"></a>
+
+**换陌生工具链，先按完整交付物分组，再估迁移成本。** 相同模型在两套环境都做完，不代表没有额外成本；只加总断言又会掩盖少一项就不能交的程序。[DevTune 的 225 次构建与复算](readings/blood-cold-start-cost.md)：Astra 的 Blood 成品 9/9 完整通过，相对同模型 Go/Rust/TypeScript 均值，队列费用是 2.51 倍，解释器是 1.55 倍；Sol 的 Blood 断言 422/426，完整通过却是 6/9。选与下一项交付相似的程序做对照，列成品数、墙钟时间、总费；旧成品重判与重新生成分开。（一手研究，2027-01-02 核。）
+
 ## 2. 小分差与真实额外发现是两回事
 
 | 外部结果 | 影响什么决定 |
