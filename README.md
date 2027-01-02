@@ -100,7 +100,7 @@ REPO_TPL=/path/to/a1dbv/templates/generic
 test ! -e AGENTS.md && cp "$REPO_TPL/AGENTS.md" ./AGENTS.md
 ```
 
-把 TODO 换成目标项目真实命令及边界。只采用这一文件、不装 task-decisions 时，删去“已复制此可选组件”整条入口；不要留下未安装的相对链接。需同时使用 Claude Code 入口与决策 Skill 时，按下方最小包分别合并。
+把 TODO 换成实际工作目录、跑通过的命令和必须保留的行为，删掉不适用的行。这份文件可独立使用，不要求安装 Skill 或新建设计文档。
 
 仅维护本知识库时，从 **a1dbv 检出根目录**运行 `python3 scripts/check_repo.py && python3 scripts/check_public.py`；这是文档与公开扫描，不是目标项目的功能验收。
 

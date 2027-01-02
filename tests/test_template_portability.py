@@ -28,6 +28,16 @@ class TemplatePortabilityTests(unittest.TestCase):
     )
     return result.returncode, json.loads(result.stdout)
 
+  def test_standalone_project_instructions_without_optional_skill(self):
+    for files in (("AGENTS.md",), ("AGENTS.md", "CLAUDE.md")):
+      with self.subTest(files=files), tempfile.TemporaryDirectory() as directory:
+        target = Path(directory)
+        for name in files:
+          shutil.copy2(ROOT / "templates/generic" / name, target / name)
+        code, report = self.check(target)
+        self.assertEqual(0, code, report)
+        self.assertEqual(len(files), report["checked_files"])
+
   def test_generic_minimal_bundle_in_empty_project(self):
     with tempfile.TemporaryDirectory() as directory:
       target = Path(directory)
@@ -44,6 +54,15 @@ class TemplatePortabilityTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as directory:
       target = Path(directory)
       self.copy_minimal(target)
+      # Follow the opt-in README entry verbatim. Without that choice the
+      # standalone instructions have no dependency on the decision skill.
+      instructions = (ROOT / "templates/README.md").read_text(encoding="utf-8")
+      entry, = (line for line in instructions.splitlines()
+                if line.startswith("- ") and "[任务决策 Skill](" in line)
+      with (target / "AGENTS.md").open("a", encoding="utf-8") as stream:
+        stream.write("\n" + entry + "\n")
+      code, report = self.check(target)
+      self.assertEqual(0, code, report)
       (target / GENERIC_FILES[2]).unlink()
       code, report = self.check(target)
       self.assertEqual(1, code, report)

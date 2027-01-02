@@ -1,6 +1,6 @@
 # 配置模板
 
-**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；只复制指令文件时去掉可选 task-decisions 入口，避免未安装引用；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。实际有恢复或验收遗漏才按需试 Codex Skill；需要机器核对多份报告或冻结输入的场合，再选 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
+**已有配置先保留，只合并当前任务缺少的入口或组件。** 新项目从 `generic/AGENTS.md` 填真实命令与边界开始；单独使用不依赖可选组件；只缺决策建议时，直接用[核心决策最小包](#核心决策最小包)。实际有恢复或验收遗漏才按需试 Codex Skill；需要机器核对多份报告或冻结输入的场合，再选 long-task 示例。各目录都是供目标项目审查采用的示例，依据见 [docs/](../docs/)。
 
 | 目录 | 用途 | 拷贝到 |
 |---|---|---|
@@ -14,7 +14,7 @@
 ## 使用步骤
 
 1. **先看目标项目已有配置**。已有 `AGENTS.md`、`CLAUDE.md`、`.claude/settings.json` 时逐项合并；不要整包 `cp -r` 复制覆盖，否则会冲掉原项目的既有指令与拒绝规则。
-2. **从一个指令入口开始**。按 [generic/AGENTS.md](generic/AGENTS.md) 填项目特有命令和约定，删除 TODO；Claude Code 用户按需加 `CLAUDE.md` 导入。若不选 task-decisions，删除 AGENTS “已复制此可选组件”整条入口；如果使用该 Skill 就复制三文件最小包。不默认复制整套 `.claude`，普通任务直接使用已有工具。
+2. **从一个指令入口开始**。按 [generic/AGENTS.md](generic/AGENTS.md) 填项目特有命令和约定，删除 TODO；Claude Code 用户按需加 `CLAUDE.md` 导入。需要 task-decisions 时再按下方最小包复制。不默认复制整套 `.claude`，普通任务直接使用已有工具。
 3. **出现具体缺口再加组件**。需要事件路径检查才审查、合并 Hook 注册与规则，并给已选择的脚本执行权限；需要独立验收才加 reviewer/verifier；现有搜索不足再评估 LSP。角色默认 `inherit`，不因复制模板静默改成 Sonnet。
 4. 在目标客户端确认实际加载的指令、所选 Skill/角色及有效权限；再用该组件针对的任务验证允许、拒绝和失败情况。只在列表中看见名称不代表行为已经有效。
 5. 保留能改善任务的内容，删除重复或无收益配置。独立审查和访谈都是可选组件，不是采用本模板的前提。
@@ -25,9 +25,7 @@
 
 不要只在本知识库中检查链接。将下述三文件最小包或单个 Codex Skill 复制到目标项目后，确认所需本地引用仍随包存在；指向知识库内部的相对路径在原仓可通过，移走后却可能失效。已有配置仍逐项合并，不为检查覆盖目标文件。
 
-本仓回归实际复制到空的临时项目，再从该项目调用现有链接检查器：三文件最小包、两个 Codex Skill 的单独复制通过；移除最小包中的 Skill 或注入仓内相对引用均被拒绝。最小包中保留该引用；若只取 AGENTS，按上文删可选入口。探索与写指南两项 Skill 可分别复制，不依赖另一项的文件。重跑：`python3 -m unittest discover -s tests -p test_template_portability.py -v`。2026-11-04，云端 POSIX／Python 3.12.14，4 项测试通过。[回归实现](../tests/test_template_portability.py)只查本地 Markdown 链接路径；不验证外链、锚点、任意文字路径、客户端发现／实际加载或模型效果。部署到真实项目后仍按上方第 4 步验目标客户端行为。
-
-2026-12-30 本仓云端复制复核：现行可移植性 5 项回归通过；另把单独 AGENTS、AGENTS+CLAUDE（均按上文删可选入口）、Claude 三文件包、Codex 两文件包、两项探索 Skill 各单独及组合、handoff 和 spec-interview 各单独共九种组合复制到空项目，链接检查全部通过。未运行真实 Agent 或启用组件。
+本仓实测（local-measured，2027-01-02）：原版只拷贝 AGENTS 时，尚未安装的 task-decisions 链接使目标项目的链接检查退出 1；原版还把未必存在的架构文档写成应读入口，普通 Markdown 链接检查并不识别反引号中的路径。现版仅填项目自己的决策依据，不预设资料路径。独立复制 AGENTS、与 CLAUDE 配套以及显式接入 Skill 的路径有[可移植性回归](../tests/test_template_portability.py)；运行 `python3 -m unittest discover -s tests -p test_template_portability.py -v`。离线检查只证实分发文件与链接，不代表客户端实际加载或模型效果。
 
 ## 核心决策最小包
 
@@ -37,7 +35,7 @@
 |---|---|
 | `generic/AGENTS.md` → `AGENTS.md` | 空项目填真实命令与边界、删除注释和 TODO；已有项目只合并缺少的条件建议，保留原约束 |
 | `generic/CLAUDE.md` → `CLAUDE.md` | Claude Code 按需合并 `@AGENTS.md` 与专属增量；已有导入不重复添加，其他客户端无需此入口 |
-| `generic/.claude/skills/task-decisions/SKILL.md` → `.claude/skills/task-decisions/SKILL.md` | 保留相对路径以匹配 AGENTS 链接；同名 Skill 已存在时先比差异，不覆盖 |
+| `generic/.claude/skills/task-decisions/SKILL.md` → `.claude/skills/task-decisions/SKILL.md` | 按该路径分发；同名 Skill 已存在时先比差异，不覆盖 |
 
 在空项目或尚无上述三个文件的仓库根目录，可按需安全拷入（遇到已有同名文件会自动跳过）：
 
@@ -47,6 +45,12 @@ mkdir -p .claude/skills/task-decisions
 for rel in AGENTS.md CLAUDE.md .claude/skills/task-decisions/SKILL.md; do
   [ -e "$rel" ] && echo "skip existing: $rel" || cp "$REPO_TPL/$rel" "$rel"
 done
+```
+
+如果希望从项目说明点进已安装的 Skill，可在确认文件存在后，把下面这行合并进 AGENTS；没装不加，不影响普通任务。
+
+```markdown
+- 显式选择或调整编码工作方式时，按需读取[任务决策 Skill](.claude/skills/task-decisions/SKILL.md)；普通明确改动直接做。
 ```
 
 只用 Codex 可省去 CLAUDE.md，并按需直接让它读取 `SKILL.md`；最小包不要求注册技能。**需要在 Codex 菜单显式调用**时，另将 [task-decisions 目录](generic/.claude/skills/task-decisions/)完整分发到目标项目的 `.agents/skills/task-decisions/`：正文和 [agents/openai.yaml](generic/.claude/skills/task-decisions/agents/openai.yaml) 两者都要带，已有配置只合并对应项。Claude 仍保留原路径与手动触发字段。用[点名调用／不该触发两题](../docs/decisions/skills-and-plugins.md#manual-skill-port)核目标客户端；不用菜单就不维护第二份。
